@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U992: the boat station's deck, doors, oars, boat and awning (Core/Boathouse); the tall windows of the manor (Core/Joinery)
+    // Step U992: the boat station's deck, doors, oars, boat and awning (Core/Boathouse); the tall windows of the manor (Core/Joinery). Step U993: the ship on the shipyard's slip
     public class BoathouseTests
     {
         sealed class Shape { public readonly List<double> P = new List<double>(), N = new List<double>(), C = new List<double>(); public readonly List<int> T = new List<int>(), Rest = new List<int>(); public int Count => P.Count / 3; }
@@ -57,6 +57,27 @@ namespace TerraMir.Tests
         {
             var a = In(.96, 1.68, .50, .78, -.98, -.64).ToList(); Assert.Greater(a.Count, 300); Assert.AreEqual(.99, a.Min(p => p[0]), .02); Assert.AreEqual(1.65, a.Max(p => p[0]), .02); double back = a.Where(p => p[2] < -.95).Max(p => p[1]), front = a.Where(p => p[2] > -.67).Max(p => p[1]); Assert.Greater(back, front + .1, "the rain runs off");
         }
+
+        // step U993: the ship on the shipyard's slip
+        static Shape yard; static MeshData yardPage; static Shape Yard { get { if (yard != null) return yard; yardPage = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(d => d.name == "bld_shipyard"); yard = new Shape(); Assert.IsTrue(Fittings.Strip("bld_shipyard", yardPage.pos, yardPage.col, yard.Rest, yard.P, yard.N, yard.C, yard.T)); return yard; } }
+
+        [Test]
+        public void TheShipyardIsSound()
+        {
+            Sound(Yard); Assert.That(Yard.Count, Is.InRange(5000, 24000)); Assert.AreEqual(2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100, yardPage.n / 3 - Yard.Rest.Count / 3, "the flag, the box of a ship with its hoops, casks, the rope"); double low = 9, far = 0; for (int k = 0; k < Yard.Count; k++) { low = Math.Min(low, Yard.P[k * 3 + 1]); if (Yard.P[k * 3 + 1] < .9) far = Math.Max(far, Math.Max(Math.Abs(Yard.P[k * 3]), Math.Abs(Yard.P[k * 3 + 2]))); } Assert.Greater(low, .045, "nothing under the paving"); Assert.Less(far, 1.96, "nothing beyond it");
+        }
+
+        // it lies on the keel blocks between the rails, does not come into the wall behind, and is lower than the crane's load
+        [Test]
+        public void TheShipLiesOnItsSlip()
+        {
+            var ship = new List<double[]>(); for (int k = 0; k < Yard.Count; k++) { double x = Yard.P[k * 3], y = Yard.P[k * 3 + 1], z = Yard.P[k * 3 + 2]; if (Math.Abs(x) < .46 && y > .20 && y < 1.1 && z > -.4 && z < 1.8) ship.Add(new[] { x, y, z }); } Assert.Greater(ship.Count, 3500);
+            Assert.AreEqual(.225, ship.Min(p => p[1]), .02); Assert.Less(ship.Max(p => p[1]), .95); Assert.Greater(ship.Min(p => p[2]), -.30, "before the doors"); Assert.Less(ship.Max(p => p[2]), 1.80); Assert.AreEqual(ship.Max(p => p[0]), -ship.Min(p => p[0]), .03, "as wide to the left as to the right");
+        }
+
+        // the lower planks have come farther than the upper ones, none to the end
+        [Test]
+        public void TheShipIsHalfPlanked() { var e = Skiffs.SHIP_ENDS; Assert.IsTrue(e.All(v => v > .2 && v < .97)); Assert.Greater(e.Take(3).Average(), e.Skip(e.Length - 3).Average() + .4); }
 
         [Test]
         public void TheManorHasWindowsWithBars()

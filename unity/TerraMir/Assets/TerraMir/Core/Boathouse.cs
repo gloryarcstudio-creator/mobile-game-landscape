@@ -25,6 +25,26 @@ namespace TerraMir.Core
             return false;
         }
 
+        // step U993: the shipyard. The page's ship is a box with three hoops before it; in its place one that is being built, with an adze and shavings beside it; casks, a rope, a lantern in its frame
+        internal static bool Slipway(Sculpt m, Sculpt.Part q)
+        {
+            double x = q.Mid(0), y = q.Mid(1), z = q.Mid(2); bool At(double a, double b, double c, double e = .03) => Math.Abs(x - a) < e && Math.Abs(y - b) < e && Math.Abs(z - c) < e;
+            if (q.Faces == 80 && Math.Abs(x) < .01 && q.Half(2) < .05) { if (z < 1.2) { Skiffs.OnTheSlip(m); Shavings(m, C(.660, .0600, .900)); } return true; }
+            if (q.Faces == 12 && (At(0, .44, .48) || At(0, .63, .48) || At(0, .47, -.12) || At(0, .60, .52) || At(0, .66, 1.3) || At(-.32, .20, .30))) return true;
+            if (q.Faces == 32 && y < .2 && z > 1.6) { Garrison.Cask(m, x, .060, z, q.Half(0), q.Half(1) * 2 + .02, x * 7); return true; }
+            if (q.Faces == 100 && At(-1, .06, -.05)) { Skiffs.Coil(m, C(-1.000, .0600, -.0500), .1500, .0190, C(.72, .56, .32)); return true; }
+            if (q.Faces == 12 && At(-1, .47, .42)) { foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Beam(m, C(x + a * .0700, y, z + b * .0700), C(.0090, .0760, .0090), WOODY, 10311, 1); Beam(m, C(x, y - .0760, z), C(.0860, .0090, .0860), WOODY, 10313, 1); Turn4(m, C(x, y + .0720, z)); return false; }
+            return false;
+        }
+        // the lantern's little roof
+        static void Turn4(Sculpt m, double[] o) => Posed(m, o, C(0, 1, 0), C(1, 0, 1), e => { Turn(e, new[,] { { .1250, 0 }, { .1250, 0 }, { .1250, .0120 }, { .1250, .0120 }, { .0240, .0700 }, { .0240, .0700 }, { .0160, .0860 }, { 0, .0880 } }, 4, (k, w) => Lit(C(.090, .100, .110), k < 4 ? .9 : 1.4)); });
+        // curls of wood round a block, an adze struck into it
+        static void Shavings(Sculpt m, double[] o)
+        {
+            Turn5(o); for (int k = 0; k < 16; k++) { double a = k * 2.4, r = .110 + .110 * Sculpt.Dice(k, 10321), turn = 6.283 * Sculpt.Dice(k, 10323), size = .010 + .007 * Sculpt.Dice(k, 10325); var curl = new List<double[]>(); for (int i = 0; i <= 8; i++) { double w = i * .95; curl.Add(C(o[0] + Math.Cos(a) * r + Math.Cos(turn) * Math.Cos(w) * size + Math.Sin(turn) * i * .0030, o[1] + size + .003 + Math.Sin(w) * size, o[2] + Math.Sin(a) * r + Math.Sin(turn) * Math.Cos(w) * size - Math.Cos(turn) * i * .0030)); } m.Stick(curl, Even(9, .0042), C(.86, .62, .33), t => .9 + .25 * t, 3); }
+            void Turn5(double[] at) => Posed(m, at, C(0, 1, 0), C(0, 0, 1), e => { Turn(e, new[,] { { .0720, 0 }, { .0660, .0500 }, { .0660, .1050 }, { .0660, .1050 }, { .0600, .1090 }, { .0360, .1090 }, { 0, .1090 } }, 14, (k, w) => k < 3 ? Lit(C(.24, .125, .055), .85 + .3 * Sculpt.Dice((int)Math.Round(w * 2.2), 10327)) : k == 4 ? C(.70, .47, .22) : k == 5 ? C(.52, .32, .14) : C(.68, .45, .21)); e.Stick(new[] { C(-.0100, .1180, 0), C(-.0700, .1720, .0200), C(-.1350, .2050, .0420) }, new[] { .0075, .0065, .0080 }, C(.58, .36, .16), t => 1, 6); Beam(e, C(.0060, .1240, 0), C(.0200, .0260, .0190), C(.42, .45, .48), 10329, 1); });
+        }
+
         // boards laid across, from the paving to the water, no two of one shade, a nail at both ends of each
         static void Deck(Sculpt m)
         {
