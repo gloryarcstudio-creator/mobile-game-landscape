@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -25,6 +25,8 @@ namespace TerraMir.Core
             if (!TYPES.Contains(type)) return false; var m = new Sculpt(pos, nor, col, tri); foreach (var q in Sculpt.Split(p, c)) if (!Goes(type, q)) rest.AddRange(q.At); else if (type == "dec_25") Log(m, C(q.Lo[0], q.Mid(1), q.Mid(2)), C(q.Hi[0], q.Mid(1), q.Mid(2)), .062, q.Mid(2) * 31 + q.Mid(1) * 17); else if (type == "dec_51") Hearth(m, q);
             switch (type)
             {
+                case "dec_78": case "bare_78": Herds.PuppetBooth(m); break;                              // step U995
+                case "dec_85": case "bare_85": Herds.StageCloth(m); break;
                 case "dec_13": Well(m); break;
                 case "dec_15": Fountain(m); break;
                 case "dec_17": Fisherman(m); break;
@@ -46,6 +48,9 @@ namespace TerraMir.Core
         {
             switch (type)
             {
+                case "dec_78": case "bare_78":                                                           // step U995: the boards of the screen and what was on them, the board of the scene; the puppets stay
+                    return q.Faces == 18 && q.Hi[2] > .05 || q.Faces == 12 && (q.Half(1) > .24 && q.Half(1) < .30 || q.Lo[2] > .031 && q.Hi[2] < .037 && q.Hi[1] < .38 || Math.Abs(q.Half(1) - .15) < .01 || q.Half(0) > .28 && Math.Abs(q.Half(1) - .155) < .01 || q.Hi[2] < -.10 && q.Lo[2] > -.108 || q.Half(0) > .32 && Math.Abs(q.Mid(1) - .90) < .01 || q.Half(0) > .32 && Math.Abs(q.Mid(1) - .565) < .002 || q.Lo[1] > 1.15);
+                case "dec_85": case "bare_85": return q.Lo[1] > .30 && q.Hi[2] < -.43 && Math.Abs(q.Mid(0)) < .01;         // step U995: the red board, its bars and its sun
                 case "dec_13": return q.Faces == 40;
                 case "dec_15": return true;
                 case "dec_17": return q.Lo[1] > .1;
