@@ -34,7 +34,7 @@ namespace TerraMir.Core
             }
             var low = new float[n]; var high = new float[n]; for (int v = 0; v < n; v++) { low[v] = 1e9f; high[v] = -1e9f; }
             foreach (int t in up) for (int k = 0; k < 3; k++) { int o = Of(tri[t + k]); float h = pos[tri[t + k] * 3 + 1]; low[o] = Math.Min(low[o], h); high[o] = Math.Max(high[o], h); }
-            up.RemoveAll(t => { int o = Of(tri[t]); return low[o] + high[o] < least * 2; });
+            up.RemoveAll(t => { int o = Of(tri[t]); return (double)low[o] + high[o] < least * 2 - .002; });      // step U968: with a little to spare: Unity adds two floats more finely than .NET, and an awning right at this height had snow in one and none in the other
             foreach (int t in up)
             {
                 int a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3, o = Of(tri[t]); double x = (pos[a] + pos[b] + pos[c]) / 3, y = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3; bool free = true;
