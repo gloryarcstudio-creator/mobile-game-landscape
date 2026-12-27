@@ -28,7 +28,7 @@ namespace TerraMir.Core
             if (k == Flora.T_ORCHARD || k == Flora.T_FRUIT) { p.Name = "Старая яблоня"; p.Line = k == Flora.T_FRUIT ? "Яблоки созрели: собиратели придут за ними." : "Яблоки поспеют позже."; p.Note = "Старый сад не рубят."; return p; }
             if (k == Flora.T_ARCH) { p.Name = "Арка старого сада"; p.Line = "Осталась от прежних жителей."; p.Note = "Старый сад не трогают."; return p; }
             bool tree = k == Flora.T_TREE, rock = k == Flora.T_BOULDER, marked = folk.Mark[c] != 0; string res = tree ? "wood" : rock ? "stone" : "food"; int have = town.Stock.Get(res), cap = town.StoreCap();
-            p.Name = tree ? "Дерево" : rock ? "Валун" : k == Flora.T_BUSH ? "Ягодный куст" : "Куст без ягод";
+            p.Name = tree ? "Дерево" : rock ? "Валун" : (LandBushes.Name(land, c) is string own ? own + (k == Flora.T_BUSH ? "" : " без ягод") : k == Flora.T_BUSH ? "Ягодный куст" : "Куст без ягод");
             if (marked) p.Line = folk.Reserved.Contains(c) ? "Житель уже занялся этим местом." : folk.FreeFolk() == 0 ? "Отмечено, но свободных жителей нет: освободите кого-нибудь от работы." : "Отмечено: свободный житель скоро придёт.";
             else p.Line = tree ? "Житель срубит его и принесёт дерево: +" + Folk.GAIN_TREE + "." : rock ? "Житель расколет его и принесёт камень: +" + Folk.GAIN_ROCK + "." : k == Flora.T_BUSH ? "Собиратели берут здесь еду. Когда ягод нет, они поспевают снова." : "Ягоды скоро поспеют снова.";
             p.Note = (have >= cap ? "Склад полон: " : "На складе: ") + (tree ? "дерево " : rock ? "камень " : "еда ") + have + " из " + cap + ". Место освободится для стройки.";

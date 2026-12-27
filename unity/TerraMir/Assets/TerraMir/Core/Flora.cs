@@ -66,7 +66,7 @@ namespace TerraMir.Core
         {
             var o = new Dictionary<string, List<Inst>>();
             foreach (var k in Kinds) o[k] = new List<Inst>();
-            if (land.ArtRevision>=449) o["graniteBoulder"]=new List<Inst>(); if (Orchard.Bears(land)) { o[Orchard.RIPE] = new List<Inst>(); o[BerryBush.COLD_BARE] = new List<Inst>(); }   // steps U937, U960
+            if (land.ArtRevision>=449) o["graniteBoulder"]=new List<Inst>(); if (Orchard.Bears(land)) { o[Orchard.RIPE] = new List<Inst>(); o[BerryBush.COLD_BARE] = new List<Inst>(); foreach (var k in LandBushes.Kinds) o[k] = new List<Inst>(); }   // steps U937, U960, U963
             for (int c = 0; c < land.N; c++)
             {
                 int k = land.Obj[c];
@@ -79,7 +79,7 @@ namespace TerraMir.Core
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
                 else if (k == T_FRUIT && Orchard.Bears(land)) o[Orchard.RIPE].Add(Place(land, c, 1.05));
                 else if (k == T_BOULDER) o[StoneKind(land,c)].Add(Place(land, c, 1));
-                else if (k == T_BUSH) o[land.ArtRevision >= 445 && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
+                else if (k == T_BUSH) o[LandBushes.At(land, c, true) is string own ? own : land.ArtRevision >= 445 && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
                 else if (k == T_BUSH_EMPTY) o[Picked(land, c)].Add(Place(land, c, 1.15));
             }
             if (dying != null)
@@ -96,7 +96,7 @@ namespace TerraMir.Core
             at = Place(land, d.C, sc * 1.15); return Picked(land, d.C);
         }
         // a bush without its berries: in the snow it has its cap as before (step U960)
-        static string Picked(LandShape land, int c) => Orchard.Bears(land) && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? BerryBush.COLD_BARE : BerryBush.BARE;
+        static string Picked(LandShape land, int c) => LandBushes.At(land, c, false) is string own ? own : Orchard.Bears(land) && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? BerryBush.COLD_BARE : BerryBush.BARE;
         public static Inst Sapling(LandShape land, int c, float grown) => Place(land, c, grown * land.Young(c));   // step U832: a tree of this size
     }
 

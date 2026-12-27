@@ -54,7 +54,7 @@ namespace TerraMir.Tests
             var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); var land = LandShape.FromWorld(w); land.ArtRevision = 455; var lands = Lands.FromWorld(w, land); string Kind(int c) => Flora.Build(land, lands).First(kv => kv.Value.Exists(o => o.Cell == c)).Key;
             foreach (bool cold in new[] { true, false })
             {
-                int c = Enumerable.Range(0, land.N).First(k => land.Obj[k] == Flora.T_BUSH && LandSurface.BayRegion(k % land.W, k / land.W, 455) == "snow" == cold); Assert.AreEqual(cold ? BerryBush.COLD : BerryBush.FULL, Kind(c)); land.Obj[c] = Flora.T_BUSH_EMPTY; string bare = cold ? BerryBush.COLD_BARE : BerryBush.BARE; Assert.AreEqual(bare, Kind(c)); Assert.AreEqual(bare, Flora.Falling(land, new Folk.Dying { C = c, Type = Flora.T_BUSH, T = .5 }, out _)); land.Obj[c] = Flora.T_BUSH;
+                int c = Enumerable.Range(0, land.N).First(k => land.Obj[k] == Flora.T_BUSH && LandSurface.BayRegion(k % land.W, k / land.W, 455) == "snow" == cold && LandBushes.At(land, k, true) == null); Assert.AreEqual(cold ? BerryBush.COLD : BerryBush.FULL, Kind(c)); land.Obj[c] = Flora.T_BUSH_EMPTY; string bare = cold ? BerryBush.COLD_BARE : BerryBush.BARE; Assert.AreEqual(bare, Kind(c)); Assert.AreEqual(bare, Flora.Falling(land, new Folk.Dying { C = c, Type = Flora.T_BUSH, T = .5 }, out _)); land.Obj[c] = Flora.T_BUSH;
             }
             land.ArtRevision = 0; Assert.IsFalse(Flora.Build(land, lands).ContainsKey(BerryBush.COLD_BARE), "the page has one bare bush");
         }

@@ -75,6 +75,7 @@ namespace TerraMir
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
+                foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // step U963
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.TryGetValue(Lianas.TREE, out var wild)) Overgrow(grove, wild, gamma);      // step U959
