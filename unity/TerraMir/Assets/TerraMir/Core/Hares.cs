@@ -14,6 +14,7 @@ namespace TerraMir.Core
         public double X, Z, Tx, Tz, Wait, Rot, Ph, Hp, Flee, Grow;
         public bool Ok, Fast;                 // h.ok: out in the meadow; h.fast: running from someone
         public double Y, Tilt;                // this frame's hop height and rotation.x
+        public double White;                  // step U952: 1 in the white coat of the snow
     }
 
     public sealed class Hares
@@ -93,7 +94,7 @@ namespace TerraMir.Core
                         if (!Ok(c) || !Far(c)) continue;
                         double x = c % land.W + .5, z = c / land.W + .5;
                         if (folk.People.Exists(f => Math.Abs(f.X - x) + Math.Abs(f.Z - z) < 4)) continue;
-                        h.X = h.Tx = x; h.Z = h.Tz = z; h.Ok = true; h.Wait = 1 + Rand() * 4; h.Grow = 0; h.Fast = false;
+                        h.X = h.Tx = x; h.Z = h.Tz = z; h.Ok = true; h.Wait = 1 + Rand() * 4; h.Grow = 0; h.Fast = false; h.White = land.Cold(c) ? 1 : 0;
                         break;
                     }
                 }
@@ -128,7 +129,7 @@ namespace TerraMir.Core
                     while (da < -Math.PI) da += 2 * Math.PI;
                     h.Rot += da * Math.Min(1, dt * 12);
                 }
-                h.Grow = Math.Min(1, h.Grow + dt * 1.5);
+                h.Grow = Math.Min(1, h.Grow + dt * 1.5); h.White += Math.Max(-dt * .12, Math.Min(dt * .12, (land.Cold(c) ? 1 : 0) - h.White));
                 h.Y = y; h.Tilt = tilt; shown++;
             }
             Shown = shown;

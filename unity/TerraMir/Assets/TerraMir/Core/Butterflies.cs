@@ -27,7 +27,7 @@ namespace TerraMir.Core
         {
             int ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()); var list = new List<int>();
             for (int j = cj - FAR; j <= cj + FAR; j++)
-                for (int i = ci - FAR; i <= ci + FAR; i++) if (land.Inb(i, j)) { int c = land.Idx(i, j); if (!lands.Hidden(c) && Blooms(land.Obj[c])) list.Add(c); }
+                for (int i = ci - FAR; i <= ci + FAR; i++) if (land.Inb(i, j)) { int c = land.Idx(i, j); if (!land.Cold(c) && !lands.Hidden(c) && Blooms(land.Obj[c])) list.Add(c); }
             int want = Math.Min(MANY, (list.Count + 1) / 2); if (List.Count > want) List.RemoveRange(want, List.Count - want);
             while (List.Count < want) List.Add(new Fly { C = list[(int)(Rand() * list.Count)], A = Rand() * 6, S = .6 + Rand() * .6, Ph = Rand() * 6, R = .25 + Rand() * .35 });
             foreach (var b in List) if (land.Obj[b.C] == 0 && list.Count > 0) b.C = list[(int)(Rand() * list.Count)];

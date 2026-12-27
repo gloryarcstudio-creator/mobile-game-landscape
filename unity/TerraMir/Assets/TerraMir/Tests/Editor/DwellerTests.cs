@@ -280,6 +280,27 @@ namespace TerraMir.Tests
             double[] a = { .1, .3, .2 }, e = new double[3]; foreach (double far in new[] { .04, .08, .11 }) for (int k = 0; k < 12; k++) { double w = k * Math.PI / 6; var b = new[] { a[0] + far * Math.Sin(w), a[1] - far * .3, a[2] + far * Math.Cos(w) }; var to = (double[])b.Clone(); Climbers.Bend(a, b, .062, .062, 0, 1, .2, e); double D(double[] p, double[] q) => Math.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])); Assert.AreEqual(.062, D(a, e), 1e-6); Assert.AreEqual(.062, D(e, b), 1e-6); Assert.Less(D(b, to), .006); Assert.Greater(e[1], (a[1] + b[1]) / 2 - 1e-6); }
         }
 
+        // step U952: nobody of the warm meadows on the snow, nobody of the woods in the sands
+        [Test]
+        public void EveryoneKeepsToTheLandThatSuitsThem()
+        {
+            var bear = new Bear(land, lands); var ants = new Anthills(land, lands, town, folk, bear); int hills = 0, dens = 0; for (int c = 0; c < land.N; c++) { if (ants.Cell(c)) { hills++; Assert.That(land.Climate[c], Is.Not.EqualTo(Dweller.SNOW).And.Not.EqualTo(Dweller.SAND)); } if (bear.Cell(c)) { dens++; Assert.That(land.Climate[c], Is.Not.EqualTo(Dweller.SAND).And.Not.EqualTo(2), "a brown bear beside the giraffes"); } }
+            Assert.Greater(hills, 30); Assert.Greater(dens, 200); Assert.IsTrue(Enumerable.Range(0, land.N).Any(c => bear.Cell(c) && land.Cold(c)), "the snow is no trouble to a bear");
+            var old = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world").text)); Assert.IsFalse(Enumerable.Range(0, old.N).Any(c => old.Cold(c) || old.Hot(c) || old.Warm(c)), "the page's own world has no such lands");
+        }
+
+        [Test]
+        public void AHareIsWhiteOnTheSnow()
+        {
+            var s = new Hares(land, lands, folk) { Rand = dice.NextDouble }; int snow = 0, green = 0, turned = 0;
+            for (int n = 0; n < 20 * 600; n++)
+            {
+                s.Update(.05, t += .05);
+                foreach (var h in s.List) if (h.Ok) { Assert.That(h.White, Is.InRange(0.0, 1.0)); bool cold = land.Cold((int)Math.Floor(h.X), (int)Math.Floor(h.Z)); if (h.White == 1 && cold) snow++; else if (h.White == 0 && !cold) green++; else turned++; }
+            }
+            Assert.Greater(snow, 500); Assert.Greater(green, 500); Assert.Less(turned, (snow + green) * .2, "a coat turns slowly, and hares seldom leave their land");
+        }
+
         [TestCase("own_rdr_body")] [TestCase("own_mph_body")] [TestCase("own_mph_right")] [TestCase("own_mph_left")] [TestCase("own_mph_fruit")] [TestCase("own_clm_lead")] [TestCase("own_clm_mate")] [TestCase("own_clm_leadhead")] [TestCase("own_clm_matehead")] [TestCase("own_clm_uparm")] [TestCase("own_clm_forearm")] [TestCase("own_clm_hand")] [TestCase("own_clm_thigh")] [TestCase("own_clm_shin")] [TestCase("own_clm_boot")] [TestCase("own_clm_rope")] [TestCase("own_clm_flag")] [TestCase("own_mrm_body")] [TestCase("own_mrm_head")] [TestCase("own_mrm_arm")] [TestCase("own_mrm_leg")] [TestCase("own_mrm_tail")] [TestCase("own_mrm_hole")] [TestCase("own_mrm_stone")] [TestCase("own_ibx_body")] [TestCase("own_ibx_billy")] [TestCase("own_ibx_nanny")] [TestCase("own_ibx_kid")] [TestCase("own_ibx_upfore")] [TestCase("own_ibx_lowfore")] [TestCase("own_ibx_uphind")] [TestCase("own_ibx_lowhind")] [TestCase("own_jrb_body")] [TestCase("own_jrb_head")] [TestCase("own_jrb_haunch")] [TestCase("own_jrb_shin")] [TestCase("own_jrb_foot")] [TestCase("own_jrb_tail")] [TestCase("own_jrb_brush")] [TestCase("own_jrb_hole")] [TestCase("own_flm_body")] [TestCase("own_flm_fly")] [TestCase("own_flm_neck")] [TestCase("own_flm_head")] [TestCase("own_flm_thigh")] [TestCase("own_flm_shank")] [TestCase("own_flm_wing")] [TestCase("own_flm_hand")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
         public void EachModelIsWhole(string type)
         {

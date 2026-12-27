@@ -142,7 +142,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (land.Obj[c] != Flora.T_BOULDER || lands.Hidden(c) || land.Heights[c] < 2 || folk.DyingList.Exists(d => d.C == c)) continue;
+                    if (land.Cold(c) || land.Obj[c] != Flora.T_BOULDER || lands.Hidden(c) || land.Heights[c] < 2 || folk.DyingList.Exists(d => d.C == c)) continue;
                     double dd = TerraMath.JsHypot(i + .5 - cx, j + .5 - cz);
                     if (dd > 9) continue;
                     if (folk.People.Exists(f => TerraMath.JsHypot(f.X - i - .5, f.Z - j - .5) < 2.2)) continue;

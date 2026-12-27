@@ -70,7 +70,7 @@ namespace TerraMir.Core
         }
 
         // freeGround58(c)
-        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => !land.Warm(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         bool Low(int u, int v, int h0) => !land.Inb(u, v) || land.Heights[land.Idx(u, v)] < h0;
@@ -112,7 +112,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (land.Obj[c] != Flora.T_TREE || lands.Hidden(c) || folk.Mark[c] != 0 || folk.Reserved.Contains(c) || Taken != null && Taken(c)) continue;
+                    if (land.Warm(c) || land.Obj[c] != Flora.T_TREE || lands.Hidden(c) || folk.Mark[c] != 0 || folk.Reserved.Contains(c) || Taken != null && Taken(c)) continue;
                     int open = 0;
                     foreach (var d in DIRS) if (land.Inb(i + d[0], j + d[1]) && Free(land.Idx(i + d[0], j + d[1]))) open++;
                     if (open < 2) continue;

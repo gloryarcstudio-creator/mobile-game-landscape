@@ -58,7 +58,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (land.Obj[c] == Flora.T_TREE && Grown(c) > .85 && !lands.Hidden(c)) L.Add(c);
+                    if (!land.Hot(c) && land.Obj[c] == Flora.T_TREE && Grown(c) > .85 && !lands.Hidden(c)) L.Add(c);
                 }
             return L;
         }

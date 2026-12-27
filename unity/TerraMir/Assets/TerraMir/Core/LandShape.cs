@@ -52,6 +52,11 @@ namespace TerraMir.Core
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
         byte[] climate; public byte[] Climate => ArtRevision < 455 ? null : climate ??= Climates();      // step U942: what each cell is of: 1 sands, 2 jungle, 3 rocks, 4 snow, 0 meadow; null in the world of the page's tests
+        // step U952: on the page snow, sands and jungle were other looks of the whole valley, here they are places of one map. What loves the warmth keeps off the snow, what is of the woods and meadows out of the sands
+        public bool Cold(int c) => Climate != null && climate[c] == 4;
+        public bool Cold(int i, int j) => Inb(i, j) && Cold(Idx(i, j));
+        public bool Hot(int c) => Climate != null && climate[c] == 1;
+        public bool Warm(int c) => Climate != null && climate[c] is 1 or 2;
         byte[] Climates() { var c = new byte[N]; for (int k = 0; k < N; k++) c[k] = (byte)ArchipelagoMap.Biome(k % W, k / W, ArtRevision); return c; }
         public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
         // step U938: how many of those were only something that grows by itself: a tree felled or come up, a bush picked or ripe again. That happens every second somewhere, and whoever draws the decorations need not lay

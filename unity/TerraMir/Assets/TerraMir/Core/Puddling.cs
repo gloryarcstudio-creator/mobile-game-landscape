@@ -59,7 +59,7 @@ namespace TerraMir.Core
         // wsBank(c): a low shore cell (under .5 over the water), nothing on it
         bool Bank(int c, double wy)
         {
-            if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0 || lands.Hidden(c) || !folk.IsShore(c)) return false;
+            if (land.Cold(c) || land.Obj[c] != 0 || land.Bld[c] != 0 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0 || lands.Hidden(c) || !folk.IsShore(c)) return false;
             return land.StandY(c % land.W + .5, c / land.W + .5) - wy < .5;
         }
 

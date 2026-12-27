@@ -30,7 +30,7 @@ namespace TerraMir.Core
             int ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()), W = land.W; var list = new List<int>();
             int rx = (int)Math.Floor(Math.Max(4, Math.Min(11, CamDist() * .45)) + .5), rz = (int)Math.Floor(Math.Max(3, Math.Min(9, CamDist() * .36)) + .5);
             for (int j = cj - rz; j <= cj + rz; j++)
-                for (int i = ci - rx; i <= ci + rx; i++) if (land.Inb(i, j)) { int c = land.Idx(i, j); if (Leafy(land.Obj[c]) && !lands.Hidden(c)) list.Add(c); }
+                for (int i = ci - rx; i <= ci + rx; i++) if (land.Inb(i, j)) { int c = land.Idx(i, j); if (Leafy(land.Obj[c]) && !land.Cold(c) && !lands.Hidden(c)) list.Add(c); }
             for (int k = 0; k < MANY; k++)
             {
                 int c = Over[k]; if (c >= 0 && land.Obj[c] != 0 && Math.Abs(c % W - ci) <= rx + 1 && Math.Abs(c / W - cj) <= rz + 1) continue;

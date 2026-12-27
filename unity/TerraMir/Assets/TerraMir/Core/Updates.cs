@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(952, "@paw", "Каждому свой край", "Муравьи, бабочки и светлячки ушли со снега в луга, медведи и белки из песков в леса. А зайцы на снегу белые.", Go.Beast, "К зверям"),
             New(951, "@paw", "Бабочки морфо", "В джунглях над упавшей папайей кружат большие синие бабочки. Сложит такая крылья и похожа на сухой лист.", Go.Beast, "К зверям"),
             New(949, "@people", "Скалолазы", "На Горном острове двое в связке лезут по уступам: один поднимается, другой держит верёвку. На вершине флажок.", Go.Beast, "К ним"),
             New(948, "@paw", "Сурки", "Среди скал у нор живут сурки: греются на камне, малыши борются, а по свисту дозорного все прячутся.", Go.Beast, "К зверям"),

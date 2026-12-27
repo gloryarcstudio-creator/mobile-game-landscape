@@ -54,7 +54,7 @@ namespace TerraMir.Core
         {
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            if (!(land.Region[c] == 7 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
+            if (!(land.Region[c] == 7 && !land.Hot(c) && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
                   && land.Path[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c)) || TerraMath.Hash(i * 1.7, j * 2.9) >= .6) return false;
             int nr = 0, ed = 0;
             for (int b = -2; b <= 2; b++)

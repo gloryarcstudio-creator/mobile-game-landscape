@@ -66,7 +66,7 @@ namespace TerraMir.Core
         {
             int n = bear.TreeN(c), i = c % land.W, j = c / land.W;
             if (Near(Den != null ? Den() : -1, i, j) || Near(Sett != null ? Sett() : -1, i, j)) return false;
-            return land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && !sites.WaterAt(c) && land.StairCell[c] == 0
+            return !land.Cold(c) && !land.Hot(c) && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && !sites.WaterAt(c) && land.StairCell[c] == 0
                    && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !folk.IsShore(c) && n >= 3 && n <= 6;
         }
 

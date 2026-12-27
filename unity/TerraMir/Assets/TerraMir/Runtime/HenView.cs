@@ -422,7 +422,7 @@ namespace TerraMir
         MaterialPropertyBlock catProps;
         Material mat, hareMat;
         readonly Matrix4x4[] hareM = new Matrix4x4[Hares.N];
-        readonly Vector4[] hareC = new Vector4[Hares.N];
+        readonly Vector4[] hareC = new Vector4[Hares.N], boxC = new Vector4[Hares.N]; Color hareWhite; float boxWhite = -1;      // step U952: on the snow a hare is white
         MaterialPropertyBlock hareProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
@@ -1605,7 +1605,7 @@ namespace TerraMir
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
             var hc = Lin(Hares.SUMMER);
-            for (int k = 0; k < Hares.N; k++) hareC[k] = hc;
+            for (int k = 0; k < Hares.N; k++) hareC[k] = boxC[k] = hc; hareWhite = Lin(Hares.WINTER);
             mzvMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };   // step U255
             for (int ks = 0; ks < Starfish.NS; ks++) mzvSC[ks] = Lin(Starfish.COLORS[ks]);
             for (int ka = 0; ka < Starfish.NA; ka++) mzvAC[ka] = Lin(Starfish.ACOLORS[ka]);
@@ -3763,8 +3763,9 @@ namespace TerraMir
             var hb = View.HareBox;
             if (hb == null || hareMesh == null || hbUpMesh == null || hbPawMesh == null || hareMat == null) return;
             hb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (hb.NRun + hb.NUp == 0) return;
-            hbProps.Clear(); hbProps.SetVectorArray(ColorId, hareC);
+            if (hb.NRun + hb.NUp == 0) { boxWhite = -1; return; }
+            var first = hb.NRun > 0 ? hb.RunM[0] : hb.UpM[0]; float snow = View.Land.Cold(Mathf.FloorToInt((float)first[12]), Mathf.FloorToInt((float)first[14])) ? 1 : 0; boxWhite = boxWhite < 0 ? snow : Mathf.MoveTowards(boxWhite, snow, Time.deltaTime * .3f);
+            Vector4 coat = Color.Lerp(Lin(Hares.SUMMER), hareWhite, boxWhite); for (int k = 0; k < boxC.Length; k++) boxC[k] = coat; hbProps.Clear(); hbProps.SetVectorArray(ColorId, boxC);
             for (int n = 0; n < hb.NRun; n++) hbRunM[n] = ThreeM(hb.RunM[n]);
             for (int n = 0; n < hb.NUp; n++) hbUpM[n] = ThreeM(hb.UpM[n]);
             for (int n = 0; n < hb.NPaw; n++) hbPawM[n] = ThreeM(hb.PawM[n]);
@@ -10061,7 +10062,7 @@ namespace TerraMir
                 if (!h.Ok) continue;
                 hares.Pose(h, out double x, out double y, out double z);
                 var q = Quaternion.AngleAxis(-(float)h.Tilt * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
-                hareM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)(h.Grow * 1.3));
+                hareC[n] = Color.Lerp(Lin(Hares.SUMMER), hareWhite, (float)h.White); hareM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)(h.Grow * 1.3));
             }
             if (n == 0) return;
             hareProps.Clear(); hareProps.SetVectorArray(ColorId, hareC);

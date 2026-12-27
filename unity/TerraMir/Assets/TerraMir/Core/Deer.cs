@@ -41,7 +41,7 @@ namespace TerraMir.Core
         public bool Ok(int c)
         {
             int k = land.Obj[c];
-            return land.Heights[c] >= 2 && land.Rock[c] == 0 && land.Bld[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+            return !land.Hot(c) && land.Heights[c] >= 2 && land.Rock[c] == 0 && land.Bld[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                    && (k == 0 || k == Flora.T_TREE || k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY || k == 10) && !(Busy != null && Busy(c));
         }
 
