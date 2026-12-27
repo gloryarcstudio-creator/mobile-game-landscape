@@ -32,6 +32,12 @@ namespace TerraMir
             mat = new Material(smooth) { enableInstancing = true };
         }
 
+        void Over(Folk.Person f, int c)
+        {
+            Folk.Drawn(f, out double x, out double y, out double z); float u = (float)f.Umb;
+            umbM[c][umbN[c]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up), new Vector3(u, (float)Umbrellas.Rise(f.Umb), u));
+        }
+
         void LateUpdate()
         {
             var folk = View.Folk; var ub = View.Umbrellas; var w = View.Weather;
@@ -43,12 +49,9 @@ namespace TerraMir
             {
                 var f = folk.People[k];
                 if (f.Umb <= .01) continue;
-                Folk.Drawn(f, out double x, out double y, out double z);
-                float u = (float)f.Umb;
-                int c = k % 7;
-                umbM[c][umbN[c]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up), new Vector3(u, (float)Umbrellas.Rise(f.Umb), u));
-                n++;
+                Over(f, k % 7); n++;
             }
+            if (View.Villagers != null) foreach (var m in View.Villagers.People) if (m.Here && m.F.Umb > .01 && umbN[(m.K * 2 + 1) % 7] < Umbrellas.MAX) Over(m.F, (m.K * 2 + 1) % 7);      // step U988
             for (int k = 0; k < 7; k++) if (umbN[k] > 0) Draws.Instanced(umb[k], 0, mat, umbM[k], umbN[k], null, ShadowCastingMode.Off, true);
         }
     }

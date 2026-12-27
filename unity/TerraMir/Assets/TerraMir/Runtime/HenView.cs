@@ -928,7 +928,7 @@ namespace TerraMir
                 else if (b.Type == "grb_needle") grbNeedleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gmk_cloth") gmkClothMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gmk_rope") gmkRopeMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "lv_can") lvCanMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lv_can") sceneMesh[b.Type] = lvCanMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lv_drop") lvDropMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lv_glint") lvGlintMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "trp_rope") trpRopeMesh = BuildingView.ToMesh(b, gamma);

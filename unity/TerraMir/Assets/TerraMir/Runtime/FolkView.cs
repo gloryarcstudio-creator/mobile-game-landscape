@@ -193,7 +193,7 @@ namespace TerraMir
             }
             DrawMarks(Time.time);
             DrawConfetti(Mathf.Min(Time.deltaTime, .05f));
-            DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time);
+            DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time); Next(Mathf.Min(Time.deltaTime, .1f));
             if (n == 0) return;
             if (View.Land.ArtRevision >= 455) People(n);
             else
@@ -258,8 +258,22 @@ namespace TerraMir
             Restore(dt, t); figures.Draw();
         }
 
+        // step U988: the people of the neighbouring villages (Core/Villagers)
+        Figures next; readonly Matrix4x4[] nextBlobs = new Matrix4x4[Villagers.EACH * 3];
+        void Next(float dt)
+        {
+            var v = View.Villagers; if (v == null) return; int n = 0;
+            foreach (var m in v.People)
+            {
+                if (!m.Here) continue; next ??= new Figures(v.People.Count, false, k => v.People[k].Look); var f = m.F; var at = Body(f); next[m.K].Update(dt, f.X, f.Z, f.SitY, m.Beat, m.Stance, m.Hands); next.Hold(m.K, m.Right, m.Left, dt); next.Add(m.K, at, at, m.Cloth);
+                if (m.Tool != "") Hold(m.Tool, at, next.Palm); if (m.Stance != Figure.Stance.Lie) nextBlobs[n++] = at;
+            }
+            if (next != null) next.Draw(); if (n > 0) Draws.Instanced(blob, 0, blobMat, nextBlobs, n, null, ShadowCastingMode.Off, false);
+        }
+
         // step U915: the tool of whoever builds, in the hand of the one drawn last
-        void Hold(string tool, Matrix4x4 at) { if (art == null && (art = View.GetComponent<HeadlandArt>()) == null || art.Surface == null) return; var m = art.Tool(tool); if (m != null) Draws.One(m, tool == "hammer" ? figures.Palm : at * Matrix4x4.Translate(LandView.ToWorld(0, .275, .15)), art.Surface, 0); }
+        void Hold(string tool, Matrix4x4 at) => Hold(tool, at, figures.Palm);
+        void Hold(string tool, Matrix4x4 at, Matrix4x4 palm) { if (art == null && (art = View.GetComponent<HeadlandArt>()) == null || art.Surface == null) return; var m = art.Tool(tool); if (m != null) Draws.One(m, tool == "hammer" ? palm : at * Matrix4x4.Translate(LandView.ToWorld(0, .275, .15)), art.Surface, 0); }
 
         // step U843: those who work at the old places, and who came to see them (Core/Restorers), with what they hold
         public List<Restorers.Man> AtOldPlaces => restorers?.Men;      // step U846: for the sounds of their work

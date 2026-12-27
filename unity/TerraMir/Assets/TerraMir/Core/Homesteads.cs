@@ -43,8 +43,19 @@ namespace TerraMir.Core
                         }
                         if (best < 0) continue; var s = free[best]; free.RemoveAt(best); put.Add(new[] { s.X, s.Z }); turn = h + 1;
                         to.Add(new HeadlandPlanting.Detail { Kind = PREFIX + t, X = s.X, Z = s.Z, Y = s.Y, Turn = s.Turn, Size = 1 });
-                        if (yard != null) { TerraMath.Unwarp(s.X, s.Z, out double x, out double z); yard[land.Idx((int)Math.Floor(x), (int)Math.Floor(z))] = true; } break;
+                        if (yard != null) Mark(land, yard, s.X, s.Z, Reach(t)); break;
                     }
+            }
+        }
+
+        // how far a thing goes from its middle, where that is more than a cell: a fire with the stumps round it, a hammock, a table with its benches, a clothesline
+        static double Reach(int t) => t == 51 ? .58 : t == 44 || t == 45 || t == 34 ? .48 : 0;
+        static void Mark(LandShape land, bool[] yard, double x, double z, double reach)
+        {
+            for (int k = 0; k <= 8; k++)
+            {
+                double w = k * Math.PI / 4, r = k == 8 ? 0 : reach; TerraMath.Unwarp(x + Math.Cos(w) * r, z + Math.Sin(w) * r, out double gx, out double gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); if (!land.Inb(i, j)) continue; int c = land.Idx(i, j);
+                if (k == 8 || land.Obj[c] == 0 && land.Bld[c] == 0 && land.Path[c] == 0 && land.Heights[c] >= 2) yard[c] = true;
             }
         }
 

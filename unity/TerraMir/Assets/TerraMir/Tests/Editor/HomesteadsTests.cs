@@ -34,7 +34,7 @@ namespace TerraMir.Tests
                     Assert.Greater(TerraMath.JsHypot(d.X - x, d.Z - z), .55, d.Kind + " before the door of " + h.mesh);
                 }
             }
-            Assert.AreEqual(things.Count, yard.Count(o => o));
+            Assert.GreaterOrEqual(yard.Count(o => o), things.Count); Assert.Less(yard.Count(o => o), things.Count * 2);
         }
 
         [Test] public void AThingGivesWayToABuilding()

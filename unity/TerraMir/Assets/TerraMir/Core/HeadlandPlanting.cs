@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // step U970: the cells something stands on, for the scenes that look for a place before the garden is drawn
         public static bool[] Cells(LandShape land, Lands lands)
         {
-            var r = new bool[land.N]; var yards = new bool[land.N]; foreach (var d in Sample(land, lands, yards)) { TerraMath.Unwarp(d.X, d.Z, out double x, out double z); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (land.Inb(i, j)) r[land.Idx(i, j)] = true; } if (land.ArtRevision >= 455) land.Yards = yards; return r;
+            var r = new bool[land.N]; var yards = new bool[land.N]; foreach (var d in Sample(land, lands, yards)) { TerraMath.Unwarp(d.X, d.Z, out double x, out double z); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (land.Inb(i, j)) r[land.Idx(i, j)] = true; } if (land.ArtRevision >= 455) { land.Yards = yards; for (int c = 0; c < land.N; c++) r[c] |= yards[c]; } return r;
         }
 
         public static List<Detail> Sample(LandShape land, Lands lands, bool[] yard = null)      // yard: the cells of the neighbours' things (step U987)

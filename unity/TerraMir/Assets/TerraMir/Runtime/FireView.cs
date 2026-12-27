@@ -112,6 +112,12 @@ namespace TerraMir
                 float b = (float)FirePits.Glow(i, j, 1, t); glowM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y + .22 * size, z), face, Vector3.one * (float)size); glowC[n] = new Vector4(b, b * .55f, b * .2f, 1) * op; n++;
                 for (int q = 0; q < 4 && s < FPS_N; q++) { FirePits.Spark(i, j, q, 1, t, out double dx, out double dy, out double dz, out double e); sparkM[s] = Matrix4x4.TRS(LandView.ToWorld(x + dx * size, y + dy * size, z + dz * size), face, Vector3.one * (float)(.5 + .5 * size)); sparkC[s] = new Vector4((float)e, (float)e * .6f, (float)e * .2f, 1); s++; }
             }
+            if (View.Villagers != null) foreach (var o in View.Villagers.Fires)      // step U988: the fires of the neighbouring villages
+            {
+                if (o.K < .02 || n >= FPG_N) continue; FirePits.Flame(o.I, o.J, o.K, t, out double rot, out double sx, out double sy, out double sz); flameM[n] = Matrix4x4.TRS(LandView.ToWorld(o.X, o.Y, o.Z), Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up), new Vector3((float)sx, (float)sy, (float)sz));
+                float b = (float)FirePits.Glow(o.I, o.J, o.K, t); glowM[n] = Matrix4x4.TRS(LandView.ToWorld(o.X, o.Y + .3, o.Z), face, Vector3.one); glowC[n] = new Vector4(b, b * .55f, b * .2f, 1) * op; n++;
+                for (int q = 0; q < 4 && s < FPS_N; q++) { FirePits.Spark(o.I, o.J, q, o.K, t, out double dx, out double dy, out double dz, out double e); sparkM[s] = Matrix4x4.TRS(LandView.ToWorld(o.X + dx, o.Y + dy, o.Z + dz), face, Vector3.one); sparkC[s] = new Vector4((float)e, (float)e * .6f, (float)e * .2f, 1); s++; }
+            }
             if (n > 0)
             {
                 if (blaze == null && land.ArtRevision >= 455) blaze = HeadlandArt.Shape("Blaze", QualitySettings.activeColorSpace == ColorSpace.Gamma, Blaze.Make);      // step U841: one flame for all fires

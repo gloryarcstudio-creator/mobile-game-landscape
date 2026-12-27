@@ -22,9 +22,10 @@ namespace TerraMir
         readonly List<Figure> all = new List<Figure>(); readonly List<Vector4[]> looks = new List<Vector4[]>(); readonly List<Figure.Look> kinds = new List<Figure.Look>(); readonly bool children;
 
         readonly Material mat; readonly Shader whole, sifted;
-        public Figures(int max, bool children)
+        readonly System.Func<int, Figure.Look> others;      // step U988: they are none of the residents, and the wardrobe is not theirs: what each of them looks like
+        public Figures(int max, bool children, System.Func<int, Figure.Look> others = null)
         {
-            this.children = children; whole = Shader.Find("TerraMir/Person"); sifted = Shader.Find("TerraMir/PersonPassing"); mat = new Material(whole) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
+            this.others = others; this.children = children; whole = Shader.Find("TerraMir/Person"); sifted = Shader.Find("TerraMir/PersonPassing"); mat = new Material(whole) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
             for (int k = 0; k < body.Length; k++) body[k] = new Many(FigureShape.Body(k), mat, max, ON); leg = new Many(FigureShape.Leg(), mat, max * 2, ON); arm = new Many(FigureShape.Arm(), mat, max * 2, ON);
             hand = new Many(FigureShape.Hand(), mat, max * 2, OFF); head = new Many(FigureShape.Head(), mat, max, ON); asleep = new Many(FigureShape.Head(true), mat, max, ON); for (int k = 0; k < hair.Length; k++) hair[k] = new Many(FigureShape.Hair(k), mat, max, OFF);
         }
@@ -32,13 +33,14 @@ namespace TerraMir
         static Vector4 Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
 
         // step U854: somebody has been given other clothes
-        int worn = Wardrobe.Version; void Renew() { worn = Wardrobe.Version; for (int k = 0; k < kinds.Count; k++) { var o = Figure.Of(k, children); kinds[k] = o; looks[k] = Skins(o); } }
+        int worn = Wardrobe.Version; void Renew() { worn = Wardrobe.Version; for (int k = 0; k < kinds.Count; k++) { var o = Looks(k); kinds[k] = o; looks[k] = Skins(o); } }
+        Figure.Look Looks(int k) { return others != null ? others(k) : Figure.Of(k, children); }
         static Vector4[] Skins(Figure.Look o) => new[] { Lin(o.Skin), Lin(o.HairCol), Lin(o.Legs) };
 
         // the k-th person's limbs
         public Figure this[int k]
         {
-            get { while (all.Count <= k) { var o = Figure.Of(all.Count, children); all.Add(new Figure()); kinds.Add(o); looks.Add(Skins(o)); } return all[k]; }
+            get { while (all.Count <= k) { var o = Looks(all.Count); all.Add(new Figure()); kinds.Add(o); looks.Add(Skins(o)); } return all[k]; }
         }
 
         // step U726: a hand that holds a thing goes to it and stays there; the arm is stretched a little, or shortened, to reach it
@@ -77,7 +79,7 @@ namespace TerraMir
         // hatted: the scene puts a hat of its own on the head
         public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour, bool hatted = false)
         {
-            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(Wardrobe.Cloth(k, children, colour)); share = There(k, body); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
+            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(others != null ? colour : Wardrobe.Cloth(k, children, colour)); share = There(k, body); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
             if (f.Drop > .0005) { var down = Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); body *= down; top *= down; }
             this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
             for (int q = -1; q <= 1; q += 2)

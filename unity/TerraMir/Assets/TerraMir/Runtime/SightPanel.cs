@@ -23,6 +23,8 @@ namespace TerraMir
         {
             if (View.Land.ArtRevision < 455) return; float best = 28 * U * 28 * U; int which = -1; var way = View.Fairway;
             if (way != null) for (int k = 0; k < way.Buoys.Count; k++) { var b = way.Buoys[k]; if (View.Lands.Hidden(View.Land.Idx((int)b.X, (int)b.Z))) continue; var m = way.Middle(k); var p = cam.WorldToScreenPoint(LandView.ToWorld(m[0], m[1], m[2])); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; which = k; } }
+            var next = View.Villagers; int who = -1; if (next != null) foreach (var m in next.People) { if (!m.Here) continue; Folk.Drawn(m.F, out double mx, out double my, out double mz); var p = cam.WorldToScreenPoint(LandView.ToWorld(mx, my + .25, mz)); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; who = m.K; } }      // step U988
+            if (who >= 0) { if (next.Hail(who)) { var m = next.People[who]; AnswerView.Now?.Greet(m.Look.Dress ? who * 2 : who * 2 + 1, false); Toast(next.Words(who), false, 2.6f); } return; }
             if (which >= 0) { way.Knock(which); return; }
             if (Volcano.On(View.Land) && View.Lands.LandOpen(7) && PickCell(screen, out int i, out int j) && Volcano.Ash(View.Land, i + .5, j + .5) > .5) View.SmokingHill.Rouse();
         }
