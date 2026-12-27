@@ -152,6 +152,7 @@ namespace TerraMir.Core
             ["own_ffl_beetle"] = FireflyBeetle, ["own_ffl_wing"] = FireflyWing,      // step U969
             ["own_vlk_drop"] = Volcano.Glob,      // step U972
             ["own_stl_lamp"] = Lantern,      // step U973
+            ["own_trv_hat"] = TravelHat, ["own_trv_pack"] = TravelPack, ["own_trv_mug"] = TravelMug, ["own_trv_fiddle"] = TravelFiddle, ["own_trv_bow"] = TravelBow, ["own_acc_bel"] = AccordionBellows, ["own_acc_end"] = AccordionEnd,      // step U991 (Core/Strangers)
             ["own_stb_body"] = PaddockHorse, ["own_stb_head"] = PaddockHead, ["own_crt_horse"] = CartHorse, ["own_crt_head"] = CartHead, ["own_crt_body"] = CartBody, ["own_crt_bow"] = CartBow, ["own_crt_shaft"] = CartShaft, ["own_crt_rein"] = CartRein, ["own_crt_wheel"] = CartWheel, ["own_crt_logs"] = CartLogs, ["own_crt_hay"] = CartHay,      // step U990 (Core/Teamster)
             ["own_mph_body"] = MorphoBody, ["own_mph_right"] = MorphoRight, ["own_mph_left"] = MorphoLeft, ["own_mph_fruit"] = MorphoFruit,      // step U951
             ["own_clm_lead"] = ClimberLead, ["own_clm_mate"] = ClimberMate, ["own_clm_leadhead"] = ClimberLeadHead, ["own_clm_matehead"] = ClimberMateHead, ["own_clm_uparm"] = ClimberUpArm, ["own_clm_forearm"] = ClimberForeArm, ["own_clm_hand"] = ClimberHand, ["own_clm_thigh"] = ClimberThigh, ["own_clm_shin"] = ClimberShin, ["own_clm_boot"] = ClimberBoot, ["own_clm_rope"] = ClimbingRope, ["own_clm_flag"] = SummitFlag,      // step U949 (Core/Climbers)

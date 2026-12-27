@@ -2,7 +2,7 @@
 // three stripes, green, gold and green, each a strip of ten pieces) bent each frame as it hangs and ripples and turned
 // downwind, both faces lit; and the accordion player (GEO.acc72) on the bench by the porch, his bellows (accB72) opening
 // and closing between the two ends (accE72) while he plays, fading in at dusk and out at night's end. The hall's life
-// runs here each frame.
+// runs here each frame. Step U991 (Core/Strangers): the player is a person with an accordion.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,7 +13,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh flag, body, bel, end;
+        Mesh flag, body, bel, end; Figures player;
         Material mat;
         float[] bx, by;       // the flag's points as built (three.js frame)
         Vector3[] fv, fn;     // the flag's points and normals now, front then back
@@ -35,6 +35,7 @@ namespace TerraMir
             }
             if (fd == null || body == null || bel == null || end == null) { Debug.LogError("TerraMir: meshes.bytes has no people's hall meshes"); enabled = false; return; }
             mat = new Material(smooth);   // matNoSnow, and the flag's Lambert with vertex colours
+            if (View.Land.ArtRevision >= 455 && BuildingView.Soft) { bel = BuildingView.Figure("own_acc_bel", gamma); end = BuildingView.Figure("own_acc_end", gamma); player = new Figures(1, false, k => Strangers.Player); }
             // the flag: its own copy of the cloth for each face, so that both are lit
             n = fd.n - fd.n % 3;
             bx = new float[n]; by = new float[n]; fv = new Vector3[2 * n]; fn = new Vector3[2 * n];
@@ -92,11 +93,19 @@ namespace TerraMir
             if (h.K <= .01) return;
             var am = Matrix4x4.TRS(LandView.ToWorld(p[0] + NHall.PLAYER[0], p[1] + NHall.PLAYER[1], p[2] + NHall.PLAYER[2]),
                                    Quaternion.AngleAxis((float)(h.Sway(t) * Mathf.Rad2Deg), Vector3.forward), Vector3.one * (float)h.K);
+            if (player != null) { Play(h, am * Matrix4x4.Translate(new Vector3(0, (float)Strangers.SEAT, 0)), p, dt, t); return; }
             Draws.One(body, am, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             float bw = (float)h.Bellows(t), by0 = (float)NHall.BELLOWS[1], bz = -(float)NHall.BELLOWS[2];
             Draws.One(bel, am * Matrix4x4.TRS(new Vector3(0, by0, bz), Quaternion.identity, new Vector3(bw, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Draws.One(end, am * Matrix4x4.Translate(new Vector3(-(.06f * bw + .02f), by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Draws.One(end, am * Matrix4x4.Translate(new Vector3(.06f * bw + .02f, by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
+
+        void Play(NHall h, Matrix4x4 at, double[] p, float dt, float t)
+        {
+            double wide = h.Bellows(t); var f = player[0]; f.Update(dt, p[0], p[2], 0, t * 6, Figure.Stance.Sit, Figure.Hands.Hold); player.Hold(0, Strangers.Squeezes(wide, -1), Strangers.Squeezes(wide, 1), dt); player.Add(0, at, at, Strangers.PLAYER_CLOTH); player.Draw(); var d = at * Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); var c = Strangers.CHEST;
+            Draws.One(bel, d * Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.identity, new Vector3((float)wide, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true); foreach (int e in SIDES) Draws.One(end, d * Matrix4x4.Translate(LandView.ToWorld(c[0] + e * Strangers.EndX(wide), c[1], c[2])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+        static readonly int[] SIDES = { -1, 1 };
     }
 }

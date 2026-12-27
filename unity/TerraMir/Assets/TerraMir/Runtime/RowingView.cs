@@ -14,7 +14,7 @@ namespace TerraMir
         public LandView View;
 
         readonly Mesh[] hull = new Mesh[Rowing.N], rower = new Mesh[Rowing.N];
-        Mesh oar;
+        Mesh oar; Figures people;
         Material mat;
 
         void Start()
@@ -35,6 +35,7 @@ namespace TerraMir
             for (int k = 0; k < Rowing.N; k++)
                 if (hull[k] == null || rower[k] == null || oar == null) { Debug.LogError("TerraMir: meshes.bytes has no rowing boats"); enabled = false; return; }
             mat = new Material(smooth);   // matNoSnow
+            if (View.Land.ArtRevision >= 455 && BuildingView.Soft) people = new Figures(Rowing.N, false, Strangers.Rower);      // step U991
         }
 
         // three.js rotation.set(x, y, z) (order XYZ), with z mirrored
@@ -65,10 +66,24 @@ namespace TerraMir
                 Draw(hull[k], g);
                 if (b.Rk <= .01) continue;
                 float rk = (float)b.Rk, kS = Mathf.Clamp01((float)((b.Ps - .5) / 1.1));   // shipped oars lie inside the boat on the thwarts
+                if (people != null)
+                {
+                    // the oars turn on the gunwale, the hands go with them
+                    var ol = g * Matrix4x4.TRS(new Vector3(-.15f + .06f * kS, (float)Strangers.LOCK + .02f * kS, -(-.12f + .3f * kS)), Xyz(0, System.Math.PI - b.Ps, b.Rz), Vector3.one * rk); var or = g * Matrix4x4.TRS(new Vector3(.15f - .06f * kS, (float)Strangers.LOCK + .02f * kS, -(-.12f + .3f * kS)), Xyz(0, b.Ps, b.Rz), Vector3.one * rk);
+                    var at = g * Matrix4x4.TRS(LandView.ToWorld(0, Strangers.THWART, Strangers.AFT), Xyz(b.Lean, 0, 0) * Quaternion.AngleAxis(180, Vector3.up), Vector3.one * (float)Strangers.ROWER * rk); var f = people[k]; f.Update(dt, b.X, b.Z, 0, t * 6 + b.Ph, Figure.Stance.Sit, Figure.Hands.Hold);
+                    var into = (at * Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0))).inverse; people.Hold(k, Hand(into, ol, or, -1), Hand(into, ol, or, 1), dt); people.Add(k, at, at, Strangers.RowerCloth(k)); Draw(oar, ol); Draw(oar, or); continue;
+                }
                 Draw(rower[k], g * Matrix4x4.TRS(new Vector3(0, .1775f, .02f), Xyz(b.Lean, 0, 0), Vector3.one * rk));
                 Draw(oar, g * Matrix4x4.TRS(new Vector3(-.15f + .06f * kS, .15f + .04f * kS, -(-.12f + .3f * kS)), Xyz(0, System.Math.PI - b.Ps, b.Rz), Vector3.one * rk));
                 Draw(oar, g * Matrix4x4.TRS(new Vector3(.15f - .06f * kS, .15f + .04f * kS, -(-.12f + .3f * kS)), Xyz(0, b.Ps, b.Rz), Vector3.one * rk));
             }
+            people?.Draw();
+        }
+
+        // the grip of the oar that is on this side of the rower (-1: the right hand's), in the rower's own space
+        static Grips.At Hand(in Matrix4x4 into, in Matrix4x4 a, in Matrix4x4 b, int side)
+        {
+            var grip = new Vector3((float)Strangers.GRIP, 0, 0); Vector3 p = into.MultiplyPoint3x4(a.MultiplyPoint3x4(grip)), q = into.MultiplyPoint3x4(b.MultiplyPoint3x4(grip)); var h = (p.x < q.x) == (side < 0) ? p : q; return new Grips.At(h.x, h.y, -h.z);
         }
     }
 }

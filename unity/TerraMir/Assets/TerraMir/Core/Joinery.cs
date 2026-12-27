@@ -10,17 +10,18 @@ namespace TerraMir.Core
     public static class Joinery
     {
         // a slab on a wall: its thin axis (0 or 2), which way along it is out of doors, how light its wall is
-        public sealed class Slab { public Sculpt.Part Of; public bool Door, New; public int Thin; public double Out, Wall; public Sculpt.Part On; }
+        public sealed class Slab { public Sculpt.Part Of; public bool Door, New, Pale; public int Thin; public double Out, Wall; public Sculpt.Part On; }
         static double[] C(params double[] c) => c;
-        static readonly double[] WOOD = { .34, .17, .07 }, CREAM = { .80, .70, .52 }, BRASS = { .86, .55, .14 }, TROUGH = { .42, .20, .085 }, LEAF = { .10, .34, .05 }, GLASS = { .27, .53, .63 };
+        static readonly double[] WOOD = { .34, .17, .07 }, CREAM = { .80, .70, .52 }, BRASS = { .86, .55, .14 }, TROUGH = { .42, .20, .085 }, LEAF = { .10, .34, .05 }, GLASS = { .27, .53, .63 }, DEEP = { .045, .135, .255 };
         static readonly double[][] PETALS = { new[] { .90, .10, .12 }, new[] { .98, .62, .10 }, new[] { .93, .32, .58 }, new[] { .96, .92, .84 } };
 
         static readonly string[] HUTS = { "bld_sawmill", "bld_sawmill2", "bld_tools" };      // houses that have not even a door (step U776)
+        const string PALE = "bld_school";      // step U991: its panes have the colour of its walls, only two boards and a bar showed that there were windows
 
         // type: the mesh's name without its «Site»
         public static List<Slab> Find(IReadOnlyList<float> p, IReadOnlyList<float> c, string type = null)
         {
-            var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false;
+            var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false, pale = type == PALE; double proud = pale ? .004 : .002;
             foreach (var q in parts)
             {
                 if (q.Faces != 12) continue; int a = q.Half(0) < q.Half(2) ? 0 : 2, b = 2 - a; double thin = q.Half(a) * 2, w = q.Half(b) * 2, h = q.Half(1) * 2, most = Math.Max(q.Col[0], Math.Max(q.Col[1], q.Col[2]));
@@ -31,8 +32,8 @@ namespace TerraMir.Core
                 Sculpt.Part wall = null; double size = 0; foreach (var o in parts) { if (o == q || o.Half(a) < .1 || o.Lo[b] > q.Lo[b] + .01 || o.Hi[b] < q.Hi[b] - .01 || o.Hi[1] < q.Mid(1) + .2 * h || o.Lo[1] > q.Mid(1) - .2 * h) continue; double off = Math.Abs(q.Mid(a) - o.Mid(a)); if (off < .55 * o.Half(a) || off > o.Half(a) + .06) continue; double v = o.Half(0) * o.Half(1) * o.Half(2); if (v > size) { size = v; wall = o; } }
                 if (wall == null) continue; double to = Math.Sign(q.Mid(a) - wall.Mid(a)), front = to > 0 ? q.Hi[a] : q.Lo[a];
                 // one that has something on it already is left as it is
-                bool dressed = false; foreach (var o in parts) if (o != q && o != wall && o.Half(a) < .06 && (to > 0 ? o.Hi[a] - front : front - o.Lo[a]) > .002 && (to > 0 ? o.Lo[a] - front : front - o.Hi[a]) < .02 && Math.Abs(o.Mid(b) - q.Mid(b)) < .3 * w && Math.Abs(o.Mid(1) - q.Mid(1)) < .3 * h) dressed = true; if (dressed) continue;
-                r.Add(new Slab { Of = q, Door = door, Thin = a, Out = to, On = wall, Wall = (wall.Col[0] + wall.Col[1] + wall.Col[2]) / 3 });
+                bool dressed = false; foreach (var o in parts) if (o != q && o != wall && o.Half(a) < .06 && (to > 0 ? o.Hi[a] - front : front - o.Lo[a]) > proud && (to > 0 ? o.Lo[a] - front : front - o.Hi[a]) < .02 && Math.Abs(o.Mid(b) - q.Mid(b)) < .3 * w && Math.Abs(o.Mid(1) - q.Mid(1)) < .3 * h) dressed = true; if (dressed) continue;
+                r.Add(new Slab { Of = q, Door = door, Thin = a, Out = to, On = wall, Wall = pale ? 0 : (wall.Col[0] + wall.Col[1] + wall.Col[2]) / 3, Pale = pale && window });
             }
             if (type != null && Array.IndexOf(HUTS, type) >= 0 && r.Count == 0)
             {
@@ -95,7 +96,7 @@ namespace TerraMir.Core
 
         static void Window(Sculpt m, Slab s, int seed)
         {
-            int a = s.Thin, b = 2 - a; double x0 = s.Of.Lo[b], x1 = s.Of.Hi[b], y0 = s.Of.Lo[1], y1 = s.Of.Hi[1], w = x1 - x0, h = y1 - y0, back = -Math.Min(.05, s.Of.Half(a) * 2), t = Math.Min(.026, .14 * w); var trim = s.Wall > .33 ? WOOD : CREAM; if (s.New) Box(m, s, x0, x1, y0, y1, back, 0, GLASS);
+            int a = s.Thin, b = 2 - a; double x0 = s.Of.Lo[b], x1 = s.Of.Hi[b], y0 = s.Of.Lo[1], y1 = s.Of.Hi[1], w = x1 - x0, h = y1 - y0, back = -Math.Min(.05, s.Of.Half(a) * 2), t = Math.Min(.026, .14 * w); var trim = s.Wall > .33 ? WOOD : CREAM; if (s.New) Box(m, s, x0, x1, y0, y1, back, 0, GLASS); if (s.Pale) Box(m, s, x0, x1, y0, y1, 0, .0036, DEEP);
             Box(m, s, x0 - t * .6, x0 + t * .4, y0, y1, back, .014, trim); Box(m, s, x1 - t * .4, x1 + t * .6, y0, y1, back, .014, trim); Box(m, s, x0 - t * .9, x1 + t * .9, y1 - t * .3, y1 + t, back, .019, trim, 1.05);
             double mid = (x0 + x1) / 2; Box(m, s, mid - .007, mid + .007, y0, y1, 0, .008, trim, .95); if (h > .16) Box(m, s, x0, x1, y0 + h * .56, y0 + h * .56 + .013, 0, .007, trim, .95);
             Box(m, s, x0 - .032, x1 + .032, y0 - .018, y0 + .006, back, .04, trim, 1.05); if (y0 < .32 || w < .15) return;

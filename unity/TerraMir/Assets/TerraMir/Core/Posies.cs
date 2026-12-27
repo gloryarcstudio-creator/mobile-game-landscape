@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static class Posies
     {
-        static readonly HashSet<string> WITH = new HashSet<string> { "dec_10", "dec_21", "dec_24", "dec_31", "dec_55", "manor", "terem", "apiary" };
+        static readonly HashSet<string> WITH = new HashSet<string> { "dec_10", "dec_21", "dec_24", "dec_31", "dec_55", "manor", "terem", "apiary", "bld_inn", "bld_nhall", "bld_school" };
         public static bool Is(string type) => WITH.Contains(type);
 
         public static bool Flower(Sculpt.Part q)
