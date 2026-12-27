@@ -15,10 +15,10 @@ GROUPS = ['Звери, птицы и погода долины', 'Жители �
 NOT_HERE = set('''geese floe snowdrop srl318 lnk287 kls276 hock255 pozem251 valenok249 flake244 diamond238 iceyacht235 tits223 fir221 sap217
 eggs197 roof195 firstsnow192 icecut143 leafsmoke135 glide134 umbrella127 ermine123
 frost112 rake109 epiph107 breath105 roofsnow101 rug99 blizzard88 croc83 tumble80 turtle79 pile fair cobweb sleigh maslen snowman sled icefish
-banya aurora carol icicle angel shovel parrot lizard eagle monkey morpho seal sloth glk304 lvw312 tsg314
+banya aurora carol icicle angel shovel parrot lizard eagle monkey seal sloth glk304 lvw312 tsg314
 sfort203 bullfinch'''.split())
 FAR = set('eclipse243 comet178 balloon96 moon90 kitefest81 storm76 heatflash kite rainbow murmur firework star ship'.split())
-MESH = {'climber': 'own_clm_lead own_clm_mate', 'marmot': 'own_mrm_body', 'ibex': 'own_ibx_billy own_ibx_nanny own_ibx_kid', 'jerboa': 'own_jrb_body', 'flamingo': 'own_flm_body own_flm_fly', 'camel': 'own_cml_body', 'dogsled': 'own_dsg_grey', 'reindeer': 'own_rdr_body', 'ptarmigan': 'own_pta_bird own_pta_fly', 'bfly': 'rs_bfl_wings', 'kupala': 'rs_kup_wreath', 'beekeeper': 'rs_bee_smoker', 'swarm75': 'rs_roj_cluster', 'bzr327': 'bzr_pies bzr_toys bzr_honey', 'mlk309': 'rs_mlk_saucer',
+MESH = {'morpho': 'own_mph_body own_mph_right', 'climber': 'own_clm_lead own_clm_mate', 'marmot': 'own_mrm_body', 'ibex': 'own_ibx_billy own_ibx_nanny own_ibx_kid', 'jerboa': 'own_jrb_body', 'flamingo': 'own_flm_body own_flm_fly', 'camel': 'own_cml_body', 'dogsled': 'own_dsg_grey', 'reindeer': 'own_rdr_body', 'ptarmigan': 'own_pta_bird own_pta_fly', 'bfly': 'rs_bfl_wings', 'kupala': 'rs_kup_wreath', 'beekeeper': 'rs_bee_smoker', 'swarm75': 'rs_roj_cluster', 'bzr327': 'bzr_pies bzr_toys bzr_honey', 'mlk309': 'rs_mlk_saucer',
         'ptb305': 'ptb_black', 'crayfish201': 'rs_crf_bucket', 'milk122': 'rs_mk_pail', 'hat121': 'rs_ht_hat', 'shepherd119': 'rs_shp_horn', 'wash116': 'rs_ws_cloth', 'yoke114': 'rs_yk_yoke',
         'magpie120': 'magpie', 'otter118': 'otter', 'nightingale117': 'nightingale', 'lark113': 'lark', 'cuckoo110': 'cuckoo', 'rooster102': 'rooster', 'sail97': 'sb_hull', 'balloon96': 'bl_balloon',
         'lamp93': 'rs_lm_pole', 'rabbit': 'rabbit0 rabbit1 rabbit2 rabbit3', 'goat': 'goatbody', 'windmill': 'wm_sails', 'smith': 'hammer', 'kite': 'toy_kite',
@@ -32,6 +32,7 @@ MAN = {'swim': 'Swim', 'painter': 'Paint', 'workbench': 'Wb', 'shadoof': 'Shd', 
        'cabbage': 'Cab', 'ski': 'Ski'}   # step U910
 HINT = {
  'reindeer': 'Стадо с оленёнком бродит по снежной долине на западе Большого острова: щиплет мох из-под снега и раскапывает его копытом',   # step U942: the lands of Glory's map
+ 'morpho': 'Семь больших синих бабочек вьются над упавшей папайей в джунглях: садятся на неё, складывают крылья и становятся бурыми',
  'climber': 'Двое скалолазов в одной связке поднимаются по уступам скал, ставят на вершине флажок и спускаются обратно',
  'marmot': 'Сурки живут у нор на ровных местах среди скал: пасутся и греются на камне, а по свисту дозорного все разом прячутся',
  'ibex': 'Шесть горных козлов живут на высоких скалах: скачут с уступа на уступ, а два козла порой меряются рогами',

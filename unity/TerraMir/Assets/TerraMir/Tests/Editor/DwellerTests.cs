@@ -212,6 +212,33 @@ namespace TerraMir.Tests
         }
 
         // step U949
+        // step U951
+        [Test]
+        public void TheMorphosComeToTheFruit()
+        {
+            var s = Wire(new Morphos(land, lands, town, folk)); s.Settle(); Assert.GreaterOrEqual(s.Homes.Count, 5); Assert.IsTrue(s.Homes.Exists(h => land.Region[h] == 1), "one is on the land that opens first"); foreach (int h in s.Homes) { Assert.AreEqual(Dweller.JUNGLE, land.Climate[h]); Assert.GreaterOrEqual(land.Heights[h], 3); Assert.AreNotEqual(Flora.T_TREE, land.Obj[h + land.W]); }
+            var home = s.Homes[0]; cx = home % land.W + .5; cz = home / land.W + .5; Run(s, 5); Assert.AreEqual(Morphos.N, s.All.Count); Assert.AreEqual(home, s.Home); var was = s.All.Select(q => (q.X, y: q.Y + q.Bob, q.Z)).ToArray(); int sits = 0, steps = 0, folded = 0, open = 0; double far = 0;
+            Run(s, 240, () =>
+            {
+                steps++; Assert.AreEqual(Morphos.N, s.Bodies.N); Assert.AreEqual(Morphos.N, s.Rights.N); Assert.AreEqual(Morphos.N, s.Lefts.N); Assert.AreEqual(1, s.Fruit.N); int now = 0; var seats = new HashSet<int>();
+                foreach (var q in s.All)
+                {
+                    var w = was[q.K]; Assert.LessOrEqual(Math.Sqrt((q.X - w.X) * (q.X - w.X) + (q.Y + q.Bob - w.y) * (q.Y + q.Bob - w.y) + (q.Z - w.Z) * (q.Z - w.Z)), .12); was[q.K] = (q.X, q.Y + q.Bob, q.Z); Assert.Greater(q.Y, land.StandY(q.X, q.Z) - .02, "over the ground"); far = Math.Max(far, TerraMath.JsHypot(q.X - cx, q.Z - cz));
+                    if (q.Seat >= 0) Assert.IsTrue(seats.Add(q.Seat), "each has its own place"); if (q.Does != Morphos.Does.Sits) continue; now++; if (q.Wing > 1.3) folded++; if (q.Wing < .4) open++;
+                }
+                Assert.LessOrEqual(now, Morphos.MOST); sits += now;
+            });
+            Assert.Greater(s.Landings, 15); Assert.Greater(s.Opens, 10); Assert.Greater(folded, 3 * open); Assert.Greater(open, 60); Assert.Greater(sits / (double)steps, 1.2); Assert.Less(far, Morphos.ROUND + .8); Assert.IsTrue(told.Contains("morpho1"));
+        }
+
+        [Test]
+        public void TheMorphosGoUpWhenSomebodyComes()
+        {
+            var s = Wire(new Morphos(land, lands, town, folk)); s.Settle(); var home = s.Homes[0]; cx = home % land.W + .5; cz = home / land.W + .5; for (int n = 0; n < 60 && s.All.Count(q => q.Does == Morphos.Does.Sits) < 2; n++) Run(s, 1); Assert.GreaterOrEqual(s.All.Count(q => q.Does == Morphos.Does.Sits), 2);
+            bool here = true; s.KidsNear = (x, z, r) => here ? 1 : 0; Run(s, 1.2); Assert.AreEqual(1, s.Frights); Assert.AreEqual(0, s.All.Count(q => q.Does != Morphos.Does.Flies)); Run(s, 4); Assert.AreEqual(0, s.All.Count(q => q.Does == Morphos.Does.Sits)); here = false; Run(s, 40); Assert.Greater(s.All.Count(q => q.Does != Morphos.Does.Flies), 0, "they come back");
+            eve = .9; Run(s, 12); Assert.AreEqual(0, s.Bodies.N, "asleep in the evening");
+        }
+
         [Test]
         public void TheBirdIslandBelongsToItsBirds()
         {
@@ -253,7 +280,7 @@ namespace TerraMir.Tests
             double[] a = { .1, .3, .2 }, e = new double[3]; foreach (double far in new[] { .04, .08, .11 }) for (int k = 0; k < 12; k++) { double w = k * Math.PI / 6; var b = new[] { a[0] + far * Math.Sin(w), a[1] - far * .3, a[2] + far * Math.Cos(w) }; var to = (double[])b.Clone(); Climbers.Bend(a, b, .062, .062, 0, 1, .2, e); double D(double[] p, double[] q) => Math.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])); Assert.AreEqual(.062, D(a, e), 1e-6); Assert.AreEqual(.062, D(e, b), 1e-6); Assert.Less(D(b, to), .006); Assert.Greater(e[1], (a[1] + b[1]) / 2 - 1e-6); }
         }
 
-        [TestCase("own_rdr_body")] [TestCase("own_clm_lead")] [TestCase("own_clm_mate")] [TestCase("own_clm_leadhead")] [TestCase("own_clm_matehead")] [TestCase("own_clm_uparm")] [TestCase("own_clm_forearm")] [TestCase("own_clm_hand")] [TestCase("own_clm_thigh")] [TestCase("own_clm_shin")] [TestCase("own_clm_boot")] [TestCase("own_clm_rope")] [TestCase("own_clm_flag")] [TestCase("own_mrm_body")] [TestCase("own_mrm_head")] [TestCase("own_mrm_arm")] [TestCase("own_mrm_leg")] [TestCase("own_mrm_tail")] [TestCase("own_mrm_hole")] [TestCase("own_mrm_stone")] [TestCase("own_ibx_body")] [TestCase("own_ibx_billy")] [TestCase("own_ibx_nanny")] [TestCase("own_ibx_kid")] [TestCase("own_ibx_upfore")] [TestCase("own_ibx_lowfore")] [TestCase("own_ibx_uphind")] [TestCase("own_ibx_lowhind")] [TestCase("own_jrb_body")] [TestCase("own_jrb_head")] [TestCase("own_jrb_haunch")] [TestCase("own_jrb_shin")] [TestCase("own_jrb_foot")] [TestCase("own_jrb_tail")] [TestCase("own_jrb_brush")] [TestCase("own_jrb_hole")] [TestCase("own_flm_body")] [TestCase("own_flm_fly")] [TestCase("own_flm_neck")] [TestCase("own_flm_head")] [TestCase("own_flm_thigh")] [TestCase("own_flm_shank")] [TestCase("own_flm_wing")] [TestCase("own_flm_hand")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
+        [TestCase("own_rdr_body")] [TestCase("own_mph_body")] [TestCase("own_mph_right")] [TestCase("own_mph_left")] [TestCase("own_mph_fruit")] [TestCase("own_clm_lead")] [TestCase("own_clm_mate")] [TestCase("own_clm_leadhead")] [TestCase("own_clm_matehead")] [TestCase("own_clm_uparm")] [TestCase("own_clm_forearm")] [TestCase("own_clm_hand")] [TestCase("own_clm_thigh")] [TestCase("own_clm_shin")] [TestCase("own_clm_boot")] [TestCase("own_clm_rope")] [TestCase("own_clm_flag")] [TestCase("own_mrm_body")] [TestCase("own_mrm_head")] [TestCase("own_mrm_arm")] [TestCase("own_mrm_leg")] [TestCase("own_mrm_tail")] [TestCase("own_mrm_hole")] [TestCase("own_mrm_stone")] [TestCase("own_ibx_body")] [TestCase("own_ibx_billy")] [TestCase("own_ibx_nanny")] [TestCase("own_ibx_kid")] [TestCase("own_ibx_upfore")] [TestCase("own_ibx_lowfore")] [TestCase("own_ibx_uphind")] [TestCase("own_ibx_lowhind")] [TestCase("own_jrb_body")] [TestCase("own_jrb_head")] [TestCase("own_jrb_haunch")] [TestCase("own_jrb_shin")] [TestCase("own_jrb_foot")] [TestCase("own_jrb_tail")] [TestCase("own_jrb_brush")] [TestCase("own_jrb_hole")] [TestCase("own_flm_body")] [TestCase("own_flm_fly")] [TestCase("own_flm_neck")] [TestCase("own_flm_head")] [TestCase("own_flm_thigh")] [TestCase("own_flm_shank")] [TestCase("own_flm_wing")] [TestCase("own_flm_hand")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
         public void EachModelIsWhole(string type)
         {
             var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, tri)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(tri.Count / 3, type.EndsWith("_man") ? 7500 : 6000);
