@@ -7,11 +7,15 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U963: sea buckthorn on the sands, barberry on the rocks
+    // Steps U963, U1001: sea buckthorn on the sands, barberry on the rocks, blueberries in the snow, cacao in the jungle
     public class LandBushesTests
     {
-        static bool Ripe(string kind) => kind == LandBushes.SANDS || kind == LandBushes.ROCKS;
-        static bool Berry(MeshData m, int v) => m.name.StartsWith("rock") ? m.col[v * 3] > .33 && m.col[v * 3 + 1] < m.col[v * 3] * .1 : m.col[v * 3] > .6 && m.col[v * 3 + 2] < .06;
+        static bool Ripe(string kind) => !kind.EndsWith("Empty");
+        // a corner of a berry or of a pod, by its colour
+        static bool Berry(MeshData m, int v)
+        {
+            double r = m.col[v * 3], g = m.col[v * 3 + 1], b = m.col[v * 3 + 2]; if (m.name.StartsWith("rock")) return r > .33 && g < r * .1; if (m.name.StartsWith("snow")) return b > g * 1.5; if (m.name.StartsWith("jungle")) return r > g * 1.2 && b < .0505 && r > .3; return r > .6 && b < .06;
+        }
         static LandShape Land() { var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; return land; }
 
         [Test]
@@ -29,7 +33,7 @@ namespace TerraMir.Tests
         {
             foreach (string kind in LandBushes.Kinds) foreach (bool far in new[] { false, true })
             {
-                var m = LandBushes.Make(kind, far); int red = Enumerable.Range(0, m.n).Count(v => Berry(m, v)); if (!Ripe(kind)) { Assert.AreEqual(0, red, kind); continue; } Assert.Greater(red, far ? 90 : 500, kind);
+                var m = LandBushes.Make(kind, far); int red = Enumerable.Range(0, m.n).Count(v => Berry(m, v)); if (!Ripe(kind)) { Assert.AreEqual(0, red, kind); continue; } Assert.Greater(red, far ? 50 : 300, kind);
                 for (int side = 0; side < 4; side++) { double a = Math.PI * .5 * side; Assert.Greater(Enumerable.Range(0, m.n).Count(v => Berry(m, v) && m.pos[v * 3] * Math.Cos(a) + m.pos[v * 3 + 2] * Math.Sin(a) > .06), far ? 12 : 60, kind + " from every side"); }
             }
         }
@@ -50,8 +54,8 @@ namespace TerraMir.Tests
         [Test]
         public void EveryLandHasItsOwn()
         {
-            var land = Land(); int sands = 0, rocks = 0, others = 0; for (int c = 0; c < land.N; c++) { string kind = LandBushes.At(land, c, true), bare = LandBushes.At(land, c, false); if (kind == LandBushes.SANDS) { sands++; Assert.AreEqual(LandBushes.SANDS_BARE, bare); } else if (kind == LandBushes.ROCKS) { rocks++; Assert.AreEqual(LandBushes.ROCKS_BARE, bare); } else { others++; Assert.IsNull(kind); Assert.IsNull(bare); } }
-            Assert.Greater(sands, 200); Assert.Greater(rocks, 200); Assert.Greater(others, 2000); Assert.IsNull(LandBushes.At(land, land.Idx(12, 14), true), "the first valley");
+            var land = Land(); var many = new Dictionary<string, int>(); int others = 0; for (int c = 0; c < land.N; c++) { string kind = LandBushes.At(land, c, true), bare = LandBushes.At(land, c, false); if (kind == null) { others++; Assert.IsNull(bare); continue; } many[kind] = many.TryGetValue(kind, out int n) ? n + 1 : 1; Assert.AreEqual(kind + "Empty", bare); }
+            foreach (string kind in LandBushes.Kinds) if (Ripe(kind)) Assert.Greater(many[kind], 200, kind); Assert.Greater(others, 1000); Assert.IsNull(LandBushes.At(land, land.Idx(12, 14), true), "the first valley");
         }
 
         // each bush of the land is drawn once, whatever kind it is; on the page's world all are as they were
@@ -61,14 +65,25 @@ namespace TerraMir.Tests
             foreach (string world in new[] { "world-u455", "world" })
             {
                 var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/" + world).text); var land = LandShape.FromWorld(w); if (world != "world") land.ArtRevision = 455; var lands = Lands.FromWorld(w, land); int full = 0, bare = 0; for (int c = 0; c < land.N; c++) if (land.Obj[c] == Flora.T_BUSH) { if (++full % 3 == 0) { land.Obj[c] = Flora.T_BUSH_EMPTY; full--; bare++; } }
-                var o = Flora.Build(land, lands); int Of(params string[] kinds) => kinds.Sum(k => o.TryGetValue(k, out var l) ? l.Count : 0); Assert.AreEqual(full, Of("bush", "winterBush", LandBushes.SANDS, LandBushes.ROCKS), world); Assert.AreEqual(bare, Of("bushEmpty", BerryBush.COLD_BARE, LandBushes.SANDS_BARE, LandBushes.ROCKS_BARE), world); int own = Of(LandBushes.Kinds); if (world == "world") Assert.AreEqual(0, own); else Assert.Greater(own, 10);
+                var o = Flora.Build(land, lands); int Of(params string[] kinds) => kinds.Sum(k => o.TryGetValue(k, out var l) ? l.Count : 0); Assert.AreEqual(full, Of("bush", "winterBush", LandBushes.SANDS, LandBushes.ROCKS, LandBushes.SNOW, LandBushes.JUNGLE), world); Assert.AreEqual(bare, Of("bushEmpty", LandBushes.SANDS_BARE, LandBushes.ROCKS_BARE, LandBushes.SNOW_BARE, LandBushes.JUNGLE_BARE), world); int own = Of(LandBushes.Kinds); if (world == "world") Assert.AreEqual(0, own); else Assert.Greater(own, 10);
             }
         }
 
         [Test]
         public void TheCardCallsItByItsName()
         {
-            var land = Land(); int sand = -1, rock = -1; for (int c = 0; c < land.N; c++) { string k = LandBushes.At(land, c, true); if (k == LandBushes.SANDS) sand = c; else if (k == LandBushes.ROCKS) rock = c; } Assert.AreEqual("Облепиха", LandBushes.Name(land, sand)); Assert.AreEqual("Барбарис", LandBushes.Name(land, rock)); Assert.IsNull(LandBushes.Name(land, land.Idx(12, 14)));
+            var land = Land(); foreach (var (kind, name) in new[] { (LandBushes.SANDS, "Облепиха"), (LandBushes.ROCKS, "Барбарис"), (LandBushes.SNOW, "Голубика"), (LandBushes.JUNGLE, "Какао") }) Assert.AreEqual(name, LandBushes.Name(land, Enumerable.Range(0, land.N).First(c => LandBushes.At(land, c, true) == kind))); Assert.IsNull(LandBushes.Name(land, land.Idx(12, 14)));
+        }
+
+        // in the snow every bough carries a cushion, picked or not; nothing white anywhere else
+        [Test]
+        public void OnlyInTheSnowTheyCarrySnow()
+        {
+            foreach (string kind in LandBushes.Kinds) foreach (bool far in new[] { false, true })
+            {
+                var m = LandBushes.Make(kind, far); var white = Enumerable.Range(0, m.n).Where(v => m.col[v * 3] > .6 && m.col[v * 3 + 1] > .7 && m.col[v * 3 + 2] > .8).ToArray(); if (!kind.StartsWith("snow")) { Assert.IsEmpty(white, kind); continue; }
+                Assert.Greater(white.Length, far ? 50 : 120, kind); foreach (int v in white) Assert.Greater(m.pos[v * 3 + 1], .2, kind + ": snow lies on the boughs");
+            }
         }
     }
 }

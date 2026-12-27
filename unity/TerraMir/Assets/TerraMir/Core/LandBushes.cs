@@ -1,27 +1,27 @@
 // Step U963: the bushes with berries of the sands and of the rocks. The round green bush of the meadow with its red berries grew on the dunes and on bare stone too. On the sands it is sea buckthorn: upright stems with narrow
 // silvery leaves and orange berries sitting close along them; on the rocks barberry: long canes that bow outwards, golden green leaves in tufts, redder towards the ends, and scarlet berries that hang under them in rows.
-// Both are as large as the bush of the meadow and stand with their berries and without.
+// Both are as large as the bush of the meadow and stand with their berries and without. Those of the snow and of the jungle: FarBushes.cs (step U1001).
 using System;
 using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public static class LandBushes
+    public static partial class LandBushes
     {
-        public const string SANDS = "sandBush", SANDS_BARE = "sandBushEmpty", ROCKS = "rockBush", ROCKS_BARE = "rockBushEmpty"; public static readonly string[] Kinds = { SANDS, SANDS_BARE, ROCKS, ROCKS_BARE };
+        public const string SANDS = "sandBush", SANDS_BARE = "sandBushEmpty", ROCKS = "rockBush", ROCKS_BARE = "rockBushEmpty", SNOW = "snowBush", SNOW_BARE = "snowBushEmpty", JUNGLE = "jungleBush", JUNGLE_BARE = "jungleBushEmpty"; public static readonly string[] Kinds = { SANDS, SANDS_BARE, ROCKS, ROCKS_BARE, SNOW, SNOW_BARE, JUNGLE, JUNGLE_BARE };
         static readonly double[] ORANGE = Evening.Lin(0xf58a12), AMBER = Evening.Lin(0xffb02e), SILVER = Evening.Lin(0x9fb585), PALE = Evening.Lin(0xc9d6ab), DUSK = Evening.Lin(0x5d7a50), STEM = Evening.Lin(0x7a6650);
         static readonly double[] SCARLET = Evening.Lin(0xe2251c), CRIMSON = Evening.Lin(0xb01526), GOLD = Evening.Lin(0xa9b03c), MOSS = Evening.Lin(0x66802f), RUST = Evening.Lin(0xcf7434), DEEP = Evening.Lin(0x4c5f26), CANE = Evening.Lin(0x7d5638);
 
-        // which of them stands on this cell, null: the one of the meadow, of the jungle or of the snow
+        // which of them stands on this cell, null: the one of the meadow
         public static string At(LandShape land, int c, bool ripe)
         {
-            if (!Orchard.Bears(land)) return null; string kind = LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision); return kind == "sand" ? ripe ? SANDS : SANDS_BARE : kind == "rock" ? ripe ? ROCKS : ROCKS_BARE : null;
+            if (!Orchard.Bears(land)) return null; string kind = LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision); return kind switch { "sand" => ripe ? SANDS : SANDS_BARE, "rock" => ripe ? ROCKS : ROCKS_BARE, "snow" => ripe ? SNOW : SNOW_BARE, "jungle" => ripe ? JUNGLE : JUNGLE_BARE, _ => null };
         }
-        public static string Name(LandShape land, int c) => At(land, c, true) switch { SANDS => "Облепиха", ROCKS => "Барбарис", _ => null };
+        public static string Name(LandShape land, int c) => At(land, c, true) switch { SANDS => "Облепиха", ROCKS => "Барбарис", SNOW => "Голубика", JUNGLE => "Какао", _ => null };
 
         public static MeshData Make(string kind, bool far)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); bool ripe = kind == SANDS || kind == ROCKS; if (kind == SANDS || kind == SANDS_BARE) Buckthorn(m, ripe, far); else Barberry(m, ripe, far);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); bool ripe = kind == SANDS || kind == ROCKS || kind == SNOW || kind == JUNGLE; if (kind == SANDS || kind == SANDS_BARE) Buckthorn(m, ripe, far); else if (kind == ROCKS || kind == ROCKS_BARE) Barberry(m, ripe, far); else if (kind == SNOW || kind == SNOW_BARE) Blueberry(m, ripe, far); else Cacao(m, ripe, far);
             return new MeshData { name = kind, n = m.Count, pos = Floats(pos), nor = Floats(nor), col = Floats(col), twig = new float[m.Count * 3], own = new float[0], idx = tri.ToArray(), first = new float[0] };
         }
         static float[] Floats(List<double> a) { var r = new float[a.Count]; for (int k = 0; k < r.Length; k++) r[k] = (float)a[k]; return r; }

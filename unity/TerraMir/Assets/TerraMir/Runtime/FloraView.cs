@@ -75,7 +75,7 @@ namespace TerraMir
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
-                foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // step U963
+                foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // steps U963, U1001
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.TryGetValue(Lianas.TREE, out var wild)) Overgrow(grove, wild, gamma);      // step U959
@@ -98,15 +98,12 @@ namespace TerraMir
             var at = Orchard.Places(bloom); kinds[Orchard.RIPE] = new Kind { Mesh = ToMesh(Orchard.Ripe(bloom, at, false), gamma), LowMesh = distant != null ? ToMesh(Orchard.Ripe(distant, at, true), gamma) : null, Mat = foliage };
         }
 
-        // step U960: the bushes with their berries, and those in the snow (Core/BerryBush)
+        // step U960: the bush with its berries (Core/BerryBush)
         void Berries(MeshData[] grove, Material low, bool gamma)
         {
             MeshData Of(string name) { foreach (var d in grove) if (d.name == name) return d; return null; } var full = Of(BerryBush.FULL); if (full == null) return; var ways = BerryBush.Ways(full);
-            foreach (var (key, from, ripe, cold) in new[] { (BerryBush.FULL, BerryBush.FULL, true, false), (BerryBush.COLD, BerryBush.COLD, true, true), (BerryBush.COLD_BARE, BerryBush.COLD, false, true) })
-            {
-                MeshData near = Of(from), distant = Of(from + "__lod"); if (near == null) continue; if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); }
-                kinds[key] = new Kind { Mesh = ToMesh(BerryBush.Make(near, ripe ? ways : null, false, cold), gamma), LowMesh = distant != null ? ToMesh(BerryBush.Make(distant, ripe ? ways : null, true, cold), gamma) : null, Mat = low };
-            }
+            var distant = Of(BerryBush.FULL + "__lod"); if (kinds.TryGetValue(BerryBush.FULL, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); }
+            kinds[BerryBush.FULL] = new Kind { Mesh = ToMesh(BerryBush.Make(full, ways, false), gamma), LowMesh = distant != null ? ToMesh(BerryBush.Make(distant, ways, true), gamma) : null, Mat = low };
         }
 
         // step U959: the trees of the jungle with their lianas (Core/Lianas)
