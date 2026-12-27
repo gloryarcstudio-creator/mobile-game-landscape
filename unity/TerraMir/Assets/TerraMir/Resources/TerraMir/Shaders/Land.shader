@@ -4,6 +4,7 @@ Shader "TerraMir/Land"
  Properties
  {
   [NoScaleOffset] _Biomes ("Climate: jungle, rock, snow, sand", 2D) = "black" {}
+  [NoScaleOffset] _Inland ("How far from the sea (Core/Turf.Dry)", 2D) = "black" {}
   _MapScale ("Inverse map size", Vector) = (.014286,.005882,0,0)
   _Grass ("Living meadow", 2D) = "white" {}
   _Rock ("Soft limestone", 2D) = "white" {}
@@ -26,7 +27,7 @@ Shader "TerraMir/Land"
   #include "ThreeLambert.cginc"
   #include "Meadow.cginc"
   #include "Cinder.cginc"
-  sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving, _Lanes, _LaneMap;
+  sampler2D _Inland, _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving, _Lanes, _LaneMap;
   float4 _MapScale;
   float _Ink, _ReefClear, _GroundFine, _Terraces;
   float4 _Reef;
@@ -109,6 +110,8 @@ Shader "TerraMir/Land"
    float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
+   // Step U982: only a strip along the water is beach, further inland the lowest terrace is a meadow
+   shore*=1.-smoothstep(.12,.88,tex2D(_Inland,float2(p.x,-p.z)*_MapScale.xy).r)*smoothstep(1.0,1.12,p.y);
    // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
    shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
    shore=max(shore,drySand*(1.-face*.45));

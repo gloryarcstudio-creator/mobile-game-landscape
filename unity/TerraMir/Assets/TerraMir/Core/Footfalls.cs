@@ -24,7 +24,7 @@ namespace TerraMir.Core
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return Ground.Water; int c = land.Idx(i, j); if (land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || y > land.SampleY(x, z) + .07) return Ground.Boards;      // a bridge, a stair, the floor of a house, a pier
             if (land.Path[c] != 0) switch (Lanes.Known(land.Lane[c])) { case Lanes.PLANKS: return Ground.Boards; case Lanes.GRAVEL: return Ground.Gravel; default: return Ground.Stone; }
-            if (y < LandShape.WATER + .03) return Ground.Water; LandSurface.BayWeights(x, z, kind, land.ArtRevision); if (kind[3] > .5) return Ground.Snow; if (kind[2] > .5) return Ground.Rock; if (kind[0] > .5 || LandShape.LevelY(land.Heights[c]) <= Turf.BEACH) return Ground.Sand; return land.Green(c) ? Ground.Grass : Ground.Earth;
+            if (y < LandShape.WATER + .03) return Ground.Water; LandSurface.BayWeights(x, z, kind, land.ArtRevision); if (kind[3] > .5) return Ground.Snow; if (kind[2] > .5) return Ground.Rock; if (kind[0] > .5 || LandShape.LevelY(land.Heights[c]) <= Turf.BEACH && (land.Turf == null || !land.Green(c))) return Ground.Sand; return land.Green(c) ? Ground.Grass : Ground.Earth;
         }
 
         public void Update(double dt, double t)

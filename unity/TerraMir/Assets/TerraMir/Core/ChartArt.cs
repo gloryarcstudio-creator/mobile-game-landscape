@@ -17,21 +17,22 @@ namespace TerraMir.Core
             new[] { 0xe3cda0, 0xbdb584, 0xb1a881, 0xa3987a, 0x948974, 0x847b6c },                         // rock
             new[] { 0xe9e6da, 0xf6fafb, 0xebf2f7, 0xdfe9f1, 0xd2e0ea, 0xc5d5e3 },                         // snow
         };
+        static readonly int[] INLAND = { 0xb6e37c, 0xefdaa6, 0x90d96f, 0xcbc293, 0xf6fafb };      // step U982: the lowest terrace beyond the beach
         static readonly int[] ASH = { 0xa08e80, 0x8b7a70, 0x7a6a63, 0x6b5c57, 0x5e504d, 0x514543 }; const int LAVA = 0xf0641e, HOT = 0xffc247;      // step U972: the volcano
         static readonly int[] TREE = { 0x3f9440, 0x6a9c3c, 0x2b7f3c, 0x4d8248, 0x5b9184 }, ROOF = { 0xd65a3c, 0x2b8a8f, 0xd98d3a }, THATCH = { 0xe0b04a, 0x4f8a92, 0xeef3f7 };      // the neighbours': of straw, of painted boards, under snow
         readonly Dictionary<int, int> theirs = new Dictionary<int, int>();
         const int PATH = 0xdcc593, DECK = 0xb07a45, STONE = 0xa39b90, BUSH = 0x58a544, FOAM = 0xffffff, SHADE = 0x16324a, WHITE = 0xffffff, DUSK = 0xb4c6d8;
 
-        int W, H, w, h; float[] high, deep, mask, way, veil; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img; LandShape cone; BrookBed.Wets fire;
+        int W, H, w, h; float[] high, deep, mask, way, veil, lush; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img; LandShape cone; BrookBed.Wets fire;
 
         // what the picture is made of, cell by cell; quick
         public ChartArt Take(LandShape land, Lands lands)
         {
-            cone = Volcano.On(land) ? land : null; fire = land.Lava; W = land.W; H = land.H; w = W * S; h = H * S; int n = land.N; high = new float[n]; deep = new float[n]; mask = new float[n]; way = new float[n]; veil = new float[n]; kind = new float[5][]; for (int b = 0; b < 5; b++) kind[b] = new float[n]; biome = new byte[n]; deck = new bool[n];
+            cone = Volcano.On(land) ? land : null; fire = land.Lava; W = land.W; H = land.H; w = W * S; h = H * S; int n = land.N; high = new float[n]; deep = new float[n]; mask = new float[n]; way = new float[n]; veil = new float[n]; lush = new float[n]; kind = new float[5][]; for (int b = 0; b < 5; b++) kind[b] = new float[n]; biome = new byte[n]; deck = new bool[n];
             what = (byte[])land.Obj.Clone(); bld = (byte[])land.Bld.Clone(); theirs.Clear(); foreach (var q in land.Neighbours) { int c = land.Idx(q.i, q.j); if (land.NeighbourAt(c)) theirs[c] = THATCH[Math.Min(land.Protected[c] - 2, 2)]; }
             for (int c = 0; c < n; c++)
             {
-                int y = land.Heights[c]; bool dry = y >= 2; mask[c] = dry ? 1 : 0; deep[c] = Math.Min(y, 1); high[c] = y; deck[c] = land.BridgeAt[c] != 0; way[c] = dry && (land.Path[c] != 0 || land.StairCell[c] != 0) && !deck[c] ? 1 : 0;
+                int y = land.Heights[c]; bool dry = y >= 2; if (dry && land.Dry != null) lush[c] = (float)land.Dry(c); mask[c] = dry ? 1 : 0; deep[c] = Math.Min(y, 1); high[c] = y; deck[c] = land.BridgeAt[c] != 0; way[c] = dry && (land.Path[c] != 0 || land.StairCell[c] != 0) && !deck[c] ? 1 : 0;
                 if (dry) kind[biome[c] = (byte)ArchipelagoMap.Biome(c % W, c / W, land.ArtRevision)][c] = 1; else what[c] = 0;
                 if (dry && lands.Hidden(c))   // over the unseen lands and two cells of the sea round them
                     for (int q = -2; q <= 2; q++) for (int t = -2; t <= 2; t++) { int i = c % W + t, j = c / W + q; if (Math.Abs(q * t) < 4 && land.Inb(i, j)) veil[land.Idx(i, j)] = 1; }
@@ -52,10 +53,10 @@ namespace TerraMir.Core
 
         void Ground()
         {
-            float[] Y = Wide(high), D = Wide(deep), M = Wide(mask), P = Wide(way), y = new float[w], north = new float[w], south = new float[w], d = new float[w], m = new float[w], p = new float[w]; var rough = new Noise(w, h, .11f); var grain = new Noise(w, h, .35f); var K = new float[5][]; var k = new float[5][]; for (int b = 0; b < 5; b++) { K[b] = Wide(kind[b]); k[b] = new float[w]; }
+            float[] Y = Wide(high), D = Wide(deep), M = Wide(mask), P = Wide(way), L = Wide(lush), l = new float[w], y = new float[w], north = new float[w], south = new float[w], d = new float[w], m = new float[w], p = new float[w]; var rough = new Noise(w, h, .11f); var grain = new Noise(w, h, .35f); var K = new float[5][]; var k = new float[5][]; for (int b = 0; b < 5; b++) { K[b] = Wide(kind[b]); k[b] = new float[w]; }
             for (int py = 0; py < h; py++)
             {
-                Row(Y, py, y); Row(Y, py - 3, north); Row(Y, py + 1, south); Row(D, py, d); Row(M, py, m); Row(P, py, p); for (int b = 0; b < 5; b++) Row(K[b], py, k[b]);
+                Row(Y, py, y); Row(Y, py - 3, north); Row(Y, py + 1, south); Row(D, py, d); Row(M, py, m); Row(P, py, p); Row(L, py, l); for (int b = 0; b < 5; b++) Row(K[b], py, k[b]);
                 for (int px = 0; px < w; px++)
                 {
                     float r, g, bl, dry = Step(COAST - .03f, COAST + .03f, m[px]);
@@ -68,7 +69,7 @@ namespace TerraMir.Core
                     {
                         // which terrace, softened by a pixel at its edge; in the shade of the higher one to the north-west, lit along the edge to the south-east
                         float s = y[px] + .5f; int level = (int)s; float edge = Math.Abs((px + 1 < w ? y[px + 1] : y[px]) - y[px]) + Math.Abs(south[px] - y[px]) + 1e-4f, full = Math.Min(1, (s - level) / edge);
-                        Colour(px, k, level, out float lr, out float lg, out float lb); if (full < 1) { Colour(px, k, level - 1, out float r2, out float g2, out float b2); lr = r2 + (lr - r2) * full; lg = g2 + (lg - g2) * full; lb = b2 + (lb - b2) * full; }
+                        float far = Step(.34f, .52f, l[px]); Colour(px, k, level, far, out float lr, out float lg, out float lb); if (full < 1) { Colour(px, k, level - 1, far, out float r2, out float g2, out float b2); lr = r2 + (lr - r2) * full; lg = g2 + (lg - g2) * full; lb = b2 + (lb - b2) * full; }
                         if (cone != null) Burnt((px + .5) / S, (py + .5) / S, level, ref lr, ref lg, ref lb);
                         float above = north[Math.Max(0, px - 3)] + .5f, over = Math.Min(1, Math.Max(0, above - (level + 1)) * 6), light = 1 - .26f * over + .10f * Math.Max(0, 1 - (s - level) * 5) * (level > 2 ? 1 : 0) + .02f * grain.Of(px, py); lr *= light; lg *= light; lb *= light;
                         if (p[px] > .5f) Over(PATH, Step(.5f, .58f, p[px]) * .95f, ref lr, ref lg, ref lb);
@@ -85,9 +86,9 @@ namespace TerraMir.Core
             double dx = x - Volcano.X0, dz = z - Volcano.Z0; if (dx * dx + dz * dz > Volcano.FOOT * Volcano.FOOT) return; Over(ASH[Math.Max(0, Math.Min(5, level - 3))], (float)Volcano.Ash(cone, x, z), ref r, ref g, ref b);
             double lava = fire != null ? fire.Deep(x, z) : 0; if (lava <= .3) return; Over(LAVA, Step(.3f, .55f, (float)lava), ref r, ref g, ref b); Over(HOT, Step(.6f, 1, (float)lava), ref r, ref g, ref b);
         }
-        void Colour(int px, float[][] k, int level, out float r, out float g, out float b)
+        void Colour(int px, float[][] k, int level, float far, out float r, out float g, out float b)
         {
-            int up = Math.Max(0, Math.Min(5, level - 2)); float all = 0; r = g = b = 0; for (int q = 0; q < 5; q++) { float s = k[q][px]; if (s <= 0) continue; s *= s; int c = LAND[q][up]; r += (c >> 16 & 255) * s; g += (c >> 8 & 255) * s; b += (c & 255) * s; all += s; } if (all <= 0) { Rgb(LAND[0][up], out r, out g, out b); return; } r /= all; g /= all; b /= all;
+            int up = Math.Max(0, Math.Min(5, level - 2)); float all = 0; r = g = b = 0; for (int q = 0; q < 5; q++) { float s = k[q][px]; if (s <= 0) continue; s *= s; int c = LAND[q][up]; float cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255; if (up == 0 && far > 0) { int t = INLAND[q]; cr += ((t >> 16 & 255) - cr) * far; cg += ((t >> 8 & 255) - cg) * far; cb += ((t & 255) - cb) * far; } r += cr * s; g += cg * s; b += cb * s; all += s; } if (all <= 0) { Rgb(LAND[0][up], out r, out g, out b); return; } r /= all; g /= all; b /= all;
         }
 
         // little waves drawn on the open sea, as on old maps

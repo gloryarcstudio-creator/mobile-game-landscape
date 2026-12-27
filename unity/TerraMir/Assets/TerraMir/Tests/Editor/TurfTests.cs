@@ -15,24 +15,34 @@ namespace TerraMir.Tests
             return LandShape.FromWorld(w);
         }
 
+        // a cell of the lowest terrace by the water, high enough to stand on
+        static int Beach(LandShape land, Turf turf)
+        {
+            for (int c = 0; c < land.N; c++) if (land.Heights[c] == 2 && land.Climate[c] == 0 && turf.Dry(c) == 0 && land.StandY(c % land.W + .5, c / land.W + .5) > LandShape.WATER + .2) return c; return -1;
+        }
+
+        // how many of the eight cells round it are land
+        static int Lands(LandShape land, int c, int far) { int n = 0; for (int b = -far; b <= far; b++) for (int a = -far; a <= far; a++) if ((a != 0 || b != 0) && land.Inb(c % land.W + a, c / land.W + b) && land.Heights[c + b * land.W + a] >= 2) n++; return n; }
+
         [Test]
         public void TheBeachIsNotAMeadow()
         {
             var land = World(); Assert.GreaterOrEqual(land.ArtRevision, 455);
             Assert.IsTrue(land.Green(land.Idx(30, 4)), "without the rule any ground is green");
-            var turf = new Turf(land); land.Turf = turf.Green; int green = 0;
-            for (int c = 0; c < land.N; c++) if (land.Green(c)) { green++; Assert.GreaterOrEqual(land.Heights[c], 3); }
+            var turf = new Turf(land); land.Turf = turf.Green; int green = 0, low = 0;
+            for (int c = 0; c < land.N; c++) if (land.Green(c)) { green++; if (land.Heights[c] < 3) { low++; Assert.AreEqual(2, land.Heights[c]); Assert.AreEqual(8, Lands(land, c, 1), "no water beside it"); } }
+            Assert.Greater(low, 400, "step U982: the lowlands are green as well");
             Assert.Greater(green, 1200, "there is grass left");
-            Assert.IsFalse(land.Green(land.Idx(30, 4)), "the beach by the home bay");
+            Assert.IsFalse(land.Green(Beach(land, turf)), "the beach");
             Assert.IsTrue(land.Green(land.Idx(15, 12)), "the home meadow");
             Assert.IsFalse(land.Green(land.Idx(12, 56)), "the snow");
-            int h = land.Idx(15, 12), was = land.Heights[h]; land.SetLevel(h, 2); Assert.IsFalse(land.Green(h), "dug down to the beach"); land.SetLevel(h, was); Assert.IsTrue(land.Green(h));
+            int h = land.Idx(15, 12), was = land.Heights[h]; land.SetLevel(h, 2); Assert.IsTrue(land.Green(h), "a dell far from the sea"); land.SetLevel(h + 1, 1); Assert.IsFalse(land.Green(h), "with a pond beside it"); land.SetLevel(h, was); Assert.IsTrue(land.Green(h));
         }
 
         [Test]
         public void BerriesGrowOnGrassOrAtLeastOnDryLand()
         {
-            var land = World(); var turf = new Turf(land); int grass = land.Idx(15, 12), beach = land.Idx(30, 4), wet = -1;
+            var land = World(); var turf = new Turf(land); int grass = land.Idx(15, 12), beach = Beach(land, turf), wet = -1;
             for (int c = 0; c < land.N && wet < 0; c++) if (land.Heights[c] == 2 && land.StandY(c % land.W + .5, c / land.W + .5) < LandShape.WATER) wet = c;
             Assert.GreaterOrEqual(wet, 0, "some shore cells slope into the sea");
             int Of(params int[] spots) { int k = 0; return turf.Edge(() => k < spots.Length ? spots[k++] : -1); }

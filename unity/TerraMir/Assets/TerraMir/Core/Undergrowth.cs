@@ -54,7 +54,7 @@ namespace TerraMir.Core
             // low cushions between the stones: heather in whole carpets, the others one here and one there; none grows through a stone or another plant
             void Hardy(bool snow)
             {
-                if (land.Obj[c] != 0 || land.Rock[c] != 0 || land.Heights[c] < 3) return; double bed = Lawn.Noise(i * .27 + 47, j * .27 + 5); bool carpet = bed > (snow ? .60 : .47); int most = Own(c, 60) < (carpet ? snow ? .5 : .9 : .14) ? carpet && !snow ? 1 + (int)(Own(c, 61) * 2.9) : 1 : 0;
+                if (land.Obj[c] != 0 || land.Rock[c] != 0 || land.Heights[c] < 3 && (land.Dry == null || land.Dry(c) < .75)) return; double bed = Lawn.Noise(i * .27 + 47, j * .27 + 5); bool carpet = bed > (snow ? .60 : .47); int most = Own(c, 60) < (carpet ? snow ? .5 : .9 : .14) ? carpet && !snow ? 1 + (int)(Own(c, 61) * 2.9) : 1 : 0;
                 for (int q = 0; q < most; q++)
                 {
                     int s = 62 + q * 5; double x = i + .1 + .8 * Own(c, s), z = j + .1 + .8 * Own(c, s + 1); Stand(snow ? COWBERRY : carpet && Own(c, s + 2) < .72 ? HEATHER : Own(c, s + 2) < .4 || Own(c, s + 2) > .86 ? EDELWEISS : HOUSELEEK, x, z, s + 3, .18);

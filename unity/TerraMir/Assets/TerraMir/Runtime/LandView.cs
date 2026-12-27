@@ -487,12 +487,21 @@ namespace TerraMir
             Lanes.Fill(Land, laneKind, laneAcross); for (int c = 0; c < Land.N; c++) lanePx[c] = new Color32((byte)(laneKind[c] * 50), (byte)(laneAcross[c] * 255), 0, 255); laneMap.SetPixels32(lanePx); laneMap.Apply(false, false);
         }
 
+        // step U982 (Core/Turf.Dry): how far inland each cell lies, for Land.shader; looked over again when the ground has been raised or dug
+        Texture2D inlandMap; Color32[] inlandPx; uint inlandOf;
+        void DrawInland()
+        {
+            if (turf == null || landMat == null || inlandMap != null && Time.frameCount % 15 != 0) return; uint h = 2166136261; var heights = Land.Heights; for (int c = 0; c < heights.Length; c++) h = (h ^ (uint)heights[c]) * 16777619; if (inlandMap != null && h == inlandOf) return; inlandOf = h;
+            if (inlandMap == null) { inlandMap = new Texture2D(Land.W, Land.H, TextureFormat.RGBA32, false, true) { name = "Вглубь от моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; inlandPx = new Color32[Land.N]; landMat.SetTexture("_Inland", inlandMap); }
+            for (int c = 0; c < Land.N; c++) { byte v = (byte)(turf.Dry(c) * 255); inlandPx[c] = new Color32(v, v, v, 255); } inlandMap.SetPixels32(inlandPx); inlandMap.Apply(false, false);
+        }
+
         // step U750: the climate of the lands for one more material (the boulders'); false: not known yet
         public bool Climate(Material m) { if (biomeMap == null) return false; m.SetTexture("_Biomes", biomeMap); m.SetVector("_MapScale", new Vector4(1f / Land.W, 1f / Land.H, 0, 0)); return true; }
 
         void OnDestroy()
         {
-            if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap);
+            if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap); if (inlandMap != null) Destroy(inlandMap);
             if (seaMap != null) Destroy(seaMap);
             if (waterMat != null) Destroy(waterMat);
             if (landMat != null) Destroy(landMat);
@@ -579,7 +588,7 @@ namespace TerraMir
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
-            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; }   // step U682: the beach is not a meadow
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Dry = turf.Dry; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land, false);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land); if (Land.ArtRevision >= 455) Land.Garden = HeadlandPlanting.Cells(Land, Lands);
@@ -1587,7 +1596,7 @@ namespace TerraMir
             landMat.SetTexture("_Grass", Resources.Load<Texture2D>("TerraMir/Textures/LivingGrass"));
             landMat.SetTexture("_Rock", Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"));
             landMat.SetTexture("_Seabed",Resources.Load<Texture2D>("TerraMir/Textures/LivingSand"));
-            landMat.SetTexture("_Paving", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandPaving")); landMat.SetTexture("_Lanes", Resources.Load<Texture2D>("TerraMir/Textures/Lanes")); DrawLanes();
+            landMat.SetTexture("_Paving", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandPaving")); landMat.SetTexture("_Lanes", Resources.Load<Texture2D>("TerraMir/Textures/Lanes")); DrawLanes(); DrawInland();
             chunksX = (Land.W + ChunkCells - 1) / ChunkCells; chunksZ = (Land.H + ChunkCells - 1) / ChunkCells;
             for (int cz = 0; cz < chunksZ; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
@@ -1737,7 +1746,7 @@ namespace TerraMir
                 if (garden == null) garden = GetComponent<HeadlandGarden>();
                 if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); if (Land.ArtRevision >= 455) Land.Garden = Folk.Ways.Solid; }
             }
-            Thin(); DrawLanes(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
+            Thin(); DrawLanes(); DrawInland(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Land.Pads != null && Land.Pads.Look()) foreach (int c in Land.Pads.Changed) Surface.Activate(c);      // step U918
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();

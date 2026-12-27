@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
         public Func<int, bool> Turf;                   // step U682: the cells drawn as grass (Core/Turf.cs); null, as on the page: all of them
         public bool Green(int c) => Turf == null || Turf(c);
+        public Func<int, double> Dry;                  // step U982: how far inland a cell lies, 0 the beach, 1 beyond it (Core/Turf.Dry); null: the whole lowest terrace is beach
         public const byte THEIRS = 255;      // in Bld: a house of the neighbours (step U980)
         public bool NeighbourAt(int c) => Protected[c] >= 2;
         public string NeighbourName(int c)
