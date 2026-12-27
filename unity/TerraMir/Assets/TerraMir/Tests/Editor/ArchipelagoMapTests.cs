@@ -8,6 +8,19 @@ namespace TerraMir.Tests
 {
     public class ArchipelagoMapTests
     {
+        // step U980: the houses of the neighbouring settlements are taken cells, for every scene that asks and after every count of the buildings, and the map shows their roofs
+        [Test]
+        public void TheHousesOfTheNeighbours()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); var town = LandShape.FromWorld(w); var open = Lands.FromWorld(w, town); int n = 0; for (int k = 0; k < open.Open.Length; k++) open.Open[k] = true;
+            for (int q = 0; q < 2; q++) { n = 0; for (int c = 0; c < town.N; c++) { Assert.AreEqual(town.NeighbourAt(c), town.Bld[c] == LandShape.THEIRS); if (town.NeighbourAt(c)) n++; } new Construction(town, open, new Earthworks(town, open, new LandSurface(town))).IndexBuildings(); }
+            Assert.AreEqual(town.Neighbours.Length * 4, n, "two cells wide each"); var img = ArchipelagoMap.Paint(town, open);
+            foreach (var h in town.Neighbours) { var p = At(img, h.i + .6, h.j + .6); int land = town.Protected[town.Idx(h.i, h.j)]; if (land == 2) Assert.Greater(p.R, p.B + 60, "straw"); else if (land == 4) Assert.Greater(p.B, 190, "snow"); else Assert.Greater(p.B, p.R + 40, "blue boards"); }
+            // the brook runs where it did, under the porches of two huts, but no fish leaps there and no dipper bobs
+            var brook = new Brook(town, open); brook.Build(); int under = 0; for (int k = 0; k < brook.Pts.Count; k++) if (brook.Under(k)) under++; Assert.Greater(under, 10); var fish = new Trout(open, brook); fish.Spots(); Assert.GreaterOrEqual(fish.Sp.Count, 2); foreach (var q in fish.Sp) Assert.IsFalse(brook.Under(q.Kt) || brook.Under(q.Kb));
+            var bird = new Dipper(open, brook); bird.Spots(); Assert.GreaterOrEqual(bird.Sp.Count, 4); foreach (var q in bird.Sp) Assert.IsFalse(brook.Under(q.K));
+        }
+
         LandShape land; Lands lands;
 
         [SetUp]

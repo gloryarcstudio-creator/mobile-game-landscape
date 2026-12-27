@@ -35,7 +35,8 @@ namespace TerraMir.Tests
 
         void Indexed()
         {
-            var want = new byte[land.N]; for (int k = 0; k < town.List.Count; k++) foreach (int c in town.Cells(town.List[k].T, town.List[k].I, town.List[k].J)) want[c] = (byte)(k + 1);
+            var want = new byte[land.N]; for (int c = 0; c < land.N; c++) if (land.NeighbourAt(c)) want[c] = LandShape.THEIRS;      // step U980
+            for (int k = 0; k < town.List.Count; k++) foreach (int c in town.Cells(town.List[k].T, town.List[k].I, town.List[k].J)) want[c] = (byte)(k + 1);
             CollectionAssert.AreEqual(want, land.Bld);
         }
 

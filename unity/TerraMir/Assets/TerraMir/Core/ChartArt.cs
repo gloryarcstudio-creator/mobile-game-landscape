@@ -1,6 +1,7 @@
 // Step U827: the archipelago's map drawn as an illustration, eight points to a cell instead of three: coasts without corners, terraces that throw a shadow, a sandy rim, surf, groves of single
 // trees, roofs with two slopes, and clouds in heaps over what nobody has seen. Take() copies what is needed, Paint() then runs beside the game and touches nothing of it.
 using System;
+using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
@@ -17,7 +18,8 @@ namespace TerraMir.Core
             new[] { 0xe9e6da, 0xf6fafb, 0xebf2f7, 0xdfe9f1, 0xd2e0ea, 0xc5d5e3 },                         // snow
         };
         static readonly int[] ASH = { 0xa08e80, 0x8b7a70, 0x7a6a63, 0x6b5c57, 0x5e504d, 0x514543 }; const int LAVA = 0xf0641e, HOT = 0xffc247;      // step U972: the volcano
-        static readonly int[] TREE = { 0x3f9440, 0x6a9c3c, 0x2b7f3c, 0x4d8248, 0x5b9184 }, ROOF = { 0xd65a3c, 0x2b8a8f, 0xd98d3a };
+        static readonly int[] TREE = { 0x3f9440, 0x6a9c3c, 0x2b7f3c, 0x4d8248, 0x5b9184 }, ROOF = { 0xd65a3c, 0x2b8a8f, 0xd98d3a }, THATCH = { 0xe0b04a, 0x4f8a92, 0xeef3f7 };      // the neighbours': of straw, of painted boards, under snow
+        readonly Dictionary<int, int> theirs = new Dictionary<int, int>();
         const int PATH = 0xdcc593, DECK = 0xb07a45, STONE = 0xa39b90, BUSH = 0x58a544, FOAM = 0xffffff, SHADE = 0x16324a, WHITE = 0xffffff, DUSK = 0xb4c6d8;
 
         int W, H, w, h; float[] high, deep, mask, way, veil; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img; LandShape cone; BrookBed.Wets fire;
@@ -26,7 +28,7 @@ namespace TerraMir.Core
         public ChartArt Take(LandShape land, Lands lands)
         {
             cone = Volcano.On(land) ? land : null; fire = land.Lava; W = land.W; H = land.H; w = W * S; h = H * S; int n = land.N; high = new float[n]; deep = new float[n]; mask = new float[n]; way = new float[n]; veil = new float[n]; kind = new float[5][]; for (int b = 0; b < 5; b++) kind[b] = new float[n]; biome = new byte[n]; deck = new bool[n];
-            what = (byte[])land.Obj.Clone(); bld = (byte[])land.Bld.Clone();
+            what = (byte[])land.Obj.Clone(); bld = (byte[])land.Bld.Clone(); theirs.Clear(); foreach (var q in land.Neighbours) { int c = land.Idx(q.i, q.j); if (land.NeighbourAt(c)) theirs[c] = THATCH[Math.Min(land.Protected[c] - 2, 2)]; }
             for (int c = 0; c < n; c++)
             {
                 int y = land.Heights[c]; bool dry = y >= 2; mask[c] = dry ? 1 : 0; deep[c] = Math.Min(y, 1); high[c] = y; deck[c] = land.BridgeAt[c] != 0; way[c] = dry && (land.Path[c] != 0 || land.StairCell[c] != 0) && !deck[c] ? 1 : 0;
@@ -105,6 +107,7 @@ namespace TerraMir.Core
             var seen = new bool[256];
             for (int c = 0; c < W * H; c++)
             {
+                if (bld[c] == LandShape.THEIRS) { if (theirs.TryGetValue(c, out int thatch)) Roof(c % W, c % W + 1, c / W, c / W + 1, thatch); continue; }      // step U980: the houses of the neighbours, two cells wide each
                 if (bld[c] != 0) { if (!seen[bld[c]]) { seen[bld[c]] = true; Roof(c); } continue; }
                 int o = what[c]; if (o == 0) continue; float x = (c % W + .5f + .36f * (Hash(c, 3) - .5f)) * S, y = (c / W + .5f + .36f * (Hash(c, 5) - .5f)) * S, size = .85f + .3f * Hash(c, 9);
                 if (o == Flora.T_TREE || o == Flora.T_ORCHARD || o == Flora.T_FRUIT) Ball(x, y, S * .50f * size, TREE[biome[c]], .30f); else if (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) Ball(x, y, S * .30f * size, BUSH, .22f); else if (o == Flora.T_BOULDER) Ball(x, y, S * .34f * size, STONE, .30f);
@@ -123,7 +126,11 @@ namespace TerraMir.Core
         void Roof(int first)
         {
             int id = bld[first], i0 = first % W, i1 = i0, j0 = first / W, j1 = j0; for (int j = j0; j < Math.Min(H, j0 + 8); j++) for (int i = Math.Max(0, i0 - 7); i < Math.Min(W, first % W + 8); i++) if (bld[j * W + i] == id) { i0 = Math.Min(i0, i); i1 = Math.Max(i1, i); j1 = Math.Max(j1, j); }
-            float x0 = (i0 + .12f) * S, x1 = (i1 + .88f) * S, y0 = (j0 + .12f) * S, y1 = (j1 + .88f) * S; bool lies = x1 - x0 >= y1 - y0; Rgb(ROOF[id % 3 == 1 ? 1 : id % 7 == 2 ? 2 : 0], out float r, out float g, out float b);
+            Roof(i0, i1, j0, j1, ROOF[id % 3 == 1 ? 1 : id % 7 == 2 ? 2 : 0]);
+        }
+        void Roof(int i0, int i1, int j0, int j1, int colour)
+        {
+            float x0 = (i0 + .12f) * S, x1 = (i1 + .88f) * S, y0 = (j0 + .12f) * S, y1 = (j1 + .88f) * S; bool lies = x1 - x0 >= y1 - y0; Rgb(colour, out float r, out float g, out float b);
             for (int py = (int)y0; py <= (int)y1 + 3; py++) for (int px = (int)x0; px <= (int)x1 + 3; px++) Dab(px, py, SHADE, .34f * In(px - 2.4f, py - 2.4f, x0, y0, x1, y1));
             for (int py = (int)y0; py <= (int)y1; py++) for (int px = (int)x0; px <= (int)x1; px++)
             {

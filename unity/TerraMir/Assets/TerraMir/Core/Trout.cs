@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 int j = k;
                 while (j < n && P[j][1] - P[j + 1][1] > .02) j++;
                 double drop = P[k][1] - P[j][1];
-                if (drop >= .3 && j < n - 1) Sp.Add(new Spot { Kb = j, Kt = k, Drop = drop, A = Math.Min(n, j + 2), B = Math.Max(0, k - 2) });
+                if (drop >= .3 && j < n - 1 && !brook.Under(k) && !brook.Under(j)) Sp.Add(new Spot { Kb = j, Kt = k, Drop = drop, A = Math.Min(n, j + 2), B = Math.Max(0, k - 2) });
                 k = j;
             }
         }

@@ -88,7 +88,7 @@ namespace TerraMir.Core
                 int last = -99;
                 for (int k = 6; k < p.Count - 6 && Sp.Count < STONES; k++)
                 {
-                    if (k - last < 9 || Math.Abs(p[k - 2][1] - p[k + 2][1]) > .04) continue;
+                    if (k - last < 9 || Math.Abs(p[k - 2][1] - p[k + 2][1]) > .04 || brook.Under(k)) continue;
                     double dx = p[k + 1][0] - p[k - 1][0], dz = p[k + 1][2] - p[k - 1][2], d = TerraMath.JsHypot(dx, dz);
                     if (d == 0) d = 1;
                     double sd = TerraMath.Hash(k, Key + 7) > .5 ? 1 : -1, fx = dx / d, fz = dz / d;

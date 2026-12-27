@@ -34,7 +34,8 @@ namespace TerraMir.Tests
         [Test]
         public void EachPlantIsInItsOwnLand()
         {
-            var land = Land(); var all = All(Meadow(land)); foreach (int kind in Kinds) Assert.Greater(all.Count(s => s.Kind == kind), 12, "kind " + kind); Assert.That(all.Count(s => s.Kind >= Undergrowth.FERN && s.Kind < Undergrowth.AGAVE), Is.InRange(400, 1500));
+            var land = Land(); var all = All(Meadow(land)); foreach (int kind in Kinds) Assert.Greater(all.Count(s => s.Kind == kind), 9, "kind " + kind);      // (step U980: none in the houses of the neighbours any more)
+            Assert.That(all.Count(s => s.Kind >= Undergrowth.FERN && s.Kind < Undergrowth.AGAVE), Is.InRange(400, 1500));
             foreach (var s in all)
             {
                 if (s.Kind < Undergrowth.FERN) { if (s.Kind != Lawn.GRASS && s.Kind < Strewn.MARRAM) Assert.IsFalse(land.Under.Jungle(Cell(land, s)), "no clover in the jungle"); continue; }
@@ -48,7 +49,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheCushionsKeepApartAndHeatherGrowsInCarpets()
         {
-            var land = Land(); var all = All(Meadow(land)).Where(s => s.Kind >= Undergrowth.HEATHER && s.Kind < Undergrowth.DOGWOOD).ToList(); Assert.That(all.Count, Is.InRange(150, 1500)); var heather = all.Where(s => s.Kind == Undergrowth.HEATHER).ToList(); int near = 0;
+            var land = Land(); var all = All(Meadow(land)).Where(s => s.Kind >= Undergrowth.HEATHER && s.Kind < Undergrowth.DOGWOOD).ToList(); Assert.That(all.Count, Is.InRange(130, 1500)); var heather = all.Where(s => s.Kind == Undergrowth.HEATHER).ToList(); int near = 0;
             foreach (var a in all) foreach (var b in all) if (a.Kind < b.Kind || a.X < b.X) if (Cell(land, a) == Cell(land, b)) Assert.GreaterOrEqual(TerraMath.JsHypot(a.X - b.X, a.Z - b.Z), .30 - 1e-9);
             foreach (var a in heather) if (heather.Any(b => (a.X != b.X || a.Z != b.Z) && TerraMath.JsHypot(a.X - b.X, a.Z - b.Z) < 1.5)) near++; Assert.Greater(near, heather.Count * 2 / 3, "a carpet");
         }

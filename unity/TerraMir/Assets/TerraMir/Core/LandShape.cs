@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
         public Func<int, bool> Turf;                   // step U682: the cells drawn as grass (Core/Turf.cs); null, as on the page: all of them
         public bool Green(int c) => Turf == null || Turf(c);
+        public const byte THEIRS = 255;      // in Bld: a house of the neighbours (step U980)
         public bool NeighbourAt(int c) => Protected[c] >= 2;
         public string NeighbourName(int c)
         {
@@ -124,7 +125,7 @@ namespace TerraMir.Core
             for (int c = 0; c < s.N; c++)
             {
                 s.Heights[c] = d.heights[c];
-                s.Protected[c] = (byte)(d.protectedCells != null && c < d.protectedCells.Length ? d.protectedCells[c] : 0);
+                s.Protected[c] = (byte)(d.protectedCells != null && c < d.protectedCells.Length ? d.protectedCells[c] : 0); if (d.artRevision >= 455 && s.Protected[c] >= 2) s.Bld[c] = THEIRS; if (d.artRevision >= 455 && s.Protected[c] >= 2) s.Bld[c] = THEIRS;
                 s.CurY[c] = s.TgtY[c] = (float)LevelY(d.heights[c]);
                 s.Rock[c] = (byte)(d.rock != null && c < d.rock.Length ? d.rock[c] : 0);
                 s.Region[c] = (byte)(d.region != null && c < d.region.Length ? d.region[c] : 0);

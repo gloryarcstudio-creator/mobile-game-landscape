@@ -33,6 +33,19 @@ namespace TerraMir.Tests
             return L;
         }
 
+        // step U980: a sheaf on the open ring at the top of each straw roof
+        [Test]
+        public void NobodyLooksThroughTheStraw()
+        {
+            var models = Read(); foreach (string name in Topknot.Names)
+            {
+                var all = models[name].all; int ring = 0; for (int k = 0; k < all.Length; k += 3) if (Math.Abs(all[k + 1] - Topknot.Ring(name)) < .002) { double r = TerraMath.JsHypot(all[k] - Topknot.X, all[k + 2] - Topknot.Z); if (r < Topknot.HOLE + .003) { ring++; Assert.Greater(r, Topknot.HOLE - .003, name); } } Assert.GreaterOrEqual(ring, 24, name + ": the ring is there");
+                var quads = Topknot.Build(name); Assert.AreEqual(Topknot.SIDES * 5 + Topknot.SIDES / 2, quads.Count); double low = quads.Min(q => q.P.Min(p => p[1])), wide = quads[0].P.Take(2).Min(p => TerraMath.JsHypot(p[0] - Topknot.X, p[2] - Topknot.Z)); Assert.Less(low, Topknot.Ring(name) - .02, "its skirt lies over the straw"); Assert.Greater(wide, Topknot.HOLE + .03);
+                for (int k = 0; k < quads.Count; k++) { var q = quads[k]; Assert.AreEqual(1, Math.Sqrt(q.N.Sum(x => x * x)), 1e-9); foreach (var uv in q.Uv) { Assert.That(uv[0], Is.InRange(.25, .375)); Assert.That(uv[1], Is.InRange(.75, 1)); } double x0 = q.P.Average(p => p[0]) - Topknot.X, z0 = q.P.Average(p => p[2]) - Topknot.Z; if (k < Topknot.SIDES * 5) Assert.Greater(q.N[0] * x0 + q.N[2] * z0, 0, "looks out"); else Assert.Greater(q.N[1], 0, "looks up"); }
+            }
+            Assert.IsFalse(Topknot.Has("pass_small")); Assert.IsFalse(Topknot.Has(null));
+        }
+
         [Test]
         public void EveryModelHasItsParts()
         {

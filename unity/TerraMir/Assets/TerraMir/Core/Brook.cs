@@ -49,7 +49,11 @@ namespace TerraMir.Core
             for (int k = 0; k < FN; k++) FoamAt[k] = new double[6];
         }
 
-        bool Housed(int x, int y) { for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(x + di, y + dj) && land.Bld[land.Idx(x + di, y + dj)] != 0) return true; return false; }
+        // (step U980: the houses of the neighbours are taken cells now, but the brook runs under the porches of their huts and shall go on doing so)
+        bool House(int c) => land.Bld[c] != 0 && land.Bld[c] != LandShape.THEIRS;
+        // whether its k-th point lies under a house of the neighbours: no bear stands there and no fish leaps
+        public bool Under(int k) { TerraMath.Unwarp(Pts[k][0], Pts[k][2], out double x, out double z); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); return land.Inb(i, j) && land.NeighbourAt(land.Idx(i, j)); }
+        bool Housed(int x, int y) { for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(x + di, y + dj) && House(land.Idx(x + di, y + dj))) return true; return false; }
 
         double Shaded(int x, int y) { double sum = 0; for (int dj = -2; dj <= 2; dj++) for (int di = -2; di <= 2; di++) if (land.Inb(x + di, y + dj) && land.Obj[land.Idx(x + di, y + dj)] == Flora.T_TREE) sum += di * di + dj * dj < 3 ? 1.5 : .6; return sum; }
 
@@ -60,7 +64,7 @@ namespace TerraMir.Core
             double sd = 1e9;
             for (int c = 0; c < n; c++)
             {
-                if (land.Region[c] != 5 || land.Heights[c] < 4 || land.Bld[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || lands.Hidden(c)) continue;
+                if (land.Region[c] != 5 || land.Heights[c] < 4 || House(c) || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || lands.Hidden(c)) continue;
                 int i = c % w, j = (c - i) / w;
                 double d = TerraMath.JsHypot(i + .5 - PX, j + .5 - PZ); if (land.ArtRevision >= 455) d += Shaded(i, j);   // step U891: the spring lies in the open
                 if (land.Heights[c] > sh || (land.Heights[c] == sh && d < sd)) { sh = land.Heights[c]; sd = d; src = c; }
@@ -93,11 +97,11 @@ namespace TerraMir.Core
                         if (!land.Inb(x, y)) continue;
                         int e = land.Idx(x, y);
                         if (done.Contains(e) || land.Heights[e] > land.Heights[c]) continue;
-                        if (land.Heights[e] > 1 && (land.Region[e] != 5 || land.Bld[e] != 0 || land.BridgeAt[e] != 0 || land.StairCell[e] != 0)) continue;
+                        if (land.Heights[e] > 1 && (land.Region[e] != 5 || House(e) || land.BridgeAt[e] != 0 || land.StairCell[e] != 0)) continue;
                         if (dx != 0 && dz != 0)
                         {
                             int a = land.Idx(i + dx, j), b = land.Idx(i, j + dz);
-                            if (land.Heights[a] > land.Heights[c] || land.Heights[b] > land.Heights[c] || land.Bld[a] != 0 || land.Bld[b] != 0) continue;
+                            if (land.Heights[a] > land.Heights[c] || land.Heights[b] > land.Heights[c] || House(a) || House(b)) continue;
                         }
                         double nd = dist[c] + (dx != 0 && dz != 0 ? 1.41 : 1) + (land.Obj[e] == Flora.T_TREE ? 1.5 : 0) + (land.Heights[e] == land.Heights[c] ? .15 : 0); if (land.ArtRevision >= 455 && land.Heights[e] > 1) nd += (land.Path[e] != 0 ? 1.2 : 0) + (Housed(x, y) ? .9 : 0) + (land.Obj[e] == Flora.T_TREE ? 2 : 0) + Shaded(x, y) * .1;   // step U891: round the paths and the trees and not under the porches
                         if (nd < (dist.TryGetValue(e, out double de) ? de : 1e9)) { dist[e] = nd; prev[e] = c; q.Add(e); }
@@ -185,7 +189,7 @@ namespace TerraMir.Core
             else if ((Chk -= dt) <= 0)
             {
                 Chk = 3;
-                if (Cells != null && Cells.Exists(c => land.Bld[c] != 0 || land.BridgeAt[c] != 0)) Build();
+                if (Cells != null && Cells.Exists(c => House(c) || land.BridgeAt[c] != 0)) Build();
             }
             if (!Shown) return;
             TexV = -(t * 1.25 % 1);

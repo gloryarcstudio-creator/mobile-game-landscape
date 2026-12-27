@@ -71,7 +71,7 @@ namespace TerraMir.Core
             var P = brook.Pts; Trout.Spot best = null; double bd = 12, camX = CamX(), camZ = CamZ();
             foreach (var q in trout.Sp)
             {
-                if (q.Drop > .7) continue;
+                if (q.Drop > .7 || brook.Under(Math.Max(0, q.Kt - 8))) continue;
                 var p = P[q.Kt]; double d = TerraMath.JsHypot(p[0] - camX, p[2] - camZ);
                 if (d < bd) { bd = d; best = q; }
             }

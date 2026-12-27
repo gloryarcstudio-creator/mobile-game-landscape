@@ -34,8 +34,17 @@ static class Huddle
     // how near two lines come, by five places of each
     static float Between(in Bar a, in Bar b) { float d = 9; for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) d = Math.Min(d, (Vector3.Lerp(a.A, a.B, i / 4f) - Vector3.Lerp(b.A, b.B, j / 4f)).magnitude); return d; }
 
+    // step U980: who stands or goes in a house of the neighbours, whose cells are on no list of buildings
+    static LandView town; static readonly Dictionary<string, (int n, float x, float z, float t)> homes = new Dictionary<string, (int, float, float, float)>(); static int looks;
+    static void Homes()
+    {
+        if (town == null) town = UnityEngine.Object.FindFirstObjectByType<LandView>(); if (town == null) return; looks++;
+        foreach (var (s, l) in now) foreach (var b in l) { TerraMath.Unwarp(b.M.x, -b.M.z, out double gx, out double gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); if (!town.Land.Inb(i, j) || !town.Land.NeighbourAt(town.Land.Idx(i, j)) || b.M.y > town.Land.StandY(gx, gz) + .7) continue; homes.TryGetValue(s, out var h); homes[s] = h.n == 0 ? (1, (float)gx, (float)gz, Time.time) : (h.n + 1, h.x, h.z, h.t); }
+    }
+
     static void Mixed()
     {
+        Homes();
         if (Say[0] == '@' && Time.time > said + 3)      // HUDDLE=@x,z: who is within a cell and a half of there
         {
             var p = Say.Substring(1).Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); said = Time.time;
@@ -66,6 +75,7 @@ static class Huddle
     {
         // step U978: how many free level cells the yard (4 x 4) and the meadow (6 x 6, 8 x 8, 10 x 10) of each farm have for its animals
         var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); if (v != null) foreach (var f in v.Sites.List.Where(b => b.T == "farm" || b.T == "weaver")) { int Free(int r) { int n = 0; for (int j = f.J - r; j <= f.J + 1 + r; j++) for (int i = f.I - r; i <= f.I + 1 + r; i++) if (v.Land.Inb(i, j) && v.Flock.Land(v.Land.Idx(i, j), f)) n++; return n; } Console.WriteLine($"{f.T} at {f.I},{f.J}: free {Free(1)}, {Free(2)}, {Free(3)}, {Free(4)}{(f.Done && !f.Ruin ? "" : " (not built)")}"); }
+        foreach (var h in homes.OrderByDescending(h => h.Value.n).Take(24)) Console.WriteLine($"home {h.Key,-16} {h.Value.n / (double)looks:0.00} at a time, first at {h.Value.x:0.0},{h.Value.z:0.0} after {h.Value.t:0} s");
         Count(); foreach (var (n, p) in pairs.OrderByDescending(p => p.Value.Times)) Console.WriteLine($"mixed {n,-28} {p.Times}, nearest {p.Worst:0.00} at {p.X:0.0},{p.Z:0.0} after {p.When:0} s"); foreach (var k in kinds.Values.Where(k => k.In > 0).OrderByDescending(k => k.In)) Console.WriteLine($"huddle {k.Name,-16} in one another in {k.In:0} of {k.Times:0} pictures ({k.In * 100 / k.Times:0}%), up to {k.Most} at one, nearest {k.Worst:0.00} of its thickness at {k.X:0.0},{k.Z:0.0} after {k.When:0} s; {k.Long:0.00} long, {k.Thick:0.00} thick"); Console.WriteLine($"huddles: {kinds.Values.Count(k => k.In > 0)} of {kinds.Count} kinds");
     }
 }

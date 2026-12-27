@@ -236,6 +236,8 @@ namespace TerraMir.Core
         public void IndexBuildings()
         {
             Array.Clear(Land.Bld, 0, Land.Bld.Length);
+            // step U980: the houses of the neighbouring settlements are on no list, and bears, deer and armadillos stood in the huts: nobody who looks for a place on the map asked about them. Taken, but by no building of ours
+            if (Land.ArtRevision >= 455) for (int c = 0; c < Land.N; c++) if (Land.NeighbourAt(c)) Land.Bld[c] = LandShape.THEIRS;
             for (int k = 0; k < List.Count; k++)
                 foreach (int c in Cells(List[k].T, List[k].I, List[k].J)) Land.Bld[c] = (byte)(k + 1);
             Version++;

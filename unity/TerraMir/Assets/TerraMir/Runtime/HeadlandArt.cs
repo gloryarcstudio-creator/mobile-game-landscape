@@ -129,7 +129,7 @@ namespace TerraMir
                     string key = Encoding.UTF8.GetString(rd.ReadBytes(rd.ReadInt32()));
                     int n = rd.ReadInt32();
                     int indexCount = indexed ? rd.ReadInt32() : n, read = n, faces = indexCount;
-                    var flue = Flues.Has(key) ? Flues.Build(key) : null;   // its chimney (step U680)
+                    var flue = Flues.Has(key) ? Flues.Build(key) : Topknot.Has(key) ? Topknot.Build(key) : null;   // its chimney (step U680), or the sheaf on top of its straw (step U980)
                     if (flue != null) { n += flue.Count * 4; indexCount += flue.Count * 6; }
                     var pos = new Vector3[n]; var normals = new Vector3[n]; var uv = new Vector2[n];
                     var colors = new Color[n]; var triangles = new int[indexCount];
