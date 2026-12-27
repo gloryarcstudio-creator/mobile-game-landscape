@@ -80,8 +80,8 @@ namespace TerraMir.Core
 
         // ---- riders
         static double[] Coated(double[] c, double[] coat) => C(c[0] * coat[0], c[1] * coat[1], c[2] * coat[2]);
-        // what was drawn since `from` of the herd's white horse, in a coat and a mane of its own
-        static void Dyed(Sculpt m, int from, double[] coat, double[] mane) { for (int k = from; k < m.Count; k++) { double[] c = C(m.Col[k * 3], m.Col[k * 3 + 1], m.Col[k * 3 + 2]); bool hair = c[0] < .12 && c[0] > c[2] * 1.3 && c[0] < c[2] * 6 && c[0] > .02; var o = hair ? C(mane[0] * c[0] / .030, mane[1] * c[1] / .024, mane[2] * c[2] / .018) : c[0] < .05 ? c : c[0] > .8 && c[0] < .87 && c[2] > .8 ? c : Coated(c, coat); for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = Math.Min(1, o[i]); } }
+        // what was drawn since `from` of the herd's white horse, in a coat and a mane of its own; the light in its eye stays white
+        static void Dyed(Sculpt m, int from, double[] coat, double[] mane) { for (int k = from; k < m.Count; k++) { double[] c = C(m.Col[k * 3], m.Col[k * 3 + 1], m.Col[k * 3 + 2]); bool hair = c[0] < .12 && c[0] > c[2] * 1.3 && c[0] < c[2] * 6 && c[0] > .02; var o = hair ? C(mane[0] * c[0] / .030, mane[1] * c[1] / .024, mane[2] * c[2] / .018) : c[0] < .05 ? c : Math.Abs(c[0] - c[1]) < 1e-6 && c[2] < c[0] && c[2] > .9 * c[0] ? c : Coated(c, coat); for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = Math.Min(1, o[i]); } }
         // a horse without its legs, those move by themselves: the wild one of Core/Herds, a little smaller, in a coat of its own
         static void Mount(Sculpt m, double[] coat, double[] mane)
         {
