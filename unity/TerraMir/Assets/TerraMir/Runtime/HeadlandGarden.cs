@@ -19,7 +19,7 @@ namespace TerraMir
         {
             foreach (var pair in batches)
             {
-                if (!art.Meshes.TryGetValue(pair.Key, out Mesh mesh)) continue;
+                if (!Model(pair.Key, out Mesh mesh, out _)) continue;
                 var b = mesh.bounds; bool low = b.max.y < 1; float r = (b.extents.x + b.extents.z) * .5f * .9f;
                 foreach (var m in pair.Value)
                 {
@@ -38,7 +38,7 @@ namespace TerraMir
             System.Array.Clear(solid, 0, solid.Length);
             foreach (var pair in batches)
             {
-                if (pair.Key == "islandFlags" || !art.Meshes.TryGetValue(pair.Key, out Mesh mesh)) continue;
+                if (pair.Key == "islandFlags" || !Model(pair.Key, out Mesh mesh, out _)) continue;
                 var b = mesh.bounds; bool trunk = b.max.y > 1 && pair.Key != "bluff" && pair.Key != "stars" && pair.Key != "tide"; float r = trunk ? .2f : (b.extents.x + b.extents.z) * .5f * .9f;
                 foreach (var m in pair.Value)
                 {
@@ -58,7 +58,31 @@ namespace TerraMir
             foreach (var (k, m) in places) if (view.Sites.Campaign.Places.Stage[k] >= Mysteries.READY) At(m, 0, (float)SHINE[k, 0], SHINE[k, 1], SHINE[k, 2]);
         }
 
+        // step U987: what a detail is drawn with: the garden's own models, or a decoration of the catalogue in a yard of the neighbours (Core/Homesteads)
+        DecorView things;
+        bool Model(string kind, out Mesh mesh, out Material with)
+        {
+            if (!Homesteads.Is(kind, out int t)) { with = null; return art.Meshes.TryGetValue(kind, out mesh); }
+            mesh = null; with = null; return (things != null || (things = GetComponent<DecorView>()) != null) && things.Show(t, out mesh, out with);
+        }
+        Mesh Capped(Mesh mesh) => houses != null || (houses = GetComponent<SiteView>()) != null ? houses.Capped(mesh, Snowcaps.SMALL) : mesh;
+
+        // the tops of the neighbours' chimneys that can be seen (Core/Chimneys)
+        readonly List<double[]> flues = new List<double[]>(); readonly Dictionary<string, double[]> flue = new Dictionary<string, double[]>();
+        public List<double[]> Flues()
+        {
+            flues.Clear(); foreach (var pair in batches)
+            {
+                if (pair.Value.Count == 0 || Homesteads.Village(pair.Key) == "" || !art.Meshes.TryGetValue(pair.Key, out var mesh)) continue;
+                if (!flue.TryGetValue(pair.Key, out var o)) flue[pair.Key] = o = mesh.isReadable ? new OwnHouse(pair.Key, SiteView.Corners(mesh), new float[0]).Flue : null; if (o == null) continue;
+                foreach (var m in pair.Value) { var p = m.MultiplyPoint3x4(new Vector3((float)o[0], (float)o[1], -(float)o[2])); flues.Add(new double[] { p.x, p.y, -p.z }); }
+            }
+            return flues;
+        }
+
         SiteView houses; readonly List<Scree.Stone> heap=new List<Scree.Stone>(); Scree scree;
+        readonly List<Matrix4x4> warm=new List<Matrix4x4>(),cold=new List<Matrix4x4>();
+        bool Cold(Matrix4x4 m) { Vector3 at=m.GetColumn(3); Core.TerraMath.Unwarp(at.x,-at.z,out double x,out double z); int i=(int)System.Math.Floor(x),j=(int)System.Math.Floor(z); return view.Land.Inb(i,j) && view.Land.Cold(view.Land.Idx(i,j)); }
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {
@@ -74,7 +98,7 @@ namespace TerraMir
                 next=Time.unscaledTime+.22f;
                 ground=view.GroundVersion; sites=view.Sites.Version; bridges=land.BridgeVersion; stairs=land.StairVersion; brook=view.Brook?.MeshV ?? 0;
                 Placed++; foreach(var batch in batches.Values) batch.Clear(); heap.Clear();
-                foreach(var item in HeadlandPlanting.Sample(land,view.Lands))
+                bool[] yards=new bool[land.N]; foreach(var item in HeadlandPlanting.Sample(land,view.Lands,yards))
                 {
                     if(Shrubs.InBrook(item.Kind,item.X,item.Z,item.Size,view.Brook?.Pts)) continue;   // step U774
                     if(!batches.TryGetValue(item.Kind,out var batch)) batches[item.Kind]=batch=new List<Matrix4x4>();
@@ -82,7 +106,7 @@ namespace TerraMir
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));
                 }
-                land.Scree?.Lay(1,heap);
+                if(land.ArtRevision>=455) land.Yards=yards; land.Scree?.Lay(1,heap);
                 arches.Clear(); foreach (int c in Monuments.Arches(land)) if (!view.Lands.Hidden(c)) { double x = c % land.W + .5, z = c / land.W + .5; arches.Add(Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.Euler(0, -(float)Monuments.ARCH_TURN * Mathf.Rad2Deg, 0), Vector3.one)); }
                 places.Clear(); var old = view.Sites.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Open(k)) { double x = old.Cell[k] % land.W + .5, z = old.Cell[k] / land.W + .5; places.Add((k, Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.identity, Vector3.one))); }
                 if(view.Sites.Campaign.FestivalHeld && view.Sites.Hall!=null)
@@ -100,7 +124,7 @@ namespace TerraMir
             foreach (var m in arches) { var stone = art.Arch(true); if (stone != null) Draws.One(stone, m, art.Carved, 0); var roses = art.Arch(false); if (roses != null) Draws.One(roses, m, art.Surface, 0); }
             foreach(var pair in batches)
             {
-                if(pair.Value.Count==0 || !art.Meshes.TryGetValue(pair.Key,out Mesh mesh)) continue;
+                if(pair.Value.Count==0 || !Model(pair.Key,out Mesh mesh,out var with)) continue;
                 if(art.Studied.TryGetValue(pair.Key,out var more))      // step U790: a monument, and what its study brought back
                 {
                     int at=System.Array.FindIndex(IslandCampaign.Wonders,w=>w.Key==pair.Key),from=view.Sites.Campaign.Known(at)?2:0;
@@ -109,6 +133,11 @@ namespace TerraMir
                 }
                 if(pair.Key=="islandFlags" && art.Banners!=null) foreach(var matrix in pair.Value) Draws.One(art.Banners,matrix,art.Cloth,0);      // step U791
                 if(pair.Key.StartsWith("snow_") && (houses!=null || (houses=GetComponent<SiteView>())!=null)) mesh=houses.Capped(mesh);      // step U962
+                if(with!=null)      // step U987: a thing in a yard; what stands in the snow carries some
+                {
+                    warm.Clear(); cold.Clear(); Homesteads.Is(pair.Key,out int t); foreach(var m in pair.Value) (Snowcaps.Carries(t) && Cold(m) ? cold : warm).Add(m);
+                    if(warm.Count>0) Draws.Instanced(mesh,0,with,warm,null,ShadowCastingMode.On,true); if(cold.Count>0) Draws.Instanced(Capped(mesh),0,with,cold,null,ShadowCastingMode.On,true); continue;
+                }
                 if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Of(pair.Key),pair.Value,null,ShadowCastingMode.On,true);
                 else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Of(pair.Key),0);
             }

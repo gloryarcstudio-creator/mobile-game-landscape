@@ -32,6 +32,8 @@ namespace TerraMir.Core
         public Func<Building, double[]> Own;
         public double[] Offset(Building b) { var o = Own != null ? Own(b) : null; return o == null ? Offset(Evening.Key(b)) : o.Length < 3 ? null : o; }
 
+        public Func<List<double[]>> Others;              // step U987: the tops of the neighbours' chimneys, on the drawn map; null: none
+
         // the chimney tops that smoke now
         public List<double[]> Sources()
         {
@@ -44,7 +46,7 @@ namespace TerraMir.Core
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
                 src.Add(new[] { m[0] + O[0] * rc + O[2] * rs, m[1] + O[1], m[2] + O[2] * rc - O[0] * rs });
             }
-            return src;
+            if (Others != null) src.AddRange(Others()); return src;
         }
 
         // Step U723: with soft smoke a puff now and then from any roof looks like a stray cloud. So the chimneys nearest to where the player looks smoke steadily, by

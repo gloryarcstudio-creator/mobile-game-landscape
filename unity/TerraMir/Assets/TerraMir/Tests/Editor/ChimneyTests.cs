@@ -41,6 +41,7 @@ namespace TerraMir.Tests
         {
             Assert.IsTrue(ch.Has("h_cottage1") && ch.Has("h_stone3") && ch.Has("bakery")); Assert.IsFalse(ch.Has("hall"));
             Assert.AreEqual(0, ch.Sources().Count, "the hall has no chimney, the ruins are cold");
+            ch.Others = () => new System.Collections.Generic.List<double[]> { new[] { 1.0, 2, 3 } }; Assert.AreEqual(1, ch.Sources().Count, "the neighbours heat too"); ch.Others = null;      // step U987
             ch.Update(.31);
             Assert.AreEqual(0, ch.Puffs);
 

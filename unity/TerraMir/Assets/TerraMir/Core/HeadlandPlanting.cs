@@ -35,17 +35,18 @@ namespace TerraMir.Core
         public static int Taken(LandShape land)
         {
             int h = 17; void Block(int i0, int i1, int j0, int j1) { for (int j=j0; j<Math.Min(j1,land.H); j++) for (int i=i0; i<Math.Min(i1,land.W); i++) unchecked { h = h*31 + (land.Obj[land.Idx(i,j)]!=0 ? 1 : 0); } }
-            Block(1,25,1,30); if (land.Neighbours.Length>0) { Block(6,24,79,95); Block(36,49,51,64); } return h;
+            Block(1,25,1,30); if (land.Neighbours.Length>0) { Block(6,24,79,95); Block(36,49,51,64); if (land.ArtRevision>=455) Block(12,27,50,62); } return h;
         }
 
         // step U970: the cells something stands on, for the scenes that look for a place before the garden is drawn
         public static bool[] Cells(LandShape land, Lands lands)
         {
-            var r = new bool[land.N]; foreach (var d in Sample(land, lands)) { TerraMath.Unwarp(d.X, d.Z, out double x, out double z); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (land.Inb(i, j)) r[land.Idx(i, j)] = true; } return r;
+            var r = new bool[land.N]; var yards = new bool[land.N]; foreach (var d in Sample(land, lands, yards)) { TerraMath.Unwarp(d.X, d.Z, out double x, out double z); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (land.Inb(i, j)) r[land.Idx(i, j)] = true; } if (land.ArtRevision >= 455) land.Yards = yards; return r;
         }
 
-        public static List<Detail> Sample(LandShape land, Lands lands)
+        public static List<Detail> Sample(LandShape land, Lands lands, bool[] yard = null)      // yard: the cells of the neighbours' things (step U987)
         {
+            yard ??= new bool[land.N];
             var result = new List<Detail>();
             string[] rocks = { "cragA", "cragB", "cragC" };
             for (int j=1; j<Math.Min(30,land.H-1); j++)
@@ -102,13 +103,14 @@ namespace TerraMir.Core
                     Y = land.SampleY(x,z), Turn = house.angle * Math.PI / 180, Size = 1
                 });
             }
+            Homesteads.Furnish(land, lands, result, yard);
             if (land.Neighbours.Length > 0)
             {
                 for (int j=79; j<=94 && j<land.H; j++)
                     for (int i=6; i<=23 && i<land.W; i++)
                     {
                         int c=land.Idx(i,j);
-                        if (lands.Hidden(c) || land.Heights[c]<2 || land.NeighbourAt(c) ||
+                        if (lands.Hidden(c) || land.Heights[c]<2 || land.NeighbourAt(c) || yard[c] ||
                             land.Obj[c]!=0 || land.Bld[c]!=0 || land.Path[c]!=0 ||
                             land.BridgeAt[c]!=0 || land.BridgeEnd[c]!=0 || land.StairCell[c]!=0) continue;
                         double sample=TerraMath.Hash(i+77,j+91);
@@ -124,7 +126,7 @@ namespace TerraMir.Core
                     for (int i=36; i<49 && i<land.W; i++)
                     {
                         int c=land.Idx(i,j);
-                        if (lands.Hidden(c) || land.Heights[c]<3 || land.NeighbourAt(c) || land.Obj[c]!=0 ||
+                        if (lands.Hidden(c) || land.Heights[c]<3 || land.NeighbourAt(c) || yard[c] || land.Obj[c]!=0 ||
                             land.Bld[c]!=0 || land.Path[c]!=0 || land.BridgeAt[c]!=0 ||
                             land.BridgeEnd[c]!=0 || land.StairCell[c]!=0 || TerraMath.Hash(i+17,j+89)>.27 || Narrow(land,lands,c)) continue;
                         double x=i+.47, z=j+.53, size=.65+TerraMath.Hash(i+31,j+16);

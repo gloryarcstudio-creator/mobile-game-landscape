@@ -51,6 +51,7 @@ namespace TerraMir.Core
                 if (s != 0 && land.Lava != null) unchecked { s = s * 31 + land.Lava.Key(land.Idx(i, j)); }       // step U972
                 if (s != 0 && Under != null && Under.Thorny(land.Idx(i, j))) unchecked { s = s * 31 + 1; }          // step U956
                 if (s != 0 && Under != null && Glades.Golden(land, land.Idx(i, j)) > 0) unchecked { s = s * 31 + 4; }          // step U985
+                if (s != 0 && land.ByYard(land.Idx(i, j))) unchecked { s = s * 31 + 5; }          // step U987
                 if (s != 0 && Tilled(land.Idx(i, j))) unchecked { s = s * 31 + 2; }          // step U968
                 if (was[k] != s) { was[k] = s; changed = true; }
             }

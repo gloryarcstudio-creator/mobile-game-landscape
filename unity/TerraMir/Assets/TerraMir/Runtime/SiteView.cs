@@ -303,9 +303,14 @@ namespace TerraMir
         {
             string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (walls.TryGetValue(n, out var w)) return w;
             if (!Model(n, out var m) || !m.isReadable) return null;
-            var v = m.vertices; var t = m.triangles; w = new float[t.Length * 3];
+            return walls[n] = Corners(m);
+        }
+        // the corners of a mesh, three for each triangle
+        internal static float[] Corners(Mesh m)
+        {
+            var v = m.vertices; var t = m.triangles; var w = new float[t.Length * 3];
             for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
-            return walls[n] = w;
+            return w;
         }
         // drawn with the island's own mesh, whose windows light up themselves (step U679); the hall is BuildingView's
         public bool Lamps(Building b) => b.T == "hall" ? art != null && art.Meshes.ContainsKey("hall")

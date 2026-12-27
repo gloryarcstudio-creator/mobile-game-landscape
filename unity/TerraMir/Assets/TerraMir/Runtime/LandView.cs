@@ -1137,6 +1137,7 @@ namespace TerraMir
             Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U649
             Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U650
             if (Land.ArtRevision >= 455) { Chimneys.Steady = true; Chimneys.CamX = () => Tables.CamX; Chimneys.CamZ = () => Tables.CamZ; Chimneys.Eve = () => EveningView.Eve; }   // step U723
+            HeadlandGarden theirs = null; if (Land.ArtRevision >= 455) Chimneys.Others = () => theirs != null || (theirs = GetComponent<HeadlandGarden>()) != null ? theirs.Flues() : new List<double[]>();      // step U987
             if (Land.ArtRevision >= 455) Chimneys.Own = b => { var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651

@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // what stands in a cell where something can grow, added to the list
         public void Fill(int c, int inPatch, List<Lawn.Sprig> into, bool green = false)
         {
-            int i = c % land.W, j = c / land.W;
+            if (land.Yard(c)) return; int i = c % land.W, j = c / land.W;
             if (Thorny(c)) { for (int q = 0; q < 6; q++) if (Stand(thorns[c], i + .16 + .68 * Own(c, 40 + q), j + .16 + .68 * Own(c, 50 + q), 5, .20)) break; return; }
             int look = land.Climate == null ? 0 : land.Climate[c]; if (look == Dweller.SAND) { Plain(); return; }
             if ((look == Dweller.ROCK || look == Dweller.SNOW) && !green) { Hardy(look == Dweller.SNOW); return; }

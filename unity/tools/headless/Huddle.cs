@@ -21,8 +21,14 @@ static class Huddle
         if (known.TryGetValue(m, out var s)) return s; string n = m.name; foreach (var f in new[] { "Building ", "Site " }) if (n.StartsWith(f)) n = n.Substring(f.Length); n = n.Split(' ')[0]; var l = Draws.Book?.Of(n); return known[m] = l != null && l.Any(k => Calls.Has(Draws.Book.List[k].k)) || n.EndsWith("_body") ? n : null;
     }
 
+    // step U987: and who stands in the trunk of a scene's own tree, in a mound, a rock or a shrub: how wide they are at the foot
+    static readonly Dictionary<string, float> PROPS = new Dictionary<string, float> { ["shk_tree"] = .05f, ["leo_tree"] = .10f, ["bao_tree"] = .27f, ["chm_branch"] = .04f, ["nkt_shrub"] = .12f, ["kdu_shrub"] = .17f, ["kkr_palm"] = .08f, ["atr_mound"] = .36f, ["pgl_mound"] = .30f, ["mng_mound"] = .38f, ["ah_mound"] = .32f, ["lct_nest"] = .30f, ["agm_rock"] = .9f, ["klp_rock"] = .24f, ["cht_rock"] = .48f, ["bbn_rock"] = .5f, ["kkr_rock"] = .25f, ["plh_rocks"] = .2f, ["dmn_rocks"] = .5f, ["rdn_stone"] = .9f, ["odp_stone"] = .9f, ["kry_rock"] = .42f, ["brd_stump"] = .17f, ["hmk_nest"] = .16f, ["drg_stick"] = .02f, ["pgz_stick"] = .02f };
+    static readonly List<(string n, Vector3 at, float r)> props = new List<(string, Vector3, float)>(); static readonly Dictionary<Mesh, string> bare = new Dictionary<Mesh, string>();
+    static string Bare(Mesh m) { if (bare.TryGetValue(m, out var s)) return s; string n = m.name; foreach (var f in new[] { "Building ", "Site " }) if (n.StartsWith(f)) n = n.Substring(f.Length); return bare[m] = n.Split(' ')[0]; }
+
     static void Look(Mesh m, Matrix4x4[] at, int n)
     {
+        if (mixed && PROPS.TryGetValue(Bare(m), out float foot)) { if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } for (int k = 0; k < n; k++) { var q = at[k]; props.Add((Bare(m), new Vector3(q.m03, q.m13, q.m23), foot * Mathf.Sqrt(q.m00 * q.m00 + q.m10 * q.m10 + q.m20 * q.m20))); } return; }
         if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } string s = people.Contains(m) ? "resident" : Of(m); if (s == null || n == 0) return; if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); var b = m.bounds; float w = b.size.x, d = b.size.z; if (Math.Max(w, d) <= 0) return; bool wide = w > d; float thick = Math.Min(w, d), half = (Math.Max(w, d) - thick) / 2;
         for (int k = 0; k < n; k++)
         {
@@ -51,6 +57,11 @@ static class Huddle
             Console.WriteLine($"NEAR {Time.time:0}: " + string.Join("; ", now.SelectMany(q => q.Value.Where(b => Math.Abs(b.M.x - p[0]) < 1.5f && Math.Abs(-b.M.z - p[1]) < 1.5f).Select(b => $"{q.Key} {b.M.x:0.00},{b.M.y:0.00},{-b.M.z:0.00} {(b.B - b.A).magnitude + b.Thick:0.00}x{b.Thick:0.00}"))));
         }
         var all = now.SelectMany(p => p.Value.Select(b => (p.Key, b))).ToList();
+        foreach (var q in props) foreach (var (n, b) in all)
+        {
+            if (Math.Abs(b.M.y - q.at.y) > .45f) continue; float d = 9; for (int i = 0; i < 5; i++) { var o = Vector3.Lerp(b.A, b.B, i / 4f) - q.at; o.y = 0; d = Math.Min(d, o.magnitude); } float room = (q.r + b.Thick / 2) * .75f; if (d > room) continue;
+            string key = q.n + "<" + n; if (!pairs.TryGetValue(key, out var p)) pairs[key] = p = new Pair(); p.Times++; if (d / room < p.Worst) { p.Worst = d / room; p.X = b.M.x; p.Y = b.M.y; p.Z = -b.M.z; p.When = Time.time; }
+        }
         for (int i = 0; i < all.Count; i++) for (int j = i + 1; j < all.Count; j++)
         {
             var (n, a) = all[i]; var (o, b) = all[j]; if (n == o) continue; float reach = (a.B - a.A).magnitude + (b.B - b.A).magnitude + a.Thick + b.Thick; if (Math.Abs(a.M.x - b.M.x) > reach || Math.Abs(a.M.z - b.M.z) > reach) continue;
@@ -62,7 +73,7 @@ static class Huddle
 
     static void Count()
     {
-        if (mixed && frame % 10 == 0) Mixed();
+        if (mixed && frame % 10 == 0) Mixed(); props.Clear();
         foreach (var (s, l) in now)
         {
             if (l.Count < 2) { l.Clear(); continue; } if (!kinds.TryGetValue(s, out var k)) kinds[s] = k = new Kind { Name = s }; k.Times++; int most = 0;

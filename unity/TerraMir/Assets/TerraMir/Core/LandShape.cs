@@ -308,7 +308,16 @@ namespace TerraMir.Core
         public double StandZ(int i, int j, double chance) => Roomy ? j + .5 + Elbowroom.Z(this, i, j, (chance - .5) * .36) : j + .5 + (chance - .5) * .36;
         public Undergrowth Under;                      // step U956: the plants of the jungle and the sands; without the scene there are none
         public bool[] Garden;                          // step U970: the cells under the stones, bushes and trees of the headland garden, which are on no list of the map (Wayfinder.Solid); null without the scene
-        public bool Thorny(int c) => Under != null && Under.Thorny(c) || Garden != null && Garden[c] || Lava != null && Lava.Key(c) != 0;      // nobody goes in there
+        public bool[] Yards;                           // step U987: the cells under the things in the neighbours' yards (Core/Homesteads); null before the garden is laid out
+        public bool Yard(int c) => Yards != null && Yards[c];
+        // such a cell or one beside it
+        public bool ByYard(int c)
+        {
+            if (Yards == null) return false; int i = c % W, j = c / W;
+            for (int b = Math.Max(0, j - 1); b <= Math.Min(H - 1, j + 1); b++) for (int a = Math.Max(0, i - 1); a <= Math.Min(W - 1, i + 1); a++) if (Yards[b * W + a]) return true;
+            return false;
+        }
+        public bool Thorny(int c) => Yard(c) || Under != null && Under.Thorny(c) || Garden != null && Garden[c] || Lava != null && Lava.Key(c) != 0;      // nobody goes in there
         public bool Planted(int c) => Kerbs != null && (Obj[c] == Core.Kerbs.BED || c == Kerbs.Fire) || Thorny(c);      // a place nobody stands on for pleasure
         public int Tries(int page) => Kerbs != null ? page + Core.Kerbs.MORE : page;                // how often an animal looks for a place: so much oftener than on the page it is choosy
         public double Kerb(double x, double z) { double up = Kerbs != null ? Kerbs.Up(x, z) : 0; return Scree != null ? Math.Max(up, Scree.Up(x, z)) : up; }
