@@ -12,14 +12,14 @@ namespace TerraMir.Core
         public const int N = 5;                        // GS_N
         public static readonly string[] DOING = { "home", "walk", "swim", "back" };
         protected override string Hook => "geese108";
-        public sealed class Goose { public double X, Z, Tx, Tz, Wait, Rot, Ph, Sw; public bool Ok; }   // Sw: how much it swims
+        public sealed class Goose { public double X, Z, Tx, Tz, Wait, Rot, Ph, Sw, Px, Pz; public bool Ok; }   // Sw: how much it swims; Px, Pz: where it is drawn (step U978)
         public readonly List<Goose> List = new List<Goose>();
         public Func<int, bool> Pond = c => false;      // enclosedWater120
         public string Now = "home";                    // GS.st
         public Building Farm; public double T, Lx, Lz, Honk; public int Trips, Pi;   // GS.b, t, lx, lz, honk, n, pi
         public Goose Bully;                            // the one the bully gander's scene has taken over (step U614)
         double sx, sz; List<int> path = new List<int>(); readonly List<int> water = new List<int>(); readonly List<double[]> trail = new List<double[]>();
-        readonly Hens hens; public readonly Part Geese;
+        readonly Hens hens; public readonly Part Geese; Berths room, swims;
 
         public FarmGeese(LandShape land, Lands lands, Construction sites, Folk folk, Hens hens, int seed = 108) : base(land, lands, sites, folk, seed)
         {
@@ -77,7 +77,8 @@ namespace TerraMir.Core
             var l = trail[trail.Count - 1]; if (Hyp(Lx - l[0], Lz - l[1]) >= .07) trail.Add(new[] { Lx, Lz });
             return false;
         }
-        double[] Behind(int k) { int n = trail.Count - 1 - k * 4; return n >= 0 ? trail[n] : trail[0]; }   // gsTrailPos
+        int Gap => land.ArtRevision >= 455 ? 6 : 4;      // how many points of the trail from one to the next: on the page each has its bill in the tail of the one before it (step U978)
+        double[] Behind(int k) { int n = trail.Count - 1 - k * Gap; return n >= 0 ? trail[n] : trail[0]; }   // gsTrailPos
         void Aim(Goose g, int c) { g.Tx = c % land.W + .2 + Rand() * .6; g.Tz = c / land.W + .2 + Rand() * .6; }
 
         void March(double dt)
@@ -86,7 +87,7 @@ namespace TerraMir.Core
             for (int k = 0; k < N; k++) { var g = List[k]; var p = k > 0 ? Behind(k) : new[] { Lx, Lz }; double dx = p[0] - g.X, dz = p[1] - g.Z; if (Hyp(dx, dz) > .002) Look(g, dx, dz, dt * 8); g.X = p[0]; g.Z = p[1]; g.Sw = 0; }
             if ((Honk -= dt) <= 0) { Honk = 2 + Rand() * 3; int n = 1 + (int)Math.Floor(Rand() * 2); Honks(Lx, Lz, n, Rand); }
             if (!come) return;
-            if (trail.Count <= N * 4 + 1 && T <= 40) { if (Now == "walk") trail.Add(new[] { Lx + 1e-4 * (trail.Count % 2), Lz }); return; }   // the leader waits while the line closes up
+            if (trail.Count <= N * Gap + 1 && T <= 40) { if (Now == "walk") trail.Add(new[] { Lx + 1e-4 * (trail.Count % 2), Lz }); return; }   // the leader waits while the line closes up
             if (Now == "walk")
             {
                 Now = "swim"; T = 0; sx = Lx; sz = Lz; for (int k = 0; k < N; k++) { Aim(List[k], water[(k * 7 + Trips) % water.Count]); List[k].Wait = 0; }
@@ -117,7 +118,7 @@ namespace TerraMir.Core
                 if (!g.Ok || !Good(g.X, g.Z)) { if (!hens.Spot(Farm, Rand, out x, out z)) { g.Ok = false; continue; } g.X = g.Tx = x; g.Z = g.Tz = z; g.Ok = true; g.Wait = Rand() * 3; }
                 double dx = g.Tx - g.X, dz = g.Tz - g.Z, d = Hyp(dx, dz); g.Sw = 0;
                 if (d >= .03) { double sp = Math.Min(d, .35 * dt); g.X += dx / d * sp; g.Z += dz / d * sp; Look(g, dx, dz, dt * 5); }
-                else if ((g.Wait -= dt) <= 0) { if (hens.Spot(Farm, Rand, out x, out z) && Good((g.X + x) / 2, (g.Z + z) / 2)) { g.Tx = x; g.Tz = z; } g.Wait = 2 + Rand() * 5; }
+                else if ((g.Wait -= dt) <= 0) { if (hens.Next(Farm, Rand, g.X, g.Z, out x, out z)) { g.Tx = x; g.Tz = z; } g.Wait = 2 + Rand() * 5; }
             }
         }
 
@@ -131,12 +132,15 @@ namespace TerraMir.Core
             }
             if (Farm == null || !Farm.Done || Farm.Ruin) { Now = "home"; return; }
             if (Now == "walk" || Now == "back") March(dt); else if (Now == "swim") Swim(dt); else Graze(dt);
-            foreach (var g in List)
+            room ??= new Berths(land, N, .35, .18); swims ??= new Berths(land, N, .35, .19, true);      // step U978: they give way to each other, to the hens and to the cow
+            for (int k = 0; k < N; k++)
             {
-                if (Now == "home" && !g.Ok || g == Bully) continue; bool walks = (Now == "walk" || Now == "back" || Now == "home" && Hyp(g.Tx - g.X, g.Tz - g.Z) > .03) && !Reduced;
-                double y = g.Sw > .5 ? WaterY() - .075 + (Reduced ? 0 : Math.Sin(t * 2 + g.Ph) * .006) : land.Tread(g.X, g.Z) + (walks ? Math.Abs(Math.Sin(t * 10 + g.Ph)) * .012 : 0);
-                Geese.Add(M4.Yxz(g.X + TerraMath.Wdx(g.X, g.Z), y, g.Z + TerraMath.Wdz(g.X, g.Z), 0, g.Rot, walks ? Math.Sin(t * 10 + g.Ph) * .08 : 0));
+                var g = List[k]; if (Now == "home" && !g.Ok || g == Bully) continue; bool walks = (Now == "walk" || Now == "back" || Now == "home" && Hyp(g.Tx - g.X, g.Tz - g.Z) > .03) && !Reduced;
+                double x = g.X, z = g.Z; bool wet = g.Sw > .5; (wet ? swims : room).At(k, ref x, ref z, g.Rot, true, walks); g.Px = x; g.Pz = z;
+                double y = wet ? WaterY() - .075 + (Reduced ? 0 : Math.Sin(t * 2 + g.Ph) * .006) : land.Tread(x, z) + (walks ? Math.Abs(Math.Sin(t * 10 + g.Ph)) * .012 : 0);
+                Geese.Add(M4.Yxz(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z), 0, g.Rot, walks ? Math.Sin(t * 10 + g.Ph) * .08 : 0));
             }
+            room.Part(dt); swims.Part(dt);
         }
     }
 }

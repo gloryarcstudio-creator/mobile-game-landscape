@@ -64,6 +64,8 @@ static class Huddle
 
     public static void Tell()
     {
+        // step U978: how many free level cells the yard (4 x 4) and the meadow (6 x 6, 8 x 8, 10 x 10) of each farm have for its animals
+        var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); if (v != null) foreach (var f in v.Sites.List.Where(b => b.T == "farm" || b.T == "weaver")) { int Free(int r) { int n = 0; for (int j = f.J - r; j <= f.J + 1 + r; j++) for (int i = f.I - r; i <= f.I + 1 + r; i++) if (v.Land.Inb(i, j) && v.Flock.Land(v.Land.Idx(i, j), f)) n++; return n; } Console.WriteLine($"{f.T} at {f.I},{f.J}: free {Free(1)}, {Free(2)}, {Free(3)}, {Free(4)}{(f.Done && !f.Ruin ? "" : " (not built)")}"); }
         Count(); foreach (var (n, p) in pairs.OrderByDescending(p => p.Value.Times)) Console.WriteLine($"mixed {n,-28} {p.Times}, nearest {p.Worst:0.00} at {p.X:0.0},{p.Z:0.0} after {p.When:0} s"); foreach (var k in kinds.Values.Where(k => k.In > 0).OrderByDescending(k => k.In)) Console.WriteLine($"huddle {k.Name,-16} in one another in {k.In:0} of {k.Times:0} pictures ({k.In * 100 / k.Times:0}%), up to {k.Most} at one, nearest {k.Worst:0.00} of its thickness at {k.X:0.0},{k.Z:0.0} after {k.When:0} s; {k.Long:0.00} long, {k.Thick:0.00} thick"); Console.WriteLine($"huddles: {kinds.Values.Count(k => k.In > 0)} of {kinds.Count} kinds");
     }
 }

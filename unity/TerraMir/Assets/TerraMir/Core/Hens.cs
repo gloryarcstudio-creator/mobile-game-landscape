@@ -34,12 +34,12 @@ namespace TerraMir.Core
         public Func<int, bool> Busy;          // op.cells of an earth stroke (the cells being dug)
         public Func<double> Rand;             // Math.random
         public Func<Hen, bool> Hiding;        // HK.alarm at its farm for this hen (the hawk, step U521)
-        readonly LandShape land; readonly Lands lands; readonly Construction sites;
+        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Grazing yard;
         double henT;
 
         public Hens(LandShape land, Lands lands, Construction sites, int seed = 45)
         {
-            this.land = land; this.lands = lands; this.sites = sites;
+            this.land = land; this.lands = lands; this.sites = sites; yard = Grazing.Of(land, 1, 5, Land);      // step U978
             var r = new Random(seed); Rand = r.NextDouble;
             for (int k = 0; k < N; k++) List.Add(new Hen { Rot = k * 1.3, Ph = k * 2.1 });
         }
@@ -56,7 +56,7 @@ namespace TerraMir.Core
         public bool Spot(Building b, out double x, out double z) => Spot(b, Rand, out x, out z);
         public bool Spot(Building b, Func<double> rand, out double x, out double z)   // the farm's geese draw their own (step U613)
         {
-            int tries = land.Tries(10); for (int n = 0; n < tries; n++)
+            if (yard != null) return yard.Spot(b, rand, .15, out x, out z); int tries = land.Tries(10); for (int n = 0; n < tries; n++)
             {
                 double px = b.I - 1 + rand() * 4, pz = b.J - 1 + rand() * 4;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
@@ -67,6 +67,9 @@ namespace TerraMir.Core
             x = z = 0;
             return false;
         }
+
+        // where one of the yard that stands at x, z goes next (hens, cocks, turkeys and geese); on the page: such a spot whose midway cell is hen land too
+        public bool Next(Building b, Func<double> rand, double x, double z, out double tx, out double tz) => yard != null ? yard.Next(b, rand, .15, x, z, 3, out tx, out tz) : Spot(b, rand, out tx, out tz) && Land(CellAt((x + tx) / 2, (z + tz) / 2), b);
 
         // cellAt(x, z)
         public int CellAt(double x, double z) =>
@@ -126,7 +129,7 @@ namespace TerraMir.Core
                     h.Out = 0;
                     if ((h.Wait -= dt) <= 0)
                     {
-                        if (Spot(h.B, out double nx, out double nz) && Land(CellAt((h.X + nx) / 2, (h.Z + nz) / 2), h.B)) { h.Tx = nx; h.Tz = nz; }
+                        if (Next(h.B, Rand, h.X, h.Z, out double nx, out double nz)) { h.Tx = nx; h.Tz = nz; }
                         h.Wait = 1.5 + Rand() * 4;
                     }
                     else h.Peck = Math.Max(0, Math.Sin(t * 5 + h.Ph)) * Math.Max(0, Math.Sin(t * .9 + h.Ph));

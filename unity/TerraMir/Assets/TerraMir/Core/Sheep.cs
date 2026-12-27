@@ -29,7 +29,7 @@ namespace TerraMir.Core
 
         public Flock(LandShape land, Lands lands, Construction sites, int seed = 147)
         {
-            this.land = land; this.lands = lands; this.sites = sites;
+            this.land = land; this.lands = lands; this.sites = sites; Meadow = Grazing.Of(land, 2, 7, Land);
             var r = new Random(seed); Rand = r.NextDouble;
             for (int k = 0; k < N; k++) List.Add(new Sheep { Rot = k * 1.9, Ph = k * 1.7 });
         }
@@ -42,10 +42,11 @@ namespace TerraMir.Core
                    && land.StairCell[c] == 0 && (k == 0 || k == 10) && !(Busy != null && Busy(c));
         }
 
+        public readonly Grazing Meadow;      // step U978: a meadow that is too small grows; null in the world of the page's tests
         // sheepSpot(b): twelve tries in the 6 × 6 cells round the home
         public bool Spot(Building b, out double px, out double pz)
         {
-            int tries = land.Tries(12); for (int n = 0; n < tries; n++)
+            if (Meadow != null) return Meadow.Spot(b, Rand, .2, out px, out pz); int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 double x = b.I - 2 + Rand() * 6, z = b.J - 2 + Rand() * 6;
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
@@ -114,7 +115,7 @@ namespace TerraMir.Core
                 {
                     if ((h.Wait -= dt) <= 0)
                     {
-                        if (Spot(h.B, out double qx, out double qz) && Math.Sqrt((qx - h.X) * (qx - h.X) + (qz - h.Z) * (qz - h.Z)) < 2.2
+                        double qx, qz; if (Meadow != null ? Meadow.Next(h.B, Rand, .2, h.X, h.Z, 2.2, out qx, out qz) : Spot(h.B, out qx, out qz) && Math.Sqrt((qx - h.X) * (qx - h.X) + (qz - h.Z) * (qz - h.Z)) < 2.2
                             && Land(CellAt((h.X + qx) / 2, (h.Z + qz) / 2), h.B)) { h.Tx = qx; h.Tz = qz; }
                         h.Wait = 3 + Rand() * 6;
                     }

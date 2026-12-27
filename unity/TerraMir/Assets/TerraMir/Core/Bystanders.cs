@@ -24,7 +24,7 @@ namespace TerraMir.Core
         }
 
         // the models whose scenes tell of them themselves, with Berths or YardRoom: the others are told of when they are drawn
-        static readonly HashSet<string> TOLD = new HashSet<string>(("hen sheep rs_sh_sheep yg_body rooster turkey pheasant cat duck swan cygnet sparrow crab bustard capybara arm_body ibs_body mfl_body pgf_body sdp_body rs_bis_body rs_hrs_body tt_male tt_hen").Split(' '));
+        static readonly HashSet<string> TOLD = new HashSet<string>(("hen sheep rs_sh_sheep yg_body rooster turkey pheasant cat duck swan cygnet sparrow crab bustard capybara arm_body ibs_body mfl_body pgf_body sdp_body rs_bis_body rs_hrs_body tt_male tt_hen rs_gs_goose nh_chick").Split(' '));
         public static bool Told(string model) => TOLD.Contains(model);
 
         // what the body at x, z has to give way to the k-th: how far it is in it, and the direction out; 0: not at all. share: how much of the way is its own to go

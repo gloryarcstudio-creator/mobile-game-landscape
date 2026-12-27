@@ -147,7 +147,7 @@ namespace TerraMir.Core
                 {
                     if ((h.Wait -= dt) <= 0)
                     {
-                        if (hens.Spot(h.B, out double nx, out double nz) && hens.Land(hens.CellAt((h.X + nx) / 2, (h.Z + nz) / 2), h.B)) { h.Tx = nx; h.Tz = nz; }
+                        if (hens.Next(h.B, hens.Rand, h.X, h.Z, out double nx, out double nz)) { h.Tx = nx; h.Tz = nz; }
                         h.Wait = 2.5 + hens.Rand() * 5;
                     }
                     else h.Pitch = .5 * Math.Max(0, Math.Sin(t * 4 + h.Ph)) * Math.Max(0, Math.Sin(t * .7 + h.Ph));

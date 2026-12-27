@@ -48,7 +48,7 @@ namespace TerraMir.Core
         public int NC;
         public readonly double[] HenM = new double[16];
         public readonly double[][] ChickM = new double[N][];
-        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Hens hens; readonly Folk folk;
+        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Hens hens; readonly Folk folk; Berths room;
 
         public Brood(LandShape land, Lands lands, Construction sites, Hens hens, Folk folk, int seed = 153)
         {
@@ -67,7 +67,7 @@ namespace TerraMir.Core
         // henSpot(b), drawn from this scene's generator
         bool Spot(Building b, out double x, out double z)
         {
-            int tries = land.Tries(10); for (int n = 0; n < tries; n++)
+            if (land.ArtRevision >= 455) return hens.Spot(b, Rand, out x, out z); int tries = land.Tries(10); for (int n = 0; n < tries; n++)
             {
                 double px = b.I - 1 + Rand() * 4, pz = b.J - 1 + Rand() * 4;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
@@ -175,7 +175,7 @@ namespace TerraMir.Core
                 {
                     if ((Wait -= dt) <= 0)
                     {
-                        if (Spot(B, out double px, out double pz) && TerraMath.JsHypot(px - X, pz - Z) < 1.6 && hens.Land(CellAt((X + px) / 2, (Z + pz) / 2), B)) { Tx = px; Tz = pz; }
+                        double px, pz; if (land.ArtRevision >= 455 ? hens.Next(B, Rand, X, Z, out px, out pz) : Spot(B, out px, out pz) && TerraMath.JsHypot(px - X, pz - Z) < 1.6 && hens.Land(CellAt((X + px) / 2, (Z + pz) / 2), B)) { Tx = px; Tz = pz; }
                         Wait = 2 + Rand() * 4;
                     }
                     else peck = Math.Max(0, Math.Sin(t * 4.5)) * Math.Max(0, Math.Sin(t * .8 + 1));
@@ -208,9 +208,10 @@ namespace TerraMir.Core
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f);
             double s = Sit;
             Compose(HenM, X + TerraMath.Wdx(X, Z), land.Tread(X, Z) + hop - .05 * s, Z + TerraMath.Wdz(X, Z), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);
-            int n = 0; bool sitting = St == Doing.Sit;
-            foreach (var c in Chicks)
+            int n = 0; bool sitting = St == Doing.Sit; room ??= new Berths(land, N, .12, .085, false, .20);      // step U978: a chick beside the others and beside its mother
+            for (int k = 0; k < N; k++)
             {
+                var c = Chicks[k];
                 double tx, tz;
                 if (sitting)
                 {
@@ -235,8 +236,10 @@ namespace TerraMir.Core
                 else if (!sitting) c.Hid = Math.Max(0, c.Hid - dt * 3);
                 double sc = 1 - c.Hid;
                 if (sc < .03) continue;
-                Compose(ChickM[n++], c.X + TerraMath.Wdx(c.X, c.Z), land.Tread(c.X, c.Z) + ch, c.Z + TerraMath.Wdz(c.X, c.Z), cp * .9, c.Rot, sc, sc, sc);
+                double x = c.X, z = c.Z; room.At(k, ref x, ref z, c.Rot, !sitting, d > .025);
+                Compose(ChickM[n++], x + TerraMath.Wdx(x, z), land.Tread(x, z) + ch, z + TerraMath.Wdz(x, z), cp * .9, c.Rot, sc, sc, sc);
             }
+            room.Part(dt);
             NC = n;
         }
     }

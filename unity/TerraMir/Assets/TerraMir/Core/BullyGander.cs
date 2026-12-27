@@ -50,7 +50,7 @@ namespace TerraMir.Core
             var L = new List<Site>(); var u = ToCam();
             foreach (var g in geese.List)
             {
-                if (!g.Ok || Hyp(g.Tx - g.X, g.Tz - g.Z) > .03) continue;
+                if (!g.Ok || Hyp(g.Tx - g.X, g.Tz - g.Z) > .03 || land.ArtRevision >= 455 && Hyp(g.Px - g.X, g.Pz - g.Z) > .02) continue;      // (step U978: nor one that has just been moved aside)
                 double y0 = land.StandY(g.X, g.Z);
                 if (!any && (Hyp(g.X - CamX(), g.Z - CamZ()) > 12 || !OnView(g.X, y0, g.Z, .7, .7))) continue;
                 for (int q = 0; q < 12; q++)
