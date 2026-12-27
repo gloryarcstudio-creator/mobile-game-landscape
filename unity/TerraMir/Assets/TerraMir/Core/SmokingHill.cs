@@ -22,6 +22,7 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public bool ReducedMotion, Hold;            // Hold: frozen (G.vlkHold)
         public Func<string, bool> ChronOnce;
+        public Func<double> Lake;                   // step U972: how high the lava stands in the crater: the smoke rises from it and is lit by it in the evening; null or not a number: there is none
         public event Action<string, float> Toast;
         public Action<double, double, double, string, double, double> Tone;      // tone(f, dur, vol, type, end f, delay)
 
@@ -35,6 +36,7 @@ namespace TerraMir.Core
         public readonly List<Puff> P = new List<Puff>();
         // drawn: NPuff puffs at At [x, y, z, width, height, depth] in their colours Col [r, g, b] (linear); the glow while GlowShown
         // at GlowAt [x, y, z, width, height, depth] with its opacity GlowA
+        public double Foot;                         // step U972: from how high the smoke rises
         public int NPuff; public bool GlowShown; public double GlowA;
         public readonly double[][] At = new double[N][], Col = new double[N][];
         public readonly double[] Part = new double[N], Whole = new double[N];   // step U723: which part of its life a drawn puff has behind it; its size before it shrinks away
@@ -74,8 +76,8 @@ namespace TerraMir.Core
             double d = Math.Max(0, dt); bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .6));
             if (!(K > 0)) { NPuff = 0; GlowShown = false; if (!lands.LandOpen(7)) P.Clear(); return; }
-            double kk = K, m = ReducedMotion ? 0 : 1, y0 = land.SampleY(X, Z) + .25;
-            bool near = CamDist() < 40 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 20;
+            double kk = K, m = ReducedMotion ? 0 : 1, lava = Lake != null ? Lake() : double.NaN, y0 = Lake != null && !double.IsNaN(lava) ? lava + .22 : land.SampleY(X, Z) + .25, warm = double.IsNaN(lava) ? 0 : TerraMath.SStep(.15, .6, Eve());
+            Foot = y0; bool near = CamDist() < 40 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 20;
             if (!Hold)
             {
                 if ((Bt -= d) <= 0)
@@ -106,6 +108,7 @@ namespace TerraMir.Core
                 double y = y0 + p.Y + .08 * Math.Sin(t * .9 + p.Ph) * m;
                 var o = At[n]; o[0] = p.X + TerraMath.Wdx(p.X, p.Z); o[1] = y; o[2] = p.Z + TerraMath.Wdz(p.X, p.Z); o[3] = r; o[4] = r * .82; o[5] = r;
                 double gr = Math.Min(.86, p.G + .2 * f); var c = Col[n]; c[0] = gr; c[1] = gr * .985; c[2] = gr * .965;
+                if (warm > 0) { double w = warm * .85 * (1 - TerraMath.SStep(.05, .55, f)); c[0] += (1 - c[0]) * w; c[1] += (.36 - c[1]) * w; c[2] += (.10 - c[2]) * w; }
                 Part[n] = f; Whole[n] = p.R0 + (p.R1 - p.R0) * Math.Sqrt(f); n++; mh = Math.Max(mh, p.Y); if (p.Big) dk++;
             }
             NPuff = n; MaxH = Math.Max(MaxH, mh); Dark = dk;

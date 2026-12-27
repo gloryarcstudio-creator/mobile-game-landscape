@@ -81,6 +81,7 @@ namespace TerraMir
             evening.View = view; evening.Sun = sun; evening.Cam = cam; evening.Rig = rig;
             view.gameObject.AddComponent<LamplightView>().View = view;   // step U792: the evening's lamps light what stands beside them
             view.gameObject.AddComponent<GlimmerView>().View = view;     // step U797: and are seen on the sea
+            view.gameObject.AddComponent<VolcanoView>().View = view;     // step U972: the lava in the crater of the Warm land
             view.gameObject.AddComponent<NightLightsView>().View = view;   // step U689: the soft beams, the lanterns of the huts
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;

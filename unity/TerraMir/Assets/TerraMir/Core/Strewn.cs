@@ -30,7 +30,9 @@ namespace TerraMir.Core
         {
             if (!Lies(c)) return; int i = c % land.W, j = c / land.W; LandSurface.BayWeights(i + .5, j + .5, weights, land.ArtRevision); bool snow = weights[3] > .5, hill = !snow && weights[2] > .5;
             double clump = Lawn.Noise(i * .31 + 17, j * .31 + 41), heap = Lawn.Noise(i * .43 + 71, j * .43 + 9); bool shore = !snow && land.SampleY(i + .5, j + .5) < LOW && Near(i + .5, j + .5, SEA);
+            double ash = Volcano.Ash(land, i + .5, j + .5); bool bare = ash > 0 && TerraMath.JsHypot(i + .5 - Volcano.X0, j + .5 - Volcano.Z0) < Volcano.BLEAK;      // step U972: nothing grows round the crater
             double stoneX = -9, stoneZ = -9; if (snow && (heap > .62 || Own(c, 3) < .07)) Some(land.Heights[c] > 2 ? CAPPED : LONE, 1, 60);      // first the stone: no stalk grows through it (step U953)
+            if (bare) { if (Own(c, 3) < .45) Some(PEBBLES, 1 + (int)(Own(c, 4) * 1.5), 60); return; }
             if (clump > (snow ? .62 : hill ? .60 : .52) && !shore) Some(snow ? STALKS : MARRAM, 1 + (int)(Own(c, 1) * 2.8), 20); else if (Own(c, 2) < .06) Some(snow ? STALKS : MARRAM, 1, 20);
             if (!snow && (heap > (hill ? .54 : .66) || Own(c, 3) < .05)) Some(PEBBLES, 1 + (int)(Own(c, 4) * 1.5), 60);
             if (shore) { if (Own(c, 5) < .42) Some(Own(c, 6) < .62 ? SHELL : WHELK, 1 + (int)(Own(c, 7) * 1.6), 100); if (Own(c, 8) < .10) Some(DRIFT, 1, 140); }
@@ -40,9 +42,9 @@ namespace TerraMir.Core
                 double reach = kind >= CAPPED ? .32 : kind == DRIFT ? .30 : kind == PEBBLES ? .20 : REACH, level = kind >= CAPPED ? .07 : LEVEL;
                 for (int q = 0; q < n; q++) for (int again = 0; again < (kind >= CAPPED ? 5 : 1); again++)
                 {
-                    int s = seed + q * 5; double x = i + .08 + .84 * Own(c, s + again * 50), z = j + .08 + .84 * Own(c, s + 1 + again * 50); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < DRY || y < DRY + .06 && kind == MARRAM) continue;
+                    int s = seed + q * 5; double x = i + .08 + .84 * Own(c, s + again * 50), z = j + .08 + .84 * Own(c, s + 1 + again * 50); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z) || land.Lava != null && land.Lava.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < DRY || y < DRY + .06 && kind == MARRAM) continue;
                     if (kind == STALKS && Math.Abs(x - stoneX) < .27 && Math.Abs(z - stoneZ) < .27 || !Flat(x, z, y, reach, level)) continue; if (kind >= CAPPED) { stoneX = x; stoneZ = z; }
-                    into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .75 + .5 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Wood = 0, Kind = kind, Cell = inPatch }); break;
+                    into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .75 + .5 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Wood = 0, Ash = kind == PEBBLES ? ash : 0, Kind = kind, Cell = inPatch }); break;
                 }
             }
         }

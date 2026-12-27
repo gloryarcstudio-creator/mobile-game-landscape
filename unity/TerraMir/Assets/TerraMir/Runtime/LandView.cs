@@ -234,6 +234,7 @@ namespace TerraMir
         public Sloth Sloth { get; private set; }               // step U286: a sloth climbing down a Far land tree
         public BurrowingOwls BurrowingOwls { get; private set; }   // step U287: burrowing owls at their burrows on the Far land meadow
         public Harpy Harpy { get; private set; }               // step U288: a harpy eagle feeding its chick in a Far land tree
+        Volcano volcano;                                      // step U972
         public SmokingHill SmokingHill { get; private set; }   // step U289: the smoking hill of the warm land
         public CoralReef CoralReef { get; private set; }       // step U290: corals and reef fish in the atoll's lagoon
         public WarmSpring WarmSpring { get; private set; }     // step U291: a warm spring at the foot of the smoking hill
@@ -1137,6 +1138,7 @@ namespace TerraMir
                 CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24, Aspect = () => Camera.main != null ? Camera.main.aspect : 1.6,
                 Tan = () => Camera.main != null ? System.Math.Tan(Camera.main.fieldOfView * System.Math.PI / 360) : .2867
             });
+            if (Volcano.On(Land)) Scenes.Add(volcano = new Volcano(Land, Lands, Sites, Folk) { Breathes = () => SmokingHill != null && SmokingHill.Breath > 0, Brook = () => FieryBrook?.Pts });   // step U972
             bool Bulky(ResidentScene s) => s is RugBeating || s is ClothDyeing || s is Strongman;
             // another scene at work holds the cell or is within r of a point; asked for hundreds of cells when a scene looks for a place, so without
             // anything new in memory (step U676)
@@ -1254,11 +1256,12 @@ namespace TerraMir
             Harpy = new Harpy(Land, Lands, Toucans, Capuchins, GoldenTrees, Howlers) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U288
             Harpy.SlothAt = () => Sloth.Tree >= 0 ? new[] { Sloth.X, Sloth.Z } : null;   // the nest keeps 3 from the sloth's tree
             SmokingHill = new SmokingHill(Land, Lands) { Eve = () => EveningView.Eve, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U289
+            if (volcano != null) SmokingHill.Lake = () => volcano.Top;   // step U972
             CoralReef = new CoralReef(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U290
             if (Land.ArtRevision >= 455) CoralReef.Bay = c => CoralReef.Cove(Land, c);   // step U672
             WarmSpring = new WarmSpring(Land, Lands) { WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U291
             HermitCrabs = new HermitCrabs(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U292
-            FieryBrook = new FieryBrook(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U293
+            FieryBrook = new FieryBrook(Land, Lands) { Front = Volcano.On(Land), Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U293
             Chameleon = new Chameleon(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U294 (no rhino or warthogs yet)
             ReefShark = new ReefShark(Land, CoralReef) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U295
             HillLightning = new HillLightning(Land, Lands, SmokingHill) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 30, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U296

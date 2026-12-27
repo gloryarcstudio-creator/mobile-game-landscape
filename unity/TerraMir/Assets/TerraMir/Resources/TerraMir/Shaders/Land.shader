@@ -25,6 +25,7 @@ Shader "TerraMir/Land"
   #pragma target 3.0
   #include "ThreeLambert.cginc"
   #include "Meadow.cginc"
+  #include "Cinder.cginc"
   sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving, _Lanes, _LaneMap;
   float4 _MapScale;
   float _Ink, _ReefClear, _GroundFine, _Terraces;
@@ -91,7 +92,7 @@ Shader "TerraMir/Land"
    stone *= lerp(float3(1,1,1),lerp(float3(1.12,.91,.77),float3(1.07,1.015,.91),strata),warmCoast*.79);
    // the turf hangs over the edge and throws a narrow shade upon the stone, and the foot of the wall is darker than its middle
    float step_=step(.01,_Terraces)*smoothstep(.93,1.05,p.y)*smoothstep(.55,1.1,climb);
-   stone*=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across)));
+   float brow=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across))); stone*=brow;
    float tips = smoothstep(.18,.70,upright)*(1.-smoothstep(.76,.97,upright));
    float bare=saturate(face-tips*(.083+.083*macro));
    float tufts=((turf.g-.30)*1.9+(noise452(uv*3.1+float2(11.,3.))-.5)*1.15+(noise452(uv*8.3)-.5)*.75)*detail;
@@ -114,6 +115,18 @@ Shader "TerraMir/Land"
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
    ground=lerp(ground,sand,shore);
+   // Step U972: the volcano. Ash on the ledges, darker toward the rim, tufts of dry green in it further down; the walls are basalt in bands
+   UNITY_BRANCH if(_Volcano.w>0. && length(p.xz-_Volcano.xy)<_Volcano.z*1.2)
+   {
+    float2 cinder=Cinder(p,noise452(uv*.83+float2(5.,31.))*.65+noise452(uv*2.9)*.35-.5);
+    float bands=noise452(float2(p.y*2.1+macro*1.5,p.x*.35+p.z*.27)), rust=saturate((1.-smoothstep(1.6,4.6,cinder.y+macro*1.6))*.75+(bands-.62)*1.1);
+    float3 wall=Basalt(grit,rust)*brow*(.86+.30*bands);
+    float3 ash=lerp(float3(.150,.128,.120),float3(.205,.118,.082),(1.-smoothstep(1.2,3.4,cinder.y))*.8)*(.30+.70*sand.g/.40)*(.88+.30*noise452(uv*1.7+3.));
+    float green=smoothstep(.50,.66,noise452(uv*1.25+float2(17.,9.)))*smoothstep(3.4,5.6,cinder.y);
+    ash=lerp(ash,turf*float3(.95,.70,.62),green*.85);
+    ground=lerp(ground,lerp(ash,wall,bare),cinder.x);
+    o.Emission=CraterGlow(p,n,cinder.y)*(.35+grit);
+   }
    float wet=1.-smoothstep(.91,1.09,p.y);
    ground*=lerp(float3(1,1,1),float3(.79,.87,.88),wet);
    float depth=max(0.,.93-p.y);

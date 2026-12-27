@@ -36,6 +36,9 @@ namespace TerraMir
         // flyTo(x, z, dist)
         public void Stay() { flying = false; fling.Stop(); }
         public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { if (Walk != null) WalkEnd(); if (Tilts && (straight || Low && (x - tx) * (x - tx) + (z - tz) * (z - tz) > AFAR * AFAR)) leanTo = (float)Tilt.USUAL; flyStraight = straight; Moves++; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
+        // the same at once, for the rehearsal: without the glide from a walk or to a place
+        public void Cut() { Stay(); if (Walk != null) WalkEnd(); blend = 1; }
+        public void At(float x, float z, float d) { Cut(); dist = d; var to = Behind(x, z, High(x, z), d); tx = to.x; tz = to.y; Apply(); }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen
         const float PLANE = 1.2f; float flyUp;

@@ -9,6 +9,7 @@ Shader "TerraMir/Lava"
         _Glow ("Glow, 0..1", Float) = .3
         _Dusk ("Dusk, 0..1", Float) = 0
         _Whole ("Opacity", Float) = 1
+        _Pool ("How wide the lake is, 0: a brook", Float) = 0
     }
     SubShader
     {
@@ -20,7 +21,7 @@ Shader "TerraMir/Lava"
         #pragma surface surf ThreeLambert alpha:fade noshadow nolightmap nodynlightmap nodirlightmap nometa
         #pragma target 3.0
         #include "ThreeLambert.cginc"
-        float _Flow, _Glow, _Dusk, _Whole;
+        float _Flow, _Glow, _Dusk, _Whole, _Pool;
         struct Input { float2 uv_MainTex; };
         sampler2D _MainTex;
 
@@ -47,6 +48,8 @@ Shader "TerraMir/Lava"
         {
             float u = i.uv_MainTex.x, s = i.uv_MainTex.y, far = abs(u);
             float2 p = float2(u * 1.5 + .35 * noise(float2(s * 3, 7)), s * 7 - _Flow * .3);
+            // step U972: the lake in the crater, uv: metres from its middle. It turns slowly, and its plates come apart in the middle and pile up at the shore
+            if (_Pool > .01) { far = length(i.uv_MainTex) / _Pool; float turn = _Flow * .03; float2 at = float2(u * cos(turn) - s * sin(turn), u * sin(turn) + s * cos(turn)); p = at * 2.6 + .5 * float2(noise(at * .9 + _Flow * .05), noise(at * .9 + 40 - _Flow * .05)); }
             p += (float2(noise(p * 1.7 + 31), noise(p * 1.7 + 57)) - .5) * .9; float crack = noise(p * 1.1 + 80);
             float2 plate = plates(p); float grain = noise(p * 6 + 3);
             float rag = far + (noise(float2(s * 11, u * 2 + 5)) - .5) * .45, crust = 1 - smoothstep(.72, .95, rag);

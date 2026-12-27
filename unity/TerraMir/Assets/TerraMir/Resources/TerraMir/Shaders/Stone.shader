@@ -17,6 +17,7 @@ Shader "TerraMir/Stone"
         #pragma multi_compile_instancing
         #pragma target 3.0
         #include "ThreeLambert.cginc"
+        #include "Cinder.cginc"
         sampler2D _MainTex, _Biomes;
         float4 _MapScale; float _Grey;
         struct Input { float4 color : COLOR; float3 worldPos; float3 worldNormal; };
@@ -34,6 +35,7 @@ Shader "TerraMir/Stone"
             float moss = smoothstep(.58, .86, top) * meadow * smoothstep(1.35, 1.7, p.y) * smoothstep(-.35, .5, sin(p.x * 2.7 + 1.3 * sin(p.z * 2.1)) + sin(p.z * 3.1 + p.x));
             stone = lerp(stone, float3(.17, .36, .045) * (.55 + light), moss * .78);
             stone = lerp(stone, float3(.80, .88, .95) * (.86 + .2 * light), smoothstep(.60, .82, top) * snow);
+            float2 cinder = Cinder(p, 0); stone = lerp(stone, Basalt(light, .12) * 1.15, cinder.x * .9);      // step U972
             float wet = 1 - smoothstep(.93, 1.16, p.y + (light - .42) * .3);
             stone *= lerp(float3(1, 1, 1), float3(.62, .70, .68), wet);
             stone = lerp(stone, float3(.058, .253, .227), smoothstep(.5, 3.8, max(0, .93 - p.y)) * .58);

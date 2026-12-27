@@ -16,15 +16,16 @@ namespace TerraMir.Core
             new[] { 0xe3cda0, 0xbdb584, 0xb1a881, 0xa3987a, 0x948974, 0x847b6c },                         // rock
             new[] { 0xe9e6da, 0xf6fafb, 0xebf2f7, 0xdfe9f1, 0xd2e0ea, 0xc5d5e3 },                         // snow
         };
+        static readonly int[] ASH = { 0xa08e80, 0x8b7a70, 0x7a6a63, 0x6b5c57, 0x5e504d, 0x514543 }; const int LAVA = 0xf0641e, HOT = 0xffc247;      // step U972: the volcano
         static readonly int[] TREE = { 0x3f9440, 0x6a9c3c, 0x2b7f3c, 0x4d8248, 0x5b9184 }, ROOF = { 0xd65a3c, 0x2b8a8f, 0xd98d3a };
         const int PATH = 0xdcc593, DECK = 0xb07a45, STONE = 0xa39b90, BUSH = 0x58a544, FOAM = 0xffffff, SHADE = 0x16324a, WHITE = 0xffffff, DUSK = 0xb4c6d8;
 
-        int W, H, w, h; float[] high, deep, mask, way, veil; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img;
+        int W, H, w, h; float[] high, deep, mask, way, veil; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img; LandShape cone; BrookBed.Wets fire;
 
         // what the picture is made of, cell by cell; quick
         public ChartArt Take(LandShape land, Lands lands)
         {
-            W = land.W; H = land.H; w = W * S; h = H * S; int n = land.N; high = new float[n]; deep = new float[n]; mask = new float[n]; way = new float[n]; veil = new float[n]; kind = new float[5][]; for (int b = 0; b < 5; b++) kind[b] = new float[n]; biome = new byte[n]; deck = new bool[n];
+            cone = Volcano.On(land) ? land : null; fire = land.Lava; W = land.W; H = land.H; w = W * S; h = H * S; int n = land.N; high = new float[n]; deep = new float[n]; mask = new float[n]; way = new float[n]; veil = new float[n]; kind = new float[5][]; for (int b = 0; b < 5; b++) kind[b] = new float[n]; biome = new byte[n]; deck = new bool[n];
             what = (byte[])land.Obj.Clone(); bld = (byte[])land.Bld.Clone();
             for (int c = 0; c < n; c++)
             {
@@ -66,6 +67,7 @@ namespace TerraMir.Core
                         // which terrace, softened by a pixel at its edge; in the shade of the higher one to the north-west, lit along the edge to the south-east
                         float s = y[px] + .5f; int level = (int)s; float edge = Math.Abs((px + 1 < w ? y[px + 1] : y[px]) - y[px]) + Math.Abs(south[px] - y[px]) + 1e-4f, full = Math.Min(1, (s - level) / edge);
                         Colour(px, k, level, out float lr, out float lg, out float lb); if (full < 1) { Colour(px, k, level - 1, out float r2, out float g2, out float b2); lr = r2 + (lr - r2) * full; lg = g2 + (lg - g2) * full; lb = b2 + (lb - b2) * full; }
+                        if (cone != null) Burnt((px + .5) / S, (py + .5) / S, level, ref lr, ref lg, ref lb);
                         float above = north[Math.Max(0, px - 3)] + .5f, over = Math.Min(1, Math.Max(0, above - (level + 1)) * 6), light = 1 - .26f * over + .10f * Math.Max(0, 1 - (s - level) * 5) * (level > 2 ? 1 : 0) + .02f * grain.Of(px, py); lr *= light; lg *= light; lb *= light;
                         if (p[px] > .5f) Over(PATH, Step(.5f, .58f, p[px]) * .95f, ref lr, ref lg, ref lb);
                         float wet = 1 - Step(COAST + .02f, COAST + .12f, m[px]); lr *= 1 - .10f * wet; lg *= 1 - .10f * wet; lb *= 1 - .08f * wet;
@@ -74,6 +76,12 @@ namespace TerraMir.Core
                     Put(px, py, r, g, bl);
                 }
             }
+        }
+        // step U972: ash and lava on the volcano
+        void Burnt(double x, double z, int level, ref float r, ref float g, ref float b)
+        {
+            double dx = x - Volcano.X0, dz = z - Volcano.Z0; if (dx * dx + dz * dz > Volcano.FOOT * Volcano.FOOT) return; Over(ASH[Math.Max(0, Math.Min(5, level - 3))], (float)Volcano.Ash(cone, x, z), ref r, ref g, ref b);
+            double lava = fire != null ? fire.Deep(x, z) : 0; if (lava <= .3) return; Over(LAVA, Step(.3f, .55f, (float)lava), ref r, ref g, ref b); Over(HOT, Step(.6f, 1, (float)lava), ref r, ref g, ref b);
         }
         void Colour(int px, float[][] k, int level, out float r, out float g, out float b)
         {

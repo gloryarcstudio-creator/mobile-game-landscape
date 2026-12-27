@@ -87,6 +87,11 @@ namespace TerraMir.Core
             {
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j) || !cells.TryGetValue(land.Idx(i, j), out var l)) return false; foreach (var q in l) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return true; return false;
             }
+            // how deep in it a place is: 0 at its edge, 1 in the middle (step U972)
+            public double Deep(double x, double z)
+            {
+                int i = (int)Math.Floor(x), j = (int)Math.Floor(z); double most = 0; if (!land.Inb(i, j) || !cells.TryGetValue(land.Idx(i, j), out var l)) return 0; foreach (var q in l) most = Math.Max(most, 1 - Math.Sqrt((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z)) / q[2]); return most;
+            }
             // another number when the water runs through the cell in another way; 0: none does
             public int Key(int c) { if (!cells.TryGetValue(c, out var l)) return 0; int s = l.Count; unchecked { foreach (var q in l) s = s * 31 + (int)(q[0] * 256) * 7 + (int)(q[1] * 256); } return s; }
         }

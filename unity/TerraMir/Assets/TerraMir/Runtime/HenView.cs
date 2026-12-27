@@ -178,7 +178,7 @@ namespace TerraMir
         Material lvrGlowMat, lvrSparkMat;     // step U293: the brook's glowing core (Halo, a colour and opacity each) and its sparks (0xffd27a), unlit
         Material chmPupilMat, chmTongueMat;   // step U294: the chameleon's pupils (0x141414) and tongue (0xf27a9a), unlit
         Material aklWakeMat;   // step U295: the shark's wake, white at .55, unlit
-        Material vlmSegMat, vlmFlashMat;   // step U296: the lightning's strokes (0xeadcff, unlit) and its flash (0xcbb8ff, see-through, over everything)
+        ResidentScene.Light flash972; Material vlmSegMat, vlmFlashMat;   // step U296: the lightning's strokes (0xeadcff, unlit) and its flash (0xcbb8ff, see-through, over everything)
         readonly Matrix4x4[] vlmM = new Matrix4x4[HillLightning.N]; MaterialPropertyBlock vlmProps;   // step U296
         Material glmGlowMat, glmRingMat, glmSporeMat;   // step U297: the mushrooms' glowing shells and ground glows (0x7dffd2, an opacity each frame) and spores (0xa8ffe4 at .8), unlit
         readonly Matrix4x4[] glmM = new Matrix4x4[GlowMushrooms.N], glmRM = new Matrix4x4[GlowMushrooms.NR], glmDM = new Matrix4x4[GlowMushrooms.ND]; MaterialPropertyBlock glmProps, glmRProps;   // step U297
@@ -1600,7 +1600,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
-            if (View.Land.ArtRevision >= 455) foreach (var own in new[] { Reaping.MADE, Larder.MADE, Fairway.MADE, Reindeer.MADE, Ptarmigans.MADE, DogTeam.MADE, CamelTrain.MADE, Flamingos.MADE, Jerboas.MADE, Ibexes.MADE, Marmots.MADE, Climbers.MADE, Morphos.MADE }) foreach (string made in own) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // steps U900 and U910: not among the page's models
+            if (View.Land.ArtRevision >= 455) foreach (var own in new[] { Reaping.MADE, Larder.MADE, Fairway.MADE, Reindeer.MADE, Ptarmigans.MADE, DogTeam.MADE, CamelTrain.MADE, Flamingos.MADE, Jerboas.MADE, Ibexes.MADE, Marmots.MADE, Climbers.MADE, Morphos.MADE, Volcano.MADE }) foreach (string made in own) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // steps U900 and U910: not among the page's models
             BuildingView.Living = false;
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -4364,7 +4364,8 @@ namespace TerraMir
                 vlkProps.Clear(); vlkProps.SetVectorArray(ColorId, vlkC);
                 Draws.Instanced(vlkPuffMesh, 0, mzvMat, vlkM, vl.NPuff, vlkProps, ShadowCastingMode.Off, false);
             }
-            if (vl.GlowShown && vlkGlowMat != null)
+            if (vl.GlowShown && vlkGlowMat != null && vl.Lake != null) { if (Asked) Draws.Seen(vlkGlowMesh, new[] { Spot(vl.GlowAt) }, 1); }      // step U972: VolcanoView draws a lake of lava there
+            else if (vl.GlowShown && vlkGlowMat != null)
             {
                 var g = vl.GlowAt; var gc = Lin(SmokingHill.GLOW);
                 vlkGProps.Clear(); vlkGProps.SetVector(ColorId, new Vector4(gc.r, gc.g, gc.b, (float)vl.GlowA));
@@ -4455,7 +4456,7 @@ namespace TerraMir
             if (lavaMat != null)   // step U752: one tongue of lava (Core/LavaBed, Shaders/Lava)
             {
                 int key = lv.Paths * 1000 + (View.WarmSpring != null ? View.WarmSpring.Sites : 0); if (lavaPath != key) { lavaPath = key; LavaTongue(lv); }
-                lavaMat.SetFloat("_Flow", (float)lv.Tt); lavaMat.SetFloat("_Glow", (float)lv.GlowA); lavaMat.SetFloat("_Dusk", (float)EveningView.Eve); lavaMat.SetFloat("_Whole", (float)lv.K);
+                lavaMat.SetFloat("_Flow", (float)lv.Tt); lavaMat.SetFloat("_Glow", (float)(lv.Front ? .32 * lv.K + .72 * lv.GlowA : lv.GlowA)); lavaMat.SetFloat("_Dusk", (float)EveningView.Eve); lavaMat.SetFloat("_Whole", (float)lv.K);
                 Draws.One(lavaMesh, Matrix4x4.identity, lavaMat, 0, null, 0, null, ShadowCastingMode.Off, false); Draws.Seen(lvrGlowMesh, lvrCM, lv.NSeg);
             }
             else
@@ -4476,7 +4477,7 @@ namespace TerraMir
         void LavaTongue(FieryBrook lv)
         {
             var pos = new List<double>(); var uv = new List<double>(); var tri = new List<int>(); var way = lv.Pts; double[] pool = View.WarmSpring?.C; int end = pool == null ? -1 : way.FindIndex(q => (q[0] - pool[0]) * (q[0] - pool[0]) + (q[1] - pool[1]) * (q[1] - pool[1]) < .42);   // it stops at the stones of the warm spring
-            LavaBed.Make(end < 4 ? way : way.GetRange(0, end), View.Land.SampleY, pos, uv, tri); int n = pos.Count / 3; var v = new Vector3[n]; var t = new Vector2[n];
+            LavaBed.Make(end < 4 ? way : way.GetRange(0, end), View.Land.SampleY, pos, uv, tri, lv.Front ? FieryBrook.BROAD : 1); int n = pos.Count / 3; var v = new Vector3[n]; var t = new Vector2[n];
             for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); t[k] = new Vector2((float)uv[k * 2], (float)uv[k * 2 + 1]); }
             for (int k = 0; k + 2 < tri.Count; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]);   // the space is mirrored
             if (lavaMesh == null) { lavaMesh = new Mesh { name = "lava" }; lavaMesh.MarkDynamic(); } lavaMesh.Clear(); lavaMesh.vertices = v; lavaMesh.uv = t; lavaMesh.triangles = tri.ToArray(); lavaMesh.RecalculateNormals(); lavaMesh.RecalculateBounds();
@@ -4538,7 +4539,8 @@ namespace TerraMir
                 vlmM[k] = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.FromToRotation(Vector3.up, new Vector3((float)g[3], (float)g[4], -(float)g[5])), new Vector3((float)g[6], (float)g[7], (float)g[8]));
             }
             if (hl.NSeg > 0) Draws.Instanced(vlmSegMesh, 0, vlmSegMat != null ? vlmSegMat : mat, vlmM, hl.NSeg, null, ShadowCastingMode.Off, false);
-            if (hl.FlashShown && vlmFlashMat != null)
+            if (hl.FlashShown && View.Land.ArtRevision >= 455) { flash972 ??= new ResidentScene.Light { Colour = HillLightning.FLASH }; var o = hl.FlashAt; flash972.X = o[0]; flash972.Y = o[1]; flash972.Z = o[2]; flash972.Size = 14 * o[3]; flash972.Alpha = 1.5 * hl.FlashA; SceneLight(flash972); }      // step U972: a soft light in the smoke in place of a lilac ball
+            else if (hl.FlashShown && vlmFlashMat != null)
             {
                 var f = hl.FlashAt; var fc = Lin(HillLightning.FLASH); float a = 1 - Mathf.Sqrt(1 - Mathf.Clamp01((float)hl.FlashA));
                 vlmProps.Clear(); vlmProps.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, a));

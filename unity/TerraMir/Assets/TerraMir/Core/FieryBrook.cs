@@ -23,6 +23,8 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public bool ReducedMotion, Hold;            // Hold: frozen (G.lvrHold)
         public Func<string, bool> ChronOnce;
+        public bool Front;                          // step U972: it runs over the rim on the side the player sees, and is wider
+        public const double BROAD = 2.1;            // so much wider
         public event Action<string, float> Toast;
 
         public sealed class Spark { public double X, Z, Y, Vy, Vx, Vz, Age; }
@@ -53,7 +55,7 @@ namespace TerraMir.Core
         // lvrWalk(a): the walk down from the rim at angle a
         public List<double[]> Walk(double a)
         {
-            double x = SmokingHill.X + Math.Sin(a) * 3.4, z = SmokingHill.Z + Math.Cos(a) * 3.4;
+            double rim = Front ? 2.5 : 3.4, x = SmokingHill.X + Math.Sin(a) * rim, z = SmokingHill.Z + Math.Cos(a) * rim;
             var pts = new List<double[]> { new[] { x, z } };
             for (int q = 0; q < N; q++)
             {
@@ -66,7 +68,7 @@ namespace TerraMir.Core
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
                 if (!land.Inb(i, j)) break;
                 int c = land.Idx(i, j);
-                if (land.Region[c] != 7 || land.Heights[c] < 2 || land.BridgeAt[c] != 0 || TerraMath.JsHypot(x - SmokingHill.X, z - SmokingHill.Z) > 8) break;
+                if (Front && land.Bld[c] != 0 || land.Region[c] != 7 || land.Heights[c] < 2 || land.BridgeAt[c] != 0 || TerraMath.JsHypot(x - SmokingHill.X, z - SmokingHill.Z) > 8) break;
                 pts.Add(new[] { x, z });
             }
             return pts;
@@ -81,16 +83,20 @@ namespace TerraMir.Core
         }
 
         // lvrPath()
-        public void Path()
+        List<double[]> Best(out double from)
         {
-            List<double[]> best = null;
+            List<double[]> best = null; from = A;
             for (int k = 0; k < 12; k++)
             {
-                double a = k / 12.0 * 6.283 + .13; var p = Walk(a);
-                if (best == null || p.Count > best.Count) { best = p; A = a; }
+                double a = k / 12.0 * 6.283 + .13; if (Front && Math.Cos(a - .5) < .7) continue; var p = Walk(a);
+                if (best == null || p.Count > best.Count) { best = p; from = a; }
             }
-            Pts.Clear(); if (best != null && best.Count > 3) Pts.AddRange(best);
-            Key = KeyOf(); Paths++; Lay();
+            return best;
+        }
+        public void Path()
+        {
+            var best = Best(out A); Pts.Clear(); if (best != null && best.Count > 3) Pts.AddRange(best);
+            Key = KeyOf(); Paths++; Lay(); if (Front) land.Lava = Volcano.Lies(land, Pts);
         }
 
         // lvrLay(): the ribbons between the points
@@ -121,7 +127,7 @@ namespace TerraMir.Core
                 if (Pts.Count > 0 || Visible) { Pts.Clear(); Key = ""; K = 0; Sp.Clear(); NSeg = NSpark = 0; Visible = false; }
                 return;
             }
-            if ((Chk -= d) <= 0) { Chk = 4; if (Pts.Count == 0 || KeyOf() != Key) Path(); }
+            if ((Chk -= d) <= 0) { Chk = 4; if (Pts.Count == 0 || KeyOf() != Key || Front && Best(out _).Count != Pts.Count) Path(); }
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .6));
             Visible = K > 0 && Pts.Count > 3;

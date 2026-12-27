@@ -22,6 +22,7 @@ namespace TerraMir.Core
                 double heap = Lawn.Noise(c % land.W * .37 + 19, c / land.W * .37 + 83), own = Own(c, 1); if (own < (heap > .50 ? .60 : .20)) thorns[c] = (byte)(AGAVE + (int)(Own(c, 2) * 2.999));
             }
             else if (land.Climate[c] == Dweller.SNOW && Own(c, 1) < (Lawn.Noise(c % land.W * .37 + 19, c / land.W * .37 + 83) > .55 ? .30 : .05)) thorns[c] = DOGWOOD;
+            if (Volcano.On(land)) Spare(Volcano.X0, Volcano.Z0, Volcano.BLEAK);      // step U972: nothing grows round the crater
         }
         static double Own(int c, int q) => Sculpt.Dice(c * .53 + 7.7, q * 1.3 + 2.9);
 
@@ -61,7 +62,7 @@ namespace TerraMir.Core
             }
             bool Stand(int kind, double x, double z, int s, double reach)
             {
-                if (land.Stream != null && land.Stream.Wet(x, z)) return false; double y = land.SampleY(x, z); if (y < DRY) return false;
+                if (land.Stream != null && land.Stream.Wet(x, z) || land.Lava != null && land.Lava.Wet(x, z)) return false; double y = land.SampleY(x, z); if (y < DRY) return false;
                 for (int k = 0; k < 6; k++) { double w = Math.PI * k / 3; if (Math.Abs(land.SampleY(x + Math.Cos(w) * reach, z + Math.Sin(w) * reach) - y) > LEVEL) return false; }
                 double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (kind >= AGAVE) for (int k = into.Count - 1; k >= 0 && into[k].Cell == inPatch; k--) if (into[k].Kind != Strewn.MARRAM && into[k].Kind != Strewn.STALKS && TerraMath.JsHypot(into[k].X - wx, into[k].Z - wz) < .30) return false;
                 into.Add(new Lawn.Sprig { X = wx, Y = y, Z = wz, Size = LARGE * (.82 + .36 * Own(c, s)), Turn = Math.PI * 2 * Own(c, s + 1), Wood = 0, Kind = kind, Cell = inPatch }); return true;

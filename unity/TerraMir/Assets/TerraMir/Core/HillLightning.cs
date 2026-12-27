@@ -61,7 +61,7 @@ namespace TerraMir.Core
         // vlmBolt()
         public bool Strike()
         {
-            double y0 = land.SampleY(SmokingHill.X, SmokingHill.Z) + .25, x, y, z, r = .4;
+            double y0 = hill.Lake != null && hill.Foot > 0 ? hill.Foot : land.SampleY(SmokingHill.X, SmokingHill.Z) + .25, x, y, z, r = .4;
             var big = hill.P.FindAll(u => u.Big && u.Age > .5);
             if (big.Count > 0)
             {

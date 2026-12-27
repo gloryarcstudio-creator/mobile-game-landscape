@@ -26,7 +26,7 @@ namespace TerraMir
         // each step begins with everything closed
         public IEnumerable<Trial> Rehearsal()
         {
-            Trial T(string name, Action act, int frames = 3, bool shot = true) => new Trial { Name = name, Frames = frames, Shot = shot, Do = () => { Shut(); act(); } };
+            Trial T(string name, Action act, int frames = 3, bool shot = true) => new Trial { Name = name, Frames = frames, Shot = shot, Do = () => { Shut(); Rig.Cut(); act(); } };
             yield return new Trial { Name = "start", Do = () => { }, Frames = 25, Shot = true };
             yield return T("valley", () => Rig.Here(), 5);
             yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
@@ -65,17 +65,19 @@ namespace TerraMir
                 yield return T("stroll-crowd", () => { var most = View.Folk.People[0]; foreach (var f in View.Folk.People) if (Near(f) > Near(most)) most = f; BeginStroll(most, null); }, 400);
             }
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
-            if (View.Land.Stream != null) yield return T("look-brook", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 9)(), 8);      // step U891
+            if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             if (View.Folk.People.Count > 0) yield return T("photograph-sunset", () => { BeginStroll(View.Folk.People[0], null); OpenSnap(); EveningView.Hold = SunPath.SUNSET; }, 400);      // step U904
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
             foreach (var s in View.Scenes) if (s is Ploughing field) yield return T("look-field", () => ToField(field), 60);      // step U900: the furrows and the rye
             foreach (var (name, x, z, land) in new[] { ("jungle", 8, 135, 7), ("sands", 20, 114, 7), ("snow", 15, 57, 4) }) if (View.Lands.LandOpen(land)) yield return T("look-" + name, Look(x, z, 9), 90);      // step U957: the plants and the beasts of the far lands
+            if (Volcano.On(View.Land) && View.Lands.LandOpen(7)) yield return T("look-volcano", () => Rig.At((float)Volcano.X0, (float)Volcano.Z0, 24), 90);      // step U972
             yield return T("look-rainbow", () => { Look(14, 16, 35)(); View.Rainbow.T = Rainbow.LEN - 6; View.Rainbow.X = 14; View.Rainbow.Z = 16; }, 6);      // step U902
             yield return T("tilt-shore", () => { Look(16, 18, 22)(); Rig.Lean(true); }, 130); yield return T("tilt-hill", () => { Look(13, 9, 10)(); Rig.Lean(true); }, 130); Rig.Above(); Rig.Apply();      // step U907
             yield return T("look-lagoon", () => { if (View.CloudShadows != null) View.CloudShadows.Force = true; Look(33, 109, 9)(); }, 150); if (View.CloudShadows != null) View.CloudShadows.Force = false;      // step U897: the bottom without steps, the shadow of a cloud
             yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Folk.People.Count > 0) yield return T("stroll-evening", () => { Sky("clear"); BeginStroll(View.Folk.People[0], null); }, 400);      // step U903: the sky
-            if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 90);
+            if (View.Land.Stream != null) yield return T("evening-huts", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 12), 90);
+            if (Volcano.On(View.Land) && View.Lands.LandOpen(7)) yield return T("evening-volcano", () => Rig.At((float)Volcano.X0, (float)Volcano.Z0, 20), 90);
             yield return new Trial { Name = "night", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve < .02 }; yield return T("later", () => { }, 5);
         }
 
