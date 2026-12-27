@@ -53,6 +53,19 @@ namespace TerraMir.Tests
             on.X = 16.5; on.Y = land.StandY(on.X, on.Z); e.Update(.05, L, k => true); Assert.AreEqual(0, on.DY, "down again");
         }
 
+        // step U979: whoever stops in a bed walks out into the lane beside it, to a side without a house, and stays there; one who is at work or in a scene keeps its place
+        [Test]
+        public void WhoStopsInTheFlowersStepsOut([Values(false, true)] bool busy)
+        {
+            var land = Rig().land; int c = land.Idx(17, 13); land.Obj[c] = Kerbs.BED; land.Bld[land.Idx(18, 13)] = 1; land.ArtRevision = 455; var f = new Folk.Person { X = 17.6, Z = 13.5, State = "idle" }; f.Y = land.StandY(f.X, f.Z); var e = new Elbows(land); var L = new List<Folk.Person> { f }; double x = f.X, z = f.Z;
+            for (int k = 0; k < 80; k++)
+            {
+                land.Around.Next(); e.Update(.05, L, q => busy); double nx = f.X + f.DX, nz = f.Z + f.DZ; Assert.Less(System.Math.Abs(nx - x) + System.Math.Abs(nz - z), .08, "no jump"); x = nx; z = nz;
+            }
+            double off = System.Math.Max(System.Math.Abs(x - 17.5), System.Math.Abs(z - 13.5)); if (busy) { Assert.AreEqual(17.6, x, 1e-9); return; }
+            Assert.That(off, Is.InRange(Kerbs.HALF + .08, .5), "in the lane"); Assert.Less(x, 17.9, "not to the house"); Assert.AreEqual(0, f.DY - (land.StandY(x, z) - f.Y), .02, "down from the earth"); Assert.AreEqual(17.6, f.X, "where it is stays");
+        }
+
         [TestCase((byte)Kerbs.BED)] [TestCase((byte)45)]
         public void OutOfManyBedsOneGoesToTheOpenGrass(byte thing)
         {

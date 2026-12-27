@@ -21,5 +21,20 @@ namespace TerraMir.Core
             }
             return most;
         }
+
+        // step U979: from x, z in a cell with a bed the nearest place in the lane beside it, on a side that is open if there is one. False: there is no bed. Who stands in a lane already stays
+        public const double LANE = HALF + STEP;
+        public bool Out(double x, double z, out double ox, out double oz)
+        {
+            ox = x; oz = z; int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j) || land.Obj[land.Idx(i, j)] != BED) return false; double u = x - i - .5, v = z - j - .5, least = 9; if (Math.Max(Math.Abs(u), Math.Abs(v)) >= LANE - .01) return true;
+            for (int k = 0; k < 4; k++)
+            {
+                int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dz = k == 2 ? 1 : k == 3 ? -1 : 0; double way = LANE - u * dx - v * dz + (Open(i, j, dx, dz) ? 0 : 1); if (way >= least) continue; least = way; ox = dx != 0 ? i + .5 + dx * LANE : x; oz = dz != 0 ? j + .5 + dz * LANE : z;
+            }
+            return true;
+        }
+
+        // whether the cell beside i, j on that side is as high and has no house on it
+        public bool Open(int i, int j, int dx, int dz) { if (!land.Inb(i + dx, j + dz)) return false; int c = land.Idx(i + dx, j + dz); return land.Bld[c] == 0 && land.Heights[c] == land.Heights[land.Idx(i, j)]; }
     }
 }

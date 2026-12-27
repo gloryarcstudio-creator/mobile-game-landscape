@@ -41,6 +41,17 @@ namespace TerraMir.Tests
             foreach (int c in at) { Assert.AreEqual(0, land.Obj[c]); Assert.IsTrue(Folk.FestNear(land, hall, c, false), "by the hall"); }
         }
 
+        // step U979: beds of flowers all round the hall: the couple go to the lawn some cells further. With no lawn at all they stand in the lane beside the beds
+        [Test]
+        public void NotInTheFlowerBeds([Values(false, true)] bool lawn)
+        {
+            var rig = new SceneRig(); var land = rig.land; var hall = rig.sites.Hall; rig.folk.Zones = true; land.Kerbs = new Kerbs(land); for (int c = 0; c < land.N; c++) if (land.Obj[c] == 0 && (!lawn || Folk.FestNear(land, hall, c, false))) land.Obj[c] = Kerbs.BED;
+            var s = new Wedding(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 92); Assert.IsTrue(s.Start(false)); int[] at = new int[2]; for (int k = 0; k < 2; k++) { var p = s.Band[k].Path; at[k] = p != null && p.Count > 0 ? p[p.Count - 1] : rig.folk.CellOf(s.Band[k]); }
+            foreach (int c in at) Assert.AreEqual(!lawn, land.Planted(c)); Assert.AreEqual(land.Heights[at[0]], land.Heights[at[1]]); Assert.Less(land.Kerbs.Up(s.Mx, s.Mz), .01, "the arch"); if (lawn) return;
+            var two = new[] { s.Band[0], s.Band[1] }; for (int k = 0; k < 2; k++) { var f = two[k]; f.X = at[k] % land.W + .5; f.Z = at[k] / land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f)); } for (int k = 0; k < 40; k++) s.Update(.05, k * .05);
+            Assert.AreEqual("party", s.St); foreach (var f in two) Assert.Less(land.Kerbs.Up(f.X, f.Z), .02, "beside the bed"); Assert.AreEqual(1, TerraMath.JsHypot(two[0].X - two[1].X, two[0].Z - two[1].Z), .1);
+        }
+
         [Test]
         public void NoRoomByTheHall()
         {

@@ -35,6 +35,13 @@ namespace TerraMir.Core
             return found;
         }
 
+        // step U979: and whoever has stopped in a bed of flowers steps out of it into the lane beside it
+        bool Beside(double x, double z, out double nx, out double nz)
+        {
+            nx = nz = 0; if (land.Kerbs == null) return false; TerraMath.Unwarp(x, z, out double gx, out double gz); if (!land.Kerbs.Out(gx, gz, out double u, out double v)) return false;
+            nx = u + TerraMath.Wdx(u, v) - x; nz = v + TerraMath.Wdz(u, v) - z; return true;
+        }
+
         // step U917: who is on their feet steps onto a bed of flowers and not into its boards
         double Kerb(Folk.Person f) => f.SitY != 0 || f.Y > land.StandY(f.X, f.Z) + .06 ? 0 : land.Kerb(f.X + f.DX, f.Z + f.DZ);
 
@@ -54,7 +61,7 @@ namespace TerraMir.Core
                 if (still(k)) continue; var f = L[k]; Folk.Drawn(f, out double x, out double y, out double z);
                 for (int o = 0; o < round.Count; o++) { if (round[o].Person) continue; double deep = round.In(o, this, x, y, z, 0, 1, 0, APART * .8, out double nx, out double nz, out double share); px[k] += nx * deep * share; pz[k] += nz * deep * share; }
             }
-            if (land.ArtRevision >= 455) for (int k = 0; k < n; k++) if (L[k].State == "idle" && L[k].Builds == 0 && !L[k].Swim && !still(k)) { var f = L[k]; Folk.Drawn(f, out double x, out _, out double z); if (Among(x, land.StandY(f.X, f.Z), z, out double nx, out double nz)) { px[k] += nx; pz[k] += nz; plant[k] = true; } }
+            if (land.ArtRevision >= 455) for (int k = 0; k < n; k++) if (L[k].State == "idle" && L[k].Builds == 0 && !L[k].Swim && !still(k)) { var f = L[k]; Folk.Drawn(f, out double x, out _, out double z); if (Among(x, land.StandY(f.X, f.Z), z, out double nx, out double nz) || Beside(x, z, out nx, out nz)) { px[k] += nx; pz[k] += nz; plant[k] = true; } }
             for (int k = 0; k < n; k++)
             {
                 var f = L[k]; if (f.Builds != 0) continue; if (f.DX == 0 && f.DZ == 0 && px[k] == 0 && pz[k] == 0) { f.DY = Kerb(f); continue; } double go = Math.Min(.5, dt * 7), back = Math.Max(0, 1 - dt * (still(k) ? 5 : plant[k] || px[k] != 0 || pz[k] != 0 ? 0 : .5));

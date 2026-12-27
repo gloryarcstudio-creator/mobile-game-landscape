@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public sealed class Grazing
     {
         public const int FAR = 4, TRIES = 6;             // rings round a farm at most; places that are looked at
-        const double LANE = .44, ROOM = .7, BED = 1;                // how far from the middle of its bed it stands; more room than this is as good as any; a way over a flower bed is taken only if there is no other
+        const double ROOM = .7, BED = 1;                // more room than this is as good as any; a way over a flower bed is taken only if there is no other
         readonly LandShape land; readonly int near, need; readonly Func<int, Building, bool> good; readonly List<int> free = new List<int>();
 
         // near: how many rings of cells round the farm the page has; need: how many free cells are enough; good: where these animals may stand
@@ -52,7 +52,7 @@ namespace TerraMir.Core
 
         bool Bed(int c) => land.Kerbs != null && land.Obj[c] == Kerbs.BED;
         // a bed leaves a lane free on each side of its cell: the place moves out to the side that is nearest
-        void Beside(int c, ref double x, ref double z) { double mx = c % land.W + .5, mz = c / land.W + .5; if (Math.Abs(x - mx) > Math.Abs(z - mz)) x = mx + (x > mx ? LANE : -LANE); else z = mz + (z > mz ? LANE : -LANE); }
+        void Beside(int c, ref double x, ref double z) { double mx = c % land.W + .5, mz = c / land.W + .5; if (Math.Abs(x - mx) > Math.Abs(z - mz)) x = mx + (x > mx ? Kerbs.LANE : -Kerbs.LANE); else z = mz + (z > mz ? Kerbs.LANE : -Kerbs.LANE); }
 
         // whether the way leads over the earth of a bed or through thorns
         bool Beds(double ax, double az, double bx, double bz)

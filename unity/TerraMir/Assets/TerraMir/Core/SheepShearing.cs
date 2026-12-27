@@ -36,7 +36,7 @@ namespace TerraMir.Core
             foreach (var q in flock.List)
             {
                 if (q.B == null || !q.Ok || q.Shorn > 0 || q.Grow < 1 || lands.Hidden(CellAt(q.X, q.Z))) continue;
-                double d = Hyp(q.X - CamX(), q.Z - CamZ()); if (!any && d > 12) continue;
+                double d = Hyp(q.X - CamX(), q.Z - CamZ()); if (!any && d > 12) continue; if (land.Planted(CellAt(q.X, q.Z))) d += 12;      // rather one that is not between the flower beds (step U979)
                 if (d < bd) { bd = d; h = q; }
             }
             if (h == null) return false;

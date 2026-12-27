@@ -41,8 +41,10 @@ namespace TerraMir.Core
             var hb = sites.Hall; if (hb == null || !hb.Done || St != "off") return false;
             double hx = hb.I + 1, hz = hb.J + 1; var L = new List<Folk.Person>(); foreach (var f in folk.People) if (Hyp(f.X - hx, f.Z - hz) < 30 && folk.SceneFree(f)) L.Add(f);
             Sort(L, (a, c) => Hyp(a.X - hx, a.Z - hz) - Hyp(c.X - hx, c.Z - hz)); if (L.Count < 4) return false;
-            bool before = true;                        // in front of the town hall, as on the page, or anywhere round it
-            bool Front(int x) => Folk.FestNear(land, hb, x, before) && land.Heights[x] >= 2 && !Blocked(land, x);
+            // in front of the town hall, as on the page, or anywhere round it. Step U979: on a lawn and not in the flower beds, if need be some cells further; in beds only when there is no lawn
+            bool before = true, clear = folk.Zones && land.Kerbs != null, wide = false;
+            bool Near(int x, bool front) => !wide ? Folk.FestNear(land, hb, x, front) : land.Bld[x] == 0 && Math.Abs(x % land.W - hb.I - .5) < WIDE && Math.Abs(x / land.W - hb.J - .5) < WIDE;
+            bool Front(int x) => Near(x, before) && land.Heights[x] >= 2 && !Blocked(land, x) && !(clear && land.Planted(x));
             // The page sends the bride to the nearest free cell and then asks everybody to come and stand beside her. In a town that has grown up to
             // its hall there may be no two free cells side by side: no wedding ever, and every six seconds forty residents looked for a way that is
             // not there. In the game she goes only where there is room for two, on one level, if need be at the side of the hall or behind it (U698)
@@ -51,8 +53,8 @@ namespace TerraMir.Core
             Func<int, bool> stand = Front;
             if (folk.Zones)
             {
-                bool Room() { for (int j = hb.J - 4; j <= hb.J + 5; j++) for (int i = hb.I - 4; i <= hb.I + 5; i++) if (land.Inb(i, j) && Pair(land.Idx(i, j))) return true; return false; }
-                stand = Pair; if (!Room()) { before = false; if (!Room()) return false; }
+                bool Room() { int r = wide ? (int)WIDE : 4; for (int j = hb.J - r; j <= hb.J + 1 + r; j++) for (int i = hb.I - r; i <= hb.I + 1 + r; i++) if (land.Inb(i, j) && Pair(land.Idx(i, j))) return true; return false; }
+                stand = Pair; if (!Room()) { before = false; if (!Room()) { if (!clear) return false; wide = true; if (!Room()) { wide = clear = false; before = true; if (!Room()) { before = false; if (!Room()) return false; } } } }
             }
             List<int> Way(Folk.Person f, Func<int, bool> goal) { var p = folk.Search(folk.CellOf(f), goal, land.Idx(hb.I, hb.J), 5, folk.Steps(34)); return p == null || p.Count > 34 ? null : p; }
             int Goal(Folk.Person f, List<int> p) => p.Count > 0 ? p[p.Count - 1] : folk.CellOf(f);
@@ -65,12 +67,33 @@ namespace TerraMir.Core
             foreach (var f in L)
             {
                 if (Band.Count >= 8) break; if (f == bride || f == groom) continue;
-                var p = Way(f, x => !taken.Contains(x) && Front(x)) ?? Way(f, x => !taken.Contains(x) && Folk.FestNear(land, hb, x, false) && land.Heights[x] >= 2 && !Blocked(land, x)); if (p == null) continue;
+                var p = Way(f, x => !taken.Contains(x) && Front(x)) ?? (clear ? Way(f, x => !taken.Contains(x) && Near(x, false) && land.Heights[x] >= 2 && !Blocked(land, x) && !land.Planted(x)) : null) ?? Way(f, x => !taken.Contains(x) && Folk.FestNear(land, hb, x, false) && land.Heights[x] >= 2 && !Blocked(land, x)); if (p == null) continue;
                 taken.Add(Goal(f, p)); Band.Add(f); paths.Add(p);
             }
             T = 70; BrideIn = GroomIn = false; brideCol = bride.Col; groomCol = groom.Col; bride.Col = WHITE; groom.Col = DARK; LastYear = Year(); placed = true;
-            X = Mx = (ci + gi) / 2.0 + .5; Z = Mz = (cj + gj) / 2.0 + .5; Ry = Math.Atan2(-(double)(gj - cj), gi - ci); Up = 0; My = LandShape.LevelY(land.Heights[cb]) + .6; C = CellAt(Mx, Mz);
-            SetOff(paths); Tell("wed0", "Свадьба! Молодые идут к ратуше, соседи собираются поздравить"); return true;   // «В деревне собрались играть свадьбу»
+            X = Mx = (ci + gi) / 2.0 + .5; Z = Mz = (cj + gj) / 2.0 + .5; Lanes(ci, cj, gi, gj); X = Mx; Z = Mz; Ry = Math.Atan2(-(double)(gj - cj), gi - ci); Up = 0; My = LandShape.LevelY(land.Heights[cb]) + .6; C = CellAt(Mx, Mz);
+            SetOff(paths); Tell("wed0", wide ? "Свадьба! Молодые идут на лужайку, соседи собираются поздравить" : "Свадьба! Молодые идут к ратуше, соседи собираются поздравить"); lawn = wide; return true;   // «В деревне собрались играть свадьбу»
+        }
+
+        // step U979: where the two could only be asked into flower beds they stand in the lane beside them, on the side that is open, and the arch with them
+        const double WIDE = 7; double sx, sz; bool lawn;
+        void Lanes(int ci, int cj, int gi, int gj)
+        {
+            sx = sz = 0; var k = land.Kerbs; if (!folk.Zones || k == null || land.Obj[land.Idx(ci, cj)] != Kerbs.BED && land.Obj[land.Idx(gi, gj)] != Kerbs.BED) return;
+            int dx = ci == gi ? 1 : 0, dz = 1 - dx; 
+            int Free(int s) { int n = 0; for (int q = 0; q < 2; q++) { int i = q == 0 ? ci : gi, j = q == 0 ? cj : gj; if (k.Open(i, j, dx * s, dz * s)) n += 3; for (int m = 1; m < 3; m++) if (land.Inb(i + dx * s * m, j + dz * s * m) && land.Bld[land.Idx(i + dx * s * m, j + dz * s * m)] == 0) n++; } return n; }      // the more open side: not under an awning
+            double off = (Free(1) >= Free(-1) ? 1 : -1) * Kerbs.LANE; sx = dx * off; sz = dz * off; Mx += sx; Mz += sz;
+        }
+
+        // the last steps out of a bed: the two to their places, the guests to the side they came to
+        void Aside(double dt)
+        {
+            for (int k = 0; k < Band.Count; k++)
+            {
+                var f = Band[k]; if (f.State != "idle" || !(k == 0 ? BrideIn : k == 1 ? GroomIn : came.Contains(f))) continue; int c = folk.CellOf(f); double tx = c % land.W + .5 + sx, tz = c / land.W + .5 + sz;
+                if (k > 1) { double d = Hyp(Mx - f.X, Mz - f.Z) + 1e-6; if (!land.Kerbs.Out(f.X + (Mx - f.X) / d * .03, f.Z + (Mz - f.Z) / d * .03, out tx, out tz)) continue; } else if (sx == 0 && sz == 0) continue;
+                double x = tx - f.X, z = tz - f.Z, l = Hyp(x, z), s = Math.Min(1, dt * .6 / Math.Max(1e-6, l)); if (l < .04) continue; f.X += x * s; f.Z += z * s;
+            }
         }
 
         public override bool Arrive(Folk.Person f)
@@ -91,7 +114,7 @@ namespace TerraMir.Core
             St = "party"; T = 16; Toss = 0; Folk.Person b = Band[0], g = Band[1]; b.Rot = Math.Atan2(g.X - b.X, g.Z - b.Z); g.Rot = Math.Atan2(b.X - g.X, b.Z - g.Z); b.Wait = g.Wait = 99;
             foreach (var f in folk.People) if (came.Contains(f) && f.State == "idle") { f.Wait = 14 + Rand() * 3; f.Wd = true; }
             if (NearCam(land.Idx((int)Math.Floor(Mx), (int)Math.Floor(Mz)))) { for (int k = 0; k < 4; k++) Beep(BELLS[k], .9, .022, "sine", 0, k * .32); for (int k = 0; k < 9; k++) Beep(TUNE[k], .26, .03, "triangle", 0, 1.4 + k * .2); }
-            Tell("wed1", "Свадьба: соседи поздравляют молодых у ратуши");   // «В деревне сыграли первую свадьбу»
+            Tell("wed1", lawn ? "Свадьба: соседи поздравляют молодых на лужайке" : "Свадьба: соседи поздравляют молодых у ратуши");   // «В деревне сыграли первую свадьбу»
         }
 
         protected override void End()   // wdEnd
@@ -113,6 +136,7 @@ namespace TerraMir.Core
                 for (int k = Band.Count - 1; k >= 2; k--) if (came.Contains(Band[k]) ? Band[k].State != "idle" : Band[k].Next != Hook) { came.Remove(Band[k]); Band[k].Wd = false; Band.RemoveAt(k); }   // a guest who has waited long enough goes
                 T -= dt; if (!folk.People.Contains(Band[0]) || !folk.People.Contains(Band[1]) || T <= 0) End();
             }
+            if (St != "off" && folk.Zones && land.Kerbs != null) Aside(dt);
             bool party = St == "party"; if (party && (Toss -= dt) <= 0 && T > 2.5) { Toss = .12; for (int k = 0; k < 2; k++) Throw(); }
             Fall(dt, t); Veil.N = Hat.N = Arch.N = 0;
             if (St != "off")
