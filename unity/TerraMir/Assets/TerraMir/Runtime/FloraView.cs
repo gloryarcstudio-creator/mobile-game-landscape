@@ -77,7 +77,7 @@ namespace TerraMir
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
                 foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // steps U963, U1001
             }
-            if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
+            if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); Stems(gamma); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.ContainsKey(Lianas.TREE)) Overgrow(grove, foliage, gamma);      // steps U959, U1002
             if (View.Land.ArtRevision >= 455) foreach (var (key, k) in kinds) if (k.Mat == foliage && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(foliage); k.Mat.SetVector("_Crown", crown); k.Mat.SetFloat("_Shades", key.StartsWith(Lianas.TREE) ? 1 : .5f); }
             if (barked && grove != null && headland != null) foreach (var (key, tree) in new[] { ("coastOlive", "meadow"), ("coastCypress", "birch") }) foreach (var d in grove) if (d.name == tree && kinds.TryGetValue(tree, out var k)) headland.Stand(key, ToMesh(Worn(d, false), gamma), k.Mat);      // step U1006
@@ -88,7 +88,8 @@ namespace TerraMir
         static Vector4? Crown(Mesh m)
         {
             if (m == null) return null; var v = m.vertices; var c = m.colors; var card = new List<Vector4>(); m.GetUVs(1, card); if (card.Count != v.Length || c.Length != v.Length) return null; float lo = 9, hi = -9; double sum = 0; int n = 0;
-            for (int k = 0; k < v.Length; k++) if (card[k].z > .5f || c[k].g > c[k].r * 1.16f) { lo = Mathf.Min(lo, v[k].y); hi = Mathf.Max(hi, v[k].y); sum += v[k].x * v[k].x + v[k].z * v[k].z; n++; }
+            for (int k = 0; k < v.Length; k++) if (card[k].z > .5f && card[k].z < 5.5f || card[k].z < .5f && c[k].g > c[k].r * 1.16f)      // neither bark nor moss (step U1009)
+                { lo = Mathf.Min(lo, v[k].y); hi = Mathf.Max(hi, v[k].y); sum += v[k].x * v[k].x + v[k].z * v[k].z; n++; }
             return n == 0 ? (Vector4?)null : new Vector4(lo, hi, Mathf.Sqrt((float)(sum / n)) * 1.3f, 0);      // a few twigs reach further
         }
 
@@ -147,6 +148,17 @@ namespace TerraMir
                 r.Add(key, pos, k.Mesh.triangles);
             }
             return r;
+        }
+
+        // step U1009: the trunks as they are drawn (Core/Boles), for whoever sits on them, and the bands of lime round them (Core/Whitewash)
+        void Stems(bool gamma)
+        {
+            var r = new Boles(View.Land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom" })
+            {
+                if (!kinds.TryGetValue(key, out var k) || k.Mesh == null) continue; var v = k.Mesh.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; } var tri = k.Mesh.triangles; for (int q = 0; q + 2 < tri.Length; q += 3) (tri[q], tri[q + 1]) = (tri[q + 1], tri[q]); r.Add(key, pos, tri);
+            }
+            View.Land.Boles = r; var hens = View.GetComponent<HenView>(); if (hens == null) return;
+            foreach (string kind in Whitewash.TREES) for (int k = 0; k < Whitewash.STAGES; k++) { var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>()); if (r.Band(kind, Whitewash.HIGH * (k + 1) / Whitewash.STAGES, m, Whitewash.LIME)) hens.Own(Whitewash.Coat(kind, k), BuildingView.Made("", m.Pos, m.Nor, m.Col, m.Tri, gamma)); }
         }
 
         // step U970: how high the large stones are, those of the map and of the garden (Core/Scree)

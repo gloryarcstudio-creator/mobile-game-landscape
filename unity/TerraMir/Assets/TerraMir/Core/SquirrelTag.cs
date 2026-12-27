@@ -223,7 +223,7 @@ namespace TerraMir.Core
                 var a = At(k, T, t);
                 double sz = a[6] * TerraMath.SStep(0, .25, T);
                 if (sz < .01) continue;
-                var d = Drawn[n++];
+                var d = Drawn[n++]; land.Boles?.Cling(C, Ps, a[1] - By, .07 * Ps, Px, Pz, ref a[0], ref a[2]);
                 d[0] = a[0] + TerraMath.Wdx(a[0], a[2]); d[1] = a[1]; d[2] = a[2] + TerraMath.Wdz(a[0], a[2]); d[3] = a[3]; d[4] = a[4]; d[5] = a[5]; d[6] = 1.6 * sz;
             }
             Shown = n;

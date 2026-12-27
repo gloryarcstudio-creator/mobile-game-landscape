@@ -15,6 +15,7 @@ namespace TerraMir.Core
         public int C;                         // its tree
         public double X, Z, Y, T, G, Rot, Life, Ph, Tx, Tz, A;
         public string St;                     // look, run, climb, cling, down
+        public double Dx, Dz;                 // step U1009: how far the drawn bark is from the page's
         public double Pitch, Hop, By;         // this frame's rotation.x, hop and the ground under it (before it moved)
     }
 
@@ -153,7 +154,7 @@ namespace TerraMir.Core
                     if ((q.T -= dt) <= 0) { q.St = "down"; q.T = 0; }
                 }
                 if (n >= N) continue;
-                q.Pitch = pitch; q.Hop = hop; q.By = by; n++;
+                q.Pitch = pitch; q.Hop = hop; q.By = by; n++; q.Dx = q.Dz = 0; if (land.Boles != null) { p = TrunkAt(q.C); double x = q.X, z = q.Z; land.Boles.Cling(q.C, p[2], q.Y, .07 * p[2], p[0], p[1], ref x, ref z); q.Dx = x - q.X; q.Dz = z - q.Z; }
                 if (q.G > .9 && q.St == "cling") ChronOnce?.Invoke(CHRON);
             }
             Shown = n;
@@ -162,7 +163,7 @@ namespace TerraMir.Core
         // where the prototype places a squirrel (sqD, YXZ order: rot about y, then pitch about x; scale max(.001, g) × 1.6)
         public static void Pose(Squirrel q, out double x, out double y, out double z)
         {
-            x = q.X + TerraMath.Wdx(q.X, q.Z); y = q.By + q.Y + q.Hop; z = q.Z + TerraMath.Wdz(q.X, q.Z);
+            x = q.X + TerraMath.Wdx(q.X, q.Z) + q.Dx; y = q.By + q.Y + q.Hop; z = q.Z + TerraMath.Wdz(q.X, q.Z) + q.Dz;
         }
 
         public static double Size(Squirrel q) => Math.Max(.001, q.G) * 1.6;

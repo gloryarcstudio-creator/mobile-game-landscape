@@ -73,7 +73,7 @@ namespace TerraMir.Core
         // slvTrunk(h): the trunk's middle at height h over the ground (it leans as the jungle trunk does) and its radius
         public double[] Trunk(double h)
         {
-            int c = Tree, i = c % land.W, j = (c - i) / land.W;
+            int c = Tree, i = c % land.W, j = (c - i) / land.W; if (land.Boles != null && land.Boles.Middle(c, Sc, h, out double mx, out double mz)) return new[] { X + mx, Z + mz, land.Boles.Bark(c, Sc, h, U[0], U[1]) };      // step U1009
             double th = TerraMath.Hash(i + 13, j + 29) * 6.28, f = Math.Max(0, Math.Min(1, (h / (.8 * Sc) + .075) / .645)), lx = (-.03 + .065 * f) * .8 * Sc, lz = (-.045 * f) * .8 * Sc;
             return new[] { X + lx * Math.Cos(th) + lz * Math.Sin(th), Z - lx * Math.Sin(th) + lz * Math.Cos(th), (.09 - .025 * f) * .8 * Sc };
         }

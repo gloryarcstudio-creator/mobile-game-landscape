@@ -189,6 +189,7 @@ namespace TerraMir.Core
             if (ty == "hang" && k >= 0 && u > .6 && Mk[k] == 'c') Mk[k] = 'h';
             Sx = P[0]; Sz = P[2];
             double sc0 = Math.Max(.001, P[5]) * 1.6, py = (up ? By : land.StandY(P[0], P[2])) + P[1];
+            land.Boles?.Cling(C, Ps, up ? P[1] : 0, .07 * Ps, Px, Pz, ref P[0], ref P[2]);
             SqAt[0] = P[0] + TerraMath.Wdx(P[0], P[2]); SqAt[1] = py; SqAt[2] = P[2] + TerraMath.Wdz(P[0], P[2]); SqAt[3] = P[4]; SqAt[4] = P[3]; SqAt[5] = sc0;
             SqShown = P[5] > .01;
             // bsgV: the mouth, (0, .075, .12) on the squirrel
@@ -203,7 +204,7 @@ namespace TerraMir.Core
                 if (mk == 'g') { x = Mu.X + TerraMath.Wdx(Mu.X, Mu.Z); z = Mu.Z + TerraMath.Wdz(Mu.X, Mu.Z); y = land.StandY(Mu.X, Mu.Z); if (st == "in") sc *= TerraMath.SStep(0, 1, u); }
                 else
                 {
-                    double ah = A + Mu.Ha, hx0 = Px + Math.Sin(ah) * .095 * Ps, hz0 = Pz + Math.Cos(ah) * .095 * Ps, hx = hx0 + TerraMath.Wdx(hx0, hz0), hz = hz0 + TerraMath.Wdz(hx0, hz0), hy = By + Mu.H + .02;
+                    double ah = A + Mu.Ha, hx0 = Px + Math.Sin(ah) * .095 * Ps, hz0 = Pz + Math.Cos(ah) * .095 * Ps; land.Boles?.Cling(C, Ps, Mu.H + .02, .077 * Ps, Px, Pz, ref hx0, ref hz0); double hx = hx0 + TerraMath.Wdx(hx0, hz0), hz = hz0 + TerraMath.Wdz(hx0, hz0), hy = By + Mu.H + .02;
                     if (mk == 'c') { x = vx; y = vy - .035; z = vz; rx = Math.PI / 2; ry = P[3] + Math.PI / 2; sc *= .75; }
                     else if (st == "hang" + q && u < .9)
                     {

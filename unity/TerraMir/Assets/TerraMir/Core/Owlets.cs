@@ -97,6 +97,7 @@ namespace TerraMir.Core
             }
             if (!found) return false;
             On = true; T = 0; C = bc; Px = bp[0]; Pz = bp[1]; Base = land.CurY[bc]; S = bp[2]; A = ba; Ua = ua; Hb = bhb; R = br; L = bl; NOwlets = bn;
+            if (land.Boles != null && land.Boles.Middle(C, S, Hb, out double sx, out double sz)) { Px += sx; Pz += sz; R = land.Boles.Bark(C, S, Hb, Math.Sin(A), Math.Cos(A)); }      // step U1009
             G = 1; Fed = 0; Hiss = 0; Said = false; N++;
             return true;
         }

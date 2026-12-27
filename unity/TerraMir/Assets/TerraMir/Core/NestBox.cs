@@ -66,7 +66,7 @@ namespace TerraMir.Core
                 if (!Arr) { Nest.Put(M4.T(px, py, pz), M4.RY(f.Rot), M4.T(0, .2, .15)); return; }
                 var trunk = TrunkAt(C); double sc = trunk[2]; tx = trunk[0] + TerraMath.Wdx(trunk[0], trunk[1]); tz = trunk[1] + TerraMath.Wdz(trunk[0], trunk[1]); var u = ToCam(); ry = Math.Atan2(u[0], u[1]) + (TerraMath.Hash(C, 7) - .5) * 1.1;
                 double sn = Math.Sin(ry), cs = Math.Cos(ry), off = .1 * sc + .062, side = TerraMath.Hash(C, 3) < .5 ? 1 : -1, dx = sn * .6 + cs * side * .8, dz = cs * .6 - sn * side * .8, l = Hyp(dx, dz); if (l == 0) l = 1;
-                St = "hang"; E = 0; Knock = 0; hy = .28 * sc; bx = tx + sn * off; bz = tz + cs * off; gx = tx + dx / l * .32; gz = tz + dz / l * .32; Sx = f.X; Sz = f.Z;
+                St = "hang"; E = 0; Knock = 0; hy = .28 * sc; bx = tx + sn * off; bz = tz + cs * off; land.Boles?.Cling(C, sc, hy, (.1 - .06 * .28) * .93 * sc, tx, tz, ref bx, ref bz); gx = tx + dx / l * .32; gz = tz + dz / l * .32; Sx = f.X; Sz = f.Z;
             }
             double e = E += dt, sk = SStep(0, 1, e / .45); f.X = Sx + (gx - Sx) * sk; f.Z = Sz + (gz - Sz) * sk; double face = Math.Atan2(bx - gx, bz - gz), by = land.CurY[C] + hy; f.Rot = face; f.Wait = 99;
             double cx = px + Math.Sin(face) * .15, cz = pz + Math.Cos(face) * .15, cy = py + .2, k = e < .45 ? 0 : SStep(0, 1, (e - .45) / .65);

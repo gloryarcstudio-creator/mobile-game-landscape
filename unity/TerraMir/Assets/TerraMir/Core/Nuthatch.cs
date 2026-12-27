@@ -207,7 +207,7 @@ namespace TerraMir.Core
             }
             if (St != "in" && St != "out") { var p = At(A, H); X = p[0] + Math.Sin(A) * lift; Y = p[1]; Z = p[2] + Math.Cos(A) * lift; }
             // draw
-            double bx = X + TerraMath.Wdx(Px, Pz), bz = Z + TerraMath.Wdz(Px, Pz);
+            double ox = X, oz = Z; land.Boles?.Cling(C, S, Y - Base, Rad(Y - Base), Px, Pz, ref ox, ref oz); double bx = ox + TerraMath.Wdx(Px, Pz), bz = oz + TerraMath.Wdz(Px, Pz);
             Shown = true; BodyAt[0] = bx; BodyAt[1] = Y; BodyAt[2] = bz; BodyAt[3] = pitch; BodyAt[4] = rot; BodyAt[5] = roll;
             WingOn = wingOn; WingA = wing;
             // the beak's tip (0, .029, .083) through the bird's matrix (three.js YXZ: turn, pitch, roll; then the size)

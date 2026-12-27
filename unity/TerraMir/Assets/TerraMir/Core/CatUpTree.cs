@@ -250,7 +250,7 @@ namespace TerraMir.Core
             if (U >= Dur) { Next(); if (St == "off") return; }
             double T = Clock();
             string st = St; double u = U;
-            var c = CatPose(T, t);
+            var c = CatPose(T, t); land.Boles?.Cling(C, Ps, c[7] != 0 ? c[2] : 0, .075 * Ps, Px, Pz, ref c[0], ref c[1]);
             CatAt[0] = c[0] + TerraMath.Wdx(c[0], c[1]); CatAt[1] = (c[7] != 0 ? By : land.StandY(c[0], c[1])) + c[2]; CatAt[2] = c[1] + TerraMath.Wdz(c[0], c[1]);
             CatAt[3] = c[3]; CatAt[4] = c[4]; CatAt[5] = 1.25 * Math.Max(.001, c[6]);
             CatShown = c[6] > .01;

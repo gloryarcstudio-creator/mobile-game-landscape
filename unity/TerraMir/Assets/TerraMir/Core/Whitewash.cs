@@ -20,9 +20,13 @@ namespace TerraMir.Core
         public double E; public int Left, Strokes;     // the time at this tree; trees to go; WT.strokes
         double ux, uz; int beat = -1;                  // which side of the trunk it stands on; the stroke last heard
         public readonly Part White, Bucket, Brush;
+        // step U1009: the lime lies on the trunk as it is drawn, bent and with its roots (Core/Boles); while it is being painted it grows by stages
+        public static readonly string[] TREES = { "meadow", "blossom" }; public const int STAGES = 5; public const double HIGH = .26; public static readonly double[] LIME = Evening.Lin(0xf0ece0);
+        public static string Coat(string kind, int stage) => "own_lime_" + kind + stage; readonly Part[,] coats;
 
         public Whitewash(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 124) : base(land, lands, sites, folk, seed)
         {
+            if (land.ArtRevision >= 455) { coats = new Part[TREES.Length, STAGES]; for (int k = 0; k < TREES.Length; k++) for (int q = 0; q < STAGES; q++) coats[k, q] = NewPart(Coat(TREES[k], q), q == STAGES - 1 ? MOST : 2, false); }
             Cool = 60; White = NewPart("rs_lw_band", MOST, false); Bucket = NewPart("rs_lw_bucket", 1, false); Brush = NewPart("rs_lw_brush", 1, false);
         }
 
@@ -68,6 +72,10 @@ namespace TerraMir.Core
             {
                 var b = Bands[k]; if (!Wood(land.Obj[b.C])) { Bands.RemoveAt(k--); continue; }
                 if (lands.Hidden(b.C) || b.K <= .01) continue;
+                if (land.Boles != null && Array.IndexOf(TREES, Boles.Kind(land, b.C)) is int kind && kind >= 0 && land.Boles.Knows(TREES[kind]))
+                {
+                    int stage = Math.Min(STAGES - 1, (int)(b.K * STAGES)); var p = Flora.Place(land, b.C, 1); double s = Trunk(b.C)[2] * land.Young(b.C); coats[kind, stage].Put(M4.T(p.X, p.Y, p.Z), M4.RY(p.Rot), M4.S(s, s * Math.Min(1, b.K * STAGES / (stage + 1)), s)); continue;
+                }
                 var t = Trunk(b.C); var w = Wl(t[0], t[1]); double wide = t[2] * (land.Obj[b.C] == Flora.T_TREE ? 1 : .8); White.Put(M4.T(w[0], land.CurY[b.C], w[1]), M4.S(wide, t[2] * b.K, wide));
             }
         }
@@ -99,7 +107,7 @@ namespace TerraMir.Core
             if (busy)
             {
                 var from = new[] { fx + sn * .1, fy + .2, fz + cs * .1 }; var to = new[] { at[0] - sn * (.1 * sc), land.StandY(at[0], at[1]) + hand * sc, at[1] - cs * (.1 * sc) };
-                Brush.Put(M4.Look(from, to), M4.RY(Math.PI));
+                land.Boles?.Cling(C, sc, hand * sc, .1 * sc, at[0], at[1], ref to[0], ref to[2]); Brush.Put(M4.Look(from, to), M4.RY(Math.PI));
             }
             double bx = gx + cs * .16, bz = gz - sn * .16; Bucket.Add(M4.Yxz(bx, land.StandY(bx, bz), bz, 0, face, 0));
             if (!Said && e > 2 && near) { Said = true; Tell("lime1", "Житель белит стволы деревьев"); }   // «Жители впервые побелили стволы деревьев»

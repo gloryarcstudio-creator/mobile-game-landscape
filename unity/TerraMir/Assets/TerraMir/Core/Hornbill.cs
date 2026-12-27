@@ -98,7 +98,7 @@ namespace TerraMir.Core
         public double[] Spot()
         {
             var tr = TrunkAt(C); double h = .22 * tr[2], f = h / (1.31 * tr[2]), r = .085 * tr[2] + .008, x = tr[0] + TerraMath.Wdx(tr[0], tr[1]) * f, z = tr[1] + TerraMath.Wdz(tr[0], tr[1]) * f;
-            return new[] { x + Math.Cos(Oa) * r, land.CurY[C] + h, z + Math.Sin(Oa) * r };
+            double hx = x + Math.Cos(Oa) * r, hz = z + Math.Sin(Oa) * r; land.Boles?.Cling(C, tr[2], h, r - .008, x, z, ref hx, ref hz); return new[] { hx, land.CurY[C] + h, hz };
         }
 
         // kloPerch(): where he clings by the wall

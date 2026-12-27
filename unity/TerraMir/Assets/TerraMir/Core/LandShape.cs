@@ -294,6 +294,7 @@ namespace TerraMir.Core
 
         // Step U770: the top of the tree in cell c, whose size is sc (how grown it is included), and the height of a perch on its crown at x, z: up above the leaves there. The page has every tree 1.31
         // high, and y at that perch; the game asks the crowns that it draws (Core/Canopy).
+        public Boles Boles;                            // step U1009: the trunks as they are drawn; null without the scene
         public Canopy Canopy;
 
         // Step U917: the height of the feet at a point of the map: StandY, and on a bed of flowers its earth (Core/Kerbs); without the scene nothing is higher than the ground

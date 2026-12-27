@@ -76,6 +76,7 @@ namespace TerraMir.Core
             Smoker.Put(M, M4.T(-.13, St == "smoke" ? .2 : .1, St == "smoke" ? .1 : .03), back); if (Comb) Comb1.Put(M, M4.T(.06, .3, .14), back);
             if (!Tied || walks) return;
             double x = Tx + TerraMath.Wdx(Tx, Tz), z = Tz + TerraMath.Wdz(Tx, Tz), fx = f.X + TerraMath.Wdx(f.X, f.Z), fz = f.Z + TerraMath.Wdz(f.X, f.Z), wide = Math.Max(.1 * Size, .085) + .012;
+            if (land.Boles != null && land.Boles.Middle(C, Size, f.SitY + .2, out double mx, out double mz)) { x += mx; z += mz; }
             Rope.Put(M4.T((x + fx) / 2, land.StandY(f.X, f.Z) + f.SitY + .2, (z + fz) / 2), M4.RY(Math.Atan2(fx - x, fz - z)), M4.S(wide, .3, (Hyp(fx - x, fz - z) + .085 + .1 * Size) / 2 + .01));
         }
 
@@ -84,7 +85,7 @@ namespace TerraMir.Core
         {
             var tt = TrunkAt(C); var u = ToCam(); double sg = TerraMath.Hash(C, 4) < .5 ? 1 : -1; Turn = Math.Atan2(u[0], u[1]) + (TerraMath.Hash(C, 9) - .5) * .6; Size = tt[2]; Tx = tt[0]; Tz = tt[1];
             Up = Math.Max(.08, Math.Min(.2, .42 * Size - .31)); Hang = Up + .27; double dx = Math.Sin(Turn) * .55 + Math.Cos(Turn) * sg * .85, dz = Math.Cos(Turn) * .55 - Math.Sin(Turn) * sg * .85, l = Hyp(dx, dz);
-            Sx = F.X; Sz = F.Z; Gx = Tx + dx / l * (.1 * Size + .12); Gz = Tz + dz / l * (.1 * Size + .12); Next("tie", 1.6);
+            Sx = F.X; Sz = F.Z; Gx = Tx + dx / l * (.1 * Size + .12); Gz = Tz + dz / l * (.1 * Size + .12); land.Boles?.Cling(C, Size, .15, .1 * Size, Tx, Tz, ref Gx, ref Gz); Next("tie", 1.6);
             if (Hollows.Count >= 3) Hollows.RemoveAt(0);
             Hollows.Add(new Hollow { C = C, Y = Hang, Ry = Turn });
         }
@@ -134,7 +135,7 @@ namespace TerraMir.Core
             for (int q = Hollows.Count - 1; q >= 0; q--) { var h = Hollows[q]; if (land.Obj[h.C] != Flora.T_TREE || lands.Hidden(h.C)) Hollows.RemoveAt(q); else h.Grown = Math.Min(1, h.Grown + dt * 2); }
             foreach (var h in Hollows)
             {
-                var tt = TrunkAt(h.C); double r = .1 * tt[2] - .06 * h.Y + .012, sn = Math.Sin(h.Ry), cs = Math.Cos(h.Ry), y = land.StandY(tt[0], tt[1]) + h.Y, x = tt[0] + TerraMath.Wdx(tt[0], tt[1]) + sn * r, z = tt[1] + TerraMath.Wdz(tt[0], tt[1]) + cs * r;
+                var tt = TrunkAt(h.C); double r = .1 * tt[2] - .06 * h.Y + .012, sn = Math.Sin(h.Ry), cs = Math.Cos(h.Ry), y = land.StandY(tt[0], tt[1]) + h.Y, x = tt[0] + TerraMath.Wdx(tt[0], tt[1]) + sn * r, z = tt[1] + TerraMath.Wdz(tt[0], tt[1]) + cs * r; land.Boles?.Cling(h.C, tt[2], h.Y, r - .012, x - sn * r, z - cs * r, ref x, ref z);
                 double op = h.C == C && St != "off" && St != "home" ? Open : 0, size = Math.Max(.01, h.Grown); Hole.Add(M4.Xyz(x, y, z, 0, h.Ry, 0, size)); Board.Add(M4.Xyz(x + cs * .075 * op + sn * .004, y, z - sn * .075 * op + cs * .004, 0, h.Ry, 0, size));
             }
             if (Bees > 0 && C >= 0)

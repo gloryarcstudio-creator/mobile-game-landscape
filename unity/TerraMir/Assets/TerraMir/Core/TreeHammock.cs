@@ -180,6 +180,7 @@ namespace TerraMir.Core
             {
                 int k = i == 0 ? -1 : 1;
                 var t1 = k < 0 ? Wl(P.Ax + P.Dx * P.R1, P.Az + P.Dz * P.R1) : Wl(P.Bx - P.Dx * P.R2, P.Bz - P.Dz * P.R2);
+                if (land.Boles != null) { int c = k < 0 ? P.C1 : P.C2; var foot = k < 0 ? Wl(P.Ax, P.Az) : Wl(P.Bx, P.Bz); land.Boles.Cling(c, Flora.Place(land, c, 1).Scale, H, k < 0 ? P.R1 : P.R2, foot[0], foot[1], ref t1[0], ref t1[1]); }      // step U1009
                 var p1 = Wl(Mx + k * P.Dx * HALF * Gl, Mz + k * P.Dz * HALF * Gl);
                 MushroomString.Seg(Rope[i], new[] { t1[0], P.Y0 + H, t1[1] }, new[] { p1[0], y, p1[1] }, 1);
             }

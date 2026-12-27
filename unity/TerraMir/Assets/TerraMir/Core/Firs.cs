@@ -69,7 +69,10 @@ namespace TerraMir.Core
             var m = new Sculpt(pos, nor, col, tri); bool snow = kind == "snow"; double top = kind == "fir" ? 2.03 : kind == "rock" ? 1.83 : 1.92, wide = kind == "fir" ? .66 : kind == "rock" ? .71 : .69; int seed = kind[0];
             double[] deep = kind == "fir" ? new[] { .012, .085, .060 } : kind == "rock" ? new[] { .026, .110, .056 } : new[] { .012, .070, .052 }, low = kind == "fir" ? new[] { .075, .330, .165 } : kind == "rock" ? new[] { .125, .375, .150 } : new[] { .045, .255, .140 },
                 high = kind == "fir" ? new[] { .215, .56, .205 } : kind == "rock" ? new[] { .315, .62, .180 } : new[] { .095, .410, .200 }, white = { .87, .92, .97 }, bark = { .29, .155, .06 };
-            m.Stick(new[] { new double[] { 0, -.05, 0 }, new double[] { 0, .45, 0 } }, new[] { .11, .075 }, bark, t => .9 - .35 * t, far ? 4 : 6);
+            // step U1009: its trunk wears bark and stands on roots (Core/Barks)
+            var coat = new Barks.Coat(); double Thick(double t, double w) { double k = Math.Max(0, 1 - t / .30); return (.108 - .033 * t) * (1 + (far ? 0 : .04 * Math.Sin(w * 2 + t * 5 + seed) + .7 * k * k * Math.Pow(.5 + .5 * Math.Cos(w * 5 + seed + .5 * Math.Sin(w * 2)), 1.5)) + .16 * k * k); }
+            Barks.Coated(m, coat, far ? 2 : 6, far ? 5 : 11, t => new[] { 0, -.05 + .50 * Math.Pow(t, 1.3), 0 }, (t, w) => Thick(Math.Pow(t, 1.3), w), bark, t => .98 - .36 * t, seed);
+            while (twig.Count < m.Count * 3) twig.Add(0); for (int k = 0; k < coat.At.Count; k++) { int v = coat.At[k] * 3; twig[v] = (float)coat.U[k]; twig[v + 1] = (float)coat.V[k]; twig[v + 2] = Barks.CARD; }
             { int n = far ? 5 : 8, from = m.Count; double[] y = { .30, .44, 1.1, top - .14 }, r = { .14, wide * .40, wide * .17, .010 }; for (int k = 0; k < 4; k++) for (int s = 0; s < n; s++) { double w = 2 * Math.PI * (s + k * .5) / n; m.Corner(new[] { Math.Cos(w) * r[k], y[k], Math.Sin(w) * r[k] }, new[] { Math.Cos(w), .3, Math.Sin(w) }, deep, .8 + .12 * k); } for (int k = 0; k < 3; k++) for (int s = 0; s < n; s++) { int a = from + k * n + s, b = from + k * n + (s + 1) % n; m.Face(a, b, a + n); m.Face(b, b + n, a + n); } }
             const int LAYERS = 10; double turn = 0; for (int q = 0; q < LAYERS; q++)
             {

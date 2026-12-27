@@ -94,6 +94,7 @@ namespace TerraMir.Core
                     if ((T -= dt) <= 0) { St = "look"; T = 1.2 + Rand() * 2; }
                 }
             }
+            if (land.Boles != null) { var tp = sqs.TrunkAt(C); land.Boles.Cling(C, tp[2], y, .075 * tp[2], tp[0], tp[1], ref x, ref z); }
             X = x + TerraMath.Wdx(x, z); Y = land.CurY[C] + y; Z = z + TerraMath.Wdz(x, z);
             Rot = rot; Pitch = pitch; Fly = fly; Shown = true;
         }

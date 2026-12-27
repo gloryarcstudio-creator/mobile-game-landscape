@@ -96,7 +96,7 @@ namespace TerraMir.Core
             var p = TrunkAt(best);
             double ts = p[2], bx = p[0] + TerraMath.Wdx(p[0], p[1]), bz = p[1] + TerraMath.Wdz(p[0], p[1]), h = .2 * ts, r = .1 * ts - .06 * h + .004;
             double a = Math.Atan2(CamPX() - bx, CamPZ() - bz) + (Rand() - .5);
-            C = best; A = a; F = new[] { bx + Math.Sin(a) * r, land.CurY[best] + h, bz + Math.Cos(a) * r }; T = 0; K = 0; Sites++; FlyP = null; Sp = 0;
+            C = best; A = a; F = new[] { bx + Math.Sin(a) * r, land.CurY[best] + h, bz + Math.Cos(a) * r }; land.Boles?.Cling(best, ts, h, r - .004, bx, bz, ref F[0], ref F[2]); T = 0; K = 0; Sites++; FlyP = null; Sp = 0;
             return true;
         }
 

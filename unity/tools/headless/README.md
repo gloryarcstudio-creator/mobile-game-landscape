@@ -44,6 +44,7 @@ to the other islands as a player would. The report's «5th worst» leaves out mo
 in the built game).
 
 `when=Class.Field,VALUE[,SECONDS]` with `mesh=` waits until a number of that scene has come to the value (`when=CamelTrain.Kneel,1,2 mesh=own_cml_rug,3`: the camels lie).
+`stare=DISTANCE[,UP[,TURN]]` with `mesh=` or `see=` (step U1009): the picture is taken from this near, UP over the thing, TURN radians round it; the game's own camera comes no nearer than 9 units (`mesh=own_lime_meadow4,9 stare=1.1,.4`).
 `catch=Class:state,dist` starts that scene (a class of LandView's Scenes) as soon as it can be, and ends the run with the camera on it once it is in that
 state: `shot/shoot.sh wash.png "late cam=16,16,12 seconds=170 dt=.1 catch=WindowWasher:soap,9" nogui` is a picture of the scene at work.
 The state may be left out (any but the walk there), `tour` or `round` looks for a place, `natural=1` waits until the scene starts by itself, `folk=3` lists

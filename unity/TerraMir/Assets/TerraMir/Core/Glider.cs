@@ -268,7 +268,7 @@ namespace TerraMir.Core
                 if (land.Obj[q.C] != Flora.T_TREE || lands.Hidden(q.C)) { End(); return; }
             U += dt;
             double e = Math.Min(1, U / Dur), m = ReducedMotion ? .4 : 1;
-            var A0 = T[0]; double H0 = .3 * A0.S, r0 = Trunk(A0.S, H0), hx = A0.X + Ox * r0, hz = A0.Z + Oz * r0;
+            var A0 = T[0]; double H0 = .3 * A0.S, r0 = Trunk(A0.S, H0), hx = A0.X + Ox * r0, hz = A0.Z + Oz * r0; land.Boles?.Cling(A0.C, A0.S, H0, r0, A0.X, A0.Z, ref hx, ref hz);
             double yaw = 0, pitch = 0, roll = 0, slerp = -1, wgT = 0;
             bool show = true;
             if (St == "peek")
@@ -281,7 +281,7 @@ namespace TerraMir.Core
             else if (St == "out")
             {
                 double k = TerraMath.SStep(0, .3, e), h = H0 + (.62 * A0.S - H0) * TerraMath.SStep(.2, 1, e), r = Trunk(A0.S, h) + .022;
-                X = A0.X + Ox * (r + .03 * (1 - k)); Z = A0.Z + Oz * (r + .03 * (1 - k)); Y = A0.Y0 + h;
+                X = A0.X + Ox * (r + .03 * (1 - k)); Z = A0.Z + Oz * (r + .03 * (1 - k)); Y = A0.Y0 + h; land.Boles?.Cling(A0.C, A0.S, h, r - .022, A0.X, A0.Z, ref X, ref Z);
                 Euler(-.15, Math.Atan2(Ox, Oz), 0, qa); Euler(-Math.PI / 2, Math.Atan2(-Ox, -Oz), 0, qb); slerp = k;
                 if (e >= 1) Next("hide", 1 + Rand() * .5);
             }
@@ -298,6 +298,7 @@ namespace TerraMir.Core
             {
                 var G = Gl; double f = Fall(e), drop = G.Ly - G.Py;
                 X = G.Lx + (G.Px - G.Lx) * e; Z = G.Lz + (G.Pz - G.Lz) * e; Y = G.Ly - drop * f; Wx = G.A.Wx + (G.B.Wx - G.A.Wx) * e; Wz = G.A.Wz + (G.B.Wz - G.A.Wz) * e;
+                double yb = Math.Min(Y - G.B.Y0, G.B.S); land.Boles?.Cling(G.B.C, G.B.S, yb, Trunk(G.B.S, .38 * G.B.S), G.B.X, G.B.Z, ref X, ref Z);
                 double e2 = Math.Min(1, e + .03), f2 = Fall(e2), hd = TerraMath.JsHypot(G.Px - G.Lx, G.Pz - G.Lz) * .03;
                 if (hd == 0) hd = .01;
                 double sl = Math.Atan2(drop * (f2 - f), hd);
@@ -313,7 +314,7 @@ namespace TerraMir.Core
             {
                 var B = T[N + 1]; bool land0 = St == "land";
                 double h = land0 ? .38 * B.S : .38 * B.S + (.64 * B.S - .38 * B.S) * TerraMath.SStep(0, 1, e), r = Trunk(B.S, h) + .022;
-                X = B.X + Ox * r; Z = B.Z + Oz * r; Y = B.Y0 + h + (land0 ? Math.Sin(U * 9) * .003 * m : 0);
+                X = B.X + Ox * r; Z = B.Z + Oz * r; land.Boles?.Cling(B.C, B.S, h, r - .022, B.X, B.Z, ref X, ref Z); Y = B.Y0 + h + (land0 ? Math.Sin(U * 9) * .003 * m : 0);
                 yaw = Math.Atan2(-Ox, -Oz); pitch = -Math.PI / 2; roll = land0 ? .35 * Math.Sin(U * 2.4) * TerraMath.SStep(.3, .6, U) * m : 0;
                 if (e >= 1)
                 {

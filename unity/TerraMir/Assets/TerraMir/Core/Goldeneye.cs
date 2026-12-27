@@ -150,7 +150,7 @@ namespace TerraMir.Core
             }
             if (best == null) { Why = "nosite"; return false; }
             int n = 5 + (int)Math.Floor(Rand() * 3);
-            On = true; St = "emerge"; T = 0; C = best.C; Px = best.P[0]; Pz = best.P[1]; Base = land.CurY[best.C]; S = best.S; A = best.A; H = best.H; R = best.R; NDucks = n;
+            On = true; St = "emerge"; T = 0; C = best.C; Px = best.P[0]; Pz = best.P[1]; Base = land.CurY[best.C]; S = best.S; A = best.A; H = best.H; R = best.R; NDucks = n; if (land.Boles != null && land.Boles.Middle(C, S, H, out double mx, out double mz)) { Px += mx; Pz += mz; R = land.Boles.Bark(C, S, H, Math.Sin(A), Math.Cos(A)) + .004; }
             Path[0][0] = best.Lx; Path[0][1] = best.Lz; Path[1][0] = best.Bx; Path[1][1] = best.Bz; Path[2][0] = best.Bx + best.Wx * 1.6; Path[2][1] = best.Bz + best.Wz * 1.6;
             Tw = 2.4 + 1.2 * (n - 1) + 2.5; G = 1; Calls = 0; Jumps = 0; Landed = 0; Said = false;
             Len = 0;

@@ -66,7 +66,8 @@ namespace TerraMir.Core
         {
             var t = orl.TrunkAt(c); var u = orl.TrunkAt(o);
             double a = Math.Atan2(u[1] - t[1], u[0] - t[0]), y0 = land.Below(t[0], t[1]);
-            return new Spot { X = t[0] + Math.Cos(a) * .13 * t[2], Z = t[1] + Math.Sin(a) * .13 * t[2], Y = y0 + .34 * t[2], A = a, Y0 = y0, Sc = t[2] };
+            double x = t[0] + Math.Cos(a) * .13 * t[2], z = t[1] + Math.Sin(a) * .13 * t[2]; land.Boles?.Cling(c, t[2], .34 * t[2], .12 * t[2], t[0], t[1], ref x, ref z);
+            return new Spot { X = x, Z = z, Y = y0 + .34 * t[2], A = a, Y0 = y0, Sc = t[2] };
         }
 
         // no tree 1–2 cells toward +z (the view's side)

@@ -194,10 +194,14 @@ namespace TerraMir.Core
                 Work(f, dt, t); if (St == "off") return;
             }
             // the bands round the trunks, the rope (two parts, sagging under the walker), the pole
-            double w1x = P.Ax + TerraMath.Wdx(P.Ax, P.Az), w1z = P.Az + TerraMath.Wdz(P.Ax, P.Az), w2x = P.Bx + TerraMath.Wdx(P.Bx, P.Bz), w2z = P.Bz + TerraMath.Wdz(P.Bx, P.Bz), yR = P.Y0 + H;
-            double e1x = w1x + P.Dx * P.R1, e1z = w1z + P.Dz * P.R1, e2x = w2x - P.Dx * P.R2, e2z = w2z - P.Dz * P.R2;
+            double w1x = P.Ax + TerraMath.Wdx(P.Ax, P.Az), w1z = P.Az + TerraMath.Wdz(P.Ax, P.Az), w2x = P.Bx + TerraMath.Wdx(P.Bx, P.Bz), w2z = P.Bz + TerraMath.Wdz(P.Bx, P.Bz), yR = P.Y0 + H, r1 = P.R1, r2 = P.R2;
+            if (land.Boles != null)      // step U1009: round the drawn trunks
+            {
+                double s1 = Flora.Place(land, P.C1, 1).Scale, s2 = Flora.Place(land, P.C2, 1).Scale; if (land.Boles.Middle(P.C1, s1, H, out double mx, out double mz)) { w1x += mx; w1z += mz; r1 = land.Boles.Bark(P.C1, s1, H, P.Dx, P.Dz); } if (land.Boles.Middle(P.C2, s2, H, out mx, out mz)) { w2x += mx; w2z += mz; r2 = land.Boles.Bark(P.C2, s2, H, -P.Dx, -P.Dz); }
+            }
+            double e1x = w1x + P.Dx * r1, e1z = w1z + P.Dz * r1, e2x = w2x - P.Dx * r2, e2z = w2z - P.Dz * r2;
             bool tied = St != "go" && St != "set"; Bands = Ropes = 0;
-            if (tied) { Ring(Band[Bands++], w1x, yR, w1z, P.R1 + .006); if (!(Gl < .98)) Ring(Band[Bands++], w2x, yR, w2z, P.R2 + .006); }
+            if (tied) { Ring(Band[Bands++], w1x, yR, w1z, r1 + .006); if (!(Gl < .98)) Ring(Band[Bands++], w2x, yR, w2z, r2 + .006); }
             if (Gl > .01 && tied)
             {
                 double q = .5, sg = .012;
