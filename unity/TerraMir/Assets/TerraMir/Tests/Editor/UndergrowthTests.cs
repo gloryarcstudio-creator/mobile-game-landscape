@@ -10,11 +10,11 @@ namespace TerraMir.Tests
     // Steps U956, U958: the plants of the jungle, the sands, the rocks and the snow
     public class UndergrowthTests
     {
-        static LandShape Land() { var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; land.Turf = new Turf(land).Green; land.Under = new Undergrowth(land); return land; }
+        static LandShape Land() { var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; var turf = new Turf(land); land.Turf = turf.Green; land.Dry = turf.Dry; land.Under = new Undergrowth(land); return land; }
         static Lawn Meadow(LandShape land, Func<int, bool> hidden = null) { hidden ??= c => false; return new Lawn(land, land.Turf, hidden) { Bare = new Strewn(land, land.Turf, hidden), Under = land.Under }; }
         static List<Lawn.Sprig> All(Lawn lawn) { var all = new List<Lawn.Sprig>(); var one = new List<Lawn.Sprig>(); for (int k = 0; k < lawn.Wide * lawn.Deep; k++) { lawn.Fill(k, one); all.AddRange(one); } return all; }
-        static int[] Kinds => Enumerable.Range(Undergrowth.FERN, Undergrowth.DOGWOOD - Undergrowth.FERN + 1).ToArray();
-        static int Home(int kind) => kind < Undergrowth.AGAVE ? Dweller.JUNGLE : kind < Undergrowth.HEATHER ? Dweller.SAND : kind < Undergrowth.COWBERRY ? Dweller.ROCK : Dweller.SNOW;
+        static int[] Kinds => Enumerable.Range(Undergrowth.FERN, Undergrowth.OATS - Undergrowth.FERN + 1).ToArray();
+        static int Home(int kind) => kind < Undergrowth.AGAVE ? Dweller.JUNGLE : kind < Undergrowth.HEATHER || kind == Undergrowth.OATS ? Dweller.SAND : kind < Undergrowth.COWBERRY ? Dweller.ROCK : Dweller.SNOW;
         static bool Hard(int kind) => kind >= Undergrowth.AGAVE && kind < Undergrowth.HEATHER || kind == Undergrowth.DOGWOOD;       // nobody walks through it
         static int Cell(LandShape land, Lawn.Sprig s) { TerraMath.Unwarp(s.X, s.Z, out double x, out double z); return land.Idx((int)Math.Floor(x), (int)Math.Floor(z)); }
 
@@ -28,7 +28,7 @@ namespace TerraMir.Tests
                 double low = 9, high = -9, far = 0; for (int k = 0; k < m.Pos.Count; k += 3) { low = Math.Min(low, m.Pos[k + 1]); high = Math.Max(high, m.Pos[k + 1]); far = Math.Max(far, TerraMath.JsHypot(m.Pos[k], m.Pos[k + 2])); Assert.AreEqual(1, Math.Sqrt(m.Nor[k] * m.Nor[k] + m.Nor[k + 1] * m.Nor[k + 1] + m.Nor[k + 2] * m.Nor[k + 2]), 1e-6, what); }
                 Assert.That(low, Is.InRange(-.15, .001), what + " stands on the ground"); Assert.That(high, Is.InRange(kind == Undergrowth.HOUSELEEK ? .04 : .09, .46), what); Assert.That(far, Is.InRange(.09, .40), what);
             }
-            Assert.IsNull(Undergrowth.Model(Strewn.LONE, 0)); Assert.IsNull(Undergrowth.Model(Undergrowth.DOGWOOD + 1, 0)); Assert.IsNull(Strewn.Model(Undergrowth.FERN, 0));
+            Assert.IsNull(Undergrowth.Model(Strewn.LONE, 0)); Assert.IsNull(Undergrowth.Model(Undergrowth.OATS + 1, 0)); Assert.IsNull(Strewn.Model(Undergrowth.FERN, 0));
         }
 
         [Test]
@@ -54,6 +54,25 @@ namespace TerraMir.Tests
             foreach (var a in heather) if (heather.Any(b => (a.X != b.X || a.Z != b.Z) && TerraMath.JsHypot(a.X - b.X, a.Z - b.Z) < 1.5)) near++; Assert.Greater(near, heather.Count * 2 / 3, "a carpet");
         }
 
+        // step U985
+        [Test]
+        public void GoldenGrassStandsInFieldsOnThePlainsOfTheSands()
+        {
+            var land = Land(); var lawn = Meadow(land); var all = All(lawn).Where(s => s.Kind == Undergrowth.OATS).ToList(); Assert.That(all.Count, Is.InRange(250, 1200)); int near = 0, sands = 0, fields = 0;
+            for (int c = 0; c < land.N; c++) { double full = Glades.Golden(land, c); Assert.That(full, Is.InRange(0, 1)); if (land.Climate[c] == Dweller.SAND && land.Heights[c] > 1) sands++; else Assert.AreEqual(0, full); if (full > .3) fields++; }
+            Assert.That((double)fields / sands, Is.InRange(.08, .35), "most of the plain stays open for the beasts");
+            foreach (var a in all)
+            {
+                int c = Cell(land, a); Assert.Greater(Glades.Golden(land, c), 0); if (land.Heights[c] == 2) Assert.GreaterOrEqual(land.Dry(c), .6, "not on the beach"); Assert.Greater(TerraMath.JsHypot(c % land.W + .5 - Volcano.X0, c / land.W + .5 - Volcano.Z0), Volcano.BLEAK);
+                if (all.Any(b => (a.X != b.X || a.Z != b.Z) && TerraMath.JsHypot(a.X - b.X, a.Z - b.Z) < 1)) near++;
+            }
+            Assert.Greater(near, all.Count * 4 / 5, "tufts beside tufts");
+            // somebody digs a pond in a field: the grass gives way
+            int at = land.Idx((int)Math.Floor(all[0].X), (int)Math.Floor(all[0].Z)); foreach (var a in all) { int c = Cell(land, a); if (land.Heights[c] == 2 && land.Obj[c] == 0) { at = c; break; } }
+            int patch = at / land.W / Lawn.SIDE * lawn.Wide + at % land.W / Lawn.SIDE; var now = new int[Lawn.SIDE * Lawn.SIDE]; lawn.State(patch, now); Assert.IsFalse(lawn.State(patch, now)); land.SetLevel(at, 1); Assert.IsTrue(lawn.State(patch, now)); Assert.AreEqual(0, Glades.Golden(land, at));
+            land.Dry = null; Assert.AreEqual(0, Enumerable.Range(0, land.N).Sum(c => Glades.Golden(land, c)), "none in the world of the page's tests");
+        }
+
         // step U968
         [Test]
         public void AFieldInTheJungleIsClearedOfItsWildPlants()
@@ -70,7 +89,7 @@ namespace TerraMir.Tests
         {
             var land = Land(); var lawn = Meadow(land); var one = new List<Lawn.Sprig>(); int most = 0;
             for (int k = 0; k < lawn.Wide * lawn.Deep; k++) { lawn.Fill(k, one); most = Math.Max(most, one.Sum(s => s.Kind >= Undergrowth.FERN ? Undergrowth.Model(s.Kind, (int)(s.Turn * 9)).Count : s.Kind >= Strewn.MARRAM ? Strewn.Model(s.Kind, (int)(s.Turn * 9)).Count : s.Kind == Lawn.GRASS ? 15 : 110)); }
-            Assert.Less(most, 20000, "corners in one mesh");
+            Assert.Less(most, 40000, "corners in one mesh: 65535 are the end");
         }
 
         [Test]

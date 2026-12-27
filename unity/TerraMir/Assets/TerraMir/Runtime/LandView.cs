@@ -487,13 +487,13 @@ namespace TerraMir
             Lanes.Fill(Land, laneKind, laneAcross); for (int c = 0; c < Land.N; c++) lanePx[c] = new Color32((byte)(laneKind[c] * 50), (byte)(laneAcross[c] * 255), 0, 255); laneMap.SetPixels32(lanePx); laneMap.Apply(false, false);
         }
 
-        // step U982 (Core/Turf.Dry): how far inland each cell lies, for Land.shader, and how full of poppies and of cornflowers it is (Core/Glades); looked over again when the ground has been raised or dug, or something built
+        // step U982 (Core/Turf.Dry): how far inland each cell lies, for Land.shader, and how full of poppies and of cornflowers it is (Core/Glades), and in the fourth, the other way round, of golden grass (U985); looked over again when the ground has been raised or dug, or something built
         Texture2D inlandMap; Color32[] inlandPx; uint inlandOf;
         void DrawInland()
         {
             if (turf == null || landMat == null || inlandMap != null && Time.frameCount % 15 != 0) return; uint h = 2166136261; var heights = Land.Heights; for (int c = 0; c < heights.Length; c++) h = (h ^ (uint)(heights[c] + (Land.Bld[c] != 0 || Land.Path[c] != 0 ? 64 : 0))) * 16777619; if (inlandMap != null && h == inlandOf) return; inlandOf = h;
             if (inlandMap == null) { inlandMap = new Texture2D(Land.W, Land.H, TextureFormat.RGBA32, false, true) { name = "Вглубь от моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; inlandPx = new Color32[Land.N]; landMat.SetTexture("_Inland", inlandMap); }
-            for (int c = 0; c < Land.N; c++) { double rich = Glades.Rich(Land, c, out int kind); byte v = Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)0 : (byte)(rich * 255); inlandPx[c] = new Color32((byte)(turf.Dry(c) * 255), kind == Lawn.POPPY ? v : (byte)0, kind == Lawn.CORNFLOWER ? v : (byte)0, 255); } inlandMap.SetPixels32(inlandPx); inlandMap.Apply(false, false);
+            for (int c = 0; c < Land.N; c++) { double rich = Glades.Rich(Land, c, out int kind); byte v = Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)0 : (byte)(rich * 255); inlandPx[c] = new Color32((byte)(turf.Dry(c) * 255), kind == Lawn.POPPY ? v : (byte)0, kind == Lawn.CORNFLOWER ? v : (byte)0, Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)255 : (byte)(255 - 255 * Glades.Golden(Land, c))); } inlandMap.SetPixels32(inlandPx); inlandMap.Apply(false, false);
         }
 
         // step U750: the climate of the lands for one more material (the boulders'); false: not known yet

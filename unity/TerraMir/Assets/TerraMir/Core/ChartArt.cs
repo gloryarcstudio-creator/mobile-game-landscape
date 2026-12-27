@@ -20,7 +20,7 @@ namespace TerraMir.Core
         static readonly int[] INLAND = { 0xb6e37c, 0xefdaa6, 0x90d96f, 0xcbc293, 0xf6fafb };      // step U982: the lowest terrace beyond the beach
         static readonly int[] ASH = { 0xa08e80, 0x8b7a70, 0x7a6a63, 0x6b5c57, 0x5e504d, 0x514543 }; const int LAVA = 0xf0641e, HOT = 0xffc247;      // step U972: the volcano
         static readonly int[] TREE = { 0x3f9440, 0x6a9c3c, 0x2b7f3c, 0x4d8248, 0x5b9184 }, ROOF = { 0xd65a3c, 0x2b8a8f, 0xd98d3a }, THATCH = { 0xe0b04a, 0x4f8a92, 0xeef3f7 };      // the neighbours': of straw, of painted boards, under snow
-        const int RED = 0xe2452f, BLUE = 0x4a66d8; byte[] field;      // step U983: the poppies and the cornflowers
+        const int RED = 0xe2452f, BLUE = 0x4a66d8, GOLD = 0xc98a2e; byte[] field;      // step U983: the poppies and the cornflowers; step U985: the golden grass
         readonly Dictionary<int, int> theirs = new Dictionary<int, int>();
         const int PATH = 0xdcc593, DECK = 0xb07a45, STONE = 0xa39b90, BUSH = 0x58a544, FOAM = 0xffffff, SHADE = 0x16324a, WHITE = 0xffffff, DUSK = 0xb4c6d8;
 
@@ -33,7 +33,7 @@ namespace TerraMir.Core
             what = (byte[])land.Obj.Clone(); bld = (byte[])land.Bld.Clone(); theirs.Clear(); foreach (var q in land.Neighbours) { int c = land.Idx(q.i, q.j); if (land.NeighbourAt(c)) theirs[c] = THATCH[Math.Min(land.Protected[c] - 2, 2)]; }
             for (int c = 0; c < n; c++)
             {
-                int y = land.Heights[c]; bool dry = y >= 2; if (dry && land.Dry != null) { lush[c] = (float)land.Dry(c); if (Glades.Rich(land, c, out int flowers) > .3) field[c] = (byte)flowers; } mask[c] = dry ? 1 : 0; deep[c] = Math.Min(y, 1); high[c] = y; deck[c] = land.BridgeAt[c] != 0; way[c] = dry && (land.Path[c] != 0 || land.StairCell[c] != 0) && !deck[c] ? 1 : 0;
+                int y = land.Heights[c]; bool dry = y >= 2; if (dry && land.Dry != null) { lush[c] = (float)land.Dry(c); if (Glades.Rich(land, c, out int flowers) > .3) field[c] = (byte)flowers; else if (Glades.Golden(land, c) > .3) field[c] = Undergrowth.OATS; } mask[c] = dry ? 1 : 0; deep[c] = Math.Min(y, 1); high[c] = y; deck[c] = land.BridgeAt[c] != 0; way[c] = dry && (land.Path[c] != 0 || land.StairCell[c] != 0) && !deck[c] ? 1 : 0;
                 if (dry) kind[biome[c] = (byte)ArchipelagoMap.Biome(c % W, c / W, land.ArtRevision)][c] = 1; else what[c] = 0;
                 if (dry && lands.Hidden(c))   // over the unseen lands and two cells of the sea round them
                     for (int q = -2; q <= 2; q++) for (int t = -2; t <= 2; t++) { int i = c % W + t, j = c / W + q; if (Math.Abs(q * t) < 4 && land.Inb(i, j)) veil[land.Idx(i, j)] = 1; }
@@ -111,7 +111,7 @@ namespace TerraMir.Core
             {
                 if (bld[c] == LandShape.THEIRS) { if (theirs.TryGetValue(c, out int thatch)) Roof(c % W, c % W + 1, c / W, c / W + 1, thatch); continue; }      // step U980: the houses of the neighbours, two cells wide each
                 if (bld[c] != 0) { if (!seen[bld[c]]) { seen[bld[c]] = true; Roof(c); } continue; }
-                if (field[c] != 0 && what[c] == 0 && way[c] == 0) for (int q = 0; q < 5; q++) { int fx = (int)((c % W + Hash(c, q + 21)) * S), fy = (int)((c / W + Hash(c, q + 41)) * S); int hue = field[c] == Lawn.POPPY ? RED : BLUE; Dab(fx, fy, hue, .9f); Dab(fx + 1, fy, hue, .55f); Dab(fx, fy + 1, hue, .55f); }
+                if (field[c] != 0 && what[c] == 0 && way[c] == 0) for (int q = 0; q < 5; q++) { int fx = (int)((c % W + Hash(c, q + 21)) * S), fy = (int)((c / W + Hash(c, q + 41)) * S); int hue = field[c] == Lawn.POPPY ? RED : field[c] == Lawn.CORNFLOWER ? BLUE : GOLD; Dab(fx, fy, hue, .9f); Dab(fx + 1, fy, hue, .55f); Dab(fx, fy + 1, hue, .55f); }
                 int o = what[c]; if (o == 0) continue; float x = (c % W + .5f + .36f * (Hash(c, 3) - .5f)) * S, y = (c / W + .5f + .36f * (Hash(c, 5) - .5f)) * S, size = .85f + .3f * Hash(c, 9);
                 if (o == Flora.T_TREE || o == Flora.T_ORCHARD || o == Flora.T_FRUIT) Ball(x, y, S * .50f * size, TREE[biome[c]], .30f); else if (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) Ball(x, y, S * .30f * size, BUSH, .22f); else if (o == Flora.T_BOULDER) Ball(x, y, S * .34f * size, STONE, .30f);
             }

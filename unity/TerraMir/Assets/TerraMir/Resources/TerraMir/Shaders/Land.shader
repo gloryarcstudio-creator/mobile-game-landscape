@@ -111,17 +111,20 @@ Shader "TerraMir/Land"
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
    // Step U982: only a strip along the water is beach, further inland the lowest terrace is a meadow
-   float3 inland=tex2D(_Inland,float2(p.x,-p.z)*_MapScale.xy).rgb;
+   float4 inland=tex2D(_Inland,float2(p.x,-p.z)*_MapScale.xy);
    shore*=1.-smoothstep(.12,.88,inland.r)*smoothstep(1.0,1.12,p.y);
    // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
    shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
-   shore=max(shore,drySand*(1.-face*.45));
+   float beach=shore; shore=max(shore,drySand*(1.-face*.45));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
    ground=lerp(ground,sand,shore);
    // Step U983: a field of flowers (Core/Glades) from too far for single ones: small dabs of their colour on the turf, the more of them the farther it is. Whole dabs, never a tint: red over green is brown
    float field=smoothstep(.10,.60,inland.g+inland.b)*(1.-shore)*(1.-face)*(1.-rock)*(1.-snow), tuft=noise452(uv*6.3)*.62+noise452(uv*14.+9.)*.38, few=lerp(.86,.47,smoothstep(18.,40.,distance(_WorldSpaceCameraPos,p))*field);
    ground=lerp(ground,(float3(.74,.040,.028)*inland.g+float3(.10,.17,.66)*inland.b)/max(inland.g+inland.b,.01)*(.7+.5*tuft),smoothstep(few,few+.07,tuft)*step(.001,field)*.92);
+   // Step U985: where the golden grass stands the ground is darker and warmer, in streaks, so that the fields are seen from afar as well
+   float straw=smoothstep(.15,.75,(1.-inland.a)+(tuft-.5)*.5)*step(.004,1.-inland.a)*(1.-beach)*(1.-face)*(1.-snow)*step(.01,inland.r);
+   ground=lerp(ground,lerp(float3(.33,.23,.055),float3(.62,.40,.105),smoothstep(.30,.70,tuft))*(.75+.5*fine.x),straw*.72);
    // Step U972: the volcano. Ash on the ledges, darker toward the rim, tufts of dry green in it further down; the walls are basalt in bands
    UNITY_BRANCH if(_Volcano.w>0. && length(p.xz-_Volcano.xy)<_Volcano.z*1.2)
    {
