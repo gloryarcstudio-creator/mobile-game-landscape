@@ -59,6 +59,17 @@ namespace TerraMir.Tests
             Assert.Greater(stones, 60);
         }
 
+        // step U977: they lay half in the porches of the snowy village
+        [Test]
+        public void NoStoneLiesInAWall()
+        {
+            var land = Land(); int near = 0; foreach (var s in All(land, c => false)) if (s.Kind >= Strewn.CAPPED)
+            {
+                double x = s.X - TerraMath.Wdx(s.X, s.Z), z = s.Z - TerraMath.Wdz(s.X, s.Z); Assert.IsFalse(Elbowroom.Touches(land, x, z, .38), "at " + s.X + " " + s.Z); if (Elbowroom.Beside(land, (int)Math.Floor(x), (int)Math.Floor(z))) near++;
+            }
+            Assert.Greater(near, 0, "beside a house there are some");
+        }
+
         [Test]
         public void ItComesWithTheLawnOnlyWhenAsked()
         {

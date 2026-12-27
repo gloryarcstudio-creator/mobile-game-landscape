@@ -326,13 +326,13 @@ static class Play
     static float since = -1;
     static bool When(LandView v, string what, float dt)
     {
-        if (what == "") return true; var q = what.Split(','); var p = q[0].Split('.'); var s = Wanted(v, p[0]); var o = s?.GetType().GetField(p[1], ALL)?.GetValue(s); double x = o is double[] row ? row[0] : o is bool b ? b ? 1 : 0 : o == null ? 0 : Convert.ToDouble(o);
+        if (what == "") return true; var q = what.Split(','); var p = q[0].Split('.'); var s = (object)Wanted(v, p[0]) ?? typeof(LandView).GetProperty(p[0], ALL)?.GetValue(v); var o = s?.GetType().GetField(p[1], ALL)?.GetValue(s); double x = o is double[] row ? row[0] : o is bool b ? b ? 1 : 0 : o == null ? 0 : Convert.ToDouble(o);
         if (since < 0 && x >= Num(q[1])) since = 0; if (since < 0) return false; since += dt; return since >= (q.Length > 2 ? Num(q[2]) : 0);
     }
     static bool Drawn(CameraRig rig, string what, float dt)
     {
         if (what == "") return false; var q = what.Split(','); if (drawnFor < 0) { drawnFor = 0; Rec.Watch += (m, at, n) => { if (n == 0 || drawnFor > 0 || !m.name.Split(' ').Contains(q[0])) return; var c = at[0].MultiplyPoint3x4(m.bounds.center); if (at[0].MultiplyPoint3x4(m.bounds.max) - at[0].MultiplyPoint3x4(m.bounds.min) is Vector3 e && e.magnitude > .01f) drawnAt = new[] { c.x, c.y, c.z }; }; }
-        if (drawnAt == null) return false; if (drawnFor == 0) Console.WriteLine($"{q[0]} at {drawnAt[0]:0.0}, {drawnAt[1]:0.00}, {-drawnAt[2]:0.0}"); rig.tx = drawnAt[0]; rig.tz = -drawnAt[2]; rig.dist = q.Length > 1 ? (float)Num(q[1]) : 4; rig.Apply(); return (drawnFor += dt) > 1;
+        if (drawnAt == null) return false; if (drawnFor == 0) Console.WriteLine($"{q[0]} at {drawnAt[0]:0.0}, {drawnAt[1]:0.00}, {-drawnAt[2]:0.0}"); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 4; float back = (drawnAt[1] - (float)typeof(CameraRig).GetField("level", ALL).GetValue(rig)) / Mathf.Tan(rig.pitch); rig.tx = drawnAt[0] - back * Mathf.Sin(rig.yaw); rig.tz = -drawnAt[2] - back * Mathf.Cos(rig.yaw); rig.Apply(); return (drawnFor += dt) > 1;
     }
     // where the first beast of a scene stands that keeps its beasts in fields or lists of its own: anything with X and Z
     static double[] Someone(object o)

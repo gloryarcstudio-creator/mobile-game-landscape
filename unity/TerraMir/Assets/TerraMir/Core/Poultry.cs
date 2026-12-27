@@ -176,16 +176,26 @@ namespace TerraMir.Core
         }
 
         // ---- the goose
+        static readonly double[] GOOSE = { .88, .88, .84 }, GOOSESHADE = { .74, .74, .69 }, GOOSELIGHT = { .97, .97, .95 }, GOOSEFOOT = { .86, .27, .025 };
         static void Goose(Sculpt m)
         {
-            double[] white = C(.88, .88, .84), shade = C(.74, .74, .69), light = C(.97, .97, .95), orange = C(.86, .27, .025);
+            double[] white = GOOSE, shade = GOOSESHADE, light = GOOSELIGHT; GooseBody(m);
+            var neck = new Hide(new[,] { { .058, .140, .044, .042, .040 }, { .084, .174, .029, .028, .028 }, { .090, .212, .0205, .020, .020 }, { .088, .250, .0190, .018, .019 }, { .094, .280, .0215, .020, .021 } }); neck.Draw(m, 14, 4, (u, w) => Mix(white, light, .4 + .3 * Math.Sin(7 * w + 2.2 * u)));
+            GooseHead(m);
+            var c = new Coat { Small = shade, Edge = light, Bar = shade, BarEdge = light, Long = C(.80, .80, .75), Ends = C(.66, .66, .62) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.079, .142, .066), s, .200, .082, .022, .044, .00, c, 67);
+        }
+        static void GooseBody(Sculpt m)      // without its neck and its wings
+        {
+            double[] white = GOOSE, shade = GOOSESHADE, light = GOOSELIGHT, orange = GOOSEFOOT;
             var h = new Hide(new[,] { { -.142, .152, .014, .013, .016 }, { -.118, .144, .038, .028, .036 }, { -.070, .126, .064, .046, .060 }, { -.012, .116, .0755, .056, .066 }, { .042, .118, .071, .060, .062 }, { .082, .134, .050, .048, .048 }, { .102, .150, .028, .030, .030 } });
             h.Draw(m, 18, 2, (u, w) => Mix(white, shade, Ease(.1, .95, -Math.Sin(w)))); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 15, (u, w) => shade, (u, w) => light, 1.9, .09, 63); Breast(m, h, 3, 4, (u, w) => shade, (u, w) => light, 64);
-            var neck = new Hide(new[,] { { .058, .140, .044, .042, .040 }, { .084, .174, .029, .028, .028 }, { .090, .212, .0205, .020, .020 }, { .088, .250, .0190, .018, .019 }, { .094, .280, .0215, .020, .021 } }); neck.Draw(m, 14, 4, (u, w) => Mix(white, light, .4 + .3 * Math.Sin(7 * w + 2.2 * u)));
+            for (int k = -3; k <= 3; k++) Quill(m, Fowl.Bow(C(k * .008, .148, -.112), C(k * .012, .160 - .001 * k * k, -.146), C(k * .017, .168 - .003 * k * k, -.176 + .003 * k * k), 3), Sculpt.Unit(C(1, 0, .12 * k)), .0125, u => Mix(shade, light, u), .4); Shank(m, .030, 0, .074, .0062, .042, orange, shade, true);
+        }
+        static void GooseHead(Sculpt m)
+        {
+            double[] light = GOOSELIGHT, orange = GOOSEFOOT;
             var head = new Hide(new[,] { { .066, .286, .013, .014, .016 }, { .080, .290, .0275, .024, .026 }, { .102, .291, .0310, .026, .027 }, { .124, .285, .0235, .020, .021 }, { .136, .280, .0140, .013, .014 } }); head.Draw(m, 14, 2, (u, w) => light);
             var bill = new Hide(new[,] { { .124, .284, .0155, .0165, .0125 }, { .142, .278, .0130, .0110, .0095 }, { .158, .271, .0110, .0070, .0070 }, { .168, .267, .0060, .0040, .0045 } }); bill.Draw(m, 12, 2, (u, w) => Mix(orange, C(.90, .62, .42), Ease(2.3, 3, u))); Ball(m, 0, .297, .130, .0085, .0080, .0095, orange); Gem(m, .0275, .296, .108, .0052, C(.80, .32, .03));
-            var c = new Coat { Small = shade, Edge = light, Bar = shade, BarEdge = light, Long = C(.80, .80, .75), Ends = C(.66, .66, .62) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.079, .142, .066), s, .200, .082, .022, .044, .00, c, 67);
-            for (int k = -3; k <= 3; k++) Quill(m, Fowl.Bow(C(k * .008, .148, -.112), C(k * .012, .160 - .001 * k * k, -.146), C(k * .017, .168 - .003 * k * k, -.176 + .003 * k * k), 3), Sculpt.Unit(C(1, 0, .12 * k)), .0125, u => Mix(shade, light, u), .4); Shank(m, .030, 0, .074, .0062, .042, orange, shade, true);
         }
     }
 }

@@ -154,6 +154,8 @@ namespace TerraMir.Core
             ["own_clm_lead"] = ClimberLead, ["own_clm_mate"] = ClimberMate, ["own_clm_leadhead"] = ClimberLeadHead, ["own_clm_matehead"] = ClimberMateHead, ["own_clm_uparm"] = ClimberUpArm, ["own_clm_forearm"] = ClimberForeArm, ["own_clm_hand"] = ClimberHand, ["own_clm_thigh"] = ClimberThigh, ["own_clm_shin"] = ClimberShin, ["own_clm_boot"] = ClimberBoot, ["own_clm_rope"] = ClimbingRope, ["own_clm_flag"] = SummitFlag,      // step U949 (Core/Climbers)
             ["rs_cab_head"] = CabbageHead, ["rs_cab_cut"] = CutCabbage, ["rs_cab_tub"] = TubCabbage, ["rs_cab_knife"] = CabbageKnife, ["rs_ski_red"] = RedSki, ["rs_ski_blue"] = BlueSki, ["rs_ski_pole"] = SkiPole, ["rs_ski_track"] = SkiTrack, ["own_buoy_red"] = RedBuoy, ["own_buoy_green"] = GreenBuoy, ["rs_pmk_green"] = GreenGourd, ["rs_pmk_ripe"] = RipeGourd,
             ["rs_bsk_flowers"] = BasketFlowers, ["rs_bsk_berries"] = BasketBerries, ["rs_bsk_apples"] = BasketApples,
+            // step U977 (Core/Titbits)
+            ["kkr_nut"] = Coconut, ["kkr_half"] = OpenCoconut, ["klo_fig"] = RipeFig, ["rs_ml_mole"] = MoleOut, ["rs_ls_chick"] = SwallowChick, ["pka_hay"] = PikaHay, ["rs_zbk_body"] = GooseBody, ["rs_zbk_neck"] = GanderNeck, ["rs_zbk_head"] = GanderHead, ["wf_body"] = WolfBody, ["wf_head"] = WolfHead,
             // step U882 (Core/ShipCompany)
             ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_goods"] = ShipGoods,
         };

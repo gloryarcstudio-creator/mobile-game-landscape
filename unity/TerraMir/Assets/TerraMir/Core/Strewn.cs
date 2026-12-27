@@ -43,7 +43,8 @@ namespace TerraMir.Core
                 for (int q = 0; q < n; q++) for (int again = 0; again < (kind >= CAPPED ? 5 : 1); again++)
                 {
                     int s = seed + q * 5; double x = i + .08 + .84 * Own(c, s + again * 50), z = j + .08 + .84 * Own(c, s + 1 + again * 50); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z) || land.Lava != null && land.Lava.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < DRY || y < DRY + .06 && kind == MARRAM) continue;
-                    if (kind == STALKS && Math.Abs(x - stoneX) < .27 && Math.Abs(z - stoneZ) < .27 || !Flat(x, z, y, reach, level)) continue; if (kind >= CAPPED) { stoneX = x; stoneZ = z; }
+                    if (kind == STALKS && Math.Abs(x - stoneX) < .27 && Math.Abs(z - stoneZ) < .27 || !Flat(x, z, y, reach, level)) continue; if (kind >= CAPPED && Elbowroom.Touches(land, x, z, .46)) continue;      // step U977: they lay in the porches of the snowy village
+                    if (kind >= CAPPED) { stoneX = x; stoneZ = z; }
                     into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .75 + .5 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Wood = 0, Ash = kind == PEBBLES ? ash : 0, Kind = kind, Cell = inPatch }); break;
                 }
             }

@@ -15,6 +15,12 @@ namespace TerraMir.Core
         // is there a wall in one of the eight cells round it
         public static bool Beside(LandShape land, int i, int j) { for (int k = 0; k < 9; k++) if (k != 4 && Wall(land, i + k % 3 - 1, j + k / 3 - 1)) return true; return false; }
 
+        // step U977: does something so wide reach over a wall's cell
+        public static bool Touches(LandShape land, double x, double z, double reach)
+        {
+            for (int k = 0; k < 8; k++) if (Wall(land, (int)Math.Floor(x + Math.Cos(k * Math.PI / 4) * reach), (int)Math.Floor(z + Math.Sin(k * Math.PI / 4) * reach))) return true; return false;
+        }
+
         static double Along(LandShape land, int i, int j, int di, int dj, double off)
         {
             bool before = Wall(land, i - di, j - dj), after = Wall(land, i + di, j + dj); if (before && after) return 0;

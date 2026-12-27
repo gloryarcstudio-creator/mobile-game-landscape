@@ -95,6 +95,13 @@ namespace TerraMir.Core
             return best;
         }
 
+        // step U977: how far it can go from its hilltop, up to `most`, before the ground falls away under it: it came up out of the sea and went off through the air over a ledge
+        double Way(double x, double z, double dx, double dz, double most)
+        {
+            if (land.ArtRevision < 455) return most; double y = land.Underfoot(x, z), last = y; for (double s = .1; s <= most + 1e-9; s += .1) { double px = x + dx * s, pz = z + dz * s; int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j) || land.Heights[land.Idx(i, j)] < 2) return Math.Max(.1, s - .25); double h = land.Underfoot(px, pz); if (Math.Abs(h - last) > .20 || Math.Abs(h - y) > .75) return Math.Max(.1, s - .25); last = h; }
+            return most;
+        }
+
         static double Clamp(double v, double a, double b) => v < a ? a : v > b ? b : v;
 
         // updateWolf86(dt, t)
@@ -110,7 +117,7 @@ namespace TerraMir.Core
                 int i = c % land.W, j = c / land.W;
                 double ax = i + .5 - CamPX(), az = j + .5 - CamPZ(), L = TerraMath.JsHypot(ax, az);
                 if (L == 0) L = 1;
-                C = c; X1 = i + .5; Z1 = j + .5; X0 = X1 + ax / L * 1.4; Z0 = Z1 + az / L * 1.4;
+                C = c; X1 = i + .5; Z1 = j + .5; double far = Way(X1, Z1, ax / L, az / L, 1.4); X0 = X1 + ax / L * far; Z0 = Z1 + az / L * far;
                 X = X0; Z = Z0; U = 0; St = "in"; Vis = 0; Hp = 0; N = 2 + (Rand() < .5 ? 1 : 0); Count++;
             }
             if (!ok && St != "out") { St = "out"; U = 0; }
@@ -145,7 +152,7 @@ namespace TerraMir.Core
             }
             else if (St == "out")
             {
-                if (U == 0) { X0 = X; Z0 = Z; X1 = X + Math.Sin(Ry) * 1.6; Z1 = Z + Math.Cos(Ry) * 1.6; }
+                if (U == 0) { double far = Way(X, Z, Math.Sin(Ry), Math.Cos(Ry), 1.6); X0 = X; Z0 = Z; X1 = X + Math.Sin(Ry) * far; Z1 = Z + Math.Cos(Ry) * far; }
                 U = Math.Min(1, U + dt * .45); X = X0 + (X1 - X0) * U; Z = Z0 + (Z1 - Z0) * U; Vis = Math.Max(0, Vis - dt * .6);
                 if (Vis <= 0 || U >= 1) { St = "off"; T = 60 + Rand() * 60; On = false; return; }
             }

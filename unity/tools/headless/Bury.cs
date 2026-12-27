@@ -50,7 +50,7 @@ static class Bury
         Rec.Keep = true; step(.05f); Rec.Keep = false; var homes = new List<(string name, Matrix4x4 to, float x0, float x1, float z0, float z1, float low, float high, float x, float z)>(); var found = new List<(double deep, string words)>();
         foreach (var d in Rec.Draws)
         {
-            if (!d.mesh.name.StartsWith("bld_") || !d.mesh.isReadable) continue; var c = d.mesh.vertices; var wall = c.Where(p => p.y > .45f && p.y < .8f).ToArray(); if (wall.Length < 8) continue; float high = c.Max(p => p.y);
+            if (!d.mesh.name.StartsWith("bld_") && !v.Land.Neighbours.Any(o => d.mesh.name.Contains(o.mesh)) || !d.mesh.isReadable) continue; var c = d.mesh.vertices; var wall = c.Where(p => p.y > .45f && p.y < .8f).ToArray(); if (wall.Length < 8) continue; float high = c.Max(p => p.y);
             for (int q = 0; q < d.n; q++) { var o = d.at[q].MultiplyPoint3x4(Vector3.zero); homes.Add((d.mesh.name, d.at[q].inverse, wall.Min(p => p.x), wall.Max(p => p.x), wall.Min(p => p.z), wall.Max(p => p.z), .1f, high, o.x, o.z)); }
         }
         foreach (var d in Rec.Draws)

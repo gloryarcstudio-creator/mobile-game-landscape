@@ -41,7 +41,9 @@ namespace TerraMir
             }
             if (up != null)
             {
-                string lack = town.Lack(up[0], up[1], up[2]); if (SheetRow(new Rect(0, y, wide, 50 * u), AnyPicture("market"), Market.Expand, lack != "" ? lack : "+3 обмена · " + Construction.CostText(up[0], up[1], up[2]), -1, lack == "" ? "Расширить" : "", true, false, u) && town.Upgrade(selB)) { tradeOpen = false; View.SaveNow(); }
+                string lack = town.Lack(up[0], up[1], up[2]); bool pics = lack == "" && Pictured, hit = SheetRow(new Rect(0, y, wide, 50 * u), AnyPicture("market"), Market.Expand, lack != "" ? lack : pics ? "" : "+3 обмена · " + Construction.CostText(up[0], up[1], up[2]), -1, lack == "" ? "Расширить" : "", true, false, u);
+                if (pics) { GlyphStyles(u); Ask(up[0], up[1], up[2]); float end = wide - 136 * u, w = PricesW(9 * u) + 2 * u; Prices(new Rect(end - w, y, w, 50 * u)); GUI.Label(new Rect(60 * u, y + 4 * u, end - w - 74 * u, 42 * u), "+3 обмена", aimNote); }      // step U977: its cost as pictures, like everywhere else
+                if (hit && town.Upgrade(selB)) { tradeOpen = false; View.SaveNow(); }
             }
             GUI.EndScrollView();
         }
