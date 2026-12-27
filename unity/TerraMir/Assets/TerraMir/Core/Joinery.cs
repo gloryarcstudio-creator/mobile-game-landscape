@@ -16,12 +16,13 @@ namespace TerraMir.Core
         static readonly double[][] PETALS = { new[] { .90, .10, .12 }, new[] { .98, .62, .10 }, new[] { .93, .32, .58 }, new[] { .96, .92, .84 } };
 
         static readonly string[] HUTS = { "bld_sawmill", "bld_sawmill2", "bld_tools" };      // houses that have not even a door (step U776)
-        const string PALE = "bld_school", TALL = "manor";      // step U991: its panes have the colour of its walls, only two boards and a bar showed that there were windows; step U992: the manor's are twice as high as wide
+        // step U998: windows whose only dress is a bar down their middle got no frame and stayed dark: the inn's (its ground floor is one part with the porch before it) and the stable's; and the lodge's, whose wall is a pile of logs
+        const string INN = "bld_inn", STABLE = "bld_stable", LOGS = "lodge"; const string PALE = "bld_school", TALL = "manor";      // step U991: its panes have the colour of its walls, only two boards and a bar showed that there were windows; step U992: the manor's are twice as high as wide
 
         // type: the mesh's name without its «Site»
         public static List<Slab> Find(IReadOnlyList<float> p, IReadOnlyList<float> c, string type = null)
         {
-            var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false, pale = type == PALE; double proud = pale ? .004 : .002;
+            var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false, pale = type == PALE; double proud = pale ? .004 : type == INN ? .006 : type == STABLE ? .012 : .002, least = type == INN ? .45 : .55; bool logs = type == LOGS;
             foreach (var q in parts)
             {
                 if (q.Faces != 12) continue; int a = q.Half(0) < q.Half(2) ? 0 : 2, b = 2 - a; double thin = q.Half(a) * 2, w = q.Half(b) * 2, h = q.Half(1) * 2, most = Math.Max(q.Col[0], Math.Max(q.Col[1], q.Col[2]));
@@ -29,7 +30,7 @@ namespace TerraMir.Core
                 bool window = !door && thin <= .06 && w >= .11 && w <= .4 && h >= .13 && h <= .42 && h < (type == TALL ? 2.3 : 1.7) * w && h > .6 * w && q.Col[2] > 1.7 * q.Col[0] && q.Col[2] > 1.05 * q.Col[1] && q.Col[1] > 1.5 * q.Col[0];
                 if (!door && !window) continue; glass |= window;
                 // its wall: the largest part behind it
-                Sculpt.Part wall = null; double size = 0; foreach (var o in parts) { if (o == q || o.Half(a) < .1 || o.Lo[b] > q.Lo[b] + .01 || o.Hi[b] < q.Hi[b] - .01 || o.Hi[1] < q.Mid(1) + .2 * h || o.Lo[1] > q.Mid(1) - .2 * h) continue; double off = Math.Abs(q.Mid(a) - o.Mid(a)); if (off < .55 * o.Half(a) || off > o.Half(a) + .06) continue; double v = o.Half(0) * o.Half(1) * o.Half(2); if (v > size) { size = v; wall = o; } }
+                Sculpt.Part wall = null; double size = 0; foreach (var o in parts) { if (o == q || o.Half(a) < (logs ? .06 : .1) || o.Lo[b] > q.Lo[b] + .01 || o.Hi[b] < q.Hi[b] - .01 || o.Hi[1] < q.Mid(1) + (logs ? 0 : .2 * h) || o.Lo[1] > q.Mid(1) - (logs ? 0 : .2 * h)) continue; double off = Math.Abs(q.Mid(a) - o.Mid(a)); if (off < least * o.Half(a) || off > o.Half(a) + .06) continue; double v = o.Half(0) * o.Half(1) * o.Half(2); if (v > size) { size = v; wall = o; } }
                 if (wall == null) continue; double to = Math.Sign(q.Mid(a) - wall.Mid(a)), front = to > 0 ? q.Hi[a] : q.Lo[a];
                 // one that has something on it already is left as it is
                 bool dressed = false; foreach (var o in parts) if (o != q && o != wall && o.Half(a) < .06 && (to > 0 ? o.Hi[a] - front : front - o.Lo[a]) > proud && (to > 0 ? o.Lo[a] - front : front - o.Hi[a]) < .02 && Math.Abs(o.Mid(b) - q.Mid(b)) < .3 * w && Math.Abs(o.Mid(1) - q.Mid(1)) < .3 * h) dressed = true; if (dressed) continue;

@@ -21,7 +21,7 @@ namespace TerraMir.Tests
         [TestCase("tower", 2 * 12 * 3)]
         [TestCase("wm_sails", 1248)]
         [TestCase("blades", 180)]
-        [TestCase("bld_shipyard", (2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100) * 3)]      // the flag; from step U993 the ship, the casks, the rope
+        [TestCase("bld_shipyard", (2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28) * 3)]      // the flag; from step U993 the ship, the casks, the rope; U998 the logs
         [TestCase("bld_sawmill", 88 * 3)]
         [TestCase("bld_sawmill2", 88 * 3)]
         [TestCase("bld_farm", (20 + 18) * 3)]

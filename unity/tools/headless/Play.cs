@@ -113,6 +113,11 @@ static class Play
             var bk = view.Notebook; var last = (double[])typeof(Notebook).GetField("spotT", ALL).GetValue(bk); var not = Enumerable.Range(0, bk.List.Length).Where(k => bk.When[k] < 0 && last[k] < 0).ToList(); Console.WriteLine($"never there ({not.Count}): " + string.Join(", ", not.Select(k => bk.List[k].k + " " + bk.List[k].n)));
         }
         foreach (var kind in Opt(a, "where", "").Split(',')) if (kind != "") Console.WriteLine($"where {kind}: " + string.Join("; ", view.Sites.List.Where(b => b.T == kind).Select(b => $"{b.I},{b.J}{(b.Done ? "" : " not done")}")));   // where=farm,school: where these buildings stand
+        if (Opt(a, "panes", "") != "")   // panes=1: how many windows of each kind of building light up in the evening, and its lanterns (step U998)
+        {
+            var sv = UnityEngine.Object.FindFirstObjectByType<SiteView>(); var lit = new List<Quayside.Light>(); sv.Lanterns(lit);
+            foreach (var g in view.Sites.List.Where(b => b.Done && !b.Ruin).GroupBy(b => b.T + (b.Lvl > 1 ? b.Lvl.ToString() : "") + (string.IsNullOrEmpty(b.Style) ? "" : " " + b.Style)).OrderBy(g => g.Key)) Console.WriteLine($"panes: {g.Key} {string.Join(" ", g.Select(b => $"{sv.Panes(b)?.Count ?? 0}{(sv.Lamps(b) ? "*" : "")}/{lit.Count(l => Math.Abs(l.X - b.I - .5) < 2.2 && Math.Abs(l.Z - b.J - .5) < 2.2)}"))}");
+        }
         if (Opt(a, "inits", "") != "")   // inits=1: the animals of LandView that found no place on this island, and those whose search goes on in every frame
             foreach (var q in typeof(LandView).GetProperties(ALL).Where(q => q.GetIndexParameters().Length == 0)) { object o; try { o = q.GetValue(view); } catch { continue; } var f = o?.GetType().GetField("Init", ALL); if (f != null && f.FieldType == typeof(bool) && !(bool)f.GetValue(o)) Console.WriteLine("no place: " + q.Name); }
         if (Opt(a, "pics", "") != "")   // pics=1: the decorations of the catalogue with their meshes: name, triangles, size

@@ -91,7 +91,7 @@ namespace TerraMir.Tests
         {
             var d = Page("bld_school"); var all = Joinery.Find(d.pos, d.col, "bld_school"); Assert.AreEqual(1, all.Count(q => q.Door)); var w = all.Where(q => !q.Door).ToList(); Assert.AreEqual(12, w.Count); Assert.IsTrue(w.All(q => q.Pale && !q.New)); Assert.AreEqual(0, Joinery.Find(d.pos, d.col).Count(q => !q.Door), "only the school's");
             var s = new Shape(); Assert.IsTrue(Joinery.Make(d.pos, d.col, s.P, s.N, s.C, s.T, "bld_school")); Sound(s, "school"); int dark = 0; for (int k = 0; k < s.Count; k++) if (s.C[k * 3 + 2] > 3 * s.C[k * 3] && s.C[k * 3 + 2] < .4) dark++; Assert.GreaterOrEqual(dark, 12 * 4, "panes darker than the wall");
-            foreach (string o in new[] { "bld_office", "bld_nhall", "bld_inn" }) { var e = Page(o); Assert.AreEqual(Joinery.Find(e.pos, e.col).Count, Joinery.Find(e.pos, e.col, o).Count, o); }
+            foreach (string o in new[] { "bld_office", "bld_nhall", "bld_museum" }) { var e = Page(o); Assert.AreEqual(Joinery.Find(e.pos, e.col).Count, Joinery.Find(e.pos, e.col, o).Count, o); }
         }
     }
 }

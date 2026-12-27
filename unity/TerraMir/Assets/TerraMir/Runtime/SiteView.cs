@@ -203,7 +203,7 @@ namespace TerraMir
         {
             var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var b = new Bushes(); string full = m.name.Substring(m.name.LastIndexOf(' ') + 1), type = full.StartsWith("bld_") ? full.Substring(4) : full;
-            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); if (lit.Count > 0) panes[m] = lit;
+            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); lit.AddRange(Fittings.Slits(type)); if (lit.Count > 0) panes[m] = lit;
             return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full) ? b : null;
         }
         internal static void Leaf(Mesh m, Bushes b, System.Func<string, double, double, double, double> sway = null)
@@ -237,7 +237,7 @@ namespace TerraMir
         {
             into.AddRange(PierLights); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
             {
-                if (!b.Done || b.Ruin || Quayside.Lamp(b.T) == 0 || !Model(MeshName(b.T, b.I, b.J), out var m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
+                if (!b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
                 var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
             }
         }

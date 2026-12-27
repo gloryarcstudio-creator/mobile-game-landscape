@@ -32,6 +32,12 @@ namespace TerraMir.Core
             if (q.Faces == 80 && Math.Abs(x) < .01 && q.Half(2) < .05) { if (z < 1.2) { Skiffs.OnTheSlip(m); Shavings(m, C(.660, .0600, .900)); } return true; }
             if (q.Faces == 12 && (At(0, .44, .48) || At(0, .63, .48) || At(0, .47, -.12) || At(0, .60, .52) || At(0, .66, 1.3) || At(-.32, .20, .30))) return true;
             if (q.Faces == 32 && y < .2 && z > 1.6) { Garrison.Cask(m, x, .060, z, q.Half(0), q.Half(1) * 2 + .02, x * 7); return true; }
+            // step U998: the three logs in their bark, none quite as long as the next, with the stubs of branches and two chocks that hold them
+            if (q.Faces == 28 && x < -1.3 && q.Half(2) > .5)
+            {
+                int k = y > .25 ? 2 : x < -1.5 ? 0 : 1; y += .024; double r = q.Half(1), a = z - q.Half(2) - .020 * k, b = z + q.Half(2) - .035 * ((k + 1) % 3); Timber(m, C(x - .006, y, a), C(x + .006, y - .002, b), r, r * .90, 10341 + k, null, .05, 15); for (int i = 0; i < 2; i++) { double w = k == 2 ? .5 + 1.7 * i : k == 0 ? 2.4 + .5 * i : .3 + .4 * i, at = z - .28 + .47 * i + .06 * k; var o = C(x + Math.Cos(w) * r * .80, y + Math.Sin(w) * r * .80, at); var e = C(x + Math.Cos(w) * r * 1.32, y + Math.Sin(w) * r * 1.32, at + .020); m.Stick(new[] { o, e }, new[] { .0200, .0170 }, C(.150, .085, .042), t => 1, 7); m.Stick(new[] { Plus(o, Sculpt.Less(e, o), .96), Plus(o, Sculpt.Less(e, o), 1.03) }, new[] { .0140, .0140 }, C(.62, .43, .24), t => 1, 7); }
+                if (k < 2) foreach (double at in new[] { z - .34, z + .36 }) Beam(m, C(x + (k == 0 ? -.115 : .115), .0720, at), C(.0230, .0220, .0400), WOODY, 10361 + k, 1); return true;
+            }
             if (q.Faces == 100 && At(-1, .06, -.05)) { Skiffs.Coil(m, C(-1.000, .0600, -.0500), .1500, .0190, C(.72, .56, .32)); return true; }
             if (q.Faces == 12 && At(-1, .47, .42)) { foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Beam(m, C(x + a * .0700, y, z + b * .0700), C(.0090, .0760, .0090), WOODY, 10311, 1); Beam(m, C(x, y - .0760, z), C(.0860, .0090, .0860), WOODY, 10313, 1); Turn4(m, C(x, y + .0720, z)); return false; }
             return false;

@@ -18,8 +18,18 @@ namespace TerraMir.Core
             foreach (int h in LANTERNS) if (Near(h, r, g, b)) return LANTERN;
             return NONE;
         }
-        // the lamp beside the observatory's door (step U798); the same paint is on the pennants of other buildings
-        public static int Lamp(string type) => type == "obs" ? 0xffd865 : 0;
+        // the lamp of a building: beside the observatory's door (step U798; the same paint is on the pennants of others), and from step U998 on those of the yards, which stayed dark: on the shipyard, before the
+        // people's hall and the inn, and by the door of every workshop, store and market that has grown. type: its name in the mesh files, with or without «bld_»
+        public static int Lamp(string type)
+        {
+            if (type.StartsWith("bld_", StringComparison.Ordinal)) type = type.Substring(4); switch (type)
+            {
+                case "obs": return 0xffd865;
+                case "inn": return 0xf2d27a;
+                case "shipyard": case "nhall": case "lumber2": case "gather2": case "sawmill2": case "quarry2": case "fisher2": case "store2": case "market2": return 0xffe9a8;
+                default: return 0;
+            }
+        }
         public static bool Near(int h, double r, double g, double b) => Math.Abs(r * 255 - (h >> 16 & 255)) < 1.6 && Math.Abs(g * 255 - (h >> 8 & 255)) < 1.6 && Math.Abs(b * 255 - (h & 255)) < 1.6;
 
         const double ONE = .27;        // triangles nearer than this to the middle of a light are its own

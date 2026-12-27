@@ -64,7 +64,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheShipyardIsSound()
         {
-            Sound(Yard); Assert.That(Yard.Count, Is.InRange(5000, 24000)); Assert.AreEqual(2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100, yardPage.n / 3 - Yard.Rest.Count / 3, "the flag, the box of a ship with its hoops, casks, the rope"); double low = 9, far = 0; for (int k = 0; k < Yard.Count; k++) { low = Math.Min(low, Yard.P[k * 3 + 1]); if (Yard.P[k * 3 + 1] < .9) far = Math.Max(far, Math.Max(Math.Abs(Yard.P[k * 3]), Math.Abs(Yard.P[k * 3 + 2]))); } Assert.Greater(low, .045, "nothing under the paving"); Assert.Less(far, 1.96, "nothing beyond it");
+            Sound(Yard); Assert.That(Yard.Count, Is.InRange(5000, 24000)); Assert.AreEqual(2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28, yardPage.n / 3 - Yard.Rest.Count / 3, "the flag, the box of a ship with its hoops, casks, the rope, the logs"); double low = 9, far = 0; for (int k = 0; k < Yard.Count; k++) { low = Math.Min(low, Yard.P[k * 3 + 1]); if (Yard.P[k * 3 + 1] < .9) far = Math.Max(far, Math.Max(Math.Abs(Yard.P[k * 3]), Math.Abs(Yard.P[k * 3 + 2]))); } Assert.Greater(low, .045, "nothing under the paving"); Assert.Less(far, 1.96, "nothing beyond it");
         }
 
         // it lies on the keel blocks between the rails, does not come into the wall behind, and is lower than the crane's load
