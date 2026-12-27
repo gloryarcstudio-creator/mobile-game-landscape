@@ -1,7 +1,7 @@
 // Step U956: what grows low in the warm lands. The jungle had the lawn of the first valley with its clover and daisies, and the sands were bare but for marram grass. Now ferns, monsteras with their
 // slit leaves, pink caladiums and heliconias with red bracts stand between the jungle's trees and round their feet, and on the sands agaves, prickly pears and barrel cacti. They are drawn with the
 // lawn (Core/Lawn asks Fill for each cell, Runtime/LawnView lays the models), so they go where something is built and lie down under a cloth. Nobody walks through what has thorns (Thorny).
-// Everything follows from the cell alone. A model is in the island's own units, stands at 0, 0, 0, y is up.
+// Step U958: the rocks have cushions of heather, edelweiss and houseleeks, and through the snow come cowberries and the red twigs of the dogwood. Everything follows from the cell alone. A model is in the island's own units, stands at 0, 0, 0, y is up.
 using System;
 using System.Collections.Generic;
 
@@ -9,7 +9,7 @@ namespace TerraMir.Core
 {
     public sealed class Undergrowth
     {
-        public const int FERN = 13, MONSTERA = 14, CALADIUM = 15, HELICONIA = 16, AGAVE = 17, PEAR = 18, BARREL = 19;       // go on from the kinds of Strewn
+        public const int FERN = 13, MONSTERA = 14, CALADIUM = 15, HELICONIA = 16, AGAVE = 17, PEAR = 18, BARREL = 19, HEATHER = 20, EDELWEISS = 21, HOUSELEEK = 22, COWBERRY = 23, DOGWOOD = 24;       // go on from the kinds of Strewn
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .13, LARGE = 1.7, DRY = LandShape.WATER + .17;      // above the wash of the waves, as in Strewn
 
@@ -21,10 +21,11 @@ namespace TerraMir.Core
             {
                 double heap = Lawn.Noise(c % land.W * .37 + 19, c / land.W * .37 + 83), own = Own(c, 1); if (own < (heap > .50 ? .60 : .20)) thorns[c] = (byte)(AGAVE + (int)(Own(c, 2) * 2.999));
             }
+            else if (land.Climate[c] == Dweller.SNOW && Own(c, 1) < (Lawn.Noise(c % land.W * .37 + 19, c / land.W * .37 + 83) > .55 ? .30 : .05)) thorns[c] = DOGWOOD;
         }
         static double Own(int c, int q) => Sculpt.Dice(c * .53 + 7.7, q * 1.3 + 2.9);
 
-        // something with thorns stands in the middle of this cell
+        // something with thorns, or as stiff as the dogwood, stands in the middle of this cell
         public bool Thorny(int c) => thorns[c] != 0 && Inland(c) && Ledge(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0;
         // no thorns so near a place, where somebody needs all the room there is
         public void Spare(double x, double z, double far) { for (int c = 0; c < land.N; c++) if (thorns[c] != 0 && TerraMath.JsHypot(c % land.W + .5 - x, c / land.W + .5 - z) < far) thorns[c] = 0; }
@@ -37,10 +38,11 @@ namespace TerraMir.Core
         public bool Jungle(int c) => land.Climate != null && land.Climate[c] == Dweller.JUNGLE;
 
         // what stands in a cell where something can grow, added to the list
-        public void Fill(int c, int inPatch, List<Lawn.Sprig> into)
+        public void Fill(int c, int inPatch, List<Lawn.Sprig> into, bool green = false)
         {
             int i = c % land.W, j = c / land.W;
             if (Thorny(c)) { for (int q = 0; q < 6; q++) if (Stand(thorns[c], i + .16 + .68 * Own(c, 40 + q), j + .16 + .68 * Own(c, 50 + q), 5, .20)) break; return; }
+            int look = land.Climate == null ? 0 : land.Climate[c]; if ((look == Dweller.ROCK || look == Dweller.SNOW) && !green) { Hardy(look == Dweller.SNOW); return; }
             if (!Jungle(c) || land.Obj[c] >= 10 || land.Rock[c] != 0) return; bool tree = land.Obj[c] == Flora.T_TREE; if (land.Obj[c] != 0 && !tree) return;
             double wealth = Lawn.Noise(i * .29 + 13, j * .29 + 57), family = Lawn.Noise(i * .19 + 3, j * .19 + 29); int n = tree ? 3 : Own(c, 6) < (wealth > .5 ? .80 : .22) ? wealth > .6 && Own(c, 7) < .5 ? 2 : 1 : 0;
             for (int q = 0; q < n; q++)
@@ -48,19 +50,29 @@ namespace TerraMir.Core
                 double pick = Own(c, 8 + q) < .7 ? family : Own(c, 12 + q); int kind = pick < .42 ? FERN : pick < .56 ? MONSTERA : pick < .70 ? CALADIUM : HELICONIA, s = 20 + q * 6; double w = 2.1 * q + 6.28 * Own(c, 16);
                 if (tree) Stand(kind, i + .5 + Math.Cos(w) * .47, j + .5 + Math.Sin(w) * .47, s, .17); else Stand(kind, i + (q == 0 ? .1 : .5) + .4 * Own(c, s + 2), j + .1 + .8 * Own(c, s + 3), s, .20);
             }
+            // low cushions between the stones: heather in whole carpets, the others one here and one there; none grows through a stone or another plant
+            void Hardy(bool snow)
+            {
+                if (land.Obj[c] != 0 || land.Rock[c] != 0 || land.Heights[c] < 3) return; double bed = Lawn.Noise(i * .27 + 47, j * .27 + 5); bool carpet = bed > (snow ? .60 : .47); int most = Own(c, 60) < (carpet ? snow ? .5 : .9 : .14) ? carpet && !snow ? 1 + (int)(Own(c, 61) * 2.9) : 1 : 0;
+                for (int q = 0; q < most; q++)
+                {
+                    int s = 62 + q * 5; double x = i + .1 + .8 * Own(c, s), z = j + .1 + .8 * Own(c, s + 1); Stand(snow ? COWBERRY : carpet && Own(c, s + 2) < .72 ? HEATHER : Own(c, s + 2) < .4 || Own(c, s + 2) > .86 ? EDELWEISS : HOUSELEEK, x, z, s + 3, .18);
+                }
+            }
             bool Stand(int kind, double x, double z, int s, double reach)
             {
                 if (land.Stream != null && land.Stream.Wet(x, z)) return false; double y = land.SampleY(x, z); if (y < DRY) return false;
                 for (int k = 0; k < 6; k++) { double w = Math.PI * k / 3; if (Math.Abs(land.SampleY(x + Math.Cos(w) * reach, z + Math.Sin(w) * reach) - y) > LEVEL) return false; }
-                into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = LARGE * (.82 + .36 * Own(c, s)), Turn = Math.PI * 2 * Own(c, s + 1), Wood = 0, Kind = kind, Cell = inPatch }); return true;
+                double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (kind >= AGAVE) for (int k = into.Count - 1; k >= 0 && into[k].Cell == inPatch; k--) if (into[k].Kind != Strewn.MARRAM && into[k].Kind != Strewn.STALKS && TerraMath.JsHypot(into[k].X - wx, into[k].Z - wz) < .30) return false;
+                into.Add(new Lawn.Sprig { X = wx, Y = y, Z = wz, Size = LARGE * (.82 + .36 * Own(c, s)), Turn = Math.PI * 2 * Own(c, s + 1), Wood = 0, Kind = kind, Cell = inPatch }); return true;
             }
         }
 
-        static readonly Sculpt[] models = new Sculpt[(BARREL - FERN + 1) * MODELS];
+        static readonly Sculpt[] models = new Sculpt[(DOGWOOD - FERN + 1) * MODELS];
         // one of the models of a kind (null for any other kind), made once
         public static Sculpt Model(int kind, int which)
         {
-            if (kind < FERN || kind > BARREL) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
+            if (kind < FERN || kind > DOGWOOD) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
             switch (kind)
             {
                 case FERN: Fern(m, which); break;
@@ -69,12 +81,18 @@ namespace TerraMir.Core
                 case HELICONIA: Heliconia(m, which); break;
                 case AGAVE: Agave(m, which); break;
                 case PEAR: Pear(m, which); break;
-                default: Barrel(m, which); break;
+                case BARREL: Barrel(m, which); break;
+                case HEATHER: Heather(m, which); break;
+                case EDELWEISS: Edelweiss(m, which); break;
+                case HOUSELEEK: Houseleek(m, which); break;
+                case COWBERRY: Cowberry(m, which); break;
+                default: Dogwood(m, which); break;
             }
             return models[at] = m;
         }
         // how far a corner of a model so high gives way to the wind: a cactus does not
-        public static double Sway(int kind, double y) => kind >= AGAVE ? 0 : Math.Max(0, Math.Min(.8, y / .45));
+        public static bool Stiff(int kind) => kind >= AGAVE && kind <= BARREL || kind == HOUSELEEK;
+        public static double Sway(int kind, double y) => Stiff(kind) ? 0 : Math.Max(0, Math.Min(.8, y / .45));
 
         static double[] C(params double[] c) => c;
         static double[] Mix(double[] a, double[] b, double t) => C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
@@ -205,6 +223,84 @@ namespace TerraMir.Core
                     double w = 2 * Math.PI * k / n + turn, far = r * .42, cx = x + Math.Cos(w) * far, cz = z + Math.Sin(w) * far, cy = high * .955; var pink = seed % 3 == 1 ? C(.93, .55, .07) : C(.84, .12, .34); int c = m.Corner(C(cx, cy, cz), C(0, 1, 0), C(.95, .72, .18)), ring = m.Count;
                     for (int s = 0; s < 10; s++) { double a = 2 * Math.PI * s / 10, f = r * (s % 2 == 0 ? .30 : .17); m.Corner(C(cx + Math.Cos(a) * f, cy + f * .55, cz + Math.Sin(a) * f), C(Math.Cos(a) * .4, 1, Math.Sin(a) * .4), pink, s % 2 == 0 ? 1.1 : .85); } for (int s = 0; s < 10; s++) m.Face(c, ring + s, ring + (s + 1) % 10);
                 }
+            }
+        }
+
+        // many short sprigs that stand up from one root, green below, their bells pink to purple above
+        static void Heather(Sculpt m, int which)
+        {
+            var bell = which == 0 ? C(.52, .10, .36) : which == 1 ? C(.66, .22, .44) : C(.38, .08, .40); int n = 46;
+            for (int k = 0; k < n; k++)
+            {
+                double own = Sculpt.Dice(k, which + 61), outer = Math.Sqrt((k + .5) / n), w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), far = .115 * outer, h = (.092 - .045 * outer * outer) * (.85 + .35 * own), lean = .035 * outer, r = .0125, light = .82 + .34 * own; var up = C(co * .5 * outer, 1, si * .5 * outer);
+                double[] At(double t, double s, double o) => C(co * (far + lean * t + o) - si * s, h * t, si * (far + lean * t + o) + co * s); var leaf = C(.09, .20, .05);
+                int a = m.Corner(At(-.08, -r * .8, 0), up, leaf, .7), b = m.Corner(At(-.08, r * .8, 0), up, leaf, .7), d = m.Corner(At(.42, 0, 0), up, leaf, light); m.Face(a, b, d);
+                int e = m.Corner(At(.30, 0, 0), up, Mix(leaf, bell, .5), light), f = m.Corner(At(.62, -r, -r * .4), C(co * .3 + si, .6, si * .3 - co), bell, light), g = m.Corner(At(.62, r, -r * .4), C(co * .3 - si, .6, si * .3 + co), bell, light * 1.1), q = m.Corner(At(.62, 0, r), C(co, .5, si), bell, light * 1.05), t0 = m.Corner(At(1, 0, 0), up, bell, light * 1.25);
+                m.Face(e, f, g); m.Face(e, g, q); m.Face(e, q, f); m.Face(t0, f, g); m.Face(t0, g, q); m.Face(t0, q, f);
+            }
+        }
+
+        // white woolly stars on short stalks, grey-green leaves round their feet
+        static void Edelweiss(Sculpt m, int which)
+        {
+            for (int k = 0; k < 8; k++) Leaf(m, 2.4 * k + which, .008, 0, .004, .098, .55, .7, t => .012 * Math.Sin(Math.PI * Math.Min(1, .15 + .85 * t)), 2, C(.17, .25, .13), C(.36, .43, .27), .1, .85 + .3 * Sculpt.Dice(k, which), .15, 0);
+            int n = 4 + which; for (int k = 0; k < n; k++)
+            {
+                double w = 2.4 * k + which * 1.4, far = k == 0 ? .008 : .045 + .025 * Sculpt.Dice(k, which + 71), h = .085 + .035 * Sculpt.Dice(k, which + 72), x = Math.Cos(w) * far, z = Math.Sin(w) * far, tilt = .35 * far / .07, size = .030 + .008 * Sculpt.Dice(k, 73); double[] P(double a, double r, double y) { double u = Math.Cos(a) * r, v = Math.Sin(a) * r, d = u * Math.Cos(w) + v * Math.Sin(w); return C(x + u, h + y - d * tilt, z + v); }
+                var up = C(Math.Cos(w) * tilt, 1, Math.Sin(w) * tilt); int a0 = m.Corner(C(x * .3 - .003, -.005, z * .3), up, C(.20, .30, .14), .8), b0 = m.Corner(C(x * .3 + .003, -.005, z * .3), up, C(.20, .30, .14), .8), e0 = m.Corner(P(0, 0, 0), up, C(.30, .38, .22)); m.Face(a0, b0, e0);
+                for (int q = 0; q < 8; q++)
+                {
+                    double a = 2 * Math.PI * q / 8 + k, r = size * (q % 2 == 0 ? 1 : .74), side = .30; int c = m.Corner(P(a, r * .12, .004), up, WOOL, .82), l = m.Corner(P(a - side, r * .55, .006), up, WOOL, .96), g = m.Corner(P(a + side, r * .55, .006), up, WOOL, 1.0), t = m.Corner(P(a, r, q % 2 == 0 ? -.002 : .004), up, WOOL, 1.06); m.Face(c, l, g); m.Face(l, t, g);
+                }
+                int mid = m.Count; for (int q = 0; q < 5; q++) m.Corner(P(2 * Math.PI * q / 5, size * .26, .007), up, C(.62, .47, .08), .95); int top = m.Corner(P(0, 0, .014), up, C(.80, .64, .14)); for (int q = 0; q < 5; q++) m.Face(mid + q, mid + (q + 1) % 5, top);
+            }
+        }
+        static readonly double[] WOOL = { .82, .83, .74 };
+
+        // rosettes of thick pointed leaves with red tips, a large one and its daughters
+        static void Houseleek(Sculpt m, int which)
+        {
+            var spots = new[] { (0.0, 0.0, .058), (.082, .022, .040), (-.030, .080, .036), (-.070, -.040, .032), (.035, -.076, .030) }; for (int k = 0; k < 3 + which; k++) { var (x, z, r) = spots[k]; One(x, z, r, k * 7 + which); }
+            void One(double x, double z, double r, int seed)
+            {
+                const int LEAVES = 15; for (int k = 0; k < LEAVES; k++)
+                {
+                    double inner = (double)k / LEAVES, w = 2.4 * k + seed, co = Math.Cos(w), si = Math.Sin(w), far = r * (1 - .72 * inner), up = r * (.10 + .62 * inner), wide = r * (.24 - .10 * inner), light = .82 + .22 * Sculpt.Dice(k, seed) + .12 * inner; var nor = C(-co * .4 * (1 - inner), 1, -si * .4 * (1 - inner));
+                    double[] P(double t, double s, double y) => C(x + co * far * t - si * s, up * (.35 + .65 * t) + y, z + si * far * t + co * s); var green = which == 1 ? C(.24, .42, .20) : C(.16, .38, .13); var red = C(.55, .10, .10);
+                    int a = m.Corner(P(.10, 0, -.006), nor, green, .7 * light), l = m.Corner(P(.62, -wide, .002), C(nor[0] + si * .5, 1, nor[2] - co * .5), green, light), g = m.Corner(P(.62, wide, .002), C(nor[0] - si * .5, 1, nor[2] + co * .5), green, light * 1.06), c = m.Corner(P(.60, 0, -.004), nor, green, light * .95), t0 = m.Corner(P(1, 0, r * .10), nor, red, light * 1.1); m.Face(a, l, c); m.Face(a, c, g); m.Face(l, t0, c); m.Face(c, t0, g);
+                }
+            }
+        }
+
+        // a low bush of small dark leaves with bunches of red berries, out of the snow
+        static void Cowberry(Sculpt m, int which)
+        {
+            int n = 9 + which; for (int k = 0; k < n; k++)
+            {
+                double own = Sculpt.Dice(k, which + 83), w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), outer = (double)k / n, reach = .03 + .085 * outer, h = .125 - .055 * outer + .02 * own, light = .82 + .32 * own; double[] On(double t) => C(co * reach * t, h * (1.5 * t - .5 * t * t) - .005, si * reach * t);
+                var foot = On(0); var tip = On(1); int a0 = m.Corner(C(foot[0] - si * .004, foot[1], foot[2] + co * .004), C(0, 1, 0), C(.16, .09, .05)), b0 = m.Corner(C(foot[0] + si * .004, foot[1], foot[2] - co * .004), C(0, 1, 0), C(.16, .09, .05)), e0 = m.Corner(tip, C(0, 1, 0), C(.20, .12, .06)); m.Face(a0, b0, e0);
+                for (int q = 0; q < 6; q++)
+                {
+                    double t = .38 + .125 * q, a = w + (q % 2 == 0 ? 1.1 : -1.1) + .3 * own, ca = Math.Cos(a), sa = Math.Sin(a), l = .040; var p = On(t); var up = C(ca * .35, 1, sa * .35); var leaf = C(.035, .17, .05);
+                    int c = m.Corner(p, up, leaf, .8 * light), u = m.Corner(C(p[0] + ca * l * .55 - sa * .013, p[1] + .010, p[2] + sa * l * .55 + ca * .013), C(up[0] - sa * .4, 1, up[2] + ca * .4), leaf, 1.1 * light), v = m.Corner(C(p[0] + ca * l * .55 + sa * .013, p[1] + .010, p[2] + sa * l * .55 - ca * .013), C(up[0] + sa * .4, 1, up[2] - ca * .4), leaf, 1.25 * light), e = m.Corner(C(p[0] + ca * l, p[1] + .004, p[2] + sa * l), up, leaf, 1.4 * light); m.Face(c, u, v); m.Face(u, e, v);
+                }
+                if (k % 2 == which % 2) for (int q = 0; q < 3; q++) { double a = 2.1 * q + k, r = .0115; Berry(C(tip[0] + Math.Cos(a) * .012, tip[1] - .004 + .007 * q, tip[2] + Math.Sin(a) * .012), r); }
+            }
+            void Berry(double[] at, double r)
+            {
+                var red = C(.70, .025, .03); int from = m.Count; m.Corner(C(at[0], at[1] + r, at[2]), C(0, 1, 0), red, 1.25); for (int s = 0; s < 5; s++) { double a = 2 * Math.PI * s / 5; m.Corner(C(at[0] + Math.Cos(a) * r, at[1], at[2] + Math.Sin(a) * r), C(Math.Cos(a), .15, Math.Sin(a)), red, .95); } m.Corner(C(at[0], at[1] - r, at[2]), C(0, -1, 0), red, .7);
+                for (int s = 0; s < 5; s++) { int a = from + 1 + s, b = from + 1 + (s + 1) % 5; m.Face(from, a, b); m.Face(from + 6, a, b); }
+            }
+        }
+
+        // red bare twigs in a sheaf, each forking once or twice
+        static void Dogwood(Sculpt m, int which)
+        {
+            var red = which == 1 ? C(.62, .16, .04) : C(.55, .045, .045); int n = 7 + which; for (int k = 0; k < n; k++)
+            {
+                double own = Sculpt.Dice(k, which + 97), w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), outer = (double)k / n, h = .30 - .07 * outer + .05 * own, lean = .03 + .11 * outer; double[] On(double t) => C(co * (.012 + lean * t * (.6 + .4 * t)), h * t - .01, si * (.012 + lean * t * (.6 + .4 * t)));
+                m.Stick(new[] { On(0), On(.5), On(1) }, new[] { .0068, .0052, .0022 }, red, t => .72 + .5 * t, 3);
+                for (int q = 0; q < 2; q++) { double t = .45 + .22 * q + .08 * own, a = w + (q == 0 ? 1.2 : -1.1), l = .085 - .02 * q; var p = On(t); m.Stick(new[] { p, C(p[0] + Math.Cos(a) * l * .4, p[1] + l * .55, p[2] + Math.Sin(a) * l * .4), C(p[0] + Math.Cos(a) * l * .62, p[1] + l * 1.15, p[2] + Math.Sin(a) * l * .62) }, new[] { .0042, .0034, .0016 }, red, u => .95 + .35 * u, 3); }
             }
         }
     }

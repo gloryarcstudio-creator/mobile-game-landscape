@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(958, "@land", "Вереск и брусника", "На скалах зацвели вереск и эдельвейсы, а из-под снега краснеют брусника и прутья дёрена."),
             New(957, "@eye", "Сквозь листву", "На прогулке куст перед самой камерой тает целиком, а крона больше не выглядит пустой скорлупой."),
             New(956, "@land", "Подлесок и кактусы", "В джунглях поднялись папоротники, монстеры и алые геликонии, а в песках зацвели кактусы и агавы."),
             New(955, "@clock", "Без рывков", "Картинка больше не замирает на миг, пока звери и жители выбирают себе место и собираются на общие дела."),

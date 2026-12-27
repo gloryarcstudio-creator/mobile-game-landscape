@@ -62,7 +62,7 @@ namespace TerraMir.Core
                     if (Math.Abs(land.SampleY(x + REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x - REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x, z + REACH) - y) > LEVEL || Math.Abs(land.SampleY(x, z - REACH) - y) > LEVEL) continue;
                     into.Add(new Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .72 + .56 * Own(c, q * 5 + 13), Turn = Math.PI * 2 * Own(c, q * 5 + 14), Wood = wood, Kind = q < tufts ? GRASS : Own(c, q * 5 + 15) < .82 ? kind : DAISY, Cell = (j - j0) * SIDE + i - i0 });
                 }
-                Under?.Fill(c, (j - j0) * SIDE + i - i0, into);
+                Under?.Fill(c, (j - j0) * SIDE + i - i0, into, true);
             }
         }
     }

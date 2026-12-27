@@ -7,13 +7,15 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U956: the plants of the jungle and the sands
+    // Steps U956, U958: the plants of the jungle, the sands, the rocks and the snow
     public class UndergrowthTests
     {
         static LandShape Land() { var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; land.Turf = new Turf(land).Green; land.Under = new Undergrowth(land); return land; }
         static Lawn Meadow(LandShape land, Func<int, bool> hidden = null) { hidden ??= c => false; return new Lawn(land, land.Turf, hidden) { Bare = new Strewn(land, land.Turf, hidden), Under = land.Under }; }
         static List<Lawn.Sprig> All(Lawn lawn) { var all = new List<Lawn.Sprig>(); var one = new List<Lawn.Sprig>(); for (int k = 0; k < lawn.Wide * lawn.Deep; k++) { lawn.Fill(k, one); all.AddRange(one); } return all; }
-        static int[] Kinds => Enumerable.Range(Undergrowth.FERN, Undergrowth.BARREL - Undergrowth.FERN + 1).ToArray();
+        static int[] Kinds => Enumerable.Range(Undergrowth.FERN, Undergrowth.DOGWOOD - Undergrowth.FERN + 1).ToArray();
+        static int Home(int kind) => kind < Undergrowth.AGAVE ? Dweller.JUNGLE : kind < Undergrowth.HEATHER ? Dweller.SAND : kind < Undergrowth.COWBERRY ? Dweller.ROCK : Dweller.SNOW;
+        static bool Hard(int kind) => kind >= Undergrowth.AGAVE && kind < Undergrowth.HEATHER || kind == Undergrowth.DOGWOOD;       // nobody walks through it
         static int Cell(LandShape land, Lawn.Sprig s) { TerraMath.Unwarp(s.X, s.Z, out double x, out double z); return land.Idx((int)Math.Floor(x), (int)Math.Floor(z)); }
 
         [Test]
@@ -24,9 +26,9 @@ namespace TerraMir.Tests
                 var m = Undergrowth.Model(kind, which); string what = "kind " + kind + "/" + which; Assert.AreSame(m, Undergrowth.Model(kind, which + Undergrowth.MODELS)); Assert.That(m.Tri.Count / 3, Is.InRange(120, 920), what); foreach (int k in m.Tri) Assert.IsTrue(k >= 0 && k < m.Count, what);
                 foreach (double x in m.Pos.Concat(m.Nor).Concat(m.Col)) Assert.IsFalse(double.IsNaN(x) || double.IsInfinity(x), what); foreach (double c in m.Col) Assert.IsTrue(c >= 0 && c <= 1, what);
                 double low = 9, high = -9, far = 0; for (int k = 0; k < m.Pos.Count; k += 3) { low = Math.Min(low, m.Pos[k + 1]); high = Math.Max(high, m.Pos[k + 1]); far = Math.Max(far, TerraMath.JsHypot(m.Pos[k], m.Pos[k + 2])); Assert.AreEqual(1, Math.Sqrt(m.Nor[k] * m.Nor[k] + m.Nor[k + 1] * m.Nor[k + 1] + m.Nor[k + 2] * m.Nor[k + 2]), 1e-6, what); }
-                Assert.That(low, Is.InRange(-.15, .001), what + " stands on the ground"); Assert.That(high, Is.InRange(.12, .46), what); Assert.That(far, Is.InRange(.09, .40), what);
+                Assert.That(low, Is.InRange(-.15, .001), what + " stands on the ground"); Assert.That(high, Is.InRange(kind == Undergrowth.HOUSELEEK ? .04 : .09, .46), what); Assert.That(far, Is.InRange(.09, .40), what);
             }
-            Assert.IsNull(Undergrowth.Model(Strewn.LONE, 0)); Assert.IsNull(Undergrowth.Model(Undergrowth.BARREL + 1, 0)); Assert.IsNull(Strewn.Model(Undergrowth.FERN, 0));
+            Assert.IsNull(Undergrowth.Model(Strewn.LONE, 0)); Assert.IsNull(Undergrowth.Model(Undergrowth.DOGWOOD + 1, 0)); Assert.IsNull(Strewn.Model(Undergrowth.FERN, 0));
         }
 
         [Test]
@@ -36,11 +38,19 @@ namespace TerraMir.Tests
             foreach (var s in all)
             {
                 if (s.Kind < Undergrowth.FERN) { if (s.Kind != Lawn.GRASS && s.Kind < Strewn.MARRAM) Assert.IsFalse(land.Under.Jungle(Cell(land, s)), "no clover in the jungle"); continue; }
-                int c = Cell(land, s); Assert.AreEqual(s.Kind >= Undergrowth.AGAVE ? Dweller.SAND : Dweller.JUNGLE, land.Climate[c], "kind " + s.Kind); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Path[c]); Assert.AreEqual(0, land.Rock[c]); Assert.IsTrue(land.Obj[c] == 0 || land.Obj[c] == Flora.T_TREE);
-                if (s.Kind >= Undergrowth.AGAVE) Assert.IsTrue(land.Thorny(c)); Assert.Greater(s.Y, LandShape.WATER + .15);
+                int c = Cell(land, s); Assert.AreEqual(Home(s.Kind), land.Climate[c], "kind " + s.Kind); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Path[c]); Assert.AreEqual(0, land.Rock[c]); Assert.IsTrue(land.Obj[c] == 0 || land.Obj[c] == Flora.T_TREE);
+                Assert.AreEqual(Hard(s.Kind), land.Thorny(c), "kind " + s.Kind); Assert.Greater(s.Y, LandShape.WATER + .15);
                 TerraMath.Unwarp(s.X, s.Z, out double x, out double z); for (int k = 0; k < 6; k++) Assert.AreEqual(s.Y, land.SampleY(x + Math.Cos(k * Math.PI / 3) * .16, z + Math.Sin(k * Math.PI / 3) * .16), .2, "on level ground");
             }
             Assert.IsEmpty(All(Meadow(land, c => true)), "a land under the clouds");
+        }
+
+        [Test]
+        public void TheCushionsKeepApartAndHeatherGrowsInCarpets()
+        {
+            var land = Land(); var all = All(Meadow(land)).Where(s => s.Kind >= Undergrowth.HEATHER && s.Kind < Undergrowth.DOGWOOD).ToList(); Assert.That(all.Count, Is.InRange(150, 1500)); var heather = all.Where(s => s.Kind == Undergrowth.HEATHER).ToList(); int near = 0;
+            foreach (var a in all) foreach (var b in all) if (a.Kind < b.Kind || a.X < b.X) if (Cell(land, a) == Cell(land, b)) Assert.GreaterOrEqual(TerraMath.JsHypot(a.X - b.X, a.Z - b.Z), .30 - 1e-9);
+            foreach (var a in heather) if (heather.Any(b => (a.X != b.X || a.Z != b.Z) && TerraMath.JsHypot(a.X - b.X, a.Z - b.Z) < 1.5)) near++; Assert.Greater(near, heather.Count * 2 / 3, "a carpet");
         }
 
         [Test]
@@ -79,7 +89,7 @@ namespace TerraMir.Tests
         [Test]
         public void OnlyWhatIsSoftGivesWayToTheWind()
         {
-            foreach (int kind in Kinds) { Assert.AreEqual(0, Undergrowth.Sway(kind, 0)); Assert.AreEqual(kind < Undergrowth.AGAVE, Undergrowth.Sway(kind, .3) > 0); Assert.LessOrEqual(Undergrowth.Sway(kind, 5), 1); }
+            foreach (int kind in Kinds) { Assert.AreEqual(0, Undergrowth.Sway(kind, 0)); Assert.AreEqual(kind != Undergrowth.HOUSELEEK && !(kind >= Undergrowth.AGAVE && kind < Undergrowth.HEATHER), Undergrowth.Sway(kind, .3) > 0); Assert.LessOrEqual(Undergrowth.Sway(kind, 5), 1); }
         }
     }
 }
