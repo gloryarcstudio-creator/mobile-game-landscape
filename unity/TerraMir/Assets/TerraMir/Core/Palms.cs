@@ -1,6 +1,8 @@
 // Step U752: the palms of the southern lands and of the harbour. In the exported model a frond is one broad folded sheet, so a grove of palms looks like a heap of cabbage leaves. Here a palm has a
 // ringed trunk that bends as the exported one does, and feathered fronds: a rib that arches over and leaflets on both sides that hang from it; the young ones stand, the oldest hang down, brown at
 // their ends, with nuts under them. As high and as wide as before, no more triangles.
+// Step U1004: a grove was one palm many times over, and its nuts could not be seen. Three looks now under the same crown (birds sit on it as before): a coconut palm with a bunch of green and golden nuts, a date palm with
+// a scaly trunk and amber dates on yellow stalks, and an old one with a skirt of dry fronds.
 using System;
 using System.Collections.Generic;
 
@@ -10,20 +12,62 @@ namespace TerraMir.Core
     {
         static readonly double[] BARK = { .50, .345, .19 }, LEAF = { .15, .43, .055 }, YOUNG = { .34, .62, .09 }, OLD = { .37, .33, .07 }, NUT = { .20, .115, .04 };
 
-        // far: for a palm a long way off, about a third of the triangles
-        public static void Make(int seed, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        public const string TREE = "sand"; public const int LOOKS = 3, PLAIN = -1, NUTS = 0, DATES = 1, SKIRT = 2;
+        static readonly double[][] COCOS = { Evening.Lin(0xb5cf4a), Evening.Lin(0xf0b440), Evening.Lin(0xb87a3c) }; static readonly double[] DATE = Evening.Lin(0xe0862c), RIPE = Evening.Lin(0xa84a1c), STALK = Evening.Lin(0xe3b045), STRAW = Evening.Lin(0xc9a564), HUSK = Evening.Lin(0x8d6b45), BOOT = Evening.Lin(0xbd9564), GREY = Evening.Lin(0x7fae6e), WARM = Evening.Lin(0xb4bd45);
+        // the look of the palm on this cell, and the name under which it is drawn
+        public static int Look(int i, int j) { double k = TerraMath.Hash(i * 2.3 + 7, j * 1.7 + 13); return k < .45 ? NUTS : k < .75 ? DATES : SKIRT; }
+        public static string Key(int look) => look <= NUTS ? TREE : TREE + look;
+
+        // far: for a palm a long way off, about a third of the triangles; look: what it bears, PLAIN: the few nuts of before
+        public static void Make(int seed, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri, int look = PLAIN)
         {
             var m = new Sculpt(pos, nor, col, tri); double Dice(double a) => Sculpt.Dice(a, seed);
             int rings = far ? 5 : 11; var at = new List<double[]>(); var wide = new List<double>(); for (int k = 0; k <= rings; k++) { double t = (double)k / rings; at.Add(Trunk(t)); wide.Add((.088 - .046 * t + .03 * Math.Pow(1 - t, 7)) * (k % 2 == 0 || far ? 1.06 : .9)); }
             int from = m.Count; m.Stick(at, wide, BARK, t => .72 + .4 * t, far ? 5 : 8); if (!far) for (int k = from; k < m.Count; k++) if ((k - from) / 8 % 2 == 1) for (int i = 0; i < 3; i++) col[k * 3 + i] *= .74;   // the scars of the old fronds
-            double[] top = Trunk(1); top[1] += .015; int n = 14;
-            for (int k = 0; k < n; k++)
+            double[] top = Trunk(1); top[1] += .015; int n = 14, kept = look == NUTS ? 9 : look == DATES ? 10 : n; double[] tone = look == DATES ? GREY : look == SKIRT ? WARM : null;      // the hanging ones are cut where there is fruit: it would not be seen
+            for (int k = 0; k < kept; k++)
             {
                 // from the youngest, which stand in the middle, to the oldest
                 double age = (k + .5) / n, w = k * 2.39996 + (Dice(k) - .5) * .5, up = 1.25 - 1.5 * age + (Dice(k + 40) - .5) * .16, len = .50 + .26 * Math.Sin(Math.PI * Math.Min(1, age * 1.15 + .12)) + .06 * Dice(k + 80); var c = new double[3];
-                for (int i = 0; i < 3; i++) c[i] = LEAF[i] + (age < .35 ? (YOUNG[i] - LEAF[i]) * (1 - age / .35) : 0) + (age > .84 ? (OLD[i] - LEAF[i]) * .75 : 0); Frond(m, top, w, up, len, 1.35 + .5 * age, c, .84 + .26 * Dice(k + 120) - .18 * age, far, k + seed * 20);
+                for (int i = 0; i < 3; i++) c[i] = LEAF[i] + (age < .35 ? (YOUNG[i] - LEAF[i]) * (1 - age / .35) : 0) + (age > .84 ? (OLD[i] - LEAF[i]) * .75 : 0); if (tone != null) c = Mix(c, tone, .55); Frond(m, top, w, up, len, look == DATES ? 1.05 + .55 * age : 1.35 + .5 * age, c, .84 + .26 * Dice(k + 120) - .18 * age, far, k + seed * 20);
             }
-            if (!far) for (int k = 0; k < 4; k++) { double w = k * 1.7 + seed; double[] o = { top[0] + Math.Cos(w) * .062, top[1] - .05 - .02 * (k % 2), top[2] + Math.Sin(w) * .062 }; Features.Ball(o, new[] { .036, 0, 0 }, new[] { 0, .041, 0 }, new[] { 0, 0, .036 }, 1, 1, 1, (p, g) => m.Corner(p, g, NUT, .8 + .5 * Math.Max(0, g[1])), tri, 6, 4); }
+            if (look == NUTS) Coconuts(m, top, seed, far); else if (look == DATES) { Boots(m, seed, far); Dates(m, top, seed, far); } else if (look == SKIRT) Skirt(m, top, seed, far);
+            else if (!far) for (int k = 0; k < 4; k++) { double w = k * 1.7 + seed; double[] o = { top[0] + Math.Cos(w) * .062, top[1] - .05 - .02 * (k % 2), top[2] + Math.Sin(w) * .062 }; Features.Ball(o, new[] { .036, 0, 0 }, new[] { 0, .041, 0 }, new[] { 0, 0, .036 }, 1, 1, 1, (p, g) => m.Corner(p, g, NUT, .8 + .5 * Math.Max(0, g[1])), tri, 6, 4); }
+        }
+
+        static double[] Mix(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
+        static void Nut(Sculpt m, double[] o, double r, double tall, double[] c, int sides, int rings) => Features.Ball(o, new[] { r, 0, 0 }, new[] { 0, r * tall, 0 }, new[] { 0, 0, r }, 1, 1, 1, (p, g) => m.Corner(p, g, c, .72 + .42 * Math.Max(0, g[1]) + .10 * g[0]), m.Tri, sides, rings);
+
+        // a bunch of nuts round the trunk under the crown, the lower ones further out
+        static void Coconuts(Sculpt m, double[] top, int seed, bool far)
+        {
+            int many = far ? 6 : 9; for (int k = 0; k < many; k++) { double w = k * 2.39996 + seed, low = (double)k / many, r = .100 + .075 * low, size = .068 * (.85 + .3 * Sculpt.Dice(k, seed + 21)); Nut(m, new[] { top[0] + Math.Cos(w) * r, top[1] - .100 - .150 * low, top[2] + Math.Sin(w) * r }, size, 1.18, COCOS[(k * 7 + seed) % COCOS.Length], far ? 5 : 7, far ? 3 : 5); }
+        }
+        // bunches of dates on stalks that arch out of the crown and hang
+        static void Dates(Sculpt m, double[] top, int seed, bool far)
+        {
+            const int BUNCHES = 5; for (int k = 0; k < BUNCHES; k++)
+            {
+                double w = 2 * Math.PI * (k + .4 * Sculpt.Dice(k, seed + 31)) / BUNCHES, co = Math.Cos(w), si = Math.Sin(w), reach = .225 + .045 * Sculpt.Dice(k, seed + 32), drop = .13 + .05 * Sculpt.Dice(k, seed + 33); double[] At(double u, double y) => new[] { top[0] + co * u, top[1] + y, top[2] + si * u };
+                var hung = At(reach, -drop); m.Stick(far ? new[] { At(.02, -.02), At(reach * .7, .015), hung } : new[] { At(.02, -.02), At(reach * .45, .022), At(reach * .82, .004), hung }, far ? new[] { .011, .010, .008 } : new[] { .012, .011, .010, .008 }, STALK, t => .85 + .25 * t, far ? 3 : 5);
+                if (far) { Nut(m, new[] { hung[0], hung[1] - .085, hung[2] }, .066, 1.75, Mix(DATE, RIPE, .35), 5, 3); continue; }
+                for (int q = 0; q < 21; q++) { double t = (q + .5) / 21, a = q * 2.39996 + k, r = .070 * Math.Sin(Math.PI * (.18 + .74 * t)) * (.75 + .4 * Sculpt.Dice(q, k + 34)); Nut(m, new[] { hung[0] + Math.Cos(a) * r, hung[1] + .012 - .200 * t, hung[2] + Math.Sin(a) * r }, .0245, 1.5, Mix(DATE, RIPE, Sculpt.Dice(q, k + 35)), 5, 3); }
+            }
+        }
+        // the feet of the fronds that have been cut stand out of the trunk in rows
+        static void Boots(Sculpt m, int seed, bool far)
+        {
+            int rows = far ? 6 : 13, round = far ? 4 : 7; for (int k = 0; k < rows; k++) for (int q = 0; q < round; q++)
+            {
+                double t = .10 + .84 * k / (rows - 1), w = 2 * Math.PI * (q + .5 * (k % 2)) / round, co = Math.Cos(w), si = Math.Sin(w), wide = .088 - .046 * t, half = wide * (far ? .62 : .48), high = far ? .115 : .070; var p = Trunk(t); double light = .80 + .32 * Sculpt.Dice(k * 9 + q, seed + 41); double[] At(double r, double s, double y) => new[] { p[0] + co * r - si * s, p[1] + y, p[2] + si * r + co * s }; var o = new[] { co, .35, si };
+                int a = m.Corner(At(wide * .82, -half, 0), o, HUSK, light * .72), b = m.Corner(At(wide * .82, half, 0), o, HUSK, light * .72), c = m.Corner(At(wide * 1.34, 0, high), o, BOOT, light * 1.15); m.Face(a, c, b);
+                if (!far) { int d = m.Corner(At(wide * .7, -half * .6, high * .92), new[] { co * .2, 1, si * .2 }, HUSK, light * .5), e = m.Corner(At(wide * .7, half * .6, high * .92), new[] { co * .2, 1, si * .2 }, HUSK, light * .5), f = m.Corner(At(wide * 1.34, 0, high), new[] { co * .2, 1, si * .2 }, BOOT, light); m.Face(d, e, f); }
+            }
+        }
+        // dry fronds that nobody has cut hang round the trunk
+        static void Skirt(Sculpt m, double[] top, int seed, bool far)
+        {
+            int many = far ? 6 : 11; for (int k = 0; k < many; k++) { double w = 2 * Math.PI * (k + .4 * Sculpt.Dice(k, seed + 51)) / many; Frond(m, new[] { top[0], top[1] - .03 - .03 * (k % 3), top[2] }, w, -.70 - .25 * Sculpt.Dice(k, seed + 52), .52 + .14 * Sculpt.Dice(k, seed + 53), .62, Mix(STRAW, HUSK, .55 * Sculpt.Dice(k, seed + 54)), 1.05, far, k + seed * 20 + 300); }
         }
 
         // the middle of the trunk, t: 0 at the ground, 1 under the crown

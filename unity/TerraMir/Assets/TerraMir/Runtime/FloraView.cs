@@ -70,9 +70,9 @@ namespace TerraMir
                 kinds["graniteBoulder"] = new Kind { Mesh = granite, Mat = headland.Of("rockGroup") };
             if (headland != null && View.Land.ArtRevision >= 455)   // step U752: palms with feathered fronds, here and in the gardens
             {
-                if (kinds.TryGetValue("sand", out var palm)) { Destroy(palm.Mesh); if (palm.LowMesh != null) Destroy(palm.LowMesh); palm.Mesh = Palm(1, false, gamma); palm.LowMesh = Palm(1, true, gamma); palm.Mat = foliage; }
+                if (kinds.ContainsKey(Palms.TREE)) Grove(foliage, gamma);
                 foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { foliage.SetTexture("_Needles", Needled()); Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
-                headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
+                headland.Palms(Palm(2, false, gamma, Palms.NUTS), Palm(3, false, gamma, Palms.DATES), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
                 foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // steps U963, U1001
@@ -115,16 +115,26 @@ namespace TerraMir
                 string key = WildTrees.Key(look); var dress = WildTrees.Of(near, look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); }
                 kinds[key] = new Kind { Mesh = ToMesh(WildTrees.Make(near, dress, false), gamma), LowMesh = distant != null ? ToMesh(WildTrees.Make(distant, dress, true), gamma) : null, Mat = foliage };
             }
-            wild = true;
+            var all = new string[WildTrees.LOOKS]; for (int look = 0; look < all.Length; look++) all[look] = WildTrees.Key(look); looks[Lianas.TREE] = (all, Wild);
         }
-        bool wild; int gold;
+        // step U1004: palms with nuts, with dates, with a skirt of dry fronds (Core/Palms)
+        void Grove(Material foliage, bool gamma)
+        {
+            var all = new string[Palms.LOOKS]; for (int look = 0; look < all.Length; look++)
+            {
+                string key = all[look] = Palms.Key(look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); } kinds[key] = new Kind { Mesh = Palm(1, false, gamma, look), LowMesh = Palm(1, true, gamma, look), Mat = foliage };
+            }
+            looks[Palms.TREE] = (all, c => Palms.Key(Palms.Look(c % View.Land.W, c / View.Land.W)));
+        }
+        // trees that are not all alike: under what names they are drawn and which of them stands on a cell
+        readonly Dictionary<string, (string[] keys, System.Func<int, string> of)> looks = new Dictionary<string, (string[], System.Func<int, string>)>(); int gold;
         // the look of the jungle tree on this cell
-        string Look(int c) { bool among = false; if (View.GoldenTrees != null) foreach (var g in View.GoldenTrees.Group) among |= g.C == c; return WildTrees.Key(WildTrees.Look(c % View.Land.W, c / View.Land.W, among)); }
-        int Gold() { int r = 0; if (wild && View.GoldenTrees != null) foreach (var g in View.GoldenTrees.Group) r = r * 31 + g.C + 1; return r; }
-        // the trees of the jungle, each to those of its look
+        string Wild(int c) { bool among = false; if (View.GoldenTrees != null) foreach (var g in View.GoldenTrees.Group) among |= g.C == c; return WildTrees.Key(WildTrees.Look(c % View.Land.W, c / View.Land.W, among)); }
+        int Gold() { int r = 0; if (looks.Count > 0 && View.GoldenTrees != null) foreach (var g in View.GoldenTrees.Group) r = r * 31 + g.C + 1; return r; }
+        // each tree to those of its look
         void Sort(Dictionary<string, List<Flora.Inst>> all)
         {
-            if (!all.TryGetValue(Lianas.TREE, out var trees)) return; for (int look = 0; look < WildTrees.LOOKS; look++) all[WildTrees.Key(look)] = new List<Flora.Inst>(); foreach (var p in trees) all[Look(p.Cell)].Add(p);
+            foreach (var (tree, (keys, of)) in looks) { if (!all.TryGetValue(tree, out var trees)) continue; foreach (string key in keys) all[key] = new List<Flora.Inst>(); foreach (var p in trees) all[of(p.Cell)].Add(p); }
         }
 
         // step U770: how high the drawn crowns reach (Core/Canopy)
@@ -162,9 +172,9 @@ namespace TerraMir
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Shrubs.Make(kind, pos, nor, col, tri); return BuildingView.Made(kind, pos, nor, col, tri, gamma);
         }
-        static Mesh Palm(int seed, bool far, bool gamma)
+        static Mesh Palm(int seed, bool far, bool gamma, int look)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Palms.Make(seed, far, pos, nor, col, tri); return BuildingView.Made("palm" + seed + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Palms.Make(seed, far, pos, nor, col, tri, look); return BuildingView.Made("palm" + seed + look + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
         }
 
         // step U526: the boulder as it is drawn, back in the prototype's space (z mirrored again, each triangle turned back to
@@ -229,7 +239,7 @@ namespace TerraMir
         void Place()
         {
             uint stand = 0; int built = View.Sites?.Version ?? 0; bool moved = View.GroundVersion != placedOn || built != builtOn; placedOn = View.GroundVersion; builtOn = built;
-            var all = Flora.Build(View.Land, View.Lands, null, View.Folk.GrowS); saplings.Clear(); gold = Gold(); if (wild) Sort(all);
+            var all = Flora.Build(View.Land, View.Lands, null, View.Folk.GrowS); saplings.Clear(); gold = Gold(); Sort(all);
             foreach (var kv in all)
             {
                 if (!kinds.TryGetValue(kv.Key, out var k)) continue;
@@ -253,7 +263,7 @@ namespace TerraMir
         {
             if (stone750 != null && !climate) { climate = View.Climate(stone750); var carved = View.GetComponent<HeadlandArt>()?.Carved; if (climate && carved != null) View.Climate(carved); }
             int open = View.Lands.VisibilityMask();
-            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || (View.Sites?.Version ?? 0) != builtOn || wild && gold != Gold())      // step U970: beside a new house they leave room
+            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || (View.Sites?.Version ?? 0) != builtOn || gold != Gold())      // step U970: beside a new house they leave room
             { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; growSeen = View.Land.GrowVersion; Place(); }
             else if (View.Land.GrowVersion != growSeen) { growSeen = View.Land.GrowVersion; Grow(); }
             Shader.SetGlobalFloat(BreezeId, Time.time * .9f);   // breeze118 = waterTime * .9
@@ -277,7 +287,7 @@ namespace TerraMir
                     if(n>0) Draw(k,pass,n);
                 }
             foreach (var d in View.Folk.DyingList)   // shrinking away
-                if (Flora.Falling(View.Land, d, out var at) is string falls && kinds.TryGetValue(wild && falls == Lianas.TREE ? Look(d.C) : falls, out var k)) { one[0] = ToMatrix(at); Draws.Instanced(k.Mesh, 0, k.Mat, one, 1, null, ShadowCastingMode.On, true); }
+                if (Flora.Falling(View.Land, d, out var at) is string falls && kinds.TryGetValue(looks.TryGetValue(falls, out var own) ? own.of(d.C) : falls, out var k)) { one[0] = ToMatrix(at); Draws.Instanced(k.Mesh, 0, k.Mat, one, 1, null, ShadowCastingMode.On, true); }
         }
         void Draw(Kind k,int pass,int count)
         {
