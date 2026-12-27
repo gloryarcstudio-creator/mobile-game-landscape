@@ -9,7 +9,7 @@ namespace TerraMir.Core
 {
     public sealed class Undergrowth
     {
-        public const int FERN = 13, MONSTERA = 14, CALADIUM = 15, HELICONIA = 16, AGAVE = 17, PEAR = 18, BARREL = 19, HEATHER = 20, EDELWEISS = 21, HOUSELEEK = 22, COWBERRY = 23, DOGWOOD = 24;       // go on from the kinds of Strewn
+        public const int FERN = 15, MONSTERA = 16, CALADIUM = 17, HELICONIA = 18, AGAVE = 19, PEAR = 20, BARREL = 21, HEATHER = 22, EDELWEISS = 23, HOUSELEEK = 24, COWBERRY = 25, DOGWOOD = 26;       // go on from the kinds of Strewn
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .13, LARGE = 1.7, DRY = LandShape.WATER + .17;      // above the wash of the waves, as in Strewn
 

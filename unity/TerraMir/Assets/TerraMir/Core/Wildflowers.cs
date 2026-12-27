@@ -9,13 +9,13 @@ namespace TerraMir.Core
     {
         static double[] C(params double[] c) => c;
         static readonly double[] GREEN = { .10, .34, .06 };
-        static readonly Sculpt[] heads = new Sculpt[Lawn.BELL + 1]; static Sculpt trefoil;
+        static readonly Sculpt[] heads = new Sculpt[Lawn.CORNFLOWER + 1]; static Sculpt trefoil;
 
         // the head of a kind of flower (null for grass), made once
         public static Sculpt Head(int kind)
         {
-            if (kind <= Lawn.GRASS || kind > Lawn.BELL) return null; if (heads[kind] != null) return heads[kind]; var m = New();
-            switch (kind) { case Lawn.DAISY: Daisy(m); break; case Lawn.BUTTERCUP: Buttercup(m); break; case Lawn.CLOVER: Clover(m); break; default: Bells(m); break; }
+            if (kind <= Lawn.GRASS || kind > Lawn.CORNFLOWER) return null; if (heads[kind] != null) return heads[kind]; var m = New();
+            switch (kind) { case Lawn.DAISY: Daisy(m); break; case Lawn.BUTTERCUP: Buttercup(m); break; case Lawn.CLOVER: Clover(m); break; case Lawn.POPPY: Poppy(m); break; case Lawn.CORNFLOWER: Cornflower(m); break; default: Bells(m); break; }
             return heads[kind] = m;
         }
         // three round leaves that lie round the foot of the clover, one unit wide
@@ -58,6 +58,19 @@ namespace TerraMir.Core
         static void Buttercup(Sculpt m)
         {
             for (int k = 0; k < 5; k++) Petal(m, 2 * Math.PI * k / 5, new[] { (.05, 0.0, .0), (.50, .37, .20), (.86, .30, .40) }, C(.86, .46, .02), C(1, .70, .05), .84); Dome(m, .22, .10, .10, C(.80, .62, .05), C(.62, .40, .02), 5);
+        }
+
+        // step U983: four broad petals in two pairs round a dark heart
+        static void Poppy(Sculpt m)
+        {
+            for (int k = 0; k < 4; k++) { double up = k % 2 * .07; Petal(m, Math.PI * k / 2 + .12 * (Sculpt.Dice(k, 5) - .5), new[] { (.04, 0.0, up), (.48, .50, .22 + up), (.92, .46, .40 + up) }, C(.16, .01, .02), C(.90, .075, .03), .90); }
+            Dome(m, .20, .10, .16, C(.10, .13, .05), C(.03, .02, .04), 6);
+        }
+
+        // eight florets that widen into a fringe, violet in the middle
+        static void Cornflower(Sculpt m)
+        {
+            for (int k = 0; k < 8; k++) Petal(m, 2 * Math.PI * (k + .3 * (Sculpt.Dice(k, 6) - .5)) / 8, new[] { (.10, 0.0, .04), (.48, .10, .24), (.86, .27, .30) }, C(.13, .06, .46), C(.13, .24, .86), .72); Dome(m, .24, .12, .20, C(.34, .07, .46), C(.15, .05, .36), 6);
         }
 
         static void Clover(Sculpt m)

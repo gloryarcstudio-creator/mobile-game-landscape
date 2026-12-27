@@ -90,7 +90,7 @@ namespace TerraMir
             float light = .92f + .14f * Mathf.Repeat(turn * 5.3f, 1);
             for (int h = 0; h < (Mathf.Repeat(turn * 7.1f, 1) > .45f ? 2 : 1); h++)
             {
-                float a = turn + h * 2.3f, part = h == 0 ? 1 : .80f, tall = (.17f + .07f * Mathf.Repeat(turn * 1.9f, 1)) * size * (h == 0 ? 1 : .72f), r = (s.Kind == Lawn.CLOVER ? .042f : s.Kind == Lawn.BELL ? .046f : s.Kind == Lawn.DAISY ? .062f : .050f) * (.8f + .3f * size) * part; var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var foot = at + way * (h * .035f); var top = foot + Vector3.up * tall + way * (.02f + h * .05f);
+                float a = turn + h * 2.3f, part = h == 0 ? 1 : .80f, tall = (.17f + .07f * Mathf.Repeat(turn * 1.9f, 1)) * size * (h == 0 ? 1 : .72f) * (s.Kind == Lawn.POPPY ? 1.25f : 1), r = (s.Kind == Lawn.CLOVER ? .042f : s.Kind == Lawn.BELL ? .046f : s.Kind == Lawn.DAISY ? .062f : s.Kind == Lawn.POPPY ? .072f : s.Kind == Lawn.CORNFLOWER ? .056f : .050f) * (.8f + .3f * size) * part; var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var foot = at + way * (h * .035f); var top = foot + Vector3.up * tall + way * (.02f + h * .05f);
                 { int t = pos.Count; var c = new Color((float)s.Wood, .2f, 0); Corner(foot + new Vector3(.006f, 0, 0), c, 0, 0); Corner(foot - new Vector3(.006f, 0, 0), c, 0, 0); Corner(top, c, .8f, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2); }
                 Set(Wildflowers.Head(s.Kind), top, r, Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0) * Quaternion.Euler(0, 0, s.Kind == Lawn.BELL ? 0 : -8 - 14 * Mathf.Repeat(turn * 2.7f + h * .4f, 1)), .85f);
             }

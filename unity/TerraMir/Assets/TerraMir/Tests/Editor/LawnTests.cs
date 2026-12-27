@@ -23,11 +23,21 @@ namespace TerraMir.Tests
                 foreach (var s in one)
                 {
                     int i = k % lawn.Wide * Lawn.SIDE + s.Cell % Lawn.SIDE, j = k / lawn.Wide * Lawn.SIDE + s.Cell / Lawn.SIDE, c = land.Idx(i, j);
-                    Assert.IsTrue(land.Green(c)); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Path[c]); Assert.Greater(s.Y, Turf.BEACH); Assert.AreEqual(i + .5, s.X, .5 + .28); Assert.AreEqual(j + .5, s.Z, .5 + .28); Assert.IsTrue(s.Size > .7 && s.Size < 1.3 && s.Wood >= 0 && s.Wood <= 1);
+                    Assert.IsTrue(land.Green(c)); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Path[c]); Assert.Greater(s.Y, land.Heights[c] == 2 ? 1.1 : Turf.BEACH); Assert.AreEqual(i + .5, s.X, .5 + .28); Assert.AreEqual(j + .5, s.Z, .5 + .28); Assert.IsTrue(s.Size > .7 && s.Size < 1.3 && s.Wood >= 0 && s.Wood <= 1);
                 }
-                Assert.Less(one.Count, Lawn.SIDE * Lawn.SIDE * 18, "a mesh of 16-bit indices holds a patch");
+                Assert.Less(one.Count, Lawn.SIDE * Lawn.SIDE * (13 + Lawn.MANY), "a mesh of 16-bit indices holds a patch");
             }
             Assert.Greater(n, 2000);
+        }
+
+        // step U983: the meadows of the lowlands have grass and flowers too, and there is a field of poppies and one of cornflowers; without the rule of the beach there are none
+        [Test]
+        public void FieldsOfPoppiesAndCornflowers()
+        {
+            var land = Land(); var turf = new Turf(land); land.Dry = null; for (int c = 0; c < land.N; c++) Assert.AreEqual(0, Glades.Rich(land, c, out _)); Assert.IsFalse(All(new Lawn(land, land.Green, c => false)).Any(s => s.Kind == Lawn.POPPY));
+            land.Dry = turf.Dry; var all = All(new Lawn(land, land.Green, c => false)); int poppies = all.Count(s => s.Kind == Lawn.POPPY), blue = all.Count(s => s.Kind == Lawn.CORNFLOWER); Assert.Greater(poppies, 200); Assert.Greater(blue, 200); int low = 0, fields = 0;
+            foreach (var s in all) if (s.Y < Turf.BEACH) low++; Assert.Greater(low, 2000);
+            for (int c = 0; c < land.N; c++) { double rich = Glades.Rich(land, c, out int kind); if (rich <= 0) continue; fields++; Assert.LessOrEqual(rich, 1); Assert.IsTrue(kind == Lawn.POPPY || kind == Lawn.CORNFLOWER); Assert.IsTrue(land.Green(c)); Assert.AreEqual(0, land.Climate[c]); } Assert.That(fields, Is.InRange(80, 600));
         }
 
         [Test]

@@ -18,6 +18,8 @@ namespace TerraMir.Tests
         [TestCase(Lawn.BUTTERCUP, 40)]
         [TestCase(Lawn.CLOVER, 50)]
         [TestCase(Lawn.BELL, 120)]
+        [TestCase(Lawn.POPPY, 30)]
+        [TestCase(Lawn.CORNFLOWER, 40)]
         public void AHeadIsAboutOneUnitWide(int kind, int most)
         {
             var m = Wildflowers.Head(kind); Sound(m, "kind " + kind); Assert.LessOrEqual(m.Tri.Count / 3, most); Assert.AreSame(m, Wildflowers.Head(kind), "made once");
@@ -31,6 +33,15 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void ThePoppyIsRedAndTheCornflowerBlue()
+        {
+            foreach (var (kind, most, least) in new[] { (Lawn.POPPY, 0, 2), (Lawn.CORNFLOWER, 2, 0) })
+            {
+                var m = Wildflowers.Head(kind); int far = 0; for (int k = 0; k < m.Count; k++) { double r = Math.Sqrt(m.Pos[k * 3] * m.Pos[k * 3] + m.Pos[k * 3 + 2] * m.Pos[k * 3 + 2]); if (r < .8) continue; far++; Assert.Greater(m.Col[k * 3 + most], .7); Assert.Less(m.Col[k * 3 + least], .2); } Assert.Greater(far, 7);
+            }
+        }
+
+        [Test]
         public void GrassHasNoHeadAndTheCloverThreeLeaves() { Assert.IsNull(Wildflowers.Head(Lawn.GRASS)); Sound(Wildflowers.Trefoil, "trefoil"); Assert.AreEqual(12, Wildflowers.Trefoil.Tri.Count / 3); }
 
         [Test]
@@ -38,6 +49,8 @@ namespace TerraMir.Tests
         {
             // the most a patch can hold (LawnTests: 18 plants a cell, at most 7 of them flowers), each flower twice with its stalk and the clover's leaves
             int head = new[] { Lawn.DAISY, Lawn.BUTTERCUP, Lawn.CLOVER, Lawn.BELL }.Max(k => Wildflowers.Head(k).Count); Assert.Less(Lawn.SIDE * Lawn.SIDE * (7 * (2 * (head + 3) + 6 + 2 * Wildflowers.Trefoil.Count) + 11 * 15), 65000);
+            // step U983: a patch in the middle of a field, with a daisy here and there
+            int full = new[] { Lawn.DAISY, Lawn.POPPY, Lawn.CORNFLOWER }.Max(k => Wildflowers.Head(k).Count); Assert.Less(Lawn.SIDE * Lawn.SIDE * (Lawn.MANY * (2 * (full + 3) + 6) + 13 * 15), 65000);
         }
     }
 }

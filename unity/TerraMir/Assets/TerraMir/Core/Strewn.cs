@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class Strewn
     {
-        public const int MARRAM = 5, PEBBLES = 6, SHELL = 7, WHELK = 8, DRIFT = 9, STALKS = 10, CAPPED = 11, LONE = 12;      // go on from the kinds of Lawn
+        public const int MARRAM = 7, PEBBLES = 8, SHELL = 9, WHELK = 10, DRIFT = 11, STALKS = 12, CAPPED = 13, LONE = 14;      // go on from the kinds of Lawn
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .11, REACH = .14, DRY = LandShape.WATER + .17, SEA = 1.6, LOW = 1.5;       // as in Lawn; above the wash of the waves; so far from the water and so low lie its gifts
 
