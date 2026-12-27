@@ -52,6 +52,22 @@ namespace TerraMir.Tests
             for (double t = 0; t < 20; t += .13) Assert.That(NightLights.Lantern(1, t, 3), Is.InRange(.83, 1.01));
         }
 
+        // step U969: right before the camera the light is no larger in the picture than far away, its glow is small, and the beetle is there with both wings
+        [Test]
+        public void AFireflyNearByIsABeetleWithALight([Values(.7, 1.5, 4.0, 9.0)] double far)
+        {
+            var rig = new SceneRig(); var f = new Fireflies(rig.land, rig.lands, rig.sites, rig.folk) { Soft = true, Eve = () => .9, CamX = () => 14, CamZ = () => 13, CamDist = () => 24 }; f.Update(.05, 3); var at = (double[])f.Sparks.M[0].Clone();
+            f.CamPX = () => at[12]; f.CamPY = () => at[13] + far; f.CamPZ = () => at[14]; f.Update(0, 3); var m = f.Sparks.M[0]; Assert.AreEqual(at[12], m[12], 1e-9); double size = TerraMath.JsHypot(m[0], m[2]); Assert.LessOrEqual(size * Fireflies.RADIUS, Fireflies.LAMP * far + 1e-9); Assert.LessOrEqual(size, .381); Assert.Greater(size, .01);
+            Assert.AreEqual(Math.Min(1, far * Fireflies.HALO), f.Glow.P[0][6], 1e-9); Assert.AreEqual(far < Fireflies.NEAR, f.Beetles.N > 0); Assert.AreEqual(2 * f.Beetles.N, f.Wings.N); if (far < Fireflies.NEAR) Assert.IsTrue(Enumerable.Range(0, f.Beetles.N).Any(k => f.Beetles.M[k][12] == m[12] && f.Beetles.M[k][13] == m[13]), "at its light");
+        }
+
+        [Test]
+        public void TheBeetlesModels([Values("own_ffl_beetle", "own_ffl_wing")] string name)
+        {
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(name)); Assert.IsTrue(Herds.Shape(name, pos, nor, col, tri)); Assert.Less(tri.Count / 3, 1500); Assert.AreEqual(pos.Count, nor.Count);
+            foreach (double v in pos.Concat(nor)) Assert.IsFalse(double.IsNaN(v)); Assert.Less(pos.Max(), .07); Assert.Greater(pos.Min(), -.04);
+        }
+
         // the fireflies of the page have no glow; the game's are smaller with one round each
         [Test]
         public void FirefliesGlow([Values(false, true)] bool soft)
@@ -59,6 +75,7 @@ namespace TerraMir.Tests
             var rig = new SceneRig(); var f = new Fireflies(rig.land, rig.lands, rig.sites, rig.folk) { Soft = soft, Eve = () => .9, CamX = () => 14, CamZ = () => 13, CamDist = () => 24 };
             f.Update(.05, 3); Assert.Greater(f.Sparks.N, 5); Assert.AreEqual(soft ? f.Sparks.N : 0, f.Glow.N);
             var m = f.Sparks.M[0]; double s = TerraMath.JsHypot(m[0], m[2]); Assert.That(s, soft ? Is.InRange(.1, .381) : Is.InRange(.29, 1.001));
+            Assert.AreEqual(soft, f.Beetles != null); if (soft) Assert.AreEqual(0, f.Beetles.N, "none is near");
             if (soft) { Assert.AreEqual(m[12], f.Glow.P[0][0]); Assert.AreEqual(m[13], f.Glow.P[0][1]); var was = f.Glow.P[0]; f.Update(.05, 3.05); Assert.AreSame(was, f.Glow.P[0], "nothing new each frame"); }
         }
     }

@@ -563,10 +563,10 @@ namespace TerraMir
         ViewLine SightNow()
         {
             if (Land.ArtRevision < 455) return null;
-            if (floraView == null) floraView = GetComponent<FloraView>(); if (garden == null) garden = GetComponent<HeadlandGarden>();
+            if (floraView == null) floraView = GetComponent<FloraView>(); if (garden == null) garden = GetComponent<HeadlandGarden>(); if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();
             if (sight == null) sight = new ViewLine(Land);
-            int now = (floraView != null ? floraView.Placed : 0) * 1009 + (garden != null ? garden.Placed : 0); if (now == sightAs) return sight;
-            sightAs = now; sight.Clear(); if (floraView != null) floraView.Into(sight); if (garden != null) garden.Into(sight); return sight;
+            int now = (floraView != null ? floraView.Placed : 0) * 1009 + (garden != null ? garden.Placed : 0) + (decorView != null ? decorView.Placed : 0) * 7919 + Sites.Version * 104729; if (now == sightAs) return sight;
+            sightAs = now; sight.Clear(); if (floraView != null) floraView.Into(sight); if (garden != null) garden.Into(sight); if (decorView != null) decorView.Into(sight); if (siteView != null) siteView.Into(sight); return sight;
         }
 
         void Awake()

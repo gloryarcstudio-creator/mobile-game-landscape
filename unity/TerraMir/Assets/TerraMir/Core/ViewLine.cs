@@ -30,6 +30,12 @@ namespace TerraMir.Core
                 for (int i = (int)Math.Floor(x - r); i <= (int)Math.Floor(x + r); i++) if (land.Inb(i, j)) (at[land.Idx(i, j)] ??= new List<Thing>()).Add(t);
         }
 
+        // step U969: the crowns that belong to a building or a decoration (Core/Boughs.Tops) and reach over its cells; at: its place as drawn, turned by rot and so large
+        public void Crowns(string model, double x, double y, double z, double rot = 0, double size = 1)
+        {
+            var all = Boughs.Tops(model); if (all == null) return; double c = Math.Cos(rot), s = Math.Sin(rot); foreach (var t in all) Add(x + (c * t[0] + s * t[1]) * size, z + (c * t[1] - s * t[0]) * size, t[2] * size, y + t[3] * size, y + t[4] * size);
+        }
+
         // a plant or a rock of the headland garden: on no list of the map, so its cells are marked here
         public void Plant(double x, double z, double r) => Cells(land, x, z, r, planted);
         public static void Cells(LandShape land, double x, double z, double r, bool[] planted)

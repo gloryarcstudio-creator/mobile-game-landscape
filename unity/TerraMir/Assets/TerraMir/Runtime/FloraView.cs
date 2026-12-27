@@ -79,7 +79,16 @@ namespace TerraMir
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.TryGetValue(Lianas.TREE, out var wild)) Overgrow(grove, wild, gamma);      // step U959
+            if (View.Land.ArtRevision >= 455) foreach (var k in kinds.Values) if (k.Mat == foliage && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(foliage); k.Mat.SetVector("_Crown", crown); }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
+        }
+
+        // step U969: from what height up to what height a tree has leaves, and how wide they reach (Shaders/Foliage, _Crown)
+        static Vector4? Crown(Mesh m)
+        {
+            if (m == null) return null; var v = m.vertices; var c = m.colors; var card = new List<Vector4>(); m.GetUVs(1, card); if (card.Count != v.Length || c.Length != v.Length) return null; float lo = 9, hi = -9; double sum = 0; int n = 0;
+            for (int k = 0; k < v.Length; k++) if (card[k].z > .5f || c[k].g > c[k].r * 1.16f) { lo = Mathf.Min(lo, v[k].y); hi = Mathf.Max(hi, v[k].y); sum += v[k].x * v[k].x + v[k].z * v[k].z; n++; }
+            return n == 0 ? (Vector4?)null : new Vector4(lo, hi, Mathf.Sqrt((float)(sum / n)) * 1.3f, 0);      // a few twigs reach further
         }
 
         // step U937: the old apple trees with their apples (Core/Orchard)

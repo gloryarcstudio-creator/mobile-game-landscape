@@ -48,8 +48,8 @@ namespace TerraMir.Core
         // so many of the prototype's pixels at any distance
         public sealed class Points
         {
-            public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels, Off;      // Off: a view draws something else in their place (step U919)
-            public void Add(double x, double y, double z, double r, double g, double b) { if (N >= P.Length) return; var p = P[N++] ??= new double[6]; p[0] = x; p[1] = y; p[2] = z; p[3] = r; p[4] = g; p[5] = b; }
+            public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels, Off, Close;      // Off: a view draws something else in their place (step U919); Close: they are seen right before the lens too, where other glows fade (step U969)
+            public void Add(double x, double y, double z, double r, double g, double b, double scale = 1) { if (N >= P.Length) return; var p = P[N++] ??= new double[7]; p[0] = x; p[1] = y; p[2] = z; p[3] = r; p[4] = g; p[5] = b; p[6] = scale; }      // scale: so much of Size
         }
         public readonly List<Points> Clouds = new List<Points>();
         protected Points NewPoints(int max, double size) { var p = new Points { P = new double[max][], Size = size }; Clouds.Add(p); return p; }

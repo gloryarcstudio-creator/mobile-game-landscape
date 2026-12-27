@@ -34,6 +34,29 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U969: a camera learns where the crowns are; those of one tree are one, and all of the crown is in it
+        [Test]
+        public void WhereTheCrownsAre()
+        {
+            int own = 0; foreach (var b in Models())
+            {
+                var trees = Trees(Sculpt.Split(b.Pos, b.Col)); if (trees.Count == 0) continue; string name = "test_" + b.Type + own++; Assert.IsNull(Boughs.Tops(name)); Boughs.Note(name, trees); var tops = Boughs.Tops(name); Assert.That(tops.Count, Is.InRange(1, trees.Count), b.Type);
+                foreach (var q in trees) Assert.IsTrue(tops.Any(t => TerraMath.JsHypot(q.Mid(0) - t[0], q.Mid(2) - t[1]) < t[2] && q.Lo[1] >= t[3] - 1e-6 && q.Hi[1] <= t[4] + 1e-6), b.Type); foreach (var t in tops) { Assert.That(t[2], Is.InRange(.2, 1.6), b.Type); Assert.Greater(t[4], t[3] + .3); }
+            }
+        }
+
+        [Test]
+        public void ACameraStaysOutOfThem()
+        {
+            var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); var sight = new ViewLine(land); sight.Clear(); var ball = Sculpt.Split(Models().First(b => b.Type == "dec_52").Pos, Models().First(b => b.Type == "dec_52").Col); Boughs.Note("test_seen", Trees(ball)); var t = Boughs.Tops("test_seen")[0];
+            double x = 14, z = 13, y = 20, eye = y + (t[3] + t[4]) / 2; Assert.AreEqual(6, sight.Open(x - 4, eye, z, 1, 0, 0, 6, .2, c => 0), 1e-9); foreach (double rot in new[] { 0, 1.1, 2.7 })
+            {
+                sight.Clear(); sight.Crowns("test_seen", x, y, z, rot); Assert.AreEqual(1, sight.Count); double mx = x + Math.Cos(rot) * t[0] + Math.Sin(rot) * t[1], mz = z + Math.Cos(rot) * t[1] - Math.Sin(rot) * t[0];
+                Assert.That(sight.Open(mx - 4, eye, mz, 1, 0, 0, 6, .2, c => 0), Is.InRange(4 - t[2] - .35, 4 - t[2] + .001), "it stops before the crown"); Assert.AreEqual(6, sight.Open(mx - 4, eye, mz + t[2] + .4, 1, 0, 0, 6, .2, c => 0), 1e-9, "and goes past it");
+            }
+            sight.Clear(); sight.Crowns("nothing", x, y, z); Assert.AreEqual(0, sight.Count);
+        }
+
         // branches begin at the trunk and end within the crown, roots end at its foot
         [Test]
         public void TheTrunkHasRootsAndBranches()

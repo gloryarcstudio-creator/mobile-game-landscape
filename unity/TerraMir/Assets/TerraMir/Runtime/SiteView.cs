@@ -330,6 +330,12 @@ namespace TerraMir
             float high = m.bounds.max.y; if (!b.Done && clads && WorkOf(m, b.T).Site is Worksite w) high = (float)w.Top(w.At(b.Prog, Larger(b))); else if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
 
+        // step U969: the crowns of the trees that belong to a building, for ViewLine
+        public void Into(ViewLine sight)
+        {
+            foreach (var b in View.Sites.List) { if (!b.Done || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m)) continue; var at = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); sight.Crowns(m.name.Substring(m.name.LastIndexOf(' ') + 1), at.x, at.y, -at.z); }
+        }
+
         // how high it stands over the ground of its corner cell (step U875: a camera beside it)
         public double Tall(Building b) => Above(b, out var top) ? top.y - .12 - View.Land.CurY[View.Land.Idx(b.I, b.J)] : 1.5;
 

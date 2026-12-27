@@ -3494,11 +3494,13 @@ namespace TerraMir
         }
         // many lights of a scene (step U627), as glows facing the camera; each is moved .9 toward it and made as much smaller, so that it looks the same and
         // the water does not cut it (a three.js point has one depth)
+        Material closeGlowMat;
         void SceneCloud(ResidentScene.Points c)
         {
             var cam = Camera.main; if (bogGlowMat == null || cam == null) return;
             if (sceneDisc == null) { sceneDisc = FireView.Disc(.5f, 20); sceneGlow = new MaterialPropertyBlock(); }
             if (sceneTints == null) { sceneTints = new MaterialPropertyBlock(); sceneTint = new MaterialPropertyBlock(); }
+            if (c.Close && closeGlowMat == null) { closeGlowMat = new Material(bogGlowMat); closeGlowMat.SetVector("_Lens", new Vector4(.08f, .4f, 0, 0)); } var glow = c.Close ? closeGlowMat : bogGlowMat;
             Vector3 eye = cam.transform.position, ahead = cam.transform.forward; var turn = cam.transform.rotation; float px = 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / Mathf.Max(320, Mathf.Min(Screen.height, 800)), a = (float)c.Alpha;
             for (int from = 0; from < c.N; from += sceneM.Length)
             {
@@ -3506,10 +3508,10 @@ namespace TerraMir
                 for (int k = 0; k < n; k++)
                 {
                     var p = c.P[from + k]; var at = LandView.ToWorld(p[0], p[1], p[2]); var way = eye - at; float far = way.magnitude, near = Mathf.Min(.9f / Mathf.Max(far, .01f), .5f);
-                    float size = c.Pixels ? (float)c.Size * px * Mathf.Max(0, Vector3.Dot(at - eye, ahead)) : (float)(c.Size * .2867);
+                    float size = c.Pixels ? (float)c.Size * px * Mathf.Max(0, Vector3.Dot(at - eye, ahead)) : (float)(c.Size * p[6] * .2867);
                     sceneM[k] = Matrix4x4.TRS(at + way * near, turn, Vector3.one * (size * (1 - near))); sceneC[k] = new Vector4((float)p[3] * a, (float)p[4] * a, (float)p[5] * a, 1);
                 }
-                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(sceneDisc, 0, bogGlowMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(sceneDisc, 0, glow, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
             }
         }
         // the pictures of a part, over all that is there (step U582: the speech bubbles, the prototype's sprites with depthTest false)

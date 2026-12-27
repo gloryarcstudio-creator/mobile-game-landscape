@@ -94,8 +94,17 @@ namespace TerraMir
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>
             Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -(float)(rot * Mathf.Rad2Deg), 0), scale);
 
+        // step U969: the crowns of the tree houses and of the trees with a swing, for ViewLine
+        public int Placed { get; private set; }
+        public void Into(ViewLine sight)
+        {
+            void Put(int t, List<Matrix4x4> all) { string name = "dec_" + t; if (Boughs.Tops(name) == null) return; foreach (var m in all) { Vector3 at = m.GetColumn(3), way = m.GetColumn(0); sight.Crowns(name, at.x, at.y, -at.z, System.Math.Atan2(way.z, way.x), way.magnitude); } }
+            foreach (var kv in kinds) { Put(kv.Key, kv.Value.Mats); Put(kv.Key, kv.Value.Cold); } foreach (var kv in dyed) { Put(kv.Key.t, kv.Value.Mats); Put(kv.Key.t, kv.Value.Cold); }
+        }
+
         void Place()
         {
+            Placed++;
             foreach (var k in kinds.Values) { k.Mats.Clear(); k.Cold.Clear(); } foreach (var k in dyed.Values) { k.Mats.Clear(); k.Cold.Clear(); }
             var land = View.Land; var decor = View.Decor;
             for (int c = 0; c < land.N; c++)

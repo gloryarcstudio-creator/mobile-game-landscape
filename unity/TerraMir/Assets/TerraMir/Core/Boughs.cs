@@ -19,6 +19,21 @@ namespace TerraMir.Core
         {
             var r = balls.FindAll(q => Most(q) > LARGE); int large = r.Count; foreach (var q in balls) for (int k = 0; k < large && !r.Contains(q); k++) if (Touch(q, r[k])) r.Add(q); return r;
         }
+        // step U969: where the crowns of a model are, in its own coordinates: what a camera must keep out of. Each tree by itself: x, z, how wide, from what height up to what height
+        static readonly Dictionary<string, List<double[]>> tops = new Dictionary<string, List<double[]>>();
+        public static List<double[]> Tops(string type) { lock (tops) return tops.TryGetValue(type, out var l) ? l : null; }
+        public static void Note(string type, List<Sculpt.Part> balls)
+        {
+            const double MORE = 1.04; var left = new List<Sculpt.Part>(balls); var all = new List<double[]>();
+            while (left.Count > 0)
+            {
+                var tree = new List<Sculpt.Part> { left[0] }; left.RemoveAt(0); for (int k = 0; k < tree.Count; k++) for (int q = left.Count - 1; q >= 0; q--) if (Touch(left[q], tree[k])) { tree.Add(left[q]); left.RemoveAt(q); }
+                double[] lo = { 1e9, 1e9, 1e9 }, hi = { -1e9, -1e9, -1e9 }; foreach (var q in tree) for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], q.Lo[i]); hi[i] = Math.Max(hi[i], q.Hi[i]); }
+                all.Add(C((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0] + hi[2] - lo[2]) / 4 * MORE, lo[1], hi[1]));
+            }
+            lock (tops) tops[type] = all;
+        }
+
         static bool Touch(Sculpt.Part a, Sculpt.Part b) { double s = 0; for (int i = 0; i < 3; i++) { double d = (a.Mid(i) - b.Mid(i)) / (a.Half(i) + b.Half(i)); s += d * d; } return s < .8; }
 
         // the boughs of one ball: where each has its middle, and its halves
