@@ -31,7 +31,7 @@ namespace TerraMir
         void DrawHistory(float u, float left, float right, float top, float bottom)
         {
             var ch = View.Chronicle; bool stay = true; JournalStyles(u); float gap = 6 * u;
-            if (!(SheetOf(ch.Title(), 650 * u, 560 * u, left, right, top, bottom, u, ref stay) is Rect view)) { chronOpen = naming = false; return; }
+            if (!(SheetOf(ch.Title(), 650 * u, ROOMY * u, left, right, top, bottom, u, ref stay) is Rect view)) { chronOpen = naming = false; return; }
             if (histTime == null || histTime.fontSize != Mathf.RoundToInt(12 * u)) histTime = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperRight, wordWrap = false };
             float x = view.x, y = view.y, w = view.width;
             if (naming) Naming(ch, x, y, w, u);

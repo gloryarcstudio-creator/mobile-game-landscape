@@ -84,7 +84,7 @@ namespace TerraMir
         // «Как играть» (Core/HowTo)
         void DrawHow(float u, float left, float right, float top, float bottom)
         {
-            JournalStyles(u); if (!(SheetOf("Как играть", 640 * u, 560 * u, left, right, top, bottom, u, ref howOpen) is Rect view)) return;
+            JournalStyles(u); if (!(SheetOf("Как играть", 640 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen) is Rect view)) return;
             float w = Inner(view, jHigh, u), y = 0; Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh));
             foreach (var (pic, name, words) in HowTo.Rows) Card(ref y, w, view.height, u, pic, name, words, -1, "", false); jHigh = y; GUI.EndScrollView();
         }

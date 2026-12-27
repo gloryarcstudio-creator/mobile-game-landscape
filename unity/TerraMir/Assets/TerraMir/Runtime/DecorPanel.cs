@@ -32,7 +32,7 @@ namespace TerraMir
             // the open shelf and how high its cards are: the sheet is no higher than they ask
             float gap = 8 * u, w = Mathf.Min(right - left, 940 * u), iw = w - 30 * u, gw = iw - 18 * u; int across = Shelves.Across(gw, gap, 164 * u), open = Mathf.Max(0, shelves.FindIndex(s => s.Name == decorShelf));
             var things = shelves.Count > 0 ? shelves[open].Things : NOTHING; int rows = (things.Count + across - 1) / across; float cw = (gw - gap * (across - 1)) / across, total = rows == 0 ? 0 : -gap; for (int row = 0; row < rows; row++) total += RowHigh(things, row, across, cw, u) + gap;
-            float h = Mathf.Min(Mathf.Min(bottom - top - 34 * u, 640 * u), Mathf.Max(400 * u, total + 113 * u)); var panel = new Rect((left + right - w) * .5f, top + 30 * u, w, h);
+            float h = Mathf.Min(Mathf.Min(bottom - top - 34 * u, 640 * u), Mathf.Max(400 * u, total + 113 * u)); var panel = new Rect((left + right - w) * .5f, SheetTop(top, bottom, h, u, 640 * u), w, h);
             IslandUI.Lay(panel, box); float x = panel.x + 15 * u, y = panel.y + 10 * u;
             GUI.Label(new Rect(x, y, 130 * u, 36 * u), "Украшения", titleStyle);
             if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { SoundView.Now?.Sounds.Tap(); decorOpen = false; }

@@ -11,12 +11,15 @@ namespace TerraMir
         static readonly string[] GOODS = { "wood", "stone", "food", "planks", "furn", "cloth" }, GOODS_NAME = { "дерево", "камень", "еда", "доски", "мебель", "ткань" };
         static string GoodName(string r) { int k = Array.IndexOf(GOODS, r); return k < 0 ? r : GOODS_NAME[k]; }
 
+        const float ROOMY = Sizes.ROOMY, TYPING = Sizes.TYPING;      // step U971
+        static float SheetTop(float top, float bottom, float h, float u, float steady = 0) => Sizes.SheetTop(top, bottom, h, u, steady);
+
         // the dimmed land, the paper, the title and «Закрыть»; what is left for the content, or null when it has been closed
-        Rect? SheetOf(string title, float wide, float high, float left, float right, float top, float bottom, float u, ref bool open, string under = null)      // under: a second line, and the painted strip of Core/Vista behind both (step U967)
+        Rect? SheetOf(string title, float wide, float high, float left, float right, float top, float bottom, float u, ref bool open, string under = null, float steady = 0)      // under: a second line, and the painted strip of Core/Vista behind both (step U967)
         {
             Aim(u); var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all); Shade(all, .14f, .22f, .23f, .65f);
-            float w = Mathf.Min(right - left, wide), head = (under == null ? 54 : 72) * u, h = Mathf.Min(bottom - top - 34 * u, high + head + 12 * u + 1); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); IslandUI.Lay(panel, box); labelBold.normal.textColor = IslandUI.Ink;
-            if (under != null) { IslandUI.Head(new Rect(panel.x, panel.y, w, 64 * u)); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 4 * u, w - 131 * u, 25 * u), title, titleBeside); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 23 * u, w - 131 * u, 18 * u), under, underStyle ?? (underStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleLeft, wordWrap = false })); underStyle.fontSize = Mathf.RoundToInt(13 * u); }
+            float w = Mathf.Min(right - left, wide), head = (under == null ? 54 : 72) * u, h = Mathf.Min(bottom - top - 34 * u, high + head + 12 * u + 1); var panel = new Rect((left + right - w) / 2, SheetTop(top, bottom, h, u, steady * u), w, h); IslandUI.Lay(panel, box); labelBold.normal.textColor = IslandUI.Ink;
+            if (under != null) { IslandUI.Head(new Rect(panel.x, panel.y, w, 64 * u)); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 2 * u, w - 131 * u, 25 * u), title, titleBeside); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 25 * u, w - 131 * u, 18 * u), under, underStyle ?? (underStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleLeft, wordWrap = false })); underStyle.fontSize = Mathf.RoundToInt(13 * u); }
             else GUI.Label(new Rect(panel.x + 15 * u, panel.y + 10 * u, w - 128 * u, 34 * u), title, titleBeside);
             if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), "Закрыть", btn)) { open = false; return null; }
             return new Rect(panel.x + 15 * u, panel.y + head, w - 30 * u, h - head - 12 * u);

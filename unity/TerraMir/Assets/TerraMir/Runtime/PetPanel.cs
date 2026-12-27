@@ -17,7 +17,7 @@ namespace TerraMir
 
         void DrawPet(float u, float left, float right, float top, float bottom)
         {
-            if (!(SheetOf(petKind == PetNames.PIG && petK > 0 ? "Имя поросёнка" : PET[petKind], 480 * u, 132 * u, left, right, top, bottom, u, ref petOpen) is Rect view)) { ClosePet(); return; } Aim(u);
+            if (!(SheetOf(petKind == PetNames.PIG && petK > 0 ? "Имя поросёнка" : PET[petKind], 480 * u, 132 * u, left, right, top, bottom, u, ref petOpen, null, TYPING) is Rect view)) { ClosePet(); return; } Aim(u);
             if (dressField == null || dressField.fontSize != btn.fontSize) dressField = new GUIStyle(GUI.skin.textField) { fontSize = btn.fontSize, alignment = TextAnchor.MiddleLeft };
             float pic = 64 * u, x = view.x + pic + 12 * u, w = view.xMax - x, h = 42 * u; var al = AlbumView.Now; var t = View.Touch; var tex = al != null && t != null && t.K >= 0 ? al.Photo(t.K) : null; var face = new Rect(view.x, view.y, pic, pic);
             if (tex != null) GUI.DrawTexture(face, tex); else { GUI.Box(face, GUIContent.none, hintStyle); if (Event.current.type == EventType.Repaint) Glyph(new Rect(face.x + 16 * u, face.y + 16 * u, 32 * u, 32 * u), "paw", false, 1); }

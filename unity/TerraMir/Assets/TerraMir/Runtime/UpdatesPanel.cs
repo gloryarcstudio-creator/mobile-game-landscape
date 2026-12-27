@@ -20,7 +20,7 @@ namespace TerraMir
 
         void DrawUpdates(float u, float left, float right, float top, float bottom)
         {
-            JournalStyles(u); if (!(SheetOf("Что нового", 640 * u, 560 * u, left, right, top, bottom, u, ref howOpen) is Rect view)) return;
+            JournalStyles(u); if (!(SheetOf("Что нового", 640 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen) is Rect view)) return;
             float w = Inner(view, jHigh, u), y = 0; Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh)); var go = Updates.Go.None;
             foreach (var row in Updates.After(newsFrom, Phone.Feels, newsMost)) if (Card(ref y, w, view.height, u, row.Pic, row.Name, row.Words, -1, row.Act, false)) go = row.To;
             jHigh = y; GUI.EndScrollView(); if (go == Updates.Go.None) return; howOpen = false;

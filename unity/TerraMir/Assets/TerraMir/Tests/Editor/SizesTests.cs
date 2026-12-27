@@ -21,5 +21,12 @@ namespace TerraMir.Tests
             float was = Sizes.Unit(w, h, false), now = Sizes.Unit(w, h, true); Assert.AreEqual(large, Sizes.Small(was, dpi), dpi > 0 ? Millimetres(was, dpi) + " mm" : ""); Assert.Greater(now, was); if (large) Assert.GreaterOrEqual(Millimetres(now, dpi), 1.95f);
             Assert.GreaterOrEqual(w / now, 899.9f, "the widest rows of buttons still fit"); Assert.GreaterOrEqual(h / now, 420, "and the sheets");
         }
+
+        // step U971: the edges of the screen, how high the sheet is and what it stays steady for, in points of two pixels; where it begins
+        [TestCase(0, 540, 506, 0, 30)] [TestCase(0, 540, 200, 0, 152.4f)] [TestCase(0, 540, 200, Sizes.TYPING, 30)] [TestCase(0, 884, 700, 0, 90)] [TestCase(0, 884, 300, 700, 90)] [TestCase(20, 540, 200, 0, 164.4f)]
+        public void ASheetStandsALittleAboveTheMiddle(float top, float bottom, float high, float steady, float begins)
+        {
+            const float U = 2; float at = Sizes.SheetTop(top * U, bottom * U, high * U, U, steady * U); Assert.AreEqual(begins * U, at, .01f); Assert.LessOrEqual(at + high * U, bottom * U, "it ends on the screen"); if (steady == 0) Assert.LessOrEqual(at - top * U, bottom * U - at - high * U + 34 * U, "never below the middle");
+        }
     }
 }

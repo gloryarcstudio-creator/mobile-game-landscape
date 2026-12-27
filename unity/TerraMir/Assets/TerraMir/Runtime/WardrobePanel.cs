@@ -36,7 +36,7 @@ namespace TerraMir
 
         void DrawWardrobe(float u, float left, float right, float top, float bottom)
         {
-            const float ROW = 46; float high = 6 * ROW + 50; if (!(SheetOf("Имя и наряд", 840 * u, high * u, left, right, top, bottom, u, ref dressOpen) is Rect view)) { CloseWardrobe(); return; }
+            const float ROW = 46; float high = 6 * ROW + 50; if (!(SheetOf("Имя и наряд", 840 * u, high * u, left, right, top, bottom, u, ref dressOpen, null, TYPING) is Rect view)) { CloseWardrobe(); return; }
             if (dressField == null || dressField.fontSize != btn.fontSize) dressField = new GUIStyle(GUI.skin.textField) { fontSize = btn.fontSize, alignment = TextAnchor.MiddleLeft };
             float gap = 12 * u, wide = Mathf.Min(230 * u, view.width * .30f), tall = view.height; Rect stand = new Rect(view.x, view.y, wide, tall); GUI.Box(stand, GUIContent.none, hintStyle);
             var e = Event.current;
