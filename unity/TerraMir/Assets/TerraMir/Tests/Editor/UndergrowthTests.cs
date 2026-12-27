@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    // Step U956: the plants of the jungle and the sands
+    public class UndergrowthTests
+    {
+        static LandShape Land() { var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; land.Turf = new Turf(land).Green; land.Under = new Undergrowth(land); return land; }
+        static Lawn Meadow(LandShape land, Func<int, bool> hidden = null) { hidden ??= c => false; return new Lawn(land, land.Turf, hidden) { Bare = new Strewn(land, land.Turf, hidden), Under = land.Under }; }
+        static List<Lawn.Sprig> All(Lawn lawn) { var all = new List<Lawn.Sprig>(); var one = new List<Lawn.Sprig>(); for (int k = 0; k < lawn.Wide * lawn.Deep; k++) { lawn.Fill(k, one); all.AddRange(one); } return all; }
+        static int[] Kinds => Enumerable.Range(Undergrowth.FERN, Undergrowth.BARREL - Undergrowth.FERN + 1).ToArray();
+        static int Cell(LandShape land, Lawn.Sprig s) { TerraMath.Unwarp(s.X, s.Z, out double x, out double z); return land.Idx((int)Math.Floor(x), (int)Math.Floor(z)); }
+
+        [Test]
+        public void EveryModelIsSoundAndMadeOnce()
+        {
+            foreach (int kind in Kinds) for (int which = 0; which < Undergrowth.MODELS; which++)
+            {
+                var m = Undergrowth.Model(kind, which); string what = "kind " + kind + "/" + which; Assert.AreSame(m, Undergrowth.Model(kind, which + Undergrowth.MODELS)); Assert.That(m.Tri.Count / 3, Is.InRange(120, 920), what); foreach (int k in m.Tri) Assert.IsTrue(k >= 0 && k < m.Count, what);
+                foreach (double x in m.Pos.Concat(m.Nor).Concat(m.Col)) Assert.IsFalse(double.IsNaN(x) || double.IsInfinity(x), what); foreach (double c in m.Col) Assert.IsTrue(c >= 0 && c <= 1, what);
+                double low = 9, high = -9, far = 0; for (int k = 0; k < m.Pos.Count; k += 3) { low = Math.Min(low, m.Pos[k + 1]); high = Math.Max(high, m.Pos[k + 1]); far = Math.Max(far, TerraMath.JsHypot(m.Pos[k], m.Pos[k + 2])); Assert.AreEqual(1, Math.Sqrt(m.Nor[k] * m.Nor[k] + m.Nor[k + 1] * m.Nor[k + 1] + m.Nor[k + 2] * m.Nor[k + 2]), 1e-6, what); }
+                Assert.That(low, Is.InRange(-.15, .001), what + " stands on the ground"); Assert.That(high, Is.InRange(.12, .46), what); Assert.That(far, Is.InRange(.09, .40), what);
+            }
+            Assert.IsNull(Undergrowth.Model(Strewn.LONE, 0)); Assert.IsNull(Undergrowth.Model(Undergrowth.BARREL + 1, 0)); Assert.IsNull(Strewn.Model(Undergrowth.FERN, 0));
+        }
+
+        [Test]
+        public void EachPlantIsInItsOwnLand()
+        {
+            var land = Land(); var all = All(Meadow(land)); foreach (int kind in Kinds) Assert.Greater(all.Count(s => s.Kind == kind), 12, "kind " + kind); Assert.That(all.Count(s => s.Kind >= Undergrowth.FERN && s.Kind < Undergrowth.AGAVE), Is.InRange(400, 1500));
+            foreach (var s in all)
+            {
+                if (s.Kind < Undergrowth.FERN) { if (s.Kind != Lawn.GRASS && s.Kind < Strewn.MARRAM) Assert.IsFalse(land.Under.Jungle(Cell(land, s)), "no clover in the jungle"); continue; }
+                int c = Cell(land, s); Assert.AreEqual(s.Kind >= Undergrowth.AGAVE ? Dweller.SAND : Dweller.JUNGLE, land.Climate[c], "kind " + s.Kind); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Path[c]); Assert.AreEqual(0, land.Rock[c]); Assert.IsTrue(land.Obj[c] == 0 || land.Obj[c] == Flora.T_TREE);
+                if (s.Kind >= Undergrowth.AGAVE) Assert.IsTrue(land.Thorny(c)); Assert.Greater(s.Y, LandShape.WATER + .15);
+                TerraMath.Unwarp(s.X, s.Z, out double x, out double z); for (int k = 0; k < 6; k++) Assert.AreEqual(s.Y, land.SampleY(x + Math.Cos(k * Math.PI / 3) * .16, z + Math.Sin(k * Math.PI / 3) * .16), .2, "on level ground");
+            }
+            Assert.IsEmpty(All(Meadow(land, c => true)), "a land under the clouds");
+        }
+
+        [Test]
+        public void ThePatchesStaySmall()
+        {
+            var land = Land(); var lawn = Meadow(land); var one = new List<Lawn.Sprig>(); int most = 0;
+            for (int k = 0; k < lawn.Wide * lawn.Deep; k++) { lawn.Fill(k, one); most = Math.Max(most, one.Sum(s => s.Kind >= Undergrowth.FERN ? Undergrowth.Model(s.Kind, (int)(s.Turn * 9)).Count : s.Kind >= Strewn.MARRAM ? Strewn.Model(s.Kind, (int)(s.Turn * 9)).Count : s.Kind == Lawn.GRASS ? 15 : 110)); }
+            Assert.Less(most, 20000, "corners in one mesh");
+        }
+
+        [Test]
+        public void NobodyWalksThroughThorns()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); var land = Land(); var lands = Lands.FromWorld(w, land); var ways = new Wayfinder(land, lands); int n = 0;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (!land.Thorny(c)) continue; n++; Assert.IsFalse(ways.Free(c)); Assert.IsTrue(land.Planted(c)); Assert.AreEqual(0, land.Obj[c]);
+                land.Obj[c] = Flora.T_BUSH; Assert.IsFalse(land.Thorny(c), "it goes when something is put there"); land.Obj[c] = 0; land.Path[c] = 1; Assert.IsFalse(land.Thorny(c)); land.Path[c] = 0;
+            }
+            Assert.That(n, Is.InRange(50, 200)); land.Under = null; for (int c = 0; c < land.N; c++) Assert.IsFalse(land.Thorny(c));
+        }
+
+        [Test]
+        public void ThornsMakeRoomForWhoNeedsIt()
+        {
+            var land = Land(); var lawn = Meadow(land); int c = Enumerable.Range(0, land.N).First(k => land.Thorny(k)); double x = c % land.W + .5, z = c / land.W + .5; int patch = (int)z / Lawn.SIDE * lawn.Wide + (int)x / Lawn.SIDE; var was = new int[Lawn.SIDE * Lawn.SIDE];
+            lawn.State(patch, was); Assert.IsFalse(lawn.State(patch, was)); land.Under.Spare(x, z, 3); Assert.IsFalse(land.Thorny(c)); Assert.IsTrue(lawn.State(patch, was), "the lawn is made anew"); for (int k = 0; k < land.N; k++) if (land.Thorny(k)) Assert.GreaterOrEqual(TerraMath.JsHypot(k % land.W + .5 - x, k / land.W + .5 - z), 3);
+        }
+
+        [Test]
+        public void ThePageKnowsNoneOfThem()
+        {
+            var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world").text)); var u = new Undergrowth(land); var L = new List<Lawn.Sprig>(); for (int c = 0; c < land.N; c++) { Assert.IsFalse(u.Thorny(c)); u.Fill(c, 0, L); } Assert.IsEmpty(L);
+        }
+
+        [Test]
+        public void OnlyWhatIsSoftGivesWayToTheWind()
+        {
+            foreach (int kind in Kinds) { Assert.AreEqual(0, Undergrowth.Sway(kind, 0)); Assert.AreEqual(kind < Undergrowth.AGAVE, Undergrowth.Sway(kind, .3) > 0); Assert.LessOrEqual(Undergrowth.Sway(kind, 5), 1); }
+        }
+    }
+}

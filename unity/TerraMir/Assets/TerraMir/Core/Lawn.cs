@@ -16,6 +16,7 @@ namespace TerraMir.Core
         readonly LandShape land; readonly Func<int, bool> green, hidden;
         readonly double[] weights = new double[4];
         public Strewn Bare;                            // null: nothing but grass
+        public Undergrowth Under;                      // step U956: the plants of the warm lands, or null
 
         public int Wide => (land.W + SIDE - 1) / SIDE;
         public int Deep => (land.H + SIDE - 1) / SIDE;
@@ -42,6 +43,7 @@ namespace TerraMir.Core
             {
                 int i = i0 + k % SIDE, j = j0 + k / SIDE, s = 0; if (i < land.W && j < land.H && (Grows(land.Idx(i, j)) || Bare != null && Bare.Lies(land.Idx(i, j)))) unchecked { s = 17 + land.Obj[land.Idx(i, j)]; for (int q = 0; q < 9; q++) { int a = i + q % 3 - 1, b = j + q / 3 - 1; s = s * 31 + (land.Inb(a, b) ? land.Heights[land.Idx(a, b)] : -9); } if (s == 0) s = 1; }
                 if (s != 0 && land.Stream != null) unchecked { s = s * 31 + land.Stream.Key(land.Idx(i, j)); }   // step U891
+                if (s != 0 && Under != null && Under.Thorny(land.Idx(i, j))) unchecked { s = s * 31 + 1; }          // step U956
                 if (was[k] != s) { was[k] = s; changed = true; }
             }
             return changed;
@@ -52,14 +54,15 @@ namespace TerraMir.Core
             into.Clear(); int i0 = patch % Wide * SIDE, j0 = patch / Wide * SIDE;
             for (int j = j0; j < Math.Min(land.H, j0 + SIDE); j++) for (int i = i0; i < Math.Min(land.W, i0 + SIDE); i++)
             {
-                int c = land.Idx(i, j); if (!Grows(c)) { Bare?.Fill(c, (j - j0) * SIDE + i - i0, into); continue; } double sun = Sunny(i + .5, j + .5), family = Noise(i * .27 + 61, j * .27 + 23); LandSurface.BayWeights(i + .5, j + .5, weights, land.ArtRevision); double wood = weights[1];
-                int tufts = 4 + (int)Math.Round((1 - sun) * 7 + Own(c, 1) * 2), flowers = family > .46 && wood < .5 ? (int)(Own(c, 2) * 3 + sun * 4) : 0, kind = DAISY + (int)(Noise(i * .11 + 5, j * .11 + 88) * 15.99) % 4;
+                int c = land.Idx(i, j); if (!Grows(c)) { Bare?.Fill(c, (j - j0) * SIDE + i - i0, into); if (Under != null && Bare != null && Bare.Lies(c)) Under.Fill(c, (j - j0) * SIDE + i - i0, into); continue; } double sun = Sunny(i + .5, j + .5), family = Noise(i * .27 + 61, j * .27 + 23); LandSurface.BayWeights(i + .5, j + .5, weights, land.ArtRevision); double wood = weights[1];
+                int tufts = 4 + (int)Math.Round((1 - sun) * 7 + Own(c, 1) * 2), flowers = family > .46 && wood < .5 && !(Under != null && Under.Jungle(c)) ? (int)(Own(c, 2) * 3 + sun * 4) : 0, kind = DAISY + (int)(Noise(i * .11 + 5, j * .11 + 88) * 15.99) % 4;
                 for (int q = 0; q < tufts + flowers; q++)
                 {
                     double x = i + Own(c, q * 5 + 11), z = j + Own(c, q * 5 + 12); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < Turf.BEACH + .04) continue;
                     if (Math.Abs(land.SampleY(x + REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x - REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x, z + REACH) - y) > LEVEL || Math.Abs(land.SampleY(x, z - REACH) - y) > LEVEL) continue;
                     into.Add(new Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .72 + .56 * Own(c, q * 5 + 13), Turn = Math.PI * 2 * Own(c, q * 5 + 14), Wood = wood, Kind = q < tufts ? GRASS : Own(c, q * 5 + 15) < .82 ? kind : DAISY, Cell = (j - j0) * SIDE + i - i0 });
                 }
+                Under?.Fill(c, (j - j0) * SIDE + i - i0, into);
             }
         }
     }

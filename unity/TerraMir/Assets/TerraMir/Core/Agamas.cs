@@ -79,7 +79,7 @@ namespace TerraMir.Core
         // lifeGround68(c, 7) with no object
         bool Life(int c)
         {
-            return land.Region[c] == 7 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
+            return !land.Thorny(c) && land.Region[c] == 7 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && land.Obj[c] == 0 && !lands.Hidden(c);
         }
 

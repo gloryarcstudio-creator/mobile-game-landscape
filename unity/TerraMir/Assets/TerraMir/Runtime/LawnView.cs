@@ -23,7 +23,7 @@ namespace TerraMir
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden) }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
+            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -103,12 +103,20 @@ namespace TerraMir
             }
         }
 
-        // step U783: what lies on sand and snow (Core/Strewn)
+        // step U783: what lies on sand and snow (Core/Strewn), and step U956: what grows in the warm lands (Core/Undergrowth). A model is turned round for the engine once (step U956): there are thousands of its corners in a patch of jungle
+        sealed class Cast { public Vector3[] Pos, Nor; public Color[] Col; public int[] Tri; } static readonly Dictionary<int, Cast> casts = new Dictionary<int, Cast>();
+        static Cast Of(int kind, int which)
+        {
+            int key = kind * 8 + which % Strewn.MODELS; if (casts.TryGetValue(key, out var a)) return a; bool own = kind >= Undergrowth.FERN; var m = own ? Undergrowth.Model(kind, which) : Strewn.Model(kind, which); int n = m.Count; var p = m.Pos; var g = m.Nor; var c = m.Col;
+            a = new Cast { Pos = new Vector3[n], Nor = new Vector3[n], Col = new Color[n], Tri = m.Tri.ToArray() }; for (int k = 0; k < a.Tri.Length; k += 3) { int q = a.Tri[k + 1]; a.Tri[k + 1] = a.Tri[k + 2]; a.Tri[k + 2] = q; }
+            for (int k = 0, q = 0; k < n; k++, q += 3) { a.Pos[k] = new Vector3((float)p[q], (float)p[q + 1], -(float)p[q + 2]); a.Nor[k] = new Vector3((float)g[q], (float)g[q + 1], -(float)g[q + 2]); a.Col[k] = new Color((float)c[q], (float)c[q + 1], (float)c[q + 2], (float)(own ? Undergrowth.Sway(kind, p[q + 1]) : Strewn.Sway(kind, p[q + 1]))); }
+            return casts[key] = a;
+        }
         void Lay(Lawn.Sprig s, float young)
         {
-            var m = Strewn.Model(s.Kind, (int)(s.Turn * 9)); Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); var way = Quaternion.Euler(0, (float)s.Turn * Mathf.Rad2Deg, 0); float size = (float)s.Size, light = .93f + .14f * Mathf.Repeat((float)s.Turn * 5.3f, 1); int t = pos.Count; var p = m.Pos; var g = m.Nor; var c = m.Col;
-            for (int k = 0; k < p.Count; k += 3) { pos.Add(at + way * new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2]) * size); nor.Add(way * new Vector3((float)g[k], (float)g[k + 1], -(float)g[k + 2])); col.Add(new Color((float)c[k] * light, (float)c[k + 1] * light, (float)c[k + 2] * light, (float)Strewn.Sway(s.Kind, p[k + 1]))); root.Add(new Vector4(at.x, at.y, at.z, young + 1)); }
-            for (int k = 0; k < m.Tri.Count; k += 3) { tri.Add(t + m.Tri[k]); tri.Add(t + m.Tri[k + 2]); tri.Add(t + m.Tri[k + 1]); }
+            var m = Of(s.Kind, (int)(s.Turn * 9)); Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float turn = (float)s.Turn, co = Mathf.Cos(turn), si = Mathf.Sin(turn), size = (float)s.Size, light = .93f + .14f * Mathf.Repeat(turn * 5.3f, 1); int t = pos.Count; var here = new Vector4(at.x, at.y, at.z, young + 1);
+            for (int k = 0; k < m.Pos.Length; k++) { var p = m.Pos[k]; var g = m.Nor[k]; var c = m.Col[k]; pos.Add(new Vector3(at.x + (p.x * co + p.z * si) * size, at.y + p.y * size, at.z + (p.z * co - p.x * si) * size)); nor.Add(new Vector3(g.x * co + g.z * si, g.y, g.z * co - g.x * si)); col.Add(new Color(c.r * light, c.g * light, c.b * light, c.a)); root.Add(here); }
+            foreach (int k in m.Tri) tri.Add(t + k);
         }
 
         void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); } if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }

@@ -96,7 +96,7 @@ namespace TerraMir.Core
                         var cc = new[] { nx + a * 1.15, nz + b * 1.15 };
                         if (!srk.Good(cc[0], cc[1])) continue;
                         double n = .01 * TerraMath.Hash(nx * 1.3, nz * .7);
-                        for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) if (srk.Good(nx + x, nz + y)) n++;
+                        for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) if (srk.Good(nx + x, nz + y) || land.Thorny(land.Inb(i + a + x, j + b + y) ? land.Idx(i + a + x, j + b + y) : c)) n++;      // a cactus does not make a place worse (step U956)
                         if (n < 14 || n <= bs) continue;
                         if (!Ring(cc, .6)) continue;
                         bs = n; bTree = new[] { i + .5, j + .5 }; bx = nx - a * .15; bz = nz - b * .15; bh = Math.Atan2(b, a) + Math.PI / 2; bC = cc;

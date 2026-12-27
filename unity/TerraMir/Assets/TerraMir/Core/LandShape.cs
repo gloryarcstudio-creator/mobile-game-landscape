@@ -298,7 +298,9 @@ namespace TerraMir.Core
         public Kerbs Kerbs;
         public double Tread(double x, double z) => StandY(x, z) + (Kerbs != null ? Kerbs.Up(x, z) : 0);
         public bool Burns(int c) => Kerbs != null && c == Kerbs.Fire;
-        public bool Planted(int c) => Kerbs != null && (Obj[c] == Core.Kerbs.BED || c == Kerbs.Fire);      // a place nobody stands on for pleasure
+        public Undergrowth Under;                      // step U956: the plants of the jungle and the sands; without the scene there are none
+        public bool Thorny(int c) => Under != null && Under.Thorny(c);
+        public bool Planted(int c) => Kerbs != null && (Obj[c] == Core.Kerbs.BED || c == Kerbs.Fire) || Thorny(c);      // a place nobody stands on for pleasure
         public int Tries(int page) => Kerbs != null ? page + Core.Kerbs.MORE : page;                // how often an animal looks for a place: so much oftener than on the page it is choosy
         public double Kerb(double x, double z) => Kerbs != null ? Kerbs.Up(x, z) : 0;
         public readonly HashSet<int> Small = new HashSet<int>();       // the cells before the old places of the archipelago (step U841)

@@ -91,7 +91,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j), o = land.Obj[c];
-            return land.Region[c] == 5 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
+            return !land.Thorny(c) && land.Region[c] == 5 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || o == Flora.T_TREE) && !lands.Hidden(c) && land.Underfoot(x, z) > WaterY() + .03;
         }
 

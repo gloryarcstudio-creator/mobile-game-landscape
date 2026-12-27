@@ -70,7 +70,7 @@ namespace TerraMir.Core
         {
             int w = land.W, i = c % w, j = c / w;
             if (Bay != null) return Bay(c) && land.BridgeAt[c] == 0 && land.Bld[c] == 0;
-            return land.Region[c] == 8 && land.Heights[c] < 2 && land.BridgeAt[c] == 0 && land.Bld[c] == 0 && LandF8(i + .5, j + .5) > .46;
+            return !land.Thorny(c) && land.Region[c] == 8 && land.Heights[c] < 2 && land.BridgeAt[c] == 0 && land.Bld[c] == 0 && LandF8(i + .5, j + .5) > .46;
         }
 
         // krlScan()

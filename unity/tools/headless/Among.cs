@@ -7,8 +7,20 @@ static class Among
     sealed class Kind { public double Times; public float Deep; public string At = ""; }
     // walls=1 (step U923): whose feet are on the cells of a finished building instead, below its roof
     public static bool Walls;
+    // thorns=1 (step U956): what is drawn on the ground within so far of a cactus or an agave instead
+    public static bool Thorns; const float PRICKS = .30f;
+    static void Prick(LandView v, float seconds, Action<float> step)
+    {
+        var plants = new List<Lawn.Sprig>(); var one = new List<Lawn.Sprig>(); for (int c = 0; c < v.Land.N; c++) if (v.Land.Thorny(c)) { one.Clear(); v.Land.Under.Fill(c, 0, one); plants.AddRange(one); }
+        var all = new Dictionary<string, (int n, string at)>(); int frames = 0;
+        void One(string who, Vector3 p) { foreach (var s in plants) { var at = LandView.ToWorld(s.X, s.Y, s.Z); if (Math.Abs(at.y - p.y) < .5f && Mathf.Abs(at.x - p.x) < PRICKS && Mathf.Abs(at.z - p.z) < PRICKS) { all.TryGetValue(who, out var k); all[who] = (k.n + 1, $"{s.X:0.0},{s.Z:0.0} at {Time.time:0}"); } } }
+        Rec.Watch += (m, at, n) => { for (int q = 0; q < n; q++) One(m.name, (Vector3)at[q].GetColumn(3)); };
+        for (float t = 0; t < seconds; t += .1f) { step(.1f); frames++; foreach (var f in v.Folk.People) { Folk.Drawn(f, out double x, out double y, out double z); One("resident", LandView.ToWorld(x, y, z)); } }
+        Console.WriteLine($"thorny plants: {plants.Count}; {frames} frames"); foreach (var k in all.OrderByDescending(k => k.Value.n).Take(45)) Console.WriteLine($"  {k.Key,-44} {(double)k.Value.n / frames,6:0.00} at a time, {k.Value.at}");
+    }
     public static void Watch(LandView v, float seconds, Action<float> step)
     {
+        if (Thorns) { Prick(v, seconds, step); return; }
         Rec.Keep = true; step(.05f); Rec.Keep = false; var seen = new HashSet<string>(); foreach (var d in Rec.Draws)
         {
             string s = d.mesh.name; int k = s.IndexOf("dec_"); if (k < 0) continue; s = s.Substring(k).Split(' ')[0]; seen.Add(s); var c = d.mesh.V; var tri = d.mesh.Sub[d.part];

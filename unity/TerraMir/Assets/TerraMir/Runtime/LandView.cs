@@ -576,7 +576,7 @@ namespace TerraMir
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
-            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); }   // step U682: the beach is not a meadow
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land, false);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land);

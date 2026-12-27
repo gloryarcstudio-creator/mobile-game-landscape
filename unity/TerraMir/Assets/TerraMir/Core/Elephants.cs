@@ -67,7 +67,7 @@ namespace TerraMir.Core
         bool Life(int c, int k, bool tr)
         {
             int o = land.Obj[c];
-            return land.Region[c] == k && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
+            return !land.Thorny(c) && land.Region[c] == k && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || (tr && o == Flora.T_TREE)) && !lands.Hidden(c);
         }
 

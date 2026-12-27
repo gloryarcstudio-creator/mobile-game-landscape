@@ -61,7 +61,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            bool ground = land.Region[c] == 7 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
+            bool ground = !land.Thorny(c) && land.Region[c] == 7 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
                 && land.Path[c] == 0 && !lands.Hidden(c);
             if (!ground || land.Obj[c] != 0 || !Flat(x, z)) return false;
             var rp = RhinoPool(); if (rp != null && TerraMath.JsHypot(x - rp[0], z - rp[1]) < 1.3) return false;

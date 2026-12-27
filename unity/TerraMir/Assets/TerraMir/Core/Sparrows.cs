@@ -67,7 +67,7 @@ namespace TerraMir.Core
         bool Want() => (Eve != null ? Eve() : 0) < .6 && !((DampK != null ? DampK() : 0) > .15) && CamDist() < 40;
 
         // freeGround58(c)
-        bool Free(int c) => !land.Cold(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => !land.Cold(c) && !land.Thorny(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         // vbOk(x, z): free ground, not water or the shore, level with the centre and within .45 of it

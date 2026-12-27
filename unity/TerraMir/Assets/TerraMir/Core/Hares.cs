@@ -38,7 +38,7 @@ namespace TerraMir.Core
         // hareOk(c): land with nothing on it but trees, bushes or flowers
         public bool Ok(int c)
         {
-            int k = land.Obj[c];
+            if (land.Thorny(c)) return false; int k = land.Obj[c];
             return land.Heights[c] >= 2 && land.Rock[c] == 0 && land.Bld[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0 && land.BridgeAt[c] == 0
                    && (k == 0 || k == Flora.T_TREE || k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY || k == 10 || k == 16) && !(Busy != null && Busy(c));
         }

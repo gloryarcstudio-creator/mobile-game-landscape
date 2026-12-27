@@ -22,7 +22,7 @@ namespace TerraMir.Core
             Horse = NewPart("rs_ri_rider", 1, true); Leg = NewPart("rs_bh_leg", 4, true); X = Z = -1e3;   // it holds no place: the other scenes need not keep away
         }
 
-        bool Ground(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && land.Obj[c] == 0 && land.Rock[c] == 0;   // camGround
+        bool Ground(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && land.Obj[c] == 0 && land.Rock[c] == 0 && !land.Thorny(c);   // camGround
         bool Line(double x0, double z0, double x1, double z1)   // camLine
         {
             int n = Math.Max(1, (int)Math.Ceiling(Hyp(x1 - x0, z1 - z0) / .2)), h0 = -1;

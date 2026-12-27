@@ -98,7 +98,7 @@ namespace TerraMir.Core
         // hynInit(): false when there is no place («Нет места для гиен»)
         public bool Start()
         {
-            HasKey = true; KeyX = lns.X; KeyZ = lns.Z; Init = false; A = new List<Hyena>();
+            HasKey = true; KeyX = lns.X; KeyZ = lns.Z; Init = false; A = new List<Hyena>(); land.Under?.Spare(lns.X, lns.Z, 5.5);      // step U956: they slink up to the lioness from afar
             double bs = 1e9; double[] bL = null, bT = null, bn = null;
             double ca = Math.Atan2(lns.C[1] - lns.Z, lns.C[0] - lns.X);
             var Zs = new List<double[]>();

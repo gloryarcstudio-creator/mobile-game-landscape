@@ -62,7 +62,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            return land.Region[c] == 6 && !Water(c) && !lands.Hidden(c) && land.Bld[c] == 0 && land.Obj[c] != Flora.T_TREE;
+            return !land.Thorny(c) && land.Region[c] == 6 && !Water(c) && !lands.Hidden(c) && land.Bld[c] == 0 && land.Obj[c] != Flora.T_TREE;
         }
 
         // lifeGround68(c, 6) with no object
