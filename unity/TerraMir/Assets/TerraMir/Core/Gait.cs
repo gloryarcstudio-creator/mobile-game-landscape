@@ -14,6 +14,13 @@ namespace TerraMir.Core
         // what stands on four legs and does not walk, or walks in another way: what hops, what is carried, furniture
         static readonly HashSet<string> NOT = new HashSet<string> { "bzr_pies", "bzr_toys", "bzr_honey" };
 
+        // the walk of a four-legged animal whose feet stand x to each side and z before and behind its middle (step U990: for models that no page's one stands for)
+        public static Gait Four(double x, double z, double wide, double hip)
+        {
+            var g = new Gait { Legs = new Leg[4], Long = hip }; for (int k = 0; k < 4; k++) { bool front = k < 2, left = k % 2 == 0; g.Legs[k] = new Leg { X = left ? x : -x, Z = front ? z : -z, Wide = wide, Deep = wide, Hip = hip, Turn = 2 * Math.PI * ((front == left ? 0 : .5) + (front ? 0 : BEHIND)) }; }
+            return g;
+        }
+
         // the walk of a model (its corners as it stands in the world, three for every triangle), or null
         public static Gait Of(string type, float[] pos)
         {

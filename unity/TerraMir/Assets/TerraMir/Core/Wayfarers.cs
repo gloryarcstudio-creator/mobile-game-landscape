@@ -80,11 +80,12 @@ namespace TerraMir.Core
 
         // ---- riders
         static double[] Coated(double[] c, double[] coat) => C(c[0] * coat[0], c[1] * coat[1], c[2] * coat[2]);
+        // what was drawn since `from` of the herd's white horse, in a coat and a mane of its own
+        static void Dyed(Sculpt m, int from, double[] coat, double[] mane) { for (int k = from; k < m.Count; k++) { double[] c = C(m.Col[k * 3], m.Col[k * 3 + 1], m.Col[k * 3 + 2]); bool hair = c[0] < .12 && c[0] > c[2] * 1.3 && c[0] < c[2] * 6 && c[0] > .02; var o = hair ? C(mane[0] * c[0] / .030, mane[1] * c[1] / .024, mane[2] * c[2] / .018) : c[0] < .05 ? c : c[0] > .8 && c[0] < .87 && c[2] > .8 ? c : Coated(c, coat); for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = Math.Min(1, o[i]); } }
         // a horse without its legs, those move by themselves: the wild one of Core/Herds, a little smaller, in a coat of its own
         static void Mount(Sculpt m, double[] coat, double[] mane)
         {
-            void Dye(int from) { for (int k = from; k < m.Count; k++) { double[] c = C(m.Col[k * 3], m.Col[k * 3 + 1], m.Col[k * 3 + 2]); bool hair = c[0] < .12 && c[0] > c[2] * 1.3 && c[0] < c[2] * 6 && c[0] > .02; var o = hair ? C(mane[0] * c[0] / .030, mane[1] * c[1] / .024, mane[2] * c[2] / .018) : c[0] < .05 ? c : c[0] > .8 && c[0] < .87 && c[2] > .8 ? c : Coated(c, coat); for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = Math.Min(1, o[i]); } }
-            int a = m.Count; Sized(m, C(0, .0040, 0), .87, 0, 0, HorseTrunk); Dye(a); for (int k = a; k < m.Count; k++) m.Pos[k * 3 + 2] *= 1.13; int b = m.Count; Sized(m, C(0, .3420, .1500), .90, 0, 0, HorseHead); Dye(b);
+            int a = m.Count; Sized(m, C(0, .0040, 0), .87, 0, 0, HorseTrunk); Dyed(m, a, coat, mane); for (int k = a; k < m.Count; k++) m.Pos[k * 3 + 2] *= 1.13; int b = m.Count; Sized(m, C(0, .3420, .1500), .90, 0, 0, HorseHead); Dyed(m, b, coat, mane);
         }
         // a leg over the horse's back: the thigh, the knee, the shin, the foot
         static void Astride(Sculpt m, double[] cloth, double[] boot, bool bare) { foreach (int s in new[] { -1, 1 }) { m.Stick(new[] { C(.0200 * s, .4370, -.0200), C(.0580 * s, .4240, .0080), C(.0820 * s, .3900, .0420), C(.0860 * s, .3650, .0410), C(.0850 * s, .3330, .0320) }, new[] { .0250, .0240, .0205, .0190, .0165 }, cloth, t => 1 - .1 * Math.Sin(t * 9), 9); m.Stick(new[] { C(.0850 * s, .3380, .0330), C(.0855 * s, .3080, .0300), C(.0860 * s, .2900, .0310) }, bare ? new[] { .0120, .0095, .0090 } : new[] { .0165, .0145, .0140 }, bare ? FAIRSKIN : boot, t => 1.1, 8); Orb(m, C(.0865 * s, .2840, .0470), .0125, .0090, .0250, y => bare ? FAIRSKIN : Lit(boot, 1 + .3 * y), 9, 6); } }

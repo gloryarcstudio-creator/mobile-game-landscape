@@ -3,7 +3,7 @@
 // (kid68 at HRS_PV), its soft shadow (blob70), and while it rolls the puffs of dust (hrlPf: an icosahedron, 0xd6c7a6 at
 // 45 %). Step U95: the cart (GEO.crt70, its two wheels turning as it rolls, logs and stone or hay on it) with the dark
 // horse in the shafts (0x5e3c26, stb_hb1 and stb_hh1), its head bobbing as it walks, and their shadows. The stable's
-// life runs here each frame.
+// life runs here each frame. Step U990: Core/Teamster draws them all anew; both horses walk with their legs.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,7 +14,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh body, head, blob, puff, body1, head1, cart, wheel, load, hay;
+        Mesh body, head, blob, puff, body1, head1, cart, wheel, load, hay, bow, shaft, rein;
         Material smoothMat, blobMat, puffMat;
 
         void Start()
@@ -39,6 +39,13 @@ namespace TerraMir
             }
             if (body == null || head == null || blob == null || puff == null || body1 == null || head1 == null || cart == null || wheel == null || load == null || hay == null)
             { Debug.LogError("TerraMir: meshes.bytes has no stable horse or cart meshes"); enabled = false; return; }
+            foreach (var name in new[] { "own_stb_body", "own_stb_head", "own_crt_horse", "own_crt_head", "own_crt_bow", "own_crt_shaft", "own_crt_rein", "own_crt_body", "own_crt_wheel", "own_crt_logs", "own_crt_hay" })
+            {
+                var m = BuildingView.Figure(name, gamma); if (m == null) break;
+                if (name == "own_stb_body") body = Walks(m); else if (name == "own_stb_head") head = m; else if (name == "own_crt_horse") body1 = Walks(m); else if (name == "own_crt_head") head1 = m;
+                else if (name == "own_crt_bow") bow = m; else if (name == "own_crt_shaft") shaft = m; else if (name == "own_crt_rein") rein = m;
+                else if (name == "own_crt_body") cart = m; else if (name == "own_crt_wheel") wheel = m; else if (name == "own_crt_logs") load = m; else hay = m;
+            }
             smoothMat = new Material(smooth);   // matNoSnow: vertex colours, flat
             blobMat = new Material(blobShader);
             var b = Lin(0x10201c); b.a = .2f; blobMat.SetVector("_Color", b);
@@ -46,11 +53,21 @@ namespace TerraMir
             var c = Lin(Stable.PUFF_COL); c.a = (float)Stable.PUFF_A; puffMat.SetVector("_Color", c);
         }
 
+        // a horse whose legs step as it goes (Gaits)
+        static Mesh Walks(Mesh m) { Gaits.Learn(m, Gait.Four(Herds.FEET_X, Herds.FEET_Z, Herds.FEET_WIDE, Herds.FEET_HIP)); return m; }
+
         // three.js colours are linear; Unity's Color fields are used as they are by these shaders
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
 
         static Quaternion Euler(double ry, double rx, double rz) =>
             Quaternion.AngleAxis(-(float)(ry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(rx * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis((float)(rz * Mathf.Rad2Deg), Vector3.forward);
+
+        // a shaft or a rein from its place on the cart to its place on the horse
+        void Laid(Mesh m, in Matrix4x4 cart, double[] from, in Matrix4x4 horse, double[] to, int side, float size)
+        {
+            var a = cart.MultiplyPoint3x4(new Vector3((float)from[0] * side, (float)from[1], -(float)from[2])); var d = horse.MultiplyPoint3x4(new Vector3((float)to[0] * side, (float)to[1], -(float)to[2])) - a; float far = d.magnitude; if (far < 1e-4f) return;
+            Draws.One(m, Matrix4x4.TRS(a, Quaternion.LookRotation(-d / far, Vector3.up), new Vector3(size, size, far)), smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
 
         // the cart and its horse, as updateStable70 draws them
         void DrawCart(Cart c, double[] p, int own)
@@ -69,6 +86,11 @@ namespace TerraMir
             Draws.One(blob, Matrix4x4.TRS(LandView.ToWorld(cx, cy - .015, cz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(2.4f * k, 1, 2.6f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             var hb = Matrix4x4.TRS(LandView.ToWorld(hx, hy + (mv ? Mathf.Abs(Mathf.Sin(t * 7)) * .012 : 0), hz), Euler(c.A, 0, 0), Vector3.one * (float)sc);
             Draws.One(body1, hb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (bow != null)
+            {
+                Draws.One(bow, hb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                for (int s = -1; s < 2; s += 2) { Laid(shaft, cb, Herds.SHAFT_FROM, hb, Herds.SHAFT_TO, s, (float)sc); Laid(rein, cb, Herds.REIN_FROM, hb, Herds.REIN_TO, s, (float)sc); }
+            }
             var hh = hb * Matrix4x4.TRS(new Vector3((float)Stable.HEAD[0], (float)Stable.HEAD[1], -(float)Stable.HEAD[2]), Euler(0, mv ? .08 + Mathf.Sin(t * 7) * .07 : .3, 0), Vector3.one);
             Draws.One(head1, hh, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
             Draws.One(blob, Matrix4x4.TRS(LandView.ToWorld(hx, hy - .015, hz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(1.3f * k, 1, 2.3f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
