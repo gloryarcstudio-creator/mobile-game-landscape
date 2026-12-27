@@ -296,13 +296,20 @@ namespace TerraMir.Core
 
         // Step U917: the height of the feet at a point of the map: StandY, and on a bed of flowers its earth (Core/Kerbs); without the scene nothing is higher than the ground
         public Kerbs Kerbs;
-        public double Tread(double x, double z) => StandY(x, z) + (Kerbs != null ? Kerbs.Up(x, z) : 0);
+        public double Tread(double x, double z) => StandY(x, z) + Kerb(x, z);
         public bool Burns(int c) => Kerbs != null && c == Kerbs.Fire;
+
+        // Step U970: what grows beside a building leaves room for its walls (Core/Elbowroom)
+        public bool Roomy;
+        public double StandX(int i, int j, double chance) => Roomy ? i + .5 + Elbowroom.X(this, i, j, (chance - .5) * .36) : i + .5 + (chance - .5) * .36;      // where a tree, a bush or a stone stands in its cell
+        public double StandZ(int i, int j, double chance) => Roomy ? j + .5 + Elbowroom.Z(this, i, j, (chance - .5) * .36) : j + .5 + (chance - .5) * .36;
         public Undergrowth Under;                      // step U956: the plants of the jungle and the sands; without the scene there are none
-        public bool Thorny(int c) => Under != null && Under.Thorny(c);
+        public bool[] Garden;                          // step U970: the cells under the stones, bushes and trees of the headland garden, which are on no list of the map (Wayfinder.Solid); null without the scene
+        public bool Thorny(int c) => Under != null && Under.Thorny(c) || Garden != null && Garden[c];      // nobody goes in there
         public bool Planted(int c) => Kerbs != null && (Obj[c] == Core.Kerbs.BED || c == Kerbs.Fire) || Thorny(c);      // a place nobody stands on for pleasure
         public int Tries(int page) => Kerbs != null ? page + Core.Kerbs.MORE : page;                // how often an animal looks for a place: so much oftener than on the page it is choosy
-        public double Kerb(double x, double z) => Kerbs != null ? Kerbs.Up(x, z) : 0;
+        public double Kerb(double x, double z) { double up = Kerbs != null ? Kerbs.Up(x, z) : 0; return Scree != null ? Math.Max(up, Scree.Up(x, z)) : up; }
+        public Scree Scree;                            // step U970: the large stones, for whoever goes over them; null without the scene
         public readonly HashSet<int> Small = new HashSet<int>();       // the cells before the old places of the archipelago (step U841)
         public double Young(int c) => ArtRevision >= 455 && Obj[c] != Flora.T_ORCHARD ? Small.Contains(c) ? Monuments.SAPLING : Monuments.Young(c % W, c / W) : 1;      // the trees before a monument are smaller (step U790)
         public double Treetop(int c, double sc) { if (Canopy != null) { double y = Canopy.Top(c, sc); if (!double.IsNaN(y)) return y - .02 * sc; } return CurY[c] + 1.31 * sc; }

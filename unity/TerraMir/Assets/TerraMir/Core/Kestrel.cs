@@ -49,7 +49,7 @@ namespace TerraMir.Core
         bool Want() => (Eve != null ? Eve() : 0) < .5 && !((RainK != null ? RainK() : 0) > .25) && !(Storm != null && Storm()) && CamDist() < 46;
 
         // freeGround58(c) && !pathM[c] && !waterAt(c)
-        bool Grass(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Grass(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                              && land.Rock[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0;
 
         double[] Screen(double x, double y, double z) => Project != null ? Project(x, y, z) : new double[3];

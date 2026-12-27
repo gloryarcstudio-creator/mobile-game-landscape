@@ -50,7 +50,7 @@ namespace TerraMir.Core
         bool Want() => (Eve != null ? Eve() : 0) < .3 && !((RainK != null ? RainK() : 0) > .3) && !((StormK != null ? StormK() : 0) > .2);
 
         // freeGround58(c)
-        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         bool FreeAt(double x, double z) => Free(Guide.CellAt(land, x, z));

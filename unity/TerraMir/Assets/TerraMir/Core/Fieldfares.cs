@@ -80,7 +80,7 @@ namespace TerraMir.Core
                 return new[] { x + ox + ox / l * .05, land.CurY[c] + p[1] + .02, z + oz + oz / l * .05, Math.Atan2(-ox, -oz) };
             }
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            double x0 = i + .5 + (r1 - .5) * .36, z0 = j + .5 + (r2 - .5) * .36;
+            double x0 = land.StandX(i, j, r1), z0 = land.StandZ(i, j, r2);
             if (K == 1)
             {
                 double sc = (.85 + r3 * .4) * 1.05, th = r3 * 6.28;
@@ -107,7 +107,7 @@ namespace TerraMir.Core
         }
 
         // freeGround58(c)
-        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         // ffPick(R)

@@ -69,7 +69,7 @@ namespace TerraMir.Core
         public bool Ok() => (Season == null || Season()) && !((WetK != null ? WetK() : 0) > .05) && (Eve != null ? Eve() : 0) < .6 && CamDist() < 44;
 
         // lvFree
-        bool FreeCell(int c, int h) => land.Heights[c] == h && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c)
+        bool FreeCell(int c, int h) => land.Heights[c] == h && land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Rock[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c)
             && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !(Busy != null && Busy(c));
 
         // vkSeen: nothing tall between the cell and the camera

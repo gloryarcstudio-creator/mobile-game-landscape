@@ -44,7 +44,7 @@ namespace TerraMir.Core
         // sackOk(): summer (v540 is always summer), not late in the day nor in the rain
         public bool SackOk() => EveNow() < .62 && !(Rain != null && Rain(.3));
 
-        bool SkFree(int c, int y) => c >= 0 && Hgt(c) == y && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0
+        bool SkFree(int c, int y) => c >= 0 && Hgt(c) == y && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0
                                      && land.Rock[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c);
 
         // skAxis(c): the track through the cell's middle, its angle and half length (.62, else .42), the first of eight

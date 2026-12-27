@@ -576,10 +576,10 @@ namespace TerraMir
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
-            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); }   // step U682: the beach is not a meadow
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land, false);
             Surface.RebuildAll();
-            Lands = Lands.FromWorld(World, Land);
+            Lands = Lands.FromWorld(World, Land); if (Land.ArtRevision >= 455) Land.Garden = HeadlandPlanting.Cells(Land, Lands);
             // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes
             // from boulders the residents clear (step U10).
             Works = new Earthworks(Land, Lands, Surface);
@@ -1157,7 +1157,7 @@ namespace TerraMir
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1; scene.CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
-                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c) || SightNow() != null && SightNow().Planted(c);
+                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c) || Land.Garden != null && Land.Garden[c] || SightNow() != null && SightNow().Planted(c);
                 if (Land.ArtRevision >= 455) { scene.Clock = () => Time.time; scene.Shown = (x, z, up) => SightNow().Seen(x, z, up, scene.CamPX() - scene.CamX(), scene.CamPY() - 1.2, scene.CamPZ() - scene.CamZ()); }   // step U683
                 scene.KidAt = c => Kids.At(c, null);
                 scene.KidsNear = (x, z, r) => { int n = 0; foreach (var k in Kids.List) if (TerraMath.JsHypot(k.X - x, k.Z - z) < r) n++; return n; };
@@ -1724,7 +1724,7 @@ namespace TerraMir
             if (Folk?.Ways != null)                          // step U686: the garden's rocks and trees moved
             {
                 if (garden == null) garden = GetComponent<HeadlandGarden>();
-                if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
+                if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); if (Land.ArtRevision >= 455) Land.Garden = Folk.Ways.Solid; }
             }
             Thin(); DrawLanes(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Land.Pads != null && Land.Pads.Look()) foreach (int c in Land.Pads.Changed) Surface.Activate(c);      // step U918

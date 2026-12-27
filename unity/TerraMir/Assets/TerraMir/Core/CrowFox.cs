@@ -96,7 +96,7 @@ namespace TerraMir.Core
         void PlaceRock(int i, int j, out double x, out double z, out double s, out double th, out double wx, out double wz, out double gy)
         {
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            x = i + .5 + (r1 - .5) * .36; z = j + .5 + (r2 - .5) * .36; s = .85 + r3 * .4; th = r3 * 6.28;
+            x = land.StandX(i, j, r1); z = land.StandZ(i, j, r2); s = .85 + r3 * .4; th = r3 * 6.28;
             wx = TerraMath.Wdx(x, z); wz = TerraMath.Wdz(x, z); gy = land.SampleY(x, z) - .012;
             rx = x + wx; rz = z + wz; rs = s; rth = th; rgy = gy;
         }

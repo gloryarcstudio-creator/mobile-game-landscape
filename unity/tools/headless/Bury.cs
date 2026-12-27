@@ -44,6 +44,34 @@ static class Bury
         }
     }
 
+    // bury=walls (step U970): trees, bushes and stones that stand partly in a building: how many of their corners are between its walls, and how deep
+    public static void Walls(LandView v, Action<float> step)
+    {
+        Rec.Keep = true; step(.05f); Rec.Keep = false; var homes = new List<(string name, Matrix4x4 to, float x0, float x1, float z0, float z1, float low, float high, float x, float z)>(); var found = new List<(double deep, string words)>();
+        foreach (var d in Rec.Draws)
+        {
+            if (!d.mesh.name.StartsWith("bld_") || !d.mesh.isReadable) continue; var c = d.mesh.vertices; var wall = c.Where(p => p.y > .45f && p.y < .8f).ToArray(); if (wall.Length < 8) continue; float high = c.Max(p => p.y);
+            for (int q = 0; q < d.n; q++) { var o = d.at[q].MultiplyPoint3x4(Vector3.zero); homes.Add((d.mesh.name, d.at[q].inverse, wall.Min(p => p.x), wall.Max(p => p.x), wall.Min(p => p.z), wall.Max(p => p.z), .1f, high, o.x, o.z)); }
+        }
+        foreach (var d in Rec.Draws)
+        {
+            string s = d.mesh.name; if (!d.mesh.isReadable || !(s.StartsWith("Flora ") || s.StartsWith("crag") || s == "rockGroup" || s == "bluff" || s.StartsWith("Building dec_") || Plants447.Contains(s))) continue; var c = d.mesh.vertices; if (c.Length == 0 || c.Length > 60000) continue;
+            for (int q = 0; q < d.n; q++)
+            {
+                var o = d.at[q].MultiplyPoint3x4(Vector3.zero); foreach (var h in homes)
+                {
+                    if (Math.Abs(o.x - h.x) > 3.5 || Math.Abs(o.z - h.z) > 3.5) continue; var to = h.to * d.at[q]; double deep = 0; int within = 0;
+                    foreach (var p in c) { var w = to.MultiplyPoint3x4(p); if (w.y < h.low || w.y > h.high) continue; double off = Math.Min(Math.Min(w.x - h.x0, h.x1 - w.x), Math.Min(w.z - h.z0, h.z1 - w.z)); if (off < .03) continue; within++; deep = Math.Max(deep, off); }
+                    if (within > 0) found.Add((deep, $"  {s,-22} {deep:0.00} deep ({100.0 * within / c.Length:0}%) in {h.name} at {h.x:0.0},{-h.z:0.0}, stands at {o.x:0.00},{-o.z:0.00}"));
+                }
+            }
+        }
+        foreach (var g in homes.GroupBy(h => h.name)) { var h = g.First(); Console.WriteLine($"W {h.name} {h.x0:0.00} {h.x1:0.00} {h.z0:0.00} {h.z1:0.00} high {h.high:0.00}"); }
+        foreach (var g in Rec.Draws.Where(d => d.mesh.isReadable && (d.mesh.name.StartsWith("Flora ") || d.mesh.name.StartsWith("crag") || d.mesh.name == "rockGroup" || d.mesh.name == "bluff" || Plants447.Contains(d.mesh.name))).GroupBy(d => d.mesh.name)) { var c = g.First().mesh.vertices; string w = ""; for (float y = 0; y < 1.8f; y += .3f) { var l = c.Where(p => p.y >= y && p.y < y + .3f).ToArray(); w += $" {(l.Length == 0 ? 0 : l.Max(p => Math.Sqrt(p.x * p.x + p.z * p.z))):0.00}"; } Console.WriteLine($"R {g.Key} {w}"); }
+        Console.WriteLine($"in the walls: {found.Count}, {homes.Count} buildings"); foreach (var g in found.GroupBy(f => f.words.Trim().Split(' ')[0] + " " + f.words.Trim().Split(' ')[1]).OrderByDescending(g => g.Count()).Take(12)) Console.WriteLine($"  {g.Key}: {g.Count()}"); foreach (var f in found.OrderByDescending(f => f.deep).Take(60)) Console.WriteLine(f.words);
+    }
+    static readonly HashSet<string> Plants447 = new HashSet<string> { "bougainvillea", "sageGarden", "lavender", "coastOlive", "coastCypress", "coastFan453", "palmFan", "hibiscus" };
+
     // bury=panes (with eve=1): how far every lit pane that is laid over a building hangs from the walls that are drawn (step U920: those of the boat station were beside it)
     public static void Panes(LandView v, Action<float> step)
     {

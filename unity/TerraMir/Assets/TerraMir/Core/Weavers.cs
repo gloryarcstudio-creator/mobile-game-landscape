@@ -136,7 +136,7 @@ namespace TerraMir.Core
             Sc = (.85 + TerraMath.Hash(i + 13, j + 29) * .4) * Grown(C);
             // treeTop(c)
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, s = (.85 + r3 * .4) * Grown(C);
+            double x = land.StandX(i, j, r1), z = land.StandZ(i, j, r2), s = (.85 + r3 * .4) * Grown(C);
             Tx = x + TerraMath.Wdx(x, z); Top = land.Treetop(C, s); Tz = z + TerraMath.Wdz(x, z);
         }
 

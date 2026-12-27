@@ -42,7 +42,7 @@ namespace TerraMir.Core
         }
 
         // pmCell: a cell to ride to: open land, a path or off the shore
-        bool Goal(int c, bool path) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !sites.WaterAt(c)
+        bool Goal(int c, bool path) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !sites.WaterAt(c)
             && !Held(c) && (path ? land.Path[c] != 0 : !folk.IsShore(c));
         double Off(int c, double x, double z) => Hyp(c % land.W + .5 - x, c / land.W + .5 - z);
 

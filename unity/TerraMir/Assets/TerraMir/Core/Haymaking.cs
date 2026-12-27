@@ -22,7 +22,7 @@ namespace TerraMir.Core
             Scythe = NewPart("rs_hay_scythe", 12, true); Row = NewTinted("rs_hay_row", 90, true);
         }
 
-        bool Meadow(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c) && !Held(c)
+        bool Meadow(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c) && !Held(c)
                                && !Hays.Exists(h => h.C == c) && Empty(c) && land.Green(c);   // hayOk
         bool Open(int c)
         {

@@ -32,7 +32,7 @@ namespace TerraMir.Core
             Bee = NewPart("rs_roj_bee", N, false); Cluster = NewPart("rs_roj_cluster", 1, true); Box = NewPart("rs_roj_box", 2, true); Hat = NewPart("rs_roj_hat", 12, false);
         }
 
-        bool Room(int c, int tree) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.Heights[c] >= 2 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && land.Heights[c] == land.Heights[tree];   // rojStand
+        bool Room(int c, int tree) => land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.Heights[c] >= 2 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && land.Heights[c] == land.Heights[tree];   // rojStand
         int Beside(int tree)   // rojKc
         {
             int i = tree % land.W, j = tree / land.W;

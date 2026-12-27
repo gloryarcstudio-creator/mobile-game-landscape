@@ -73,7 +73,7 @@ namespace TerraMir.Core
             return spots;
         }
 
-        bool Free(int c) => land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c);
+        bool Free(int c) => land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c);
 
         bool Go(Folk.Person f, Building b, int most, string words)
         {

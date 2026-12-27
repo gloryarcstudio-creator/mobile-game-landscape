@@ -57,7 +57,7 @@ namespace TerraMir.Core
         bool Home()                                    // brtnHome: to one of the three nearest houses, else to a free cell 6 away
         {
             var f = F; Free(.6, 1); f.X = Sx; f.Z = Sz; var L = sites.List.FindAll(b => b.T == "house" && b.Done && !b.Ruin && Hyp(b.I + 1 - f.X, b.J + 1 - f.Z) < 30); Sort(L, (p, q) => Hyp(p.I + 1 - f.X, p.J + 1 - f.Z) - Hyp(q.I + 1 - f.X, q.J + 1 - f.Z));
-            bool Dry(int x) => land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x);
+            bool Dry(int x) => land.Obj[x] == 0 && !land.Thorny(x) && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x);
             for (int n = 0; n < L.Count && n < 3; n++) { var b = L[n]; if (Leave(folk.BfsPath(folk.CellOf(f), x => sites.InRing(x, b) && Dry(x)), 60)) return true; }
             return Leave(folk.BfsPath(folk.CellOf(f), x => Hyp(x % land.W + .5 - f.X, x / land.W + .5 - f.Z) >= 6 && Dry(x)), 20);
         }

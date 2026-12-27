@@ -62,7 +62,7 @@ namespace TerraMir.Core
         bool NearCam(int c) => TerraMath.JsHypot(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 12 && CamDist() < 40;
 
         // ttFlat(c, h) (the seasonal piece by the hall, decC, is not ported)
-        bool Flat(int c, int h) => !land.Warm(c) && land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0
+        bool Flat(int c, int h) => !land.Warm(c) && land.Heights[c] == h && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0
                                    && !lands.Hidden(c) && !sites.WaterAt(c) && !folk.IsShore(c);
 
         // ttSide(c, h)

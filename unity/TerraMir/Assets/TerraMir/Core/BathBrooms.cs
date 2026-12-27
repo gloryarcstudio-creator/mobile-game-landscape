@@ -31,7 +31,7 @@ namespace TerraMir.Core
 
         // nbTree: a grown tree that nobody holds or means to fell; sncFree: free dry ground, a path too
         bool Tree(int c) => folk.GrowS[c] == 0 || folk.GrowS[c] > .9 ? folk.Mark[c] == 0 && !folk.Reserved.Contains(c) && !Held(c) && (TreeTaken == null || !TreeTaken(c)) : false;
-        bool Bare(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+        bool Bare(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
 
         public bool Start(bool any)
         {

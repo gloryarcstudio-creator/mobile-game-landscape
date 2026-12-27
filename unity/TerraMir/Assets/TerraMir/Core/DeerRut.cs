@@ -72,7 +72,7 @@ namespace TerraMir.Core
         }
 
         // lsyCell(q, h)
-        bool Cell(int q, int h) => land.Obj[q] == 0 && land.Bld[q] == 0 && land.Path[q] == 0 && land.StairCell[q] == 0 && land.BridgeAt[q] == 0 && !lands.Hidden(q) && !sites.WaterAt(q) && land.Heights[q] == h;
+        bool Cell(int q, int h) => land.Obj[q] == 0 && !land.Thorny(q) && land.Bld[q] == 0 && land.Path[q] == 0 && land.StairCell[q] == 0 && land.BridgeAt[q] == 0 && !lands.Hidden(q) && !sites.WaterAt(q) && land.Heights[q] == h;
 
         // lsyBeast(x, z, rb, rp, rh, rd)
         string Beast(double x, double z, double rb, double rp, double rh, double rd)

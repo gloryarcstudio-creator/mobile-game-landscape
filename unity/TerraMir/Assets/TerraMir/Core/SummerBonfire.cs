@@ -33,7 +33,7 @@ namespace TerraMir.Core
         public bool Shown => C >= 0;                   // decShown
         public override bool Takes(int c) => c == C && C >= 0 || base.Takes(c);
 
-        bool Good(int c, Building h) => c >= 0 && land.Heights[c] == land.Heights[land.Idx(h.I, h.J)] && land.Bld[c] == 0 && land.Obj[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0
+        bool Good(int c, Building h) => c >= 0 && land.Heights[c] == land.Heights[land.Idx(h.I, h.J)] && land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.BridgeAt[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0
             && land.Path[c] == 0 && !lands.Hidden(c) && !(Dug != null && Dug(c));   // decOk
 
         int Pick(Building h)   // decPick

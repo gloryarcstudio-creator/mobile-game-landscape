@@ -27,7 +27,7 @@ namespace TerraMir.Core
         }
 
         public bool On() => EveNow > .3 && !(Wet > .3) && (Will == null || Will());   // kupOn
-        bool Shore(int c) => Sandpipers.LowShore(land, lands, sites, c) && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c);
+        bool Shore(int c) => Sandpipers.LowShore(land, lands, sites, c) && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c);
 
         public override bool Wander(Folk.Person f)   // seekKup
         {

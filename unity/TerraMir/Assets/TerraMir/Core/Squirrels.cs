@@ -46,7 +46,7 @@ namespace TerraMir.Core
         {
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            return new[] { i + .5 + (r1 - .5) * .36, j + .5 + (r2 - .5) * .36, (.85 + r3 * .4) * Grown(c) };
+            return new[] { land.StandX(i, j, r1), land.StandZ(i, j, r2), (.85 + r3 * .4) * Grown(c) };
         }
 
         // sqTrees(ci, cj, R): the grown trees out of the fog in the square round ci, cj

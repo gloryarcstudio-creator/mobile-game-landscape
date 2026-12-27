@@ -7,6 +7,8 @@ static class Among
     sealed class Kind { public double Times; public float Deep; public string At = ""; }
     // walls=1 (step U923): whose feet are on the cells of a finished building instead, below its roof
     public static bool Walls;
+    // stones=1 (step U970): in one of the large stones of the headland
+    public static bool Stones;
     // thorns=1 (step U956): what is drawn on the ground within so far of a cactus or an agave instead
     public static bool Thorns; const float PRICKS = .30f;
     static void Prick(LandView v, float seconds, Action<float> step)
@@ -23,7 +25,7 @@ static class Among
         if (Thorns) { Prick(v, seconds, step); return; }
         Rec.Keep = true; step(.05f); Rec.Keep = false; var seen = new HashSet<string>(); foreach (var d in Rec.Draws)
         {
-            string s = d.mesh.name; int k = s.IndexOf("dec_"); if (k < 0) continue; s = s.Substring(k).Split(' ')[0]; seen.Add(s); var c = d.mesh.V; var tri = d.mesh.Sub[d.part];
+            string s = d.mesh.name; int k = Stones ? (Boulders.Is(s) || s == "bougainvillea" || s == "sageGarden" || s == "lavender" || s == "hibiscus" ? 0 : -1) : s.IndexOf("dec_"); if (k < 0) continue; s = s.Substring(k).Split(' ')[0]; seen.Add(s); var c = d.mesh.V; var tri = d.mesh.Sub[d.part];
             for (int q = 0; q < d.n; q++) for (int i = 0; i + 2 < tri.Length; i += 3)
             {
                 var a = d.at[q].MultiplyPoint3x4(c[tri[i]]); var b = d.at[q].MultiplyPoint3x4(c[tri[i + 1]]); var e = d.at[q].MultiplyPoint3x4(c[tri[i + 2]]); var n = Vector3.Cross(b - a, e - a); if (n.y < .5f * n.magnitude || n.magnitude < .002f) continue;

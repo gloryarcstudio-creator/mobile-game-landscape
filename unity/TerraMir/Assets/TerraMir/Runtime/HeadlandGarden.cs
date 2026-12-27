@@ -58,7 +58,7 @@ namespace TerraMir
             foreach (var (k, m) in places) if (view.Sites.Campaign.Places.Stage[k] >= Mysteries.READY) At(m, 0, (float)SHINE[k, 0], SHINE[k, 1], SHINE[k, 2]);
         }
 
-        SiteView houses;
+        SiteView houses; readonly List<Scree.Stone> heap=new List<Scree.Stone>(); Scree scree;
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {
@@ -67,20 +67,22 @@ namespace TerraMir
             int open = view.Lands.VisibilityMask();
             // step U938: something stands or is gone; only if it is on a cell of the garden the garden is planted anew (it took the longest of all that followed a single picked berry)
             if (props!=land.ObjVersion) { props=land.ObjVersion; int now=HeadlandPlanting.Taken(land); if (now!=taken) { taken=now; replant=true; } }
-            if (Time.unscaledTime>=next && (replant || visibility!=open || ground!=view.GroundVersion || sites!=view.Sites.Version ||
+            if (Time.unscaledTime>=next && (replant || scree!=land.Scree || visibility!=open || ground!=view.GroundVersion || sites!=view.Sites.Version ||
                 bridges!=land.BridgeVersion || stairs!=land.StairVersion || brook!=(view.Brook?.MeshV ?? 0)))
             {
-                visibility=open; replant=false;
+                visibility=open; replant=false; scree=land.Scree;
                 next=Time.unscaledTime+.22f;
                 ground=view.GroundVersion; sites=view.Sites.Version; bridges=land.BridgeVersion; stairs=land.StairVersion; brook=view.Brook?.MeshV ?? 0;
-                Placed++; foreach(var batch in batches.Values) batch.Clear();
+                Placed++; foreach(var batch in batches.Values) batch.Clear(); heap.Clear();
                 foreach(var item in HeadlandPlanting.Sample(land,view.Lands))
                 {
                     if(Shrubs.InBrook(item.Kind,item.X,item.Z,item.Size,view.Brook?.Pts)) continue;   // step U774
                     if(!batches.TryGetValue(item.Kind,out var batch)) batches[item.Kind]=batch=new List<Matrix4x4>();
+                    if(land.Scree!=null && land.Scree.Knows(item.Kind)) heap.Add(new Scree.Stone {Kind=item.Kind,X=item.X,Y=item.Y,Z=item.Z,Rot=item.Turn,Size=item.Size});      // step U970
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));
                 }
+                land.Scree?.Lay(1,heap);
                 arches.Clear(); foreach (int c in Monuments.Arches(land)) if (!view.Lands.Hidden(c)) { double x = c % land.W + .5, z = c / land.W + .5; arches.Add(Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.Euler(0, -(float)Monuments.ARCH_TURN * Mathf.Rad2Deg, 0), Vector3.one)); }
                 places.Clear(); var old = view.Sites.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Open(k)) { double x = old.Cell[k] % land.W + .5, z = old.Cell[k] / land.W + .5; places.Add((k, Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.identity, Vector3.one))); }
                 if(view.Sites.Campaign.FestivalHeld && view.Sites.Hall!=null)

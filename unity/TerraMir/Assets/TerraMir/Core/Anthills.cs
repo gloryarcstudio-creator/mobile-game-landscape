@@ -75,7 +75,7 @@ namespace TerraMir.Core
         {
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1);
-            return new[] { i + .5 + (r1 - .5) * .36, j + .5 + (r2 - .5) * .36 };
+            return new[] { land.StandX(i, j, r1), land.StandZ(i, j, r2) };
         }
 
         // ahScan(): the three nearest (a stable sort, as the page's); new mounds, trails and ants when they change

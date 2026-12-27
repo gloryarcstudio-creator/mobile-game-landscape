@@ -77,7 +77,7 @@ namespace TerraMir.Core
 
         int CellAt(double x, double z) => Guide.CellAt(land, x, z);
 
-        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c);
+        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c);
 
         // gglP(s): the point s along the path and the way it goes there
         double[] At(double sv)

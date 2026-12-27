@@ -61,7 +61,7 @@ namespace TerraMir.Core
         bool Want() => (Eve != null ? Eve() : 0) < .65 && !((WetK != null ? WetK() : 0) > .4) && CamDist() < 40;
 
         // freeGround58(c)
-        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         // krCell(c): free shore ground, not water, less than .35 above the water

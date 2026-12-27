@@ -61,7 +61,7 @@ namespace TerraMir.Core
         bool Ok() => Season() && (Eve != null ? Eve() : 0) < .6 && !Storm() && !((RainK != null ? RainK() : 0) > .3) && CamDist() < 32;
 
         // brdCell(c): freeGround58, no path, water or shore
-        bool Cell(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
+        bool Cell(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
                             && !lands.Hidden(c) && land.Path[c] == 0 && !sites.WaterAt(c) && !folk.IsShore(c);
 
         // brdLevel(x, z, y, r): six points round x, z within .03 of y

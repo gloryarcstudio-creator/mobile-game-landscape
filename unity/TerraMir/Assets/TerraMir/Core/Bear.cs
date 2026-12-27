@@ -71,7 +71,7 @@ namespace TerraMir.Core
         }
 
         // brCell(c, h): free ground (at level h, when given) by the trees, away from buildings and paths
-        public bool Cell(int c, int h = -1) => !land.Warm(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2
+        public bool Cell(int c, int h = -1) => !land.Warm(c) && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2
             && (h < 0 || land.Heights[c] == h) && !lands.Hidden(c) && TreeN(c) > 0 && !NearB(c);
 
         // brRegion(a): such cells joined to a at its level, about 60 at most, in the order they were found

@@ -18,7 +18,7 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh, LowMesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        uint standing; int placedOn = -1, groundSeen = -1, openSeen = -1, objSeen = -1, growSeen = -1;
+        readonly List<Scree.Stone> heap = new List<Scree.Stone>(); uint standing; int placedOn = -1, builtOn = -1, groundSeen = -1, openSeen = -1, objSeen = -1, growSeen = -1;
         readonly List<(Kind of, int at, int c)> saplings = new List<(Kind, int, int)>(); readonly Matrix4x4[] one = new Matrix4x4[1]; readonly Plane[] edges = new Plane[6];
         Material stone750; bool climate;
         static readonly int BreezeId = Shader.PropertyToID("_Breeze");
@@ -77,7 +77,7 @@ namespace TerraMir
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
                 foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // step U963
             }
-            if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
+            if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.TryGetValue(Lianas.TREE, out var wild)) Overgrow(grove, wild, gamma);      // step U959
             if (View.Land.ArtRevision >= 455) foreach (var k in kinds.Values) if (k.Mat == foliage && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(foliage); k.Mat.SetVector("_Crown", crown); }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
@@ -125,6 +125,14 @@ namespace TerraMir
                 r.Add(key, pos, k.Mesh.triangles);
             }
             return r;
+        }
+
+        // step U970: how high the large stones are, those of the map and of the garden (Core/Scree)
+        static readonly string[] HEAPS = { "boulder", "graniteBoulder", "snowBoulder" };
+        void Heaps(HeadlandArt art)
+        {
+            var r = new Scree(View.Land); void Add(string key, Mesh m) { if (m == null) return; var v = m.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; } r.Add(key, pos, m.triangles); }
+            foreach (string key in HEAPS) if (kinds.TryGetValue(key, out var k)) Add(key, k.Mesh); foreach (var kv in art.Meshes) if (Boulders.Is(kv.Key)) Add(kv.Key, kv.Value); View.Land.Scree = r;
         }
 
         static Mesh Fir(string kind, bool far, bool gamma)
@@ -201,7 +209,7 @@ namespace TerraMir
 
         void Place()
         {
-            uint stand = 0; bool moved = View.GroundVersion != placedOn; placedOn = View.GroundVersion;
+            uint stand = 0; int built = View.Sites?.Version ?? 0; bool moved = View.GroundVersion != placedOn || built != builtOn; placedOn = View.GroundVersion; builtOn = built;
             var all = Flora.Build(View.Land, View.Lands, null, View.Folk.GrowS); saplings.Clear();
             foreach (var kv in all)
             {
@@ -209,6 +217,7 @@ namespace TerraMir
                 if (k.Mats.Length != kv.Value.Count) k.Mats = new Matrix4x4[kv.Value.Count];
                 for (int q = 0; q < kv.Value.Count; q++) { int c = kv.Value[q].Cell; unchecked { uint h = (uint)c * 2654435761u; stand += (h ^ h >> 15) * 2246822519u; } k.Mats[q] = ToMatrix(kv.Value[q]); if (View.Land.Obj[c] == Flora.T_TREE && View.Folk.GrowS[c] < 1) saplings.Add((k, q, c)); }
             }
+            if (View.Land.Scree != null) { heap.Clear(); foreach (string key in HEAPS) if (all.TryGetValue(key, out var l)) foreach (var p in l) heap.Add(new Scree.Stone { Kind = key, X = p.X, Y = p.Y, Z = p.Z, Rot = p.Rot, Size = p.Scale }); View.Land.Scree.Lay(0, heap); }
             if (moved || stand != standing || Placed == 0) { standing = stand; Placed++; }      // step U938: a bush with berries is as high as one without: nobody has to look again at what hides what
         }
 
@@ -225,7 +234,7 @@ namespace TerraMir
         {
             if (stone750 != null && !climate) { climate = View.Climate(stone750); var carved = View.GetComponent<HeadlandArt>()?.Carved; if (climate && carved != null) View.Climate(carved); }
             int open = View.Lands.VisibilityMask();
-            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen)
+            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || (View.Sites?.Version ?? 0) != builtOn)      // step U970: beside a new house they leave room
             { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; growSeen = View.Land.GrowVersion; Place(); }
             else if (View.Land.GrowVersion != growSeen) { growSeen = View.Land.GrowVersion; Grow(); }
             Shader.SetGlobalFloat(BreezeId, Time.time * .9f);   // breeze118 = waterTime * .9

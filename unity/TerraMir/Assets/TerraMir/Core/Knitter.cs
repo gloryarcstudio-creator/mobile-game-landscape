@@ -26,7 +26,7 @@ namespace TerraMir.Core
         }
 
         public bool Ok() => EveNow < .55 && !(Wet > .15) && CamDist() < 40;   // vzOk
-        bool Clear(int c, Building b) => cats.Land(c, b) && land.Obj[c] == 0 && !sites.WaterAt(c);   // vzCell
+        bool Clear(int c, Building b) => cats.Land(c, b) && land.Obj[c] == 0 && !land.Thorny(c) && !sites.WaterAt(c);   // vzCell
 
         public bool Start(bool any)
         {

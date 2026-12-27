@@ -20,7 +20,7 @@ namespace TerraMir.Core
             return -1;
         }
         public int StallOf(Folk.Person f) { var g = Of(f); return g == null || !g.There ? -1 : Array.IndexOf(day.C, Stall(g.C)); }   // step U645
-        bool Place(int c) => Stall(c) >= 0 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2 && Empty(c) && Array.IndexOf(day.C, c) < 0;
+        bool Place(int c) => Stall(c) >= 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2 && Empty(c) && Array.IndexOf(day.C, c) < 0;
 
         public override bool Wander(Folk.Person f)   // seekBzr
         {

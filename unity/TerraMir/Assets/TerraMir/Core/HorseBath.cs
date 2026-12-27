@@ -32,7 +32,7 @@ namespace TerraMir.Core
 
         bool Ok() => EveNow < .5 && !(Wet > .2) && CamDist() < 40;   // bhOk
         bool Water(double x, double z) => sites.WaterAt(CellAt(x, z));
-        bool Run(int c, int h) => land.Heights[c] == h && land.Bld[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (land.Obj[c] == 0 || land.Obj[c] == 10);   // bhLand
+        bool Run(int c, int h) => land.Heights[c] == h && land.Bld[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (land.Obj[c] == 0 && !land.Thorny(c) || land.Obj[c] == 10);   // bhLand
 
         public bool Start(bool any)
         {

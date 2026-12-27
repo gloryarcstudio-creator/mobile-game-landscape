@@ -155,7 +155,7 @@ namespace TerraMir.Core
             {
                 int c = sorted[m].Value, i = c % land.W, j = c / land.W;
                 double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-                C = c; Rx = i + .5 + (r1 - .5) * .36; Rz = j + .5 + (r2 - .5) * .36; Ry = r3 * 6.28; S = .85 + r3 * .4; Gy = land.CurY[c]; Ox = TerraMath.Wdx(Rx, Rz); Oz = TerraMath.Wdz(Rx, Rz);
+                C = c; Rx = land.StandX(i, j, r1); Rz = land.StandZ(i, j, r2); Ry = r3 * 6.28; S = .85 + r3 * .4; Gy = land.CurY[c]; Ox = TerraMath.Wdx(Rx, Rz); Oz = TerraMath.Wdz(Rx, Rz);
                 double a0 = Ry + .5 + Math.PI;
                 foreach (double da in new[] { 0, .5, -.5, 1, -1, 1.5, -1.5 })
                 {

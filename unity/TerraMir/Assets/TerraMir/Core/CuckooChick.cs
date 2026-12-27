@@ -109,7 +109,7 @@ namespace TerraMir.Core
             {
                 int i = bc % land.W, j = bc / land.W;
                 double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1);
-                double ox = i + .5 + (r1 - .5) * .36, oz = j + .5 + (r2 - .5) * .36;
+                double ox = land.StandX(i, j, r1), oz = land.StandZ(i, j, r2);
                 C = bc; W = new[] { TerraMath.Wdx(ox, oz), TerraMath.Wdz(ox, oz) }; Gy = land.SampleY(ox, oz) - .012;
                 Pw = new[] { bP[0] + W[0], bP[2], bP[1] + W[1] };
                 CY = ua + (Rand() < .5 ? 1.57 : -1.57); Ua = ua; Said = false; Ch = 0; Snd = 0; I = -1;

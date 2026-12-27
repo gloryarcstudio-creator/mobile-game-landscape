@@ -275,7 +275,7 @@ namespace TerraMir.Core
         {
             int i = c % land.W, j = c / land.W; double g = folk.GrowS[c] != 0 ? folk.GrowS[c] : 1;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            return new[] { i + .5 + (r1 - .5) * .36, j + .5 + (r2 - .5) * .36, (.85 + r3 * .4) * g };
+            return new[] { land.StandX(i, j, r1), land.StandZ(i, j, r2), (.85 + r3 * .4) * g };
         }
         // sqTrees: the grown trees out of the fog in the square round ci, cj
         protected List<int> GrownTrees(int ci, int cj, int R)

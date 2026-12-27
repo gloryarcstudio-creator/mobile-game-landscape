@@ -55,7 +55,7 @@ namespace TerraMir.Core
                      && CamDist() < 42;
 
         // freeGround58(c)
-        bool Free(int c) => !land.Cold(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => !land.Cold(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         // lwGround(c): free ground, not water or the shore

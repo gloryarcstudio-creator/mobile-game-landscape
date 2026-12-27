@@ -77,7 +77,7 @@ namespace TerraMir.Core
                     if (land.Obj[c] != Flora.T_BUSH || land.Region[c] != 5 || lands.Hidden(c)) continue;
                     if (TerraMath.JsHypot(i + .5 - cx, j + .5 - cz) > 8) continue;
                     double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-                    double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, sc = (.85 + r3 * .4) * 1.15;
+                    double x = land.StandX(i, j, r1), z = land.StandZ(i, j, r2), sc = (.85 + r3 * .4) * 1.15;
                     tg.Add(new Target { C = c, X = x + TerraMath.Wdx(x, z), Y = land.SampleY(x, z) - .012, Z = z + TerraMath.Wdz(x, z), Sc = sc });
                 }
             if (lts != null)

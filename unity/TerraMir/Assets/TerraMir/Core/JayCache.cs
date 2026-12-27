@@ -65,12 +65,12 @@ namespace TerraMir.Core
         {
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
-            double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, sc = (.85 + r3 * .4) * Grown(c);
+            double x = land.StandX(i, j, r1), z = land.StandZ(i, j, r2), sc = (.85 + r3 * .4) * Grown(c);
             return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, sc), z + TerraMath.Wdz(x, z) };
         }
 
         // freeGround58(c)
-        bool Free(int c) => !land.Warm(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
+        bool Free(int c) => !land.Warm(c) && land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
                             && land.Rock[c] == 0 && !lands.Hidden(c);
 
         bool Low(int u, int v, int h0) => !land.Inb(u, v) || land.Heights[land.Idx(u, v)] < h0;

@@ -53,7 +53,7 @@ namespace TerraMir.Core
         bool Ok() { double eve = Eve != null ? Eve() : 0; return Season() && eve > .4 && eve < .95 && !((WetK != null ? WetK() : 0) > .3) && CamDist() < 34; }
 
         // kzCell(c): freeGround58, no path, water or shore
-        bool Cell(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
+        bool Cell(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
                             && !lands.Hidden(c) && land.Path[c] == 0 && !sites.WaterAt(c) && !folk.IsShore(c);
 
         // kzStart(false)

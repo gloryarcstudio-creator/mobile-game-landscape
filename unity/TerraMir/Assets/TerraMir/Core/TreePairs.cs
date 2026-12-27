@@ -51,7 +51,7 @@ namespace TerraMir.Core
         }
 
         // lvFree
-        bool Free(int c, int h) => c >= 0 && land.Heights[c] == h && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c)
+        bool Free(int c, int h) => c >= 0 && land.Heights[c] == h && land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Rock[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c)
             && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !Held(c);
 
         // vkSeen

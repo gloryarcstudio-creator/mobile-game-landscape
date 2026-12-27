@@ -10,6 +10,7 @@ namespace TerraMir.Core
     public sealed class Wayfinder
     {
         public const double AROUND = 11;               // what stepping into a cell with something in it costs more (a step costs 5, on a road 3)
+        public const double STONE = 26;                // and into one with a large stone or a plant of the garden (step U970): nobody climbs where there is a way round of five cells
         const int LONG = 14;                           // cells of the way in one stride
         const double SIDE = .3, STEP = .2;             // the free width on each side of the line
         readonly LandShape land; readonly Lands lands;
@@ -18,6 +19,9 @@ namespace TerraMir.Core
         public Wayfinder(LandShape land, Lands lands) { this.land = land; this.lands = lands; Solid = new bool[land.N]; }
 
         public bool Free(int c) => land.Obj[c] == 0 && !Solid[c] && !land.Burns(c) && !land.Thorny(c);
+
+        // what a step into the cell costs more
+        public double Toll(int c) => Free(c) ? 0 : land.Scree != null && (land.Obj[c] == Flora.T_BOULDER || Solid[c]) ? STONE : AROUND;
 
         // open ground
         bool Open(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0 && land.StairCell[c] == 0

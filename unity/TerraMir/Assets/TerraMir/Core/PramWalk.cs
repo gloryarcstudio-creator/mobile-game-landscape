@@ -19,7 +19,7 @@ namespace TerraMir.Core
         public PramWalk(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 166) : base(land, lands, sites, folk, seed) { Cool = 45; Pram = NewPart("rs_pm_pram", 1, true); }
 
         bool Ok() => EveNow < .5 && !(Wet > .2) && CamDist() < 44;   // pmOk
-        bool Fits(int c, bool path) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !sites.WaterAt(c) && !Held(c)
+        bool Fits(int c, bool path) => land.Heights[c] >= 2 && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !sites.WaterAt(c) && !Held(c)
             && (path ? land.Path[c] != 0 : !folk.IsShore(c));   // pmCell
 
         public bool Start(bool any)
