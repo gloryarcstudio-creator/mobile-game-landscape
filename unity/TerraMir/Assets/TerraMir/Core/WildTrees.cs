@@ -46,9 +46,9 @@ namespace TerraMir.Core
         }
 
         // the tree with all of it
-        public static MeshData Make(MeshData tree, Dress dress, bool far) => Lianas.Hung(tree, dress.Lines, far, m =>
+        public static MeshData Make(MeshData tree, Dress dress, bool far) => Lianas.Hung(tree, dress.Lines, far, (m, moss) =>
         {
-            if (dress.Look == MOSS) { Moss(m, tree, far); int s = 0; foreach (var (at, o) in dress.Spots) Rosette(m, at, o, s++, far); } else if (dress.Look != LIANAS) { int s = 0; foreach (var (at, o) in dress.Spots) Bunch(m, at, o, dress.Look, s++, far); }
+            if (dress.Look == MOSS) { Moss(m, tree, far, moss); int s = 0; foreach (var (at, o) in dress.Spots) Rosette(m, at, o, s++, far); } else if (dress.Look != LIANAS) { int s = 0; foreach (var (at, o) in dress.Spots) Bunch(m, at, o, dress.Look, s++, far); }
         });
 
         // blossoms side by side over a bough: round, paler in the middle; from afar one spot of petals
@@ -63,19 +63,20 @@ namespace TerraMir.Core
             }
         }
 
-        // curtains of moss under the rim of the crown: strands side by side, each a strip that narrows to its end and sways a little
-        static void Moss(Sculpt m, MeshData tree, bool far)
+        // curtains of moss under the rim of the crown: each beard two bent cards with the picture of Core/Mosses, one across the other (strips of geometry until step U1008)
+        static void Moss(Sculpt m, MeshData tree, bool far, Barks.Coat moss)
         {
             for (int k = 0; k < STRANDS; k++)
             {
-                double a = 2 * Math.PI * (k + .6 * Sculpt.Dice(k, 71)) / STRANDS, co = Math.Cos(a), si = Math.Sin(a), rim = .4; while (rim < 1.3 && Lianas.Leaves(tree, co * (rim + .03), si * (rim + .03), out _, out _)) rim += .03; rim *= .97 - .22 * Sculpt.Dice(k, 72); if (!Lianas.Leaves(tree, co * rim, si * rim, out double low, out _)) continue;
-                int hairs = far ? 1 : 3; double from = low + .06; for (int h = 0; h < hairs; h++)
+                double a = 2 * Math.PI * (k + .6 * Sculpt.Dice(k, 71)) / STRANDS, co = Math.Cos(a), si = Math.Sin(a), rim = .4; while (rim < 1.3 && Lianas.Leaves(tree, co * (rim + .03), si * (rim + .03), out _, out _)) rim += .03; rim *= .93 - .22 * Sculpt.Dice(k, 72); if (!Lianas.Leaves(tree, co * rim, si * rim, out double low, out _)) continue;
+                double from = low + .10, end = Lianas.HEADS + (from - Lianas.HEADS) * (.04 + .42 * Sculpt.Dice(k, 73)); const int N = 3; var tint = new double[3]; for (int q = 0; q < 3; q++) tint[q] = SAGE[q] + (MOSSY[q] - SAGE[q]) * Sculpt.Dice(k, 79);
+                for (int h = 0; h < 2; h++)
                 {
-                    double off = far ? 0 : (h - 1) * .042, end = Lianas.HEADS + (from - Lianas.HEADS) * (.10 + .45 * Sculpt.Dice(k, h + 73)), wide = (far ? .060 : .026) * (.8 + .4 * Sculpt.Dice(k, h + 76)); const int N = 4; int was = -1; var o = new[] { co, .35, si }; var tint = new double[3]; for (int q = 0; q < 3; q++) tint[q] = SAGE[q] + (MOSSY[q] - SAGE[q]) * Sculpt.Dice(k + h * 5, 79);
+                    double turn = a + Math.PI / 2 + (h == 0 ? .30 : 1.25) * (Sculpt.Dice(k, 74) > .5 ? 1 : -1), dx = Math.Cos(turn), dz = Math.Sin(turn), half = (.120 + .050 * Sculpt.Dice(k, h + 76)) * (h == 0 ? 1 : .8), flip = Sculpt.Dice(k, h + 81) > .5 ? 1 : 0; int was = -1; var o = new[] { co, .35, si };
                     for (int q = 0; q <= N; q++)
                     {
-                        double t = (double)q / N, sway = .022 * Math.Sin(t * 4 + k + h), y = from + (end - from) * t, half = wide * (1 - .75 * t) * (q % 2 == 0 ? 1 : .78); double[] At(double s) => new[] { co * (rim + sway) - si * (off * (1 - .4 * t) + s), y, si * (rim + sway) + co * (off * (1 - .4 * t) + s) }; int l = m.Corner(At(-half), o, tint, .70 + .42 * t), r = m.Corner(At(half), o, tint, .76 + .42 * t);
-                        if (was >= 0) { Lianas.Turned(m, was, was + 1, r, o); Lianas.Turned(m, was, r, l, o); } was = l;
+                        double t = (double)q / N, sway = .035 * Math.Sin(t * 2.6 + k), y = from + (end - from) * t * (h == 0 ? 1 : .86); int l = m.Corner(new[] { co * (rim + sway) - dx * half, y, si * (rim + sway) - dz * half }, o, tint, .56 + .50 * t), r = m.Corner(new[] { co * (rim + sway) + dx * half, y, si * (rim + sway) + dz * half }, o, tint, .56 + .50 * t);
+                        moss.Add(l, flip, t); moss.Add(r, 1 - flip, t); if (was >= 0) { Lianas.Turned(m, was, was + 1, r, o); Lianas.Turned(m, was, r, l, o); } was = l;
                     }
                 }
             }

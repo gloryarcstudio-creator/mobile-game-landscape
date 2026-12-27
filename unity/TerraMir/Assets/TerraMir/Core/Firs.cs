@@ -79,8 +79,9 @@ namespace TerraMir.Core
                     double w = turn + 2 * Math.PI * (k + .34 * (Sculpt.Dice(k + q * 17, seed) - .5)) / n, much = .88 + .2 * Sculpt.Dice(k + q * 13, seed + 3), light = (.76 + .42 * Sculpt.Dice(k + q * 11, seed + 7)) * (.84 + .22 * t); Spray(w, root + .05 * (Sculpt.Dice(k + q * 19, seed + 5) - .5), reach * much, fall * (.75 + .5 * Sculpt.Dice(k + q * 23, seed + 9)), 2 * Math.PI * reach / n * (far ? .88 : .78), light, t);
                 }
             }
-            // its leader: two upright cards, one across the other
-            for (int s = 0; s < 2; s++) { double w = .4 + s * Math.PI / 2, x = Math.Cos(w) * .062, z = Math.Sin(w) * .062; int a = Card(new[] { -x, top - .27, -z }, new[] { -z * 9, .6, x * 9 }, high, .8, 0, .30), b = Card(new[] { x, top - .27, z }, new[] { -z * 9, .6, x * 9 }, high, .8, 1, .30), c = Card(new[] { x, top + .010, z }, new[] { -z * 9, .8, x * 9 }, high, 1.1, 1, 1), d = Card(new[] { -x, top + .010, -z }, new[] { -z * 9, .8, x * 9 }, high, 1.1, 0, 1); m.Face(a, b, c); m.Face(a, c, d); }
+            // its leader: two upright cards, one across the other; as light as the boughs under it (step U1008), not a pale feather
+            var crest = new double[3]; for (int i = 0; i < 3; i++) crest[i] = low[i] + (high[i] - low[i]) * .30;
+            for (int s = 0; s < 2; s++) { double w = .4 + s * Math.PI / 2, x = Math.Cos(w) * .062, z = Math.Sin(w) * .062; int a = Card(new[] { -x, top - .27, -z }, new[] { -z * 9, .6, x * 9 }, crest, .66, 0, .30), b = Card(new[] { x, top - .27, z }, new[] { -z * 9, .6, x * 9 }, crest, .66, 1, .30), c = Card(new[] { x, top + .010, z }, new[] { -z * 9, .8, x * 9 }, crest, 1.02, 1, 1), d = Card(new[] { -x, top + .010, -z }, new[] { -z * 9, .8, x * 9 }, crest, 1.02, 0, 1); m.Face(a, b, c); m.Face(a, c, d); }
             if (snow) { int n = far ? 3 : 6, a = m.Corner(new double[] { .003, top + .012, .002 }, new double[] { 0, 1, 0 }, white), from = m.Count; for (int s = 0; s < n; s++) { double w = 2 * Math.PI * s / n + .3, down = far ? .13 : s % 2 == 0 ? .15 : .10, r = .050 * down / .24 + .006; m.Corner(new[] { Math.Cos(w) * r, top - down, Math.Sin(w) * r }, new[] { Math.Cos(w), .5, Math.Sin(w) }, white, .95); } for (int s = 0; s < n; s++) m.Face(a, from + (s + 1) % n, from + s); }
             while (twig.Count < m.Count * 3) twig.Add(0);
 

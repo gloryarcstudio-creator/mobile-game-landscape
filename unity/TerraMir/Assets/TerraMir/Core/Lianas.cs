@@ -3,6 +3,7 @@
 // first (Runtime/FloraView), so that birds and monkeys sit on its leaves as before.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TerraMir.Core
 {
@@ -55,14 +56,15 @@ namespace TerraMir.Core
         }
 
         // the tree with all of it; far: strips for the stems, fewer leaves, no rosette; more: what else grows on it (Core/WildTrees)
-        public static MeshData Hung(MeshData tree, List<Line> lines, bool far, Action<Sculpt> more = null)
+        public static MeshData Hung(MeshData tree, List<Line> lines, bool far, Action<Sculpt, Barks.Coat> more = null)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri);
             foreach (var line in lines) Liana(m, line, far);
-            Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k); if (!far) Rosette(m, tree); more?.Invoke(m);
+            var bark = new Barks.Coat(); var moss = new Barks.Coat(); Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k, tree.twig.Contains(Barks.CARD) ? bark : null); if (!far) Rosette(m, tree); more?.Invoke(m, moss);
             int n = tree.n + m.Count; float[] Both(float[] a, List<double> b) { var r = new float[n * 3]; Array.Copy(a, r, tree.n * 3); if (b != null) for (int k = 0; k < b.Count; k++) r[tree.n * 3 + k] = (float)b[k]; return r; }
+            var twig = Both(tree.twig, null); foreach (var (coat, card) in new[] { (bark, Barks.CARD), (moss, Mosses.CARD) }) for (int k = 0; k < coat.At.Count; k++) { int v = (tree.n + coat.At[k]) * 3; twig[v] = (float)coat.U[k]; twig[v + 1] = (float)coat.V[k]; twig[v + 2] = card; }      // step U1008
             var idx = new int[tree.idx.Length + tri.Count]; Array.Copy(tree.idx, idx, tree.idx.Length); for (int k = 0; k < tri.Count; k++) idx[tree.idx.Length + k] = tri[k] + tree.n;
-            return new MeshData { name = tree.name, n = n, pos = Both(tree.pos, pos), nor = Both(tree.nor, nor), col = Both(tree.col, col), twig = Both(tree.twig, null), own = new float[0], idx = idx, first = new float[0] };
+            return new MeshData { name = tree.name, n = n, pos = Both(tree.pos, pos), nor = Both(tree.nor, nor), col = Both(tree.col, col), twig = twig, own = new float[0], idx = idx, first = new float[0] };
         }
 
         static void Liana(Sculpt m, Line line, bool far)
@@ -126,7 +128,7 @@ namespace TerraMir.Core
         static void Trunk(MeshData t, out double[] wood) { var c = new double[3]; int n = 0; for (int v = 0; v < t.n; v++) if (Bark(t, v)) { n++; for (int q = 0; q < 3; q++) c[q] += t.col[v * 3 + q]; } wood = n == 0 ? WOOD : C(c[0] / n, c[1] / n, c[2] / n); }
 
         // a root like a board: high at the trunk, running out along the ground
-        static void Root(Sculpt m, MeshData tree, double[] wood, int k)
+        static void Root(Sculpt m, MeshData tree, double[] wood, int k, Barks.Coat bark)
         {
             double a = 2 * Math.PI * (k + .35 * Dice(k, 51)) / ROOTS, co = Math.Cos(a), si = Math.Sin(a), reach = .25 + .06 * Dice(k, 53), high = .30 + .10 * Dice(k, 55); const int N = 4; var foot = Stem(tree, .02); var top = Stem(tree, high); int first = m.Count;
             for (int q = 0; q <= N; q++)
@@ -134,6 +136,7 @@ namespace TerraMir.Core
                 double t = (double)q / N, r = foot[2] * .5 + (reach - foot[2] * .5) * t, h = high * Math.Pow(1 - t, 1.8) + .012, bend = .05 * t * t * (k % 2 == 0 ? 1 : -1), w = .020 * (1 - .55 * t), mx = foot[0] + (top[0] - foot[0]) * (1 - t) * .5, mz = foot[1] + (top[1] - foot[1]) * (1 - t) * .5; double[] At(double s, double y) => C(mx + co * r - si * (bend + s), y, mz + si * r + co * (bend + s)); double light = .92 + .22 * Dice(k, q);
                 m.Corner(At(-w * 1.7, -.06), Sculpt.Unit(C(si, .1, -co)), wood, light * .7); m.Corner(At(-w * .6, h), Sculpt.Unit(C(si, .5, -co)), wood, light); m.Corner(At(w * .6, h), Sculpt.Unit(C(-si, .5, co)), wood, light); m.Corner(At(w * 1.7, -.06), Sculpt.Unit(C(-si, .1, co)), wood, light * .7);
             }
+            if (bark != null) for (int v = first; v < m.Count; v++) bark.Add(v, TerraMath.JsHypot(m.Pos[v * 3], m.Pos[v * 3 + 2]) / Barks.ROUND + k * .37, m.Pos[v * 3 + 1] / Barks.LONG + k * .21);      // step U1008: they wear bark as the trunk does
             for (int q = 0; q < N; q++) for (int e = 0; e < 3; e++) { int b = first + q * 4 + e; var n = e == 0 ? C(si, .1, -co) : e == 1 ? C(co * .4, 1, si * .4) : C(-si, .1, co); Turned(m, b, b + 1, b + 5, n); Turned(m, b, b + 5, b + 4, n); }
         }
 

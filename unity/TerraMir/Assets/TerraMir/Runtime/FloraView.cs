@@ -33,7 +33,7 @@ namespace TerraMir
             if (foliageShader == null || smoothShader == null) { Debug.LogError("TerraMir: shaders TerraMir/Foliage or TerraMir/Smooth not found"); enabled = false; return; }
             var foliage = new Material(foliageShader) { enableInstancing = true };
             foliage.SetTexture("_TwigTex", Resources.Load<Texture2D>("TerraMir/Textures/twig"));
-            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf")); barked = View.Land.ArtRevision >= 455; if (barked) foliage.SetTexture("_Bark", Barked());
+            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf")); barked = View.Land.ArtRevision >= 455; if (barked) { foliage.SetTexture("_Bark", Barked()); foliage.SetTexture("_Moss", Mossy()); }
             foliage.SetTexture("_Bough", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandBough"));
             foliage.SetTexture("_Canopy", Resources.Load<Texture2D>("TerraMir/Textures/VillageCanopy"));
             var low = new Material(foliage); low.SetFloat("_Whole", .5f);      // step U957: the bushes
@@ -168,6 +168,12 @@ namespace TerraMir
         {
             if (bark != null) return bark; var from = Barks.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
             bark = new Texture2D(Barks.WIDE, Barks.HIGH, TextureFormat.RGBA32, true, true) { name = "Bark", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear }; bark.SetPixels32(px); bark.Apply(true, true); return bark;
+        }
+        static Texture2D moss;                                      // step U1008: the picture on the beards of the jungle's old trees (Core/Mosses)
+        static Texture2D Mossy()
+        {
+            if (moss != null) return moss; var from = Mosses.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
+            moss = new Texture2D(Mosses.WIDE, Mosses.HIGH, TextureFormat.RGBA32, true, true) { name = "Moss", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; moss.SetPixels32(px); moss.Apply(true, true); return moss;
         }
         // step U1000: the picture on their boughs (Core/Needles)
         static Texture2D needles;

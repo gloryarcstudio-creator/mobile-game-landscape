@@ -58,11 +58,11 @@ namespace TerraMir.Core
         }
 
         // step U1007: the wood of a tree beside a house or in a decoration, for a model that is drawn with the tiles of Core/Cladding: on[k] says which corner it is and where it lies on the picture of bark
-        public sealed class Coat { public readonly List<int> At = new List<int>(); public readonly List<double> U = new List<double>(), V = new List<double>(); public readonly List<bool> Pale = new List<bool>(); }
+        public sealed class Coat { public readonly List<int> At = new List<int>(); public readonly List<double> U = new List<double>(), V = new List<double>(); public readonly List<bool> Pale = new List<bool>(); public void Add(int at, double u, double v, bool pale = false) { At.Add(at); U.Add(u); V.Add(v); Pale.Add(pale); } }
         public static bool Birch(double[] c) => c[0] > .6 && c[1] > .6 && c[2] > .5;
         internal static void Coated(Sculpt m, Coat coat, int rings, int sides, Func<double, double[]> line, Func<double, double, double> thick, double[] col, Func<double, double> light, int one)
         {
-            int from = m.Count; var uv = new List<double>(); Round(m.Pos, m.Nor, m.Col, uv, m.Tri, rings, sides, line, thick, col, light, one); if (coat != null) for (int k = 0; k < uv.Count / 2; k++) { coat.At.Add(from + k); coat.U.Add(uv[k * 2]); coat.V.Add(uv[k * 2 + 1]); coat.Pale.Add(Birch(col)); }
+            int from = m.Count; var uv = new List<double>(); Round(m.Pos, m.Nor, m.Col, uv, m.Tri, rings, sides, line, thick, col, light, one); if (coat != null) for (int k = 0; k < uv.Count / 2; k++) coat.Add(from + k, uv[k * 2], uv[k * 2 + 1], Birch(col));
         }
         // a trunk along a line through these three points, with roots; how thick it is at each of them
         internal static void Trunk(Sculpt m, Coat coat, double[] foot, double[] mid, double[] top, double[] wide, double[] col, int seed, double roots = 1)
