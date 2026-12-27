@@ -10,8 +10,9 @@ namespace TerraMir.Core
         public static bool Is(string kind) => kind == "fir" || kind == "rock" || kind == "snow";
 
         // far: the same boughs, but simpler ones, for a distance. Until step U871 it had fewer and larger ones, and on a phone the wood changed its shape as the camera came nearer
-        public static void Make(string kind, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        public static void Make(string kind, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig = null)
         {
+            if (twig != null) { Needled(kind, far, pos, nor, col, tri, twig); return; }
             var m = new Sculpt(pos, nor, col, tri); bool snow = kind == "snow"; double top = kind == "fir" ? 2.03 : kind == "rock" ? 1.83 : 1.92, wide = kind == "fir" ? .63 : kind == "rock" ? .69 : .67; int seed = kind[0];
             double[] deep = kind == "fir" ? new[] { .020, .130, .085 } : kind == "rock" ? new[] { .040, .165, .080 } : new[] { .020, .100, .072 }, low = kind == "fir" ? new[] { .055, .265, .135 } : kind == "rock" ? new[] { .095, .30, .125 } : new[] { .030, .190, .105 },
                 high = kind == "fir" ? new[] { .155, .43, .165 } : kind == "rock" ? new[] { .235, .49, .145 } : new[] { .060, .300, .150 }, white = { .87, .92, .97 }, bark = { .29, .155, .06 };
@@ -58,6 +59,39 @@ namespace TerraMir.Core
                         int e = At(.64, k * .50 * own, .06, 0, .93); if (far) { m.Face(a, e, z); continue; } int b = At(.36, k * .36 * own, -.02, 0, .93); m.Face(a, b, rise); m.Face(b, e, rise); m.Face(rise, e, top); m.Face(e, z, top);
                     }
                 }
+            }
+        }
+
+        // step U1000: the same tree with boughs of needles (Core/Needles). Each bough is a bent card; twig: three numbers a corner, the place in the picture and Needles.CARD, or zeros for bark and snow. What lies
+        // within is dark, so that the layers stand out from one another, and there are more of them near the top, where a bare stick had shown
+        static void Needled(string kind, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig)
+        {
+            var m = new Sculpt(pos, nor, col, tri); bool snow = kind == "snow"; double top = kind == "fir" ? 2.03 : kind == "rock" ? 1.83 : 1.92, wide = kind == "fir" ? .66 : kind == "rock" ? .71 : .69; int seed = kind[0];
+            double[] deep = kind == "fir" ? new[] { .012, .085, .060 } : kind == "rock" ? new[] { .026, .110, .056 } : new[] { .012, .070, .052 }, low = kind == "fir" ? new[] { .075, .330, .165 } : kind == "rock" ? new[] { .125, .375, .150 } : new[] { .045, .255, .140 },
+                high = kind == "fir" ? new[] { .215, .56, .205 } : kind == "rock" ? new[] { .315, .62, .180 } : new[] { .095, .410, .200 }, white = { .87, .92, .97 }, bark = { .29, .155, .06 };
+            m.Stick(new[] { new double[] { 0, -.05, 0 }, new double[] { 0, .45, 0 } }, new[] { .11, .075 }, bark, t => .9 - .35 * t, far ? 4 : 6);
+            { int n = far ? 5 : 8, from = m.Count; double[] y = { .30, .44, 1.1, top - .14 }, r = { .14, wide * .40, wide * .17, .010 }; for (int k = 0; k < 4; k++) for (int s = 0; s < n; s++) { double w = 2 * Math.PI * (s + k * .5) / n; m.Corner(new[] { Math.Cos(w) * r[k], y[k], Math.Sin(w) * r[k] }, new[] { Math.Cos(w), .3, Math.Sin(w) }, deep, .8 + .12 * k); } for (int k = 0; k < 3; k++) for (int s = 0; s < n; s++) { int a = from + k * n + s, b = from + k * n + (s + 1) % n; m.Face(a, b, a + n); m.Face(b, b + n, a + n); } }
+            const int LAYERS = 10; double turn = 0; for (int q = 0; q < LAYERS; q++)
+            {
+                double t = (double)q / (LAYERS - 1), root = .50 + (top - .12 - .50) * Math.Pow(t, .93), reach = wide * (1 - .84 * Math.Pow(t, 1.12)) * (q == 0 ? .93 : 1), fall = .29 * (1 - t) + .035; int n = q < 3 ? 11 : q < 5 ? 9 : q < 7 ? 8 : q < 9 ? 6 : 5; if (far) n = n * 3 / 4; turn += 2.4 + .3 * Sculpt.Dice(q, seed);
+                for (int k = 0; k < n; k++)
+                {
+                    double w = turn + 2 * Math.PI * (k + .34 * (Sculpt.Dice(k + q * 17, seed) - .5)) / n, much = .88 + .2 * Sculpt.Dice(k + q * 13, seed + 3), light = (.76 + .42 * Sculpt.Dice(k + q * 11, seed + 7)) * (.84 + .22 * t); Spray(w, root + .05 * (Sculpt.Dice(k + q * 19, seed + 5) - .5), reach * much, fall * (.75 + .5 * Sculpt.Dice(k + q * 23, seed + 9)), 2 * Math.PI * reach / n * (far ? .88 : .78), light, t);
+                }
+            }
+            // its leader: two upright cards, one across the other
+            for (int s = 0; s < 2; s++) { double w = .4 + s * Math.PI / 2, x = Math.Cos(w) * .062, z = Math.Sin(w) * .062; int a = Card(new[] { -x, top - .27, -z }, new[] { -z * 9, .6, x * 9 }, high, .8, 0, .30), b = Card(new[] { x, top - .27, z }, new[] { -z * 9, .6, x * 9 }, high, .8, 1, .30), c = Card(new[] { x, top + .010, z }, new[] { -z * 9, .8, x * 9 }, high, 1.1, 1, 1), d = Card(new[] { -x, top + .010, -z }, new[] { -z * 9, .8, x * 9 }, high, 1.1, 0, 1); m.Face(a, b, c); m.Face(a, c, d); }
+            if (snow) { int n = far ? 3 : 6, a = m.Corner(new double[] { .003, top + .012, .002 }, new double[] { 0, 1, 0 }, white), from = m.Count; for (int s = 0; s < n; s++) { double w = 2 * Math.PI * s / n + .3, down = far ? .13 : s % 2 == 0 ? .15 : .10, r = .050 * down / .24 + .006; m.Corner(new[] { Math.Cos(w) * r, top - down, Math.Sin(w) * r }, new[] { Math.Cos(w), .5, Math.Sin(w) }, white, .95); } for (int s = 0; s < n; s++) m.Face(a, from + (s + 1) % n, from + s); }
+            while (twig.Count < m.Count * 3) twig.Add(0);
+
+            int Card(double[] at, double[] up, double[] tone, double light, double u, double v) { int k = m.Corner(at, up, tone, light); while (twig.Count < k * 3) twig.Add(0); twig.Add((float)u); twig.Add((float)v); twig.Add((float)(snow ? Needles.COLD : Needles.CARD)); return k; }
+            void Spray(double w, double root, double reach, double fall, double half, double light, double t)
+            {
+                double c = Math.Cos(w), s = Math.Sin(w); double Drop(double f) => root - fall * (1.12 * f - .1 * f * f * f * f) - .06 * fall * Math.Sin(f * 3.1); var tone = new double[3];
+                double[] At(double f, double side, double sink) { double r = reach * f, h = half * side; return new[] { c * r - s * h, Drop(f) - sink * half, s * r + c * h }; }
+                int Leaf(double f, double side) { double pale = Math.Min(1, .04 + 1.02 * f * f); for (int i = 0; i < 3; i++) { double tip = low[i] + (high[i] - low[i]) * (.35 + .65 * t); tone[i] = deep[i] + (tip - deep[i]) * pale * (side == 0 ? .92 : 1); } return Card(At(f, side, side == 0 ? 0 : .30), new[] { c * .55 - s * side * .5, .75, s * .55 + c * side * .5 }, tone, light, .5 + .5 * side, f / 1.06); }
+                double[] rows = far ? new[] { .02, .55, 1.06 } : new[] { .02, .36, .70, 1.06 }; int from = m.Count; foreach (double f in rows) for (int k = -1; k < 2; k++) Leaf(f, k);
+                for (int r = 0; r + 1 < rows.Length; r++) for (int k = 0; k < 2; k++) { int a = from + r * 3 + k; m.Face(a, a + 1, a + 4); m.Face(a, a + 4, a + 3); }
             }
         }
     }

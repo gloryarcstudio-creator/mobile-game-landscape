@@ -71,7 +71,7 @@ namespace TerraMir
             if (headland != null && View.Land.ArtRevision >= 455)   // step U752: palms with feathered fronds, here and in the gardens
             {
                 if (kinds.TryGetValue("sand", out var palm)) { Destroy(palm.Mesh); if (palm.LowMesh != null) Destroy(palm.LowMesh); palm.Mesh = Palm(1, false, gamma); palm.LowMesh = Palm(1, true, gamma); palm.Mat = foliage; }
-                foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
+                foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { foliage.SetTexture("_Needles", Needled()); Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
@@ -137,7 +137,15 @@ namespace TerraMir
 
         static Mesh Fir(string kind, bool far, bool gamma)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Firs.Make(kind, far, pos, nor, col, tri); return BuildingView.Made(kind + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Firs.Make(kind, far, pos, nor, col, tri, twig); float[] Of(List<double> l) { var f = new float[l.Count]; for (int k = 0; k < f.Length; k++) f[k] = (float)l[k]; return f; }
+            return ToMesh(new MeshData { name = kind + (far ? "__lod" : ""), n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
+        }
+        // step U1000: the picture on their boughs (Core/Needles)
+        static Texture2D needles;
+        static Texture2D Needled()
+        {
+            if (needles != null) return needles; var from = Needles.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
+            needles = new Texture2D(Needles.WIDE, Needles.HIGH, TextureFormat.RGBA32, true, true) { name = "Needles", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; needles.SetPixels32(px); needles.Apply(true, true); return needles;
         }
         static Mesh Shrub(string kind, bool gamma)
         {
