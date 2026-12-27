@@ -22,7 +22,7 @@ namespace TerraMir
             var full=new Rect(0,0,Screen.width,Screen.height);drawn.Add(full);
             Shade(full,.14f,.22f,.23f,.65f);
             float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top-34*u,510*u);if(campaignTab!=2&&campaignHigh[campaignTab]>0&&Pictured) h=Mathf.Min(h,campaignHigh[campaignTab]+(46+46+10+22)*u);   // step U732: no higher than what it says
-            var panel=new Rect((left+right-w)/2,top+30*u,w,h);GUI.Box(panel,GUIContent.none,box);
+            var panel=new Rect((left+right-w)/2,top+30*u,w,h);IslandUI.Lay(panel, box);
             var town=View.Sites;var campaign=town.Campaign;
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
             GUI.Label(new Rect(x,y,iw-190*u,34*u),IslandCampaign.Chapters[campaign.Stage]+(campaign.Stage>0?" · этап "+campaign.Stage+" из 4":""),titleBeside);   // step U473

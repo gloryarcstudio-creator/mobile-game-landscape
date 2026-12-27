@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U965";
+        public const string Cycle = "U966";
 
         public LandView View;
         public CameraRig Rig;
@@ -1202,7 +1202,7 @@ namespace TerraMir
             string act = Rig.Follow == f ? "Не следить" : "Следить";
             float bw = Mathf.Min(right - left, 620 * u), ub = W("Не следить"), cb = 40 * u, tw = bw - ub - cb - 5 * gap;
             float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(pickInfo), tw)), by = above - bh, cy = by + (bh - 40 * u) * .5f;
-            var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
+            var bar = new Rect(left, by, bw, bh); drawn.Add(bar); IslandUI.Lay(bar, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(left + gap, by + 4 * u, tw, 22 * u), Folk.Name(k), titleStyle);
             GUI.Label(new Rect(left + gap, by + 24 * u, tw, bh - 26 * u), pickInfo, label);
@@ -1347,7 +1347,7 @@ namespace TerraMir
             {
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
                 float sw = Mathf.Min(460*u,right-left), sh = Mathf.Min(470*u,bottom-top-58*u);
-                In(Slot.Sheet, "shop", 0, RISE * u, 0); var sp = new Rect(right-sw,top+50*u,sw,sh); GUI.Box(sp,"",box);
+                In(Slot.Sheet, "shop", 0, RISE * u, 0); var sp = new Rect(right-sw,top+50*u,sw,sh); IslandUI.Lay(sp, box);
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
                 GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,titleStyle); sy0+=32*u;
                 var town = View.Sites; float rowH = 72*u, inner = siw-20*u;
@@ -1406,7 +1406,7 @@ namespace TerraMir
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
                 float pw = Mathf.Min(540*u,right-left), ph = Mathf.Min(640*u,bottom-top-58*u);
-                In(Slot.Sheet, "stocks", 0, -RISE * u, 0); var panel = new Rect(left,top+50*u,pw,ph); GUI.Box(panel,"",box);
+                In(Slot.Sheet, "stocks", 0, -RISE * u, 0); var panel = new Rect(left,top+50*u,pw,ph); IslandUI.Lay(panel, box);
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",titleStyle); py+=29*u;
                 var clip = new Rect(px,py,iw,panel.yMax-52*u-py); var content = new Rect(0,0,iw-20*u,StocksHigh(u));   // step U707: Runtime/SuppliesPanel.cs
@@ -1597,7 +1597,7 @@ namespace TerraMir
                 float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(info), tw)), by = above - bh;
                 var bar = new Rect(bx, by, bw, bh);
                 drawn.Add(bar);
-                GUI.Box(bar, GUIContent.none, box);
+                IslandUI.Lay(bar, box);
                 labelBold.normal.textColor = IslandUI.Ink;
                 GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), Construction.DisplayName(selB), titleStyle);
                 GUI.Label(new Rect(bx + gap, by + 24 * u, tw, bh - 26 * u), info, label);
@@ -1737,7 +1737,7 @@ namespace TerraMir
             float bh = Mathf.Max((Pictured ? 58 : 52) * u, 30 * u + edge + label.CalcHeight(new GUIContent(note), tw)), bx = left, by = above - bh, cy = by + (bh - 40 * u) * .5f;
             var bar = new Rect(bx, by, bw, bh);
             drawn.Add(bar);
-            GUI.Box(bar, GUIContent.none, box);
+            IslandUI.Lay(bar, box);
             if (pic != null) GUI.DrawTexture(new Rect(bx + gap, by + (bh - 52 * u) * .5f, 52 * u, 52 * u), pic, ScaleMode.ScaleToFit, true);
             bx += edge + lead; by += edge * .5f; bw -= 2 * edge + lead;
             labelBold.normal.textColor = shortOf ? new Color(.72f, .24f, .17f) : IslandUI.Ink;
@@ -1843,7 +1843,7 @@ namespace TerraMir
             Shade(all, 0, 0, 0, .45f);
             float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), ch = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u;
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
-            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            IslandUI.Lay(card, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), titleStyle);
             float rowH2 = JournalButtons(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, u);
@@ -1910,7 +1910,7 @@ namespace TerraMir
             float pad = 12 * u, gapR = 6 * u, rowH = 44 * u, upH = 64 * u, closeH = 40 * u, cw = Mathf.Min(right - left, 520 * u);
             float ch = pad + 32 * u + offers.Count * (rowH + gapR) + (uc != null ? upH + gapR : 0) + closeH + pad;
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
-            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            IslandUI.Lay(card, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), Market.Title, titleStyle);
             float x = card.x + pad, y = card.y + pad + 32 * u, iw = cw - 2 * pad, cWide = W("Обменять");
@@ -1961,7 +1961,7 @@ namespace TerraMir
             float th = label.CalcHeight(new GUIContent(text), iw), ah = label.CalcHeight(new GUIContent(ask), iw), hh = label.CalcHeight(new GUIContent(have), iw);
             float ch = pad + 32 * u + th + gapR + ah + hh + 2 * gapR + btnH + gapR + closeH + pad;
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
-            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            IslandUI.Lay(card, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, iw, 26 * u), "Торговый корабль", titleStyle);
             float x = card.x + pad, y = card.y + pad + 32 * u;

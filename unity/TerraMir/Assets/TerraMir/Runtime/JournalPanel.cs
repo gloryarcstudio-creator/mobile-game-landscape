@@ -22,7 +22,7 @@ namespace TerraMir
             var jr = View.Folk.Journal; var book = View.Notebook; var ch = View.Chronicle; var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all);
             JournalStyles(u);
             Shade(all, .14f, .22f, .23f, .65f);
-            float w = Mathf.Min(right - left, 650 * u), h = Mathf.Min(bottom - top - 34 * u, 560 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box);
+            float w = Mathf.Min(right - left, 650 * u), h = Mathf.Min(bottom - top - 34 * u, 560 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); IslandUI.Lay(panel, box);
             float x = panel.x + 15 * u, y = panel.y + 10 * u, iw = w - 30 * u; labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(x, y, iw - 98 * u, 34 * u), "Журнал поселения", titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { journalOpen = false; return; } y += 46 * u;
             if (jFinds) { jTab = 2; jFinds = false; jScroll = Vector2.zero; }

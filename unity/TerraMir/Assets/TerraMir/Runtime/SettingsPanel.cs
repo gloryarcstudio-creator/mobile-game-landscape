@@ -40,7 +40,7 @@ namespace TerraMir
             }
             var sound = SoundView.Now; bool campaign = View.Sites.Campaign.Active, phone = Phone.Tells && campaign, light = Look != null && Look.Available; float row = 44 * u, high = 38 * u, head = 24 * u;
             int switches = (sound == null ? 0 : sound.Mixes ? 4 : 2) + 2 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
-            float wide = Mathf.Min(440 * u, right - left), tall = Mathf.Min(inside + 104 * u, bottom - top - 58 * u); var panel = new Rect(right - wide, top + 50 * u, wide, tall); GUI.Box(panel, GUIContent.none, box);   // step U671: under its own button
+            float wide = Mathf.Min(440 * u, right - left), tall = Mathf.Min(inside + 104 * u, bottom - top - 58 * u); var panel = new Rect(right - wide, top + 50 * u, wide, tall); IslandUI.Lay(panel, box);   // step U671: under its own button
             GUI.Label(new Rect(panel.x + 18 * u, panel.y + 13 * u, wide - 36 * u, 28 * u), "Синий пролив", titleStyle); GUI.Label(new Rect(panel.xMax - 218 * u, panel.y + 9 * u, 200 * u, 34 * u), Pacing, settingsSmall);
             var view = new Rect(panel.x + 15 * u, panel.y + 47 * u, wide - 30 * u, tall - 100 * u); float w = Inner(view, inside, u), half = (w - 8 * u) / 2, y = 0; int put = 0; Draw(view, ref settingsScroll, 0, inside);
             settingsScroll = GUI.BeginScrollView(view, settingsScroll, new Rect(0, 0, w, inside));

@@ -9,7 +9,7 @@ namespace TerraMir
         // step U828: the plates of Core/Plates, drawn once for the size of this screen
         static readonly System.Collections.Generic.Dictionary<TerraMir.Core.Plates.Look, (Texture2D Face, TerraMir.Core.Plates.Picture Of)> plates = new System.Collections.Generic.Dictionary<TerraMir.Core.Plates.Look, (Texture2D, TerraMir.Core.Plates.Picture)>(); static float unit;
         // before the styles are made: points of the screen to a point of the interface
-        public static void Unit(float u) { if (unit == u) return; unit = u; foreach (var p in plates.Values) if (p.Face != null) Object.Destroy(p.Face); plates.Clear(); }
+        public static void Unit(float u) { if (paper == null) paper = Made("Island UI paper", PAPER, TerraMir.Core.Flourish.Paper(PAPER), TextureWrapMode.Repeat); if (unit == u) return; unit = u; foreach (var p in plates.Values) if (p.Face != null) Object.Destroy(p.Face); plates.Clear(); for (int k = 0; k < 2; k++) { if (twigs[k] != null) Object.Destroy(twigs[k]); twigs[k] = null; } }
         static Texture2D Plate(TerraMir.Core.Plates.Look look, GUIStyle s)
         {
             if (!plates.TryGetValue(look, out var p) || p.Face == null)
@@ -17,6 +17,19 @@ namespace TerraMir
                 var o = TerraMir.Core.Plates.Draw(look, unit > 0 ? unit : 1); var t = new Texture2D(o.W, o.H, TextureFormat.RGBA32, false) { name = "Island UI plate", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp }; t.LoadRawTextureData(o.Px); t.Apply(false, true); o.Px = null; plates[look] = p = (t, o);
             }
             s.border = new RectOffset(p.Of.Side, p.Of.Side, p.Of.Up, p.Of.Low); s.overflow = new RectOffset(p.Of.OutSide, p.Of.OutSide, p.Of.OutUp, p.Of.OutLow); return p.Face;
+        }
+        // step U966 (Core/Flourish): a sheet with the threads of its paper; a large one has a twig round two corners of its frame
+        static readonly Texture2D[] twigs = new Texture2D[2]; static Texture2D paper; const int PAPER = 512; const float WIDE = 300, TALL = 150;
+        static Texture2D Made(string name, int n, byte[] px, TextureWrapMode wrap) { var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = name, hideFlags = HideFlags.HideAndDontSave, wrapMode = wrap }; t.LoadRawTextureData(px); t.Apply(false, true); return t; }
+        public static void Lay(Rect r, GUIStyle sheet)
+        {
+            GUI.Box(r, GUIContent.none, sheet); if (Event.current.type != EventType.Repaint) return; if (paper == null) return;
+            float u = unit > 0 ? unit : 1, rim = Mathf.Round(2 * u); var inner = new Rect(r.x + rim, r.y + rim, r.width - 2 * rim, r.height - 2 * rim); GUI.BeginGroup(inner); for (float y = 0; y < inner.height; y += PAPER) for (float x = 0; x < inner.width; x += PAPER) GUI.DrawTexture(new Rect(x, y, PAPER, PAPER), paper); GUI.EndGroup();
+            if (r.width < WIDE * u || r.height < TALL * u) return; for (int k = 0; k < 2; k++)
+            {
+                if (twigs[k] == null) { var px = TerraMir.Core.Flourish.Twig(u, k == 1, k == 1, out int n); twigs[k] = Made("Island UI twig", n, px, TextureWrapMode.Clamp); }
+                float side = twigs[k].width, off = TerraMir.Core.Flourish.OUT * u; GUI.DrawTexture(k == 0 ? new Rect(Mathf.Round(r.x - off), Mathf.Round(r.y - off), side, side) : new Rect(Mathf.Round(r.xMax + off - side), Mathf.Round(r.yMax + off - side), side, side), twigs[k]);
+            }
         }
         static void All(GUIStyle s, TerraMir.Core.Plates.Look look, Color ink) { var t = Plate(look, s); s.normal.background = s.hover.background = s.active.background = s.focused.background = t; s.normal.textColor = s.hover.textColor = s.active.textColor = s.focused.textColor = ink; }
         // the trough of a bar, what is filled of it, a wooden frame round a picture
