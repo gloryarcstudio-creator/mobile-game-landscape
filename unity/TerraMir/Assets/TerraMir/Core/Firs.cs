@@ -28,7 +28,9 @@ namespace TerraMir.Core
                 }
             }
             // its leader
-            { int a = m.Corner(new double[] { .012, top, .008 }, new double[] { 0, 1, 0 }, snow ? white : high, 1.05), from = m.Count, n = far ? 3 : 5; for (int s = 0; s < n; s++) { double w = 2 * Math.PI * s / n; m.Corner(new[] { Math.Cos(w) * .055, top - .24, Math.Sin(w) * .055 }, new[] { Math.Cos(w), .5, Math.Sin(w) }, high, .85); } for (int s = 0; s < n; s++) m.Face(a, from + s, from + (s + 1) % n); }
+            { int a = m.Corner(new double[] { .012, top, .008 }, new double[] { 0, 1, 0 }, high, 1.05), from = m.Count, n = far ? 3 : 5; for (int s = 0; s < n; s++) { double w = 2 * Math.PI * s / n; m.Corner(new[] { Math.Cos(w) * .055, top - .24, Math.Sin(w) * .055 }, new[] { Math.Cos(w), .5, Math.Sin(w) }, high, .85); } for (int s = 0; s < n; s++) m.Face(a, from + s, from + (s + 1) % n); }
+            // and its cap of snow with an edge of its own (step U962); white that ran down into the green was a pale spike
+            if (snow) { int n = far ? 3 : 6, a = m.Corner(new double[] { .012, top + .012, .008 }, new double[] { 0, 1, 0 }, white), from = m.Count; for (int s = 0; s < n; s++) { double w = 2 * Math.PI * s / n + .3, down = far ? .15 : s % 2 == 0 ? .17 : .11, r = .055 * down / .24 + .012; m.Corner(new[] { Math.Cos(w) * r, top - down, Math.Sin(w) * r }, new[] { Math.Cos(w), .5, Math.Sin(w) }, white, .95); } for (int s = 0; s < n; s++) m.Face(a, from + (s + 1) % n, from + s); }
 
             void Bough(double w, double root, double reach, double fall, double half, double light, double t)
             {

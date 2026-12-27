@@ -8,29 +8,41 @@ namespace TerraMir.Core
 {
     public static class Snowcaps
     {
-        public const double SLOPE = .30, FREE = .30, FLAT = .14, BELOW = .44, JOINS = .03;     // how level a face must be to keep snow; the part of a roof that stays free; lower than this it is a flat one; no face whose middle is under this part of the house is a roof; corners so near belong together
-        public const double SEAM = .045, WIDE = .12;                                           // what stands out of a roof no more than this is a seam or a batten and lies under the snow too; how large the squares are in which it is looked for
+        public const double SLOPE = .30, FREE = .30, FLAT = .14, BELOW = .44, HIGH = .60, CLEAR = .06, JOINS = .03;     // how level a face must be to keep snow; the part of a roof that stays free; lower than this it is a flat one; nothing whose middle is under this part of the house, or under this height in a tall one, is a roof; what stands so much over a face covers it; corners so near belong together
+        public const double SEAM = .045, WIDE = .1;                                            // what stands out of a roof no more than this is a seam or a batten and lies under the snow too; how large the squares are in which it is looked for
         public const float LEVEL = 4, NONE = LEVEL - 2, BURIED = 8;                                      // what stands for the edge of the snow, and for a corner without any; nothing (0) in every other model
 
         // corners and normals three numbers each: for every corner LEVEL and as much more as it is over the edge of the snow, BURIED more on the sides of a seam, whose normals are turned to those of the roof (nor is changed), so that no line shows through; null: this has no roof
-        public static float[] Lie(float[] pos, float[] nor, int[] tri)
+        public static float[] Lie(float[] pos, float[] nor, int[] tri, double below = BELOW)
         {
-            int n = pos.Length / 3; double top = 0; for (int v = 0; v < n; v++) top = Math.Max(top, pos[v * 3 + 1]);
-            var root = new int[n]; for (int v = 0; v < n; v++) root[v] = v; int Of(int v) { while (root[v] != v) v = root[v] = root[root[v]]; return v; }
-            var first = new Dictionary<(int, int, int), int>(); var roof = new bool[n]; bool any = false;
+            int n = pos.Length / 3; double top = 0; for (int v = 0; v < n; v++) top = Math.Max(top, pos[v * 3 + 1]); double least = Math.Min(HIGH, top * below);
+            var bed = new Dictionary<(int, int), List<int>>(); (int, int) Cell(double x, double z) => ((int)Math.Floor(x / WIDE), (int)Math.Floor(z / WIDE));      // which faces lie over which place
             for (int t = 0; t + 2 < tri.Length; t += 3)
             {
-                int a = tri[t], b = tri[t + 1], c = tri[t + 2]; if ((nor[a * 3 + 1] + nor[b * 3 + 1] + nor[c * 3 + 1]) / 3 < SLOPE || (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1]) / 3 < top * BELOW) continue; any = true;
-                foreach (int v in new[] { a, b, c }) { roof[v] = true; var key = ((int)Math.Round(pos[v * 3] / JOINS), (int)Math.Round(pos[v * 3 + 1] / JOINS), (int)Math.Round(pos[v * 3 + 2] / JOINS)); if (first.TryGetValue(key, out int o)) root[Of(v)] = Of(o); else first[key] = v; }
-                root[Of(b)] = Of(a); root[Of(c)] = Of(a);
-            }
-            if (!any) return null; var bed = new Dictionary<(int, int), List<int>>(); (int, int) Cell(double x, double z) => ((int)Math.Floor(x / WIDE), (int)Math.Floor(z / WIDE));      // which roof faces lie over which place
-            for (int t = 0; t + 2 < tri.Length; t += 3)
-            {
-                int a = tri[t], b = tri[t + 1], c = tri[t + 2]; if (!roof[a] || !roof[b] || !roof[c]) continue;
-                var from = Cell(Math.Min(pos[a * 3], Math.Min(pos[b * 3], pos[c * 3])), Math.Min(pos[a * 3 + 2], Math.Min(pos[b * 3 + 2], pos[c * 3 + 2]))); var to = Cell(Math.Max(pos[a * 3], Math.Max(pos[b * 3], pos[c * 3])), Math.Max(pos[a * 3 + 2], Math.Max(pos[b * 3 + 2], pos[c * 3 + 2])));
+                int a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3; if (Math.Max(pos[a + 1], Math.Max(pos[b + 1], pos[c + 1])) < least || Math.Abs((pos[b] - pos[a]) * (pos[c + 2] - pos[a + 2]) - (pos[c] - pos[a]) * (pos[b + 2] - pos[a + 2])) < 1e-6) continue;
+                var from = Cell(Math.Min(pos[a], Math.Min(pos[b], pos[c])), Math.Min(pos[a + 2], Math.Min(pos[b + 2], pos[c + 2]))); var to = Cell(Math.Max(pos[a], Math.Max(pos[b], pos[c])), Math.Max(pos[a + 2], Math.Max(pos[b + 2], pos[c + 2])));
                 for (int x = from.Item1; x <= to.Item1; x++) for (int z = from.Item2; z <= to.Item2; z++) { if (!bed.TryGetValue((x, z), out var here)) bed[(x, z)] = here = new List<int>(); here.Add(t); }
             }
+            // what looks up, in pieces that hang together, and how much of each piece lies in the open: snow falls from above, so a floor under a roof has none
+            var root = new int[n]; for (int v = 0; v < n; v++) root[v] = v; int Of(int v) { while (root[v] != v) v = root[v] = root[root[v]]; return v; }
+            var first = new Dictionary<(int, int, int), int>(); var roof = new bool[n]; var up = new List<int>(); var open = new float[n]; var whole = new float[n];
+            for (int t = 0; t + 2 < tri.Length; t += 3)
+            {
+                int a = tri[t], b = tri[t + 1], c = tri[t + 2]; if ((nor[a * 3 + 1] + nor[b * 3 + 1] + nor[c * 3 + 1]) / 3 < SLOPE) continue; up.Add(t);
+                foreach (int v in new[] { a, b, c }) { var key = ((int)Math.Round(pos[v * 3] / JOINS), (int)Math.Round(pos[v * 3 + 1] / JOINS), (int)Math.Round(pos[v * 3 + 2] / JOINS)); if (first.TryGetValue(key, out int o)) root[Of(v)] = Of(o); else first[key] = v; }
+                root[Of(b)] = Of(a); root[Of(c)] = Of(a);
+            }
+            var low = new float[n]; var high = new float[n]; for (int v = 0; v < n; v++) { low[v] = 1e9f; high[v] = -1e9f; }
+            foreach (int t in up) for (int k = 0; k < 3; k++) { int o = Of(tri[t + k]); float h = pos[tri[t + k] * 3 + 1]; low[o] = Math.Min(low[o], h); high[o] = Math.Max(high[o], h); }
+            up.RemoveAll(t => { int o = Of(tri[t]); return low[o] + high[o] < least * 2; });
+            foreach (int t in up)
+            {
+                int a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3, o = Of(tri[t]); double x = (pos[a] + pos[b] + pos[c]) / 3, y = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3; bool free = true;
+                float area = Math.Abs((pos[b] - pos[a]) * (pos[c + 2] - pos[a + 2]) - (pos[c] - pos[a]) * (pos[b + 2] - pos[a + 2])) / 2; if (bed.TryGetValue(Cell(x, z), out var here)) foreach (int q in here) if (q != t && Over(pos, tri, q, x, y, z, out double under) && under < -CLEAR) { free = false; break; }
+                whole[o] += area; if (free) open[o] += area;
+            }
+            bool any = false; foreach (int t in up) { int o = Of(tri[t]); if (open[o] < whole[o] * .5f) continue; roof[tri[t]] = roof[tri[t + 1]] = roof[tri[t + 2]] = any = true; }
+            if (!any) return null;
             var seam = new int[n]; for (int v = 0; v < n; v++) seam[v] = -1;
             for (int t = 0; t + 2 < tri.Length; t += 3)
             {
@@ -38,13 +50,11 @@ namespace TerraMir.Core
                 if (!bed.TryGetValue(Cell(x, z), out var here)) continue;
                 foreach (int o in here)
                 {
-                    if (!Over(pos, tri, o, x, y, z, out double up) || up < -.004 || up > SEAM) continue; bool thin = true; foreach (int v in new[] { a, b, c }) { Over(pos, tri, o, pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], out double at); thin &= at > -SEAM && at < SEAM * 1.6; }
+                    if (!roof[tri[o]] || !roof[tri[o + 1]] || !roof[tri[o + 2]] || !Over(pos, tri, o, x, y, z, out double over) || over < -.004 || over > SEAM) continue; bool thin = true; foreach (int v in new[] { a, b, c }) { Over(pos, tri, o, pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], out double at); thin &= at > -SEAM && at < SEAM * 1.6; }
                     if (!thin) continue;
                     int r0 = tri[o]; seam[a] = seam[b] = seam[c] = r0; foreach (int v in new[] { a, b, c }) for (int k = 0; k < 3; k++) nor[v * 3 + k] = nor[r0 * 3 + k]; break;
                 }
             }
-            var low = new float[n]; var high = new float[n]; for (int v = 0; v < n; v++) { low[v] = 1e9f; high[v] = -1e9f; }
-            for (int v = 0; v < n; v++) if (roof[v]) { int o = Of(v); low[o] = Math.Min(low[o], pos[v * 3 + 1]); high[o] = Math.Max(high[o], pos[v * 3 + 1]); }
             var r = new float[n]; for (int v = 0; v < n; v++) { if (!roof[v] && seam[v] < 0) { r[v] = NONE; continue; } int o = Of(roof[v] ? v : seam[v]); double tall = high[o] - low[o], edge = tall < FLAT ? low[o] - .06 : low[o] + tall * FREE; r[v] = LEVEL + (roof[v] ? 0 : BURIED) + (float)Math.Max(-1.9, Math.Min(1.9, pos[v * 3 + 1] - edge)); }
             return r;
         }
@@ -55,6 +65,11 @@ namespace TerraMir.Core
             int a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3; double bx = pos[b] - pos[a], bz = pos[b + 2] - pos[a + 2], cx = pos[c] - pos[a], cz = pos[c + 2] - pos[a + 2], d = bx * cz - cx * bz; up = 1e9; if (Math.Abs(d) < 1e-9) return false;
             double u = ((x - pos[a]) * cz - cx * (z - pos[a + 2])) / d, w = (bx * (z - pos[a + 2]) - (x - pos[a]) * bz) / d; up = y - pos[a + 1] - u * (pos[b + 1] - pos[a + 1]) - w * (pos[c + 1] - pos[a + 1]); return u > -.03 && w > -.03 && u + w < 1.03;
         }
+
+        // step U962: decorations in the snowy lands. It lies on roofs, posts and lids; not on what blooms, what is hot, what residents sit on, eat from or play with
+        public const double SMALL = .62;                                                       // BELOW of a decoration: the rim of a well has none, its roof has
+        static readonly HashSet<int> CARRY = new HashSet<int> { -1, 11, 13, 14, 17, 19, 25, 30, 38, 39, 41, 48, 49, 53, 58, 61, 65, 70, 73, 76, 78, 81, 85 };
+        public static bool Carries(int decoration) => CARRY.Contains(decoration);
 
         // does it lie on what stands there, two cells wide
         public static bool Lies(LandShape land, int i, int j) => land.ArtRevision >= 455 && LandSurface.BayRegion(i + 1, j + 1, land.ArtRevision) == "snow";

@@ -51,7 +51,7 @@ namespace TerraMir
                 Clear(u); u.Of = w.Site; u.From = coat; u.Key = stage.Key; u.Stood = View.GroundVersion; var within = new List<V3>(); if (!stage.Old && !stage.Whole && stage.Course > 0) { var laid = new List<Worksite.Corner>(); w.Site.Laid(stage.Course, laid, within); if (laid.Count > 0) u.Body = Part(coat, laid, w.Corner); }
                 var gear = w.Site.Make(stage, (x, z) => { var p = at.MultiplyPoint3x4(LandView.ToWorld(x, 0, z)); return View.Land.Below(p.x, -p.z) - p.y; }); for (int k = 0; k < within.Count; k += 3) gear.Col.Add(Worksite.Inside); gear.Pos.AddRange(within); if (gear.Col.Count > 0) { u.Gear = TriMesh(gear.Pos, gear.Col, "Worksite gear", gamma); u.Gear.name = "Worksite gear"; }
             }
-            var skin = painted.Contains(look) ? art.Surface : mat; if (stage.Old || stage.Whole) Draws.One(coat, at, skin, 0, null, 0, null, ShadowCastingMode.On, true); else if (u.Body != null) Draws.One(u.Body, at, skin, 0, null, 0, null, ShadowCastingMode.On, true);
+            var skin = painted.Contains(look) ? art.Surface : mat; if (stage.Old || stage.Whole) Draws.One(stage.Old ? Snowed(b, coat) : coat, at, skin, 0, null, 0, null, ShadowCastingMode.On, true); else if (u.Body != null) Draws.One(u.Body, at, skin, 0, null, 0, null, ShadowCastingMode.On, true);
             Plot(b, u); if (u.Gear != null) Draws.One(u.Gear, at, mat, 0, null, 0, null, ShadowCastingMode.On, true); return true;
         }
 

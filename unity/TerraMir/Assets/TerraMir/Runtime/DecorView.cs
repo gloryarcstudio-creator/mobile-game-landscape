@@ -16,7 +16,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        sealed class Kind { public Mesh Mesh, Whole; public bool Raw; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }   // placed (bare where there is one), whole
+        sealed class Kind { public Mesh Mesh, Whole; public bool Raw; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(), Cold = new List<Matrix4x4>(); }   // Cold: those in the snow (step U962); placed (bare where there is one), whole
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat; bool clads;
@@ -73,7 +73,7 @@ namespace TerraMir
         Kind Of(int t, int dye)
         {
             var k = Of(t); if (k == null || dye <= 0 || Dyes.Colour(dye) < 0) return k; if (dyed.TryGetValue((t, dye), out var had)) return had;
-            if (dyed.Count >= DYED) { var idle = new List<(int, int)>(); foreach (var kv in dyed) if (kv.Value.Mats.Count == 0) idle.Add(kv.Key); foreach (var key in idle) { Drop(dyed[key]); dyed.Remove(key); } }
+            if (dyed.Count >= DYED) { var idle = new List<(int, int)>(); foreach (var kv in dyed) if (kv.Value.Mats.Count == 0 && kv.Value.Cold.Count == 0) idle.Add(kv.Key); foreach (var key in idle) { Drop(dyed[key]); dyed.Remove(key); } }
             int like = t == -1 ? Dyes.FENCE : t; var m = Dye(k.Mesh, like, dye); return dyed[(t, dye)] = new Kind { Mesh = m, Whole = k.Whole == k.Mesh ? m : Dye(k.Whole, like, dye) };
         }
         static Mesh Dye(Mesh from, int t, int dye)
@@ -82,7 +82,7 @@ namespace TerraMir
             for (int q = 0; q < c.Length; q++) { var o = gamma ? c[q] : c[q].gamma; float r = o.r, g = o.g, b = o.b; if (Dyes.New(t, dye, ref r, ref g, ref b)) { var n = new Color(r, g, b, c[q].a); c[q] = gamma ? n : n.linear; } }
             return SiteView.Copy(from, c);
         }
-        void Drop(Kind k) { Distant.Forget(k.Mesh); if (k.Whole != k.Mesh) { Distant.Forget(k.Whole); Destroy(k.Whole); } Destroy(k.Mesh); }
+        void Drop(Kind k) { if (houses != null) houses.Thaw(k.Mesh); Distant.Forget(k.Mesh); if (k.Whole != k.Mesh) { Distant.Forget(k.Whole); Destroy(k.Whole); } Destroy(k.Mesh); }
         static void Dress(Mesh m, bool roof)
         {
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
@@ -96,19 +96,19 @@ namespace TerraMir
 
         void Place()
         {
-            foreach (var k in kinds.Values) k.Mats.Clear(); foreach (var k in dyed.Values) k.Mats.Clear();
+            foreach (var k in kinds.Values) { k.Mats.Clear(); k.Cold.Clear(); } foreach (var k in dyed.Values) { k.Mats.Clear(); k.Cold.Clear(); }
             var land = View.Land; var decor = View.Decor;
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
                 if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c]; var k = Of(t, dye); if (k == null) continue;
-                decor.Pose(c, out double x, out double y, out double z, out double rot);
+                decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(t); var mats = cold ? k.Cold : k.Mats;
                 if (t == 14)
                 {
-                    k.Mats.Add(At(x, y, z, 0, Vector3.one));
-                    if (Of(-1, dye) is Kind rail) foreach (var r in decor.Rails(c)) rail.Mats.Add(At(x, y, z, r[0], new Vector3((float)r[1], 1, 1)));
+                    mats.Add(At(x, y, z, 0, Vector3.one));
+                    if (Of(-1, dye) is Kind rail) foreach (var r in decor.Rails(c)) (cold ? rail.Cold : rail.Mats).Add(At(x, y, z, r[0], new Vector3((float)r[1], 1, 1)));
                 }
-                else k.Mats.Add(At(x, y, z, rot, Vector3.one));
+                else mats.Add(At(x, y, z, rot, Vector3.one));
             }
         }
 
@@ -167,13 +167,18 @@ namespace TerraMir
             Rockers();
             Ghost();
         }
+        SiteView houses;
         void Draw(Kind k)
         {
-            for (int a = 0; a < k.Mats.Count; a += batch.Length)
+            Draw(k.Mesh, k.Mats); if (k.Cold.Count > 0) Draw(houses != null || (houses = View.GetComponent<SiteView>()) != null ? houses.Capped(k.Mesh, Snowcaps.SMALL) : k.Mesh, k.Cold);
+        }
+        void Draw(Mesh mesh, List<Matrix4x4> at)
+        {
+            for (int a = 0; a < at.Count; a += batch.Length)
             {
-                int m = Mathf.Min(batch.Length, k.Mats.Count - a);
-                k.Mats.CopyTo(a, batch, 0, m);
-                Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
+                int m = Mathf.Min(batch.Length, at.Count - a);
+                at.CopyTo(a, batch, 0, m);
+                Draws.Instanced(mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
             }
         }
 

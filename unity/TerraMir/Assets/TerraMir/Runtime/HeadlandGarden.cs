@@ -58,6 +58,7 @@ namespace TerraMir
             foreach (var (k, m) in places) if (view.Sites.Campaign.Places.Stage[k] >= Mysteries.READY) At(m, 0, (float)SHINE[k, 0], SHINE[k, 1], SHINE[k, 2]);
         }
 
+        SiteView houses;
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {
@@ -105,6 +106,7 @@ namespace TerraMir
                     continue;
                 }
                 if(pair.Key=="islandFlags" && art.Banners!=null) foreach(var matrix in pair.Value) Draws.One(art.Banners,matrix,art.Cloth,0);      // step U791
+                if(pair.Key.StartsWith("snow_") && (houses!=null || (houses=GetComponent<SiteView>())!=null)) mesh=houses.Capped(mesh);      // step U962
                 if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Of(pair.Key),pair.Value,null,ShadowCastingMode.On,true);
                 else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Of(pair.Key),0);
             }
