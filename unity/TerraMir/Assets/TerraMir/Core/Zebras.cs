@@ -26,7 +26,7 @@ namespace TerraMir.Core
         public Action<double, double, double, string, double, double> Tone;      // tone(f, dur, vol, type, end f, delay)
 
         public enum Doing { Graze, Walk, Run, Roll }
-        public sealed class Zebra { public double X, Z, H, Tx, Tz, T, Wph, Hd, R, Drop, Sw, Mz, By; public Doing St; }
+        public sealed class Zebra { public double X, Z, H, Tx, Tz, T, Wph, Hd, R, Drop, Sw, Mz, By, Dx, Dz; public Doing St; }    // Dx, Dz: how far it is drawn beside its place (step U1003)
         public sealed class Dust { public double X, Y, Z, Vx, Vz, Age; }
         static readonly double[][] NEAR4 = { new[] { .3, 0 }, new[] { -.3, 0 }, new[] { 0, .3 }, new[] { 0, -.3 } };
         static readonly double[][] START = { new[] { 0.0, 0 }, new[] { .6, .3 }, new[] { -.5, .4 }, new[] { .3, -.6 }, new[] { -.45, -.45 } };
@@ -201,6 +201,8 @@ namespace TerraMir.Core
             return false;
         }
 
+        Berths room;                                // step U1003: they graze beside each other
+
         // updateZbr425(dt, t)
         public void Update(double dt, double t)
         {
@@ -261,13 +263,14 @@ namespace TerraMir.Core
                 foreach (var p in D) { p.Age += dd; p.X += p.Vx * dd; p.Z += p.Vz * dd; p.Y += .12 * dd; }
                 D.RemoveAll(p => !(p.Age < 1.8));
             }
-            int n = 0;
+            int n = 0; room ??= new Berths(land, Z.Count, .48, .19);
             foreach (var e in Z)
             {
-                double s = SIZE * kk, gy = land.Underfoot(e.X, e.Z), amp = e.St == Doing.Run ? .6 : e.St == Doing.Walk ? .3 : e.St == Doing.Roll ? .4 : 0,
+                double gx = e.X, gz = e.Z; room.At(n, ref gx, ref gz, Math.PI / 2 - e.H, true, e.St == Doing.Walk || e.St == Doing.Run); e.Dx = gx - e.X; e.Dz = gz - e.Z;
+                double s = SIZE * kk, gy = land.Underfoot(gx, gz), amp = e.St == Doing.Run ? .6 : e.St == Doing.Walk ? .3 : e.St == Doing.Roll ? .4 : 0,
                        y = gy + (e.St == Doing.Run ? .03 * s * Math.Abs(Math.Sin(e.Wph)) : 0);
                 bool moving = e.St == Doing.Walk || e.St == Doing.Run;
-                var o = ZebraAt[n]; o[0] = e.X; o[1] = y; o[2] = e.Z; o[3] = -e.H; o[4] = s; o[5] = e.Drop; o[6] = e.R; o[7] = e.Hd;
+                var o = ZebraAt[n]; o[0] = gx; o[1] = y; o[2] = gz; o[3] = -e.H; o[4] = s; o[5] = e.Drop; o[6] = e.R; o[7] = e.Hd;
                 TailA[n] = Math.Sin(e.Sw) * .45;
                 LegSw[n] = e.St == Doing.Roll ? Math.Sin(Tt * 7 + n) * amp : moving ? Math.Sin(e.Wph) * amp : 0;
                 // the muzzle's height over the ground: (.343, .128, 0) on the head, through the roll
@@ -276,7 +279,7 @@ namespace TerraMir.Core
                 e.Mz = y + s * hy - gy; e.By = y;
                 n++;
             }
-            NShown = n; Shown = true;
+            NShown = n; Shown = true; room.Part(d);
             int k = 0;
             foreach (var p in D) { double f = p.Age / 1.8, sc = kk * (.6 + 1.6 * f) * (1 - f * .6); var o = DustAt[k++]; o[0] = p.X; o[1] = p.Y; o[2] = p.Z; o[3] = sc; }
             NDust = k;

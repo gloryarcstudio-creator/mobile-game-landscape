@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public readonly Part Grey, Red, Tails, RedTails, Fore, Hind, Sled, Man, Lines, Trail, Snow; public readonly List<Mark> Tracks = new List<Mark>(); public readonly List<Stable.Puff> Spray = new List<Stable.Puff>();
         readonly double[][] at = new double[PAIRS + 2][]; double bark, bell, puff, markX, markZ, markA, tailX = double.NaN, tailZ; readonly double[][] runner = { new double[2], new double[2] }; double phase => Run / .085;
 
-        public DogTeam(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 944) : base(land, lands, sites, folk, seed, SNOW, 3, 22, PAIRS + 2, new Habit { Fast = 1.30, Gain = 1.1, Brake = 2.4, Bend = 2.6, Wide = .20, Round = 9.5, Long = 2.6, Ahead = .45, Field = 110, Ways = 2, Cut = .75 })
+        public DogTeam(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 944) : base(land, lands, sites, folk, seed, SNOW, 3, 22, PAIRS + 2, new Habit { Fast = 1.30, Gain = 1.1, Brake = 2.4, Bend = 1.5, Wide = .20, Round = 9.5, Long = 2.6, Ahead = .45, Field = 110, Ways = 2, Cut = .60, Loop = 1.3 })
         {
             Grey = NewPart(MADE[0], DOGS, true); Red = NewPart(MADE[1], DOGS, true); Tails = NewPart(MADE[2], DOGS, true); RedTails = NewPart(MADE[3], DOGS, true); Fore = NewPart(MADE[4], 2 * DOGS, true); Hind = NewPart(MADE[5], 2 * DOGS, true); Sled = NewPart(MADE[6], 1, true); Man = NewPart(MADE[7], 1, true); Lines = NewPart(MADE[8], PAIRS + 2 * DOGS, false);
             Trail = NewPart("rs_ski_track", TRACKS, false); Snow = NewPart(MADE[9], 24, false, 0xf4f7fc, .38); for (int k = 0; k < at.Length; k++) at[k] = new double[4];

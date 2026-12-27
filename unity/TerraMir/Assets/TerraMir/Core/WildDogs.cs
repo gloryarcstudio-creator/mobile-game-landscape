@@ -217,6 +217,7 @@ namespace TerraMir.Core
         }
 
         void Hide() { Shown = false; NBody = NLeg = 0; }
+        Berths room;                                // step U1003: at the greeting they jostle, but not through one another
 
         static readonly double[][] LEGS = { new[] { .08, .03, 0, 1 }, new[] { .08, -.03, Math.PI, 1 }, new[] { -.08, .03, Math.PI, -1 }, new[] { -.08, -.03, 0, -1 } };
 
@@ -298,12 +299,13 @@ namespace TerraMir.Core
                     if (!srk.Good(g.X, g.Z)) Off++;
                 }
             }
-            int n = 0, nl = 0;
+            int n = 0, nl = 0; room ??= new Berths(land, ND, .35, .11);
             foreach (var g in D)
             {
                 double s = SIZE * K; bool mv = g.St == Doing.Greet || g.St == Doing.ToRing || g.St == Doing.Lap || g.St == Doing.Home, fast = g.St == Doing.Lap || g.St == Doing.ToRing;
                 double sw = mv ? (fast ? .75 : .4) * Math.Sin(g.Wph) : 0, L = g.Lie;
-                Compose(w4, g.X, land.Underfoot(g.X, g.Z) - .105 * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), g.Z, -g.H, s); Array.Copy(w4, BodyM[n], 16);
+                double gx = g.X, gz = g.Z; room.At(n, ref gx, ref gz, Math.PI / 2 - g.H, true, mv);
+                Compose(w4, gx, land.Underfoot(gx, gz) - .105 * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), gz, -g.H, s); Array.Copy(w4, BodyM[n], 16);
                 Part(HeadM[n], .13, .22 - .03 * L, 0, g.Hd, false, 1);
                 Part(TailM[n], -.11, .19, 0, g.Tail - .25 * L, false, 1);
                 foreach (var lg in LEGS)
@@ -313,7 +315,7 @@ namespace TerraMir.Core
                 }
                 n++;
             }
-            NBody = n; NLeg = nl;
+            NBody = n; NLeg = nl; room.Part(d);
             Shown = true;
         }
     }

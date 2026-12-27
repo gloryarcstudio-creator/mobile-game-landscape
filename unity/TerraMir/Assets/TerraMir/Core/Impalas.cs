@@ -86,13 +86,14 @@ namespace TerraMir.Core
         }
 
         // impSlots(C): six open spots round C, .3 apart, each with a clear walk from C; null if fewer
-        public double[][] Slots(double[] c)
+        public double[][] Slots(double[] c) => land.ArtRevision >= 455 ? Slots(c, .45, 1.15, .56) ?? Slots(c, .3, .75, .3) : Slots(c, .3, .75, .3);   // step U1003: in the valley as far apart as an impala is long, where there is room
+        double[][] Slots(double[] c, double near, double wide, double apart)
         {
             var L = new List<double[]>();
             for (int q = 0; q < 40 && L.Count < 6; q++)
             {
-                double a = q * 2.399 + TerraMath.Hash(c[0], c[1]) * 6, r = .3 + .45 * ((q * 7) % 5) / 4, x = c[0] + Math.Cos(a) * r, z = c[1] + Math.Sin(a) * r;
-                if (srk.Good(x, z) && grf.Path(c[0], c[1], x, z) && !L.Exists(p => TerraMath.JsHypot(p[0] - x, p[1] - z) < .3)) L.Add(new[] { x, z });
+                double a = q * 2.399 + TerraMath.Hash(c[0], c[1]) * 6, r = near + (wide - near) * ((q * 7) % 5) / 4, x = c[0] + Math.Cos(a) * r, z = c[1] + Math.Sin(a) * r;
+                if (srk.Good(x, z) && grf.Path(c[0], c[1], x, z) && !L.Exists(p => TerraMath.JsHypot(p[0] - x, p[1] - z) < apart)) L.Add(new[] { x, z });
             }
             return L.Count == 6 ? L.ToArray() : null;
         }
@@ -160,6 +161,12 @@ namespace TerraMir.Core
 
         public bool Ok() => lands.LandOpen(7) && Init && CamDist() < 30 && TerraMath.JsHypot(A[0].X - CamX(), A[0].Z - CamZ()) < 14;   // impOk
 
+        // step U1003: those that cannot run straight all ran to the middle of the ground first, six to one point; now each to its own side of it
+        double[] Via(Impala m, double[] g, double[] s)
+        {
+            if (land.ArtRevision < 455) return g; for (double k = .6; k > .1; k -= .2) { var v = new[] { g[0] + (s[0] - g[0]) * k, g[1] + (s[1] - g[1]) * k }; if (srk.Good(v[0], v[1]) && grf.Path(m.X, m.Z, v[0], v[1]) && grf.Path(v[0], v[1], s[0], s[1])) return v; } return g;
+        }
+
         // impScare(): they all run to the other ground; false when there is no herd or it runs already
         public bool Scare()
         {
@@ -168,7 +175,7 @@ namespace TerraMir.Core
             for (int q = 0; q < NA; q++)
             {
                 var m = A[q]; var s = SL[At][q];
-                m.Route = grf.Path(m.X, m.Z, s[0], s[1]) ? new List<double[]> { s } : new List<double[]> { g, s };
+                m.Route = grf.Path(m.X, m.Z, s[0], s[1]) ? new List<double[]> { s } : new List<double[]> { Via(m, g, s), s };
                 m.St = Doing.Run; m.Lt = .2 + Rand() * .6; m.Lj = 0;
             }
             if (K > .5 && CamDist() < 24 && TerraMath.JsHypot(A[0].X - CamX(), A[0].Z - CamZ()) < 10)
@@ -178,6 +185,8 @@ namespace TerraMir.Core
             }
             return true;
         }
+
+        Berths room;                                // step U1003: they graze and run beside each other
 
         // updateImp439(dt, t)
         public void Update(double dt, double t)
@@ -246,20 +255,20 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.Age < 1));
             }
             Shown = true;
-            int nl = 0;
+            int nl = 0; room ??= new Berths(land, NA, .55, .18);
             for (int q = 0; q < NA; q++)
             {
                 var m = A[q];
                 double hd = m.St == Doing.Graze ? -1.9 + .1 * Math.Sin(Tt * 3 + q) : m.St == Doing.Run ? .15 : -1.5;
                 m.Hd += (hd - m.Hd) * Math.Min(1, d * 4);
                 bool air = m.Lj > 0; double tuck = air && !m.Pr ? Math.Sin(Math.PI * m.Lj) : 0, pitch = air && !m.Pr ? .25 * Math.Cos(Math.PI * m.Lj) : 0;
-                var u = BodyAt[q];
-                u[0] = m.X; u[1] = land.Underfoot(m.X, m.Z) + m.Y + (m.Mv > 0 && !air ? .01 * S * Math.Abs(Math.Sin(m.Wph)) : 0); u[2] = m.Z; u[3] = -m.H; u[4] = 0; u[5] = pitch; u[6] = S;
+                var u = BodyAt[q]; double gx = m.X, gz = m.Z; room.At(q, ref gx, ref gz, Math.PI / 2 - m.H, true, m.Mv > 0 || air);
+                u[0] = gx; u[1] = land.Underfoot(gx, gz) + m.Y + (m.Mv > 0 && !air ? .01 * S * Math.Abs(Math.Sin(m.Wph)) : 0); u[2] = gz; u[3] = -m.H; u[4] = 0; u[5] = pitch; u[6] = S;
                 HeadZ[q] = m.Hd;
                 double sw = m.Mv > 0 && !air ? Math.Sin(m.Wph) * .55 : 0;
                 foreach (var L in LEGS) LegZ[nl++] = L[2] * sw + (L[0] > 0 ? 1.2 : -1.1) * tuck;
             }
-            int n = 0;
+            room.Part(d); int n = 0;
             foreach (var p in D) { double f = p.Age, sc = kk * (.6 + 1.8 * f) * (1 - .6 * f); var o = DustAt[n++]; o[0] = p.X; o[1] = p.Y; o[2] = p.Z; o[3] = sc; }
             NDust = n;
         }

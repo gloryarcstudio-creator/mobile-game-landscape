@@ -435,5 +435,20 @@ namespace TerraMir.Tests
             lands.Open[7] = false; Step(93);
             Assert.IsFalse(im.Init); Assert.IsFalse(im.Shown); Assert.AreEqual(0.0, im.K); Assert.AreEqual(0, im.D.Count);
         }
+
+        // step U1003: in Glory's valley they graze and run beside each other; the page has them in one another most of the time
+        [Test]
+        public void InTheValleyTheyKeepApart()
+        {
+            double Share(int art, out int runs)
+            {
+                SetUp(); land.ArtRevision = art; int seen = 0, close = 0; for (int q = 0; q < 1800; q++)
+                {
+                    Step(90 + q * .05); if (!im.Shown || im.K < 1) continue; seen++; bool one = false; for (int a = 0; a < Impalas.NA; a++) for (int b = a + 1; b < Impalas.NA; b++) { var u = im.BodyAt[a]; var v = im.BodyAt[b]; one |= SceneRig.Apart((u[0], u[2], -u[3]), (v[0], v[2], -v[3]), .37) < .10; } if (one) close++;
+                }
+                runs = im.Runs; Assert.Greater(seen, 1000); return close / (double)seen;
+            }
+            double page = Share(0, out _), valley = Share(455, out int runs); Assert.Greater(runs, 0, "they have run"); Assert.Greater(page, .25); Assert.Less(valley, page * .5);
+        }
     }
 }

@@ -12,6 +12,12 @@ namespace TerraMir.Tests
 {
     public sealed class SceneRig
     {
+        // how near two bodies lie, each a line of this length along its heading
+        public static double Apart((double x, double z, double h) a, (double x, double z, double h) b, double length)
+        {
+            double d = 9; for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) d = System.Math.Min(d, TerraMath.JsHypot(a.x + System.Math.Cos(a.h) * length * i / 4 - b.x - System.Math.Cos(b.h) * length * j / 4, a.z + System.Math.Sin(a.h) * length * i / 4 - b.z - System.Math.Sin(b.h) * length * j / 4)); return d;
+        }
+
         public readonly LandShape land; public readonly Lands lands; public readonly Construction sites; public readonly Folk folk;
         public long seed; public int says, chron;
         static readonly double[] PM = { 2.179634027400568, 0, 0, 0, 0, 3.4874144438409087, 0, 0, 0, 0, -1.003338898163606, -1, 0, 0, -1.001669449081803, 0 };

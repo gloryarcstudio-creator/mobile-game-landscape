@@ -82,7 +82,7 @@ namespace TerraMir.Core
             // compose(position, setFromAxisAngle((0, 1, 0), -h), (s, s, s))
             double ha = -Z.H / 2, sh = Math.Sin(ha), qx = 0 * sh, qy = 1 * sh, qz = 0 * sh, qw = Math.Cos(ha);
             double x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
-            Set(m, (1 - (yy + zz)) * s, (xy + wz) * s, (xz - wy) * s, (xy - wz) * s, (1 - (xx + zz)) * s, (yz + wx) * s, (xz + wy) * s, (yz - wx) * s, (1 - (xx + yy)) * s, Z.X, y, Z.Z);
+            Set(m, (1 - (yy + zz)) * s, (xy + wz) * s, (xz - wy) * s, (xy - wz) * s, (1 - (xx + zz)) * s, (yz + wx) * s, (xz + wy) * s, (yz - wx) * s, (1 - (xx + yy)) * s, Z.X + Z.Dx, y, Z.Z + Z.Dz);
             Move(u, .33 + .095 * f * Math.Cos(th), .08 * f * Math.Sin(th)); TurnX(th); TurnY(yw); Move(0, hop, 0); TurnZ(-pk); Scale(r);
         }
 

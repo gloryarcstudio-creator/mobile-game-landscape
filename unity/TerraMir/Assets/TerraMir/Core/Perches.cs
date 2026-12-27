@@ -49,7 +49,8 @@ namespace TerraMir.Core
             Limb(m, new[] { C(.325, .452, .003), C(.352, .478, .030), C(.392, .498, .046) }, new[] { .0080, .0060, .0030 }, THORNBARK, 17, 6);
             Limb(m, new[] { C(-.028, .430, -.004), C(-.004, .560, -.050), C(.020, .660, -.085) }, new[] { .015, .012, .007 }, THORNBARK, 19, 7); Limb(m, new[] { C(-.045, .500, 0), C(-.110, .590, .055), C(-.170, .668, .080) }, new[] { .014, .010, .006 }, THORNBARK, 23, 7);
             for (int k = 0; k < 9; k++) { double t = Sculpt.Dice(k, 31), w = 2.4 * k; bool fork = k % 2 == 1; double[] at = fork ? C(.352 + .042 * t, .480 + .020 * t, .030 + .018 * t) : C(.350 + .066 * t, .458 + .012 * t, .002); Crowns.Blade(m, at, Sculpt.Unit(C(Math.Cos(w) + .5, .30, Math.Sin(w))), C(0, 1, 0), .042, Lit(THORNLEAF, .9 + .4 * t), 1); }
-            Umbrella(m, new[] { (-.085, .728, .005, .150, .040), (-.190, .700, .085, .100, .030), (.022, .700, -.090, .095, .030), (-.150, .704, -.095, .090, .028), (-.020, .712, .095, .088, .028), (-.080, .768, -.010, .090, .028) }, 40);
+            // step U1003: round from above, a dome of cushions; six flat ones lay in a square
+            var crown = new List<(double, double, double, double, double)> { (-.100, .742, 0, .150, .052), (-.110, .790, .004, .105, .040) }; for (int k = 0; k < 7; k++) { double w = 2 * Math.PI * (k + .3 * Sculpt.Dice(k, 57)) / 7, r = .150 + .022 * Sculpt.Dice(k, 58); crown.Add((-.100 + Math.Cos(w) * r, .706 + .016 * Sculpt.Dice(k, 59), Math.Sin(w) * r, .082 + .016 * Sculpt.Dice(k, 60), .034)); } Umbrella(m, crown, 40);
             Skirt(m, .02, 0, .085, .110, 26, 51);
         }
 

@@ -833,5 +833,21 @@ namespace TerraMir.Tests
             t += .05; Step(t);
             Assert.IsFalse(wd.Init); Assert.AreEqual(0.0, wd.K); Assert.IsFalse(wd.Shown); Assert.IsFalse(wd.Ok());
         }
+
+        // step U1003: the greeting is a throng, but nobody goes through another
+        [Test]
+        public void InTheValleyTheyJostleBesideEachOther()
+        {
+            double Share(int art)
+            {
+                SetUp(); land.ArtRevision = art; int seen = 0, close = 0; for (int q = 0; q < 1500; q++)
+                {
+                    Step(90 + q * .05); if (q == 200) wd.Rally(); if (!wd.Shown || wd.K < 1) continue; seen++; bool one = false; (double, double, double) At(int k) { var m = wd.BodyM[k]; return (m[12], m[14], System.Math.Atan2(m[2], m[0])); }
+                    for (int a = 0; a < wd.NBody; a++) for (int b = a + 1; b < wd.NBody; b++) one |= SceneRig.Apart(At(a), At(b), .24) < .05; if (one) close++;
+                }
+                Assert.Greater(seen, 1000); return close / (double)seen;
+            }
+            double page = Share(0), valley = Share(455); Assert.Greater(page, .10); Assert.Less(valley, page * .6);
+        }
     }
 }
