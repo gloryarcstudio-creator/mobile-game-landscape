@@ -14,7 +14,7 @@ namespace TerraMir.Core
         public const double HIP = FigureShape.HIP_Y, NECK = .322, UPARM = .062, FOREARM = .062, THIGH = .046, SHIN = .046, ANKLE = .024, STRIDE = .20, STANCE = .60, WALK = .30, CLIMB = .125; public const int ROPE = 18, FEWEST = 3; const double STEP = STRIDE * STANCE / 2, SIDE = .105, FINE = .02;
         static readonly double[][] COATS = { new[] { .68, .110, .055 }, new[] { .040, .270, .290 } }, TROUSERS = { new[] { .105, .115, .150 }, new[] { .300, .215, .120 } }; static readonly double[] ORANGE = { .93, .33, .06 };
         public enum Does { Waits, Goes }
-        public sealed class One { public int K; public Does Does; public double S, To, Side, A, Hard, Grip, Lean, Go, T, X, Y, Z; public bool Holds, Looks, Waves; public readonly double[] Hip = new double[16], Knot = new double[3], Arm = new double[6]; public bool Set; }
+        public sealed class One { public int K; public Does Does; public double S, To, Side, A, Hard, Grip, Sink, Lean, Go, T, X, Y, Z; public bool Holds, Looks, Waves; public readonly double[] Hip = new double[16], Knot = new double[3], Arm = new double[6]; public bool Set; }
         public readonly List<One> Team = new List<One>(); public readonly List<double> Stops = new List<double>(); readonly Dictionary<int, List<int>> ways = new Dictionary<int, List<int>>();
         readonly List<double> wx = new List<double>(), wz = new List<double>(), wy = new List<double>(), along = new List<double>();                  // the way: places on the ground, and how long it is up to there, up the walls too
         public int At, Dir = 1, First, Tops, Walls; public double Pause, Flag; int part; double spot; public double Length => along.Count == 0 ? 0 : along[along.Count - 1]; double click;
@@ -24,7 +24,7 @@ namespace TerraMir.Core
         {
             Leads = NewPart(MADE[0], 1, true); Mates = NewPart(MADE[1], 1, true); LeadHeads = NewPart(MADE[2], 1, true); MateHeads = NewPart(MADE[3], 1, true); UpArms = NewTinted(MADE[4], 4, true); ForeArms = NewTinted(MADE[5], 4, true); Hands = NewPart(MADE[6], 4, true); Thighs = NewTinted(MADE[7], 4, true); Shins = NewTinted(MADE[8], 4, true); Boots = NewPart(MADE[9], 4, true); Rope = NewPart(MADE[10], ROPE, true); Flags = NewPart(MADE[11], 1, true);
         }
-        bool any; protected override bool Mine(int c) => any && land.Climate != null || base.Mine(c);       // a top is of the rocks, the way up to it may begin on other ground
+        bool any; protected override bool Mine(int c) => any && land.Climate != null && land.Region[c] != BIRDS || High(c);       // a top is of the rocks, the way up to it may begin on other ground
         bool Walkable(int c) { any = true; bool r = Life(c); any = false; return r; }
         protected override void Gone() { Team.Clear(); Flag = 0; }
 
@@ -38,16 +38,24 @@ namespace TerraMir.Core
             }
             return all;
         }
-        // the way up to a top, from its foot: down from the top cell by cell, never up again, over the fewest cells
+        // the way up to a top, from its foot: down from the top cell by cell, never up again, over the fewest cells, and rather on the side that lies towards the player (+z)
         List<int> Way(int top)
         {
             var from = new Dictionary<int, int> { [top] = -1 }; var far = new Dictionary<int, int> { [top] = 0 }; var queue = new Queue<int>(); queue.Enqueue(top); int best = -1; double good = -1e9; while (queue.Count > 0)
             {
-                int c = queue.Dequeue(), i = c % land.W, j = c / land.W, down = land.Heights[top] - land.Heights[c]; if (down >= FEWEST) { double v = 2 * down - .8 * (far[c] - down) + .5 * Sculpt.Dice(c, 951); if (v > good) { good = v; best = c; } } if (far[c] >= 9) continue;
+                int c = queue.Dequeue(), i = c % land.W, j = c / land.W, down = land.Heights[top] - land.Heights[c]; if (down >= FEWEST) { double v = 2 * down - .8 * (far[c] - down) + .5 * Sculpt.Dice(c, 951) + .7 * Math.Min(4, j - top / land.W); if (v > good) { good = v; best = c; } } if (far[c] >= 9) continue;
                 for (int d = 0; d < 4; d++) { int x = i + (d == 0 ? 1 : d == 1 ? -1 : 0), y = j + (d == 2 ? 1 : d == 3 ? -1 : 0); if (!land.Inb(x, y)) continue; int o = land.Idx(x, y), s = land.Heights[c] - land.Heights[o]; if (from.ContainsKey(o) || s < 0 || s > 2 || !Walkable(o) || !Straight(i + .5, j + .5, x + .5, y + .5)) continue; from[o] = c; far[o] = far[c] + 1; queue.Enqueue(o); }
             }
             if (best < 0) return null; var way = new List<int>(); for (int c = best; c >= 0; c = from[c]) way.Add(c); return way;
         }
+        // the ground they need: the cells of their ways and those round a top. The goats of the same rocks leave it to them
+        readonly HashSet<int> theirs = new HashSet<int>(); bool settled;
+        public override void Settle()
+        {
+            settled = true; base.Settle(); theirs.Clear(); foreach (int h in Homes) { theirs.UnionWith(ways[h]); int i = h % land.W, j = h / land.W; for (int d = 0; d < 4; d++) { int x = i + (d == 0 ? 1 : d == 1 ? -1 : 0), y = j + (d == 2 ? 1 : d == 3 ? -1 : 0); if (land.Inb(x, y)) theirs.Add(land.Idx(x, y)); } }
+        }
+        public bool Theirs(int c) { if (!settled) Settle(); return theirs.Contains(c); }
+        public bool Close(double x, double z, double near) => Team.Exists(o => Hyp(o.X - x - TerraMath.Wdx(x, z), o.Z - z - TerraMath.Wdz(x, z)) < near);
         protected override bool Stands(int home) => ways.TryGetValue(home, out var way) && way.TrueForAll(Walkable);
 
         // the places along the way, its corners rounded, and the stops: before a wall and after it, one for both where the ledge is narrow
@@ -110,7 +118,8 @@ namespace TerraMir.Core
             if (o.Does == Does.Goes) want = way > 0 || o.Hard > .4 ? up : up + Math.PI;
             else if (o.Holds) want = q.S >= o.S ? up + (q.S - o.S < .15 ? .5 * Math.Sign(q.Side - o.Side) : 0) : up + Math.PI; else if (o.Looks) want = up + Math.PI + .8 * Math.Sin(Pause * .55 + o.K * 1.7); else want = up + (Dir > 0 ? 0 : Math.PI);
             if (!o.Set) o.A = want; double da = Swing(want - o.A); o.A += da * Math.Min(1, dt * (o.Hard > .4 ? 5 : 4));
-            if (o.Does == Does.Goes) { double left = Math.Abs(o.To - o.S), pace = WALK + (CLIMB - WALK) * Soft(.2, .7, o.Hard); if (o.Hard > .5) pace *= 1 + .55 * Math.Cos(4 * Math.PI * o.S / STRIDE); on = Math.Min(left, pace * dt * Math.Max(0, Math.Min(1, 1.5 - 1.3 * Math.Abs(da)))); o.S += way * on; if (left <= on + 1e-6) { o.S = o.To; o.Does = Does.Waits; } }
+            if (o.Does == Does.Goes) { double left = Math.Abs(o.To - o.S), pace = WALK + (CLIMB - WALK) * Soft(.2, .7, o.Hard); if (o.Hard > .5) pace *= 1 + .55 * Math.Cos(4 * Math.PI * o.S / STRIDE); on = Math.Min(left, pace * dt * Math.Max(0, Math.Min(1, 1.5 - 1.3 * Math.Abs(da)))); Place(o.S, o.Side, p3, out _, out _); double ox = p3[0], oy = p3[1], oz = p3[2]; Place(o.S + way * on, o.Side, p3, out _, out _); double far = Math.Sqrt((p3[0] - ox) * (p3[0] - ox) + (p3[1] - oy) * (p3[1] - oy) + (p3[2] - oz) * (p3[2] - oz)); if (far > 1.35 * on) on *= 1.35 * on / far;     // the one on the outside of a bend is not whirled round it
+                o.S += way * on; if (left <= on + 1e-6) { o.S = o.To; o.Does = Does.Waits; } }
             o.Go += ((on > 0 ? 1 : 0) - o.Go) * Math.Min(1, dt * 6); if (o.Holds && q.Go > .3 && (click -= dt) <= 0) { click = 1.6 + Rand() * 1.4; if (NearBy(o.X, o.Z, 9)) Beep(1900, .025, .006, "square", 1500); }
         }
 
@@ -128,6 +137,8 @@ namespace TerraMir.Core
         void Draw(One o, double dt, double t)
         {
             double size = Fade, hard = o.Hard, sn = Math.Sin(o.A), cs = Math.Cos(o.A), beat = o.S / STRIDE; var q = Team[1 - o.K]; double y = Place(o.S, o.Side, g3, out double ax, out double az); o.X = g3[0]; o.Z = g3[2]; bool holds = o.Holds, pulls = holds && q.Go > .2;
+            // where the ledge falls to one side it stands as low as the lower foot asks, the other knee bent
+            double sink = 0; for (int l = -1; l < 2; l += 2) sink = Math.Min(sink, Math.Max(-.05, Place(o.S, o.Side + l * FigureShape.HIP_X * size, b3, out _, out _) + .004 - y) * (1 - hard)); o.Sink = o.Set ? o.Sink + (sink - o.Sink) * Math.Min(1, dt * 6) : sink; y += o.Sink;
             // the body: a little back from the wall and leaning to it, the knees bent
             double lean = .40 * hard + .62 * Math.Max(0, o.Grip - hard) + (holds ? -.10 : 0) + .05 * o.Go * (1 - hard); o.Lean = o.Set ? o.Lean + (lean - o.Lean) * Math.Min(1, dt * 6) : lean; double seat = HIP - .004 - .012 * hard - .004 * o.Go - (holds ? .006 : 0) + .003 * Math.Abs(Math.Sin(2 * Math.PI * beat)) * o.Go; y = o.Set ? o.Y + (y - o.Y) * Math.Min(1, dt * 14) : y; o.Y = y; o.Set = true;
             M4.Yxz(g3[0] - ax * .030 * hard, y + seat * size, g3[2] - az * .030 * hard, o.Lean, o.A, .05 * hard * Math.Sin(2 * Math.PI * beat), size, o.Hip); Array.Copy(o.Hip, (o.K == 0 ? Leads : Mates).Next(), 16); On(o.Hip, 0, .034, .070, o.Knot); land.Around.Tell(this, g3[0], y, g3[2], sn, cs, .05 * size, .16 * size, true);
@@ -136,8 +147,8 @@ namespace TerraMir.Core
             for (int l = 0; l < 2; l++)
             {
                 // a foot: where it stands on the way, or is on its way to the next hold
-                double s = l == 0 ? -1 : 1; Tread(beat + l * .5, out double fz, out double lift); double go = Math.Max(o.Go, hard); int facing = cs * az + sn * ax >= 0 ? 1 : -1; double side = o.Side + facing * s * (FigureShape.HIP_X + .012 * hard); Place(o.S + fz * go, side, b3, out double fx, out double fzz); double slope = Math.Atan2(Level(o.S + fz * go + .05) - Level(o.S + fz * go - .03), .07);
-                b3[1] += (ANKLE + .026 * lift * go) * size; b3[0] -= ax * .020 * lift * hard * size; b3[2] -= az * .020 * lift * hard * size; if (size < 1) for (int i = 0; i < 3; i += 2) b3[i] = g3[i] + (b3[i] - g3[i]) * size;
+                double s = l == 0 ? -1 : 1; Tread(beat + l * .5, out double fz, out double lift); double go = Math.Max(o.Go, hard) * size; int facing = cs * az + sn * ax >= 0 ? 1 : -1; double side = o.Side + facing * s * (FigureShape.HIP_X + .012 * hard) * size; Place(o.S + fz * go, side, b3, out double fx, out double fzz); double slope = Math.Atan2(Level(o.S + fz * go + .05) - Level(o.S + fz * go - .03), .07);
+                b3[1] += (ANKLE + .026 * lift * go) * size; b3[0] -= ax * .020 * lift * hard * size; b3[2] -= az * .020 * lift * hard * size;
                 On(o.Hip, FigureShape.HIP_X * s, 0, 0, a3); Bend(a3, b3, THIGH * size, SHIN * size, sn * .9 + cs * s * .45 * (.25 + hard), .2, cs * .9 - sn * s * .45 * (.25 + hard), e3); Bone(Thighs, TROUSERS[o.K], a3, e3, THIGH, size); Bone(Shins, TROUSERS[o.K], e3, b3, SHIN, size); M4.Yxz(b3[0], b3[1], b3[2], facing * -Math.Max(-.5, Math.Min(.75, slope * (hard > .5 ? .55 : 1))) + .35 * lift * go * (1 - hard), o.A + s * .12, 0, size, Boots.Next());
                 // a hand: on the rock, at the rope, waving or at its side
                 double hx = .014 * s, hy = -.112, hz = .016 + .045 * Math.Sin(2 * Math.PI * (beat + l * .5)) * o.Go * -1; if (holds) { double c = 2 * Math.PI * (t * .62 + l * .5) * (pulls ? 1 : 0) + (pulls ? 0 : l * 2.2); hx = -.044 * s; hy = -.074 + .034 * Math.Cos(c); hz = .078 + .030 * Math.Sin(c); } else if (o.Waves && l == 1) { hx = .034 + .034 * Math.Sin(t * 8.5); hy = .114; hz = .012; }

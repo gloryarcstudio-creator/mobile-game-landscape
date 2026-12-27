@@ -30,7 +30,8 @@ namespace TerraMir.Core
         }
         protected override void Gone() { Herd.Clear(); fight = 18 + Rand() * 14; }
 
-        protected override bool Mine(int c) => land.Heights[c] >= 3 && base.Mine(c);                         // up on the rock, not on the beach under it
+        public Climbers Guests;                                                                              // who climbs the same rocks: their way is left free, and nobody leaps over them
+        protected override bool Mine(int c) => land.Heights[c] >= 3 && High(c) && !(Guests != null && Guests.Theirs(c));                         // up on the rock, not on the beach under it
         // where the rock rises in ledges with room to stand on them
         protected override List<(double good, int cell)> Found()
         {
@@ -83,7 +84,7 @@ namespace TerraMir.Core
         // where another goat is going it is as good as there already
         bool Bound(Goat g, Goat but, double x, double z, double near) { foreach (var o in Herd) if (o != g && o != but && (o.Does > Does.Looks && Hyp(x - o.Tx, z - o.Tz) < near || Hyp(x - o.X, z - o.Z) < near)) return true; return false; }
         bool Clear(Goat g, double x, double z) { if (Bound(g, null, x, z, .46)) return false; foreach (var o in Herd) if (o != g) { double dx = x - g.X, dz = z - g.Z, l = dx * dx + dz * dz, k = Math.Max(0, Math.Min(1, ((o.X - g.X) * dx + (o.Z - g.Z) * dz) / Math.Max(1e-9, l))); if (Hyp(g.X + dx * k - o.X, g.Z + dz * k - o.Z) < .34) return false; } return true; }
-        bool Open(Goat g, double x, double z) { if (!Clear(g, x, z)) return false; for (int q = 1; q < 8; q++) { int c = CellAt(g.X + (x - g.X) * q / 8, g.Z + (z - g.Z) * q / 8); if (land.Bld[c] != 0 || land.Obj[c] == Flora.T_TREE || land.Rock[c] != 0 || land.BridgeAt[c] != 0) return false; } return true; }
+        bool Open(Goat g, double x, double z) { if (!Clear(g, x, z)) return false; for (int q = 1; q < 8; q++) { int c = CellAt(g.X + (x - g.X) * q / 8, g.Z + (z - g.Z) * q / 8); if (land.Bld[c] != 0 || land.Obj[c] == Flora.T_TREE || land.Rock[c] != 0 || land.BridgeAt[c] != 0 || Guests != null && Guests.Close(g.X + (x - g.X) * q / 8, g.Z + (z - g.Z) * q / 8, .9)) return false; } return true; }
         void Leap(Goat g)
         {
             g.Does = Does.Leaps; g.E = 0; g.X0 = g.X; g.Z0 = g.Z; g.Y0 = land.StandY(g.X, g.Z); g.Y1 = land.StandY(g.Tx, g.Tz); g.Dur = .46 + .10 * Hyp(g.Tx - g.X, g.Tz - g.Z) + .10 * Math.Abs(g.Y1 - g.Y0); g.Lift = .16 + .22 * Math.Abs(g.Y1 - g.Y0);

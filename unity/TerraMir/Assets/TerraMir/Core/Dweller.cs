@@ -24,6 +24,10 @@ namespace TerraMir.Core
         }
 
         protected override bool Mine(int c) => land.Climate != null && land.Climate[c] == Look;
+        // The high rocks (step U950): the Bird Island is of rock too, but it belongs to its gulls, frigatebirds and iguanas, who sit on every ledge of it; and the Mountain is a rock under its snow
+        protected const byte MOUNTAIN = 2, BIRDS = 6;                               // LandShape.Region
+        protected bool Bare(int c) => land.Climate != null && land.Climate[c] == ROCK && land.Region[c] != BIRDS;
+        protected bool High(int c) => Bare(c) || land.Climate != null && land.Climate[c] == SNOW && land.Region[c] == MOUNTAIN;
 
         // every place that could be a home, and how good it is
         protected virtual List<(double good, int cell)> Found()
@@ -38,7 +42,7 @@ namespace TerraMir.Core
             return all;
         }
         protected virtual bool Stands(int home) => Life(home);            // is it still a home for them
-        public void Settle()
+        public virtual void Settle()
         {
             Homes.Clear(); age = 0; if (land.Climate == null) return; var all = Found();
             all.Sort((a, b) => a.good != b.good ? b.good.CompareTo(a.good) : a.cell.CompareTo(b.cell));

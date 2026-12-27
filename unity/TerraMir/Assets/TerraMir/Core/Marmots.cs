@@ -25,7 +25,7 @@ namespace TerraMir.Core
         {
             Bodies = NewTinted(MADE[0], N, true); Heads = NewTinted(MADE[1], N, true); Arms = NewTinted(MADE[2], 2 * N, true); Legs = NewTinted(MADE[3], 2 * N, true); Tails = NewTinted(MADE[4], N, true); Mouths = NewPart(MADE[5], HOLES, true); Stone = NewPart(MADE[6], 1, true);
         }
-        protected override bool Mine(int c) => land.Heights[c] >= 3 && base.Mine(c);                         // up among the rocks, not on the beach under them
+        protected override bool Mine(int c) => land.Heights[c] >= 3 && Bare(c);                         // up among the rocks, not on the beach under them
         // room enough on one level round the middle
         protected override bool Fits(int c) { int i = c % land.W, j = c / land.W, n = 0; for (int y = j - 2; y <= j + 2; y++) for (int x = i - 2; x <= i + 2; x++) if (land.Inb(x, y) && Life(land.Idx(x, y)) && land.Heights[land.Idx(x, y)] == land.Heights[c]) n++; return n >= 6; }
         protected override void Gone() { All.Clear(); Holes.Clear(); Boulder = false; calm = 0; alarm = 26 + Rand() * 16; bout = 9; }

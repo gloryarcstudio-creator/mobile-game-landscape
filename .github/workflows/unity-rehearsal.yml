@@ -29,10 +29,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # как в unity.yml: hashFiles здесь не укладывается в отведённые ему 120 секунд
+      - name: Отпечаток проекта
+        id: print
+        run: echo "tree=$(git rev-parse "HEAD:$PROJECT_PATH")" >> "$GITHUB_OUTPUT"
+
       - uses: actions/cache/restore@v4
         with:
           path: ${{ env.PROJECT_PATH }}/Library
-          key: Library-tests-${{ hashFiles('unity/TerraMir/Assets/**', 'unity/TerraMir/Packages/**', 'unity/TerraMir/ProjectSettings/**') }}
+          key: Library-tests-${{ steps.print.outputs.tree }}
           restore-keys: Library-tests-
 
       - name: Ошибки компиляции как пометки в GitHub

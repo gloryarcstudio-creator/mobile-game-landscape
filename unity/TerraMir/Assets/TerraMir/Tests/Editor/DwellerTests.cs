@@ -170,7 +170,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheIbexesLeapFromLedgeToLedge()
         {
-            var s = Wire(new Ibexes(land, lands, town, folk)); s.Settle(); Assert.GreaterOrEqual(s.Homes.Count, 3); var h = s.Homes[0]; double hx = h % land.W + .5, hz = h / land.W + .5; cx = hx; cz = hz; Run(s, 5); Assert.AreEqual(Ibexes.N, s.Herd.Count); Assert.AreEqual(h, s.Home);
+            var s = Wire(new Ibexes(land, lands, town, folk)); s.Settle(); Assert.GreaterOrEqual(s.Homes.Count, 2); var h = s.Homes[0]; double hx = h % land.W + .5, hz = h / land.W + .5; cx = hx; cz = hz; Run(s, 5); Assert.AreEqual(Ibexes.N, s.Herd.Count); Assert.AreEqual(h, s.Home);
             var was = s.Herd.Select(g => (g.X, g.Z, g.Y)).ToArray(); var does = new HashSet<Ibexes.Does>(); int up = 0, tight = 0, steps = 0; double low = 99, high = 0, far = 0, off = 0;
             Run(s, 300, () =>
             {
@@ -179,7 +179,7 @@ namespace TerraMir.Tests
                 {
                     var g = s.Herd[k]; does.Add(g.Does); Assert.LessOrEqual(TerraMath.JsHypot(g.X - was[k].X, g.Z - was[k].Z), .26); was[k] = (g.X, g.Z, g.Y); int c = land.Idx((int)Math.Floor(g.X), (int)Math.Floor(g.Z)); far = Math.Max(far, TerraMath.JsHypot(g.X - hx, g.Z - hz)); double ground = land.StandY(g.X, g.Z);
                     if (g.Does == Ibexes.Does.Leaps) { up++; if (g.E > .1 && g.E < .9) Assert.Greater(g.Y, ground - .02, "over the edge, not through it"); continue; }
-                    Assert.AreEqual(Dweller.ROCK, land.Climate[c]); Assert.AreEqual(0, land.Obj[c]); Assert.AreEqual(0, land.Bld[c]); low = Math.Min(low, land.Heights[c]); high = Math.Max(high, land.Heights[c]); for (int l = 0; l < k; l++) if (s.Herd[l].Does != Ibexes.Does.Leaps && TerraMath.JsHypot(g.X - s.Herd[l].X, g.Z - s.Herd[l].Z) < .3) tight++;
+                    Assert.IsTrue(land.Climate[c] == Dweller.ROCK || land.Climate[c] == Dweller.SNOW && land.Region[c] == 2); Assert.AreEqual(0, land.Obj[c]); Assert.AreEqual(0, land.Bld[c]); Assert.AreEqual(0, land.Protected[c]); low = Math.Min(low, land.Heights[c]); high = Math.Max(high, land.Heights[c]); for (int l = 0; l < k; l++) if (s.Herd[l].Does != Ibexes.Does.Leaps && TerraMath.JsHypot(g.X - s.Herd[l].X, g.Z - s.Herd[l].Z) < .3) tight++;
                     // who stands has its feet on the ground
                     if (g.Does == Ibexes.Does.Stands && g.Go < .02 && g.Dip == 0 && g.T < .5) for (int q = 0; q < 2; q++) { var m = s.LowFore.M[2 * k + q]; off = Math.Max(off, Math.Abs(m[13] - m[5] * Ibexes.LOWER - land.Below(m[12] - m[4] * Ibexes.LOWER, m[14] - m[6] * Ibexes.LOWER))); }
                 }
@@ -213,6 +213,22 @@ namespace TerraMir.Tests
 
         // step U949
         [Test]
+        public void TheBirdIslandBelongsToItsBirds()
+        {
+            var climbers = Wire(new Climbers(land, lands, town, folk)); var ibexes = new Ibexes(land, lands, town, folk) { Guests = climbers }; var marmots = new Marmots(land, lands, town, folk) { Beside = new Dweller[] { ibexes } }; climbers.Settle(); ibexes.Settle(); marmots.Settle();
+            foreach (var d in new Dweller[] { climbers, ibexes, marmots }) { Assert.GreaterOrEqual(d.Homes.Count, 2); foreach (int h in d.Homes) Assert.AreNotEqual(6, land.Region[h]); }
+            Assert.IsTrue(climbers.Homes.Exists(h => land.Region[h] == 2 && land.Heights[h] >= 7), "somebody climbs the Mountain"); foreach (int h in climbers.Homes) Assert.IsTrue(climbers.Theirs(h)); foreach (int h in ibexes.Homes) Assert.IsFalse(climbers.Theirs(h));
+        }
+
+        [Test]
+        public void TheGoatsLeaveTheWayToTheClimbers()
+        {
+            var climbers = Wire(new Climbers(land, lands, town, folk)); climbers.Settle(); int top = climbers.Homes.Find(h => land.Region[h] == 2); cx = top % land.W + .5; cz = top / land.W + .5; var goats = Wire(new Ibexes(land, lands, town, folk) { Guests = climbers }); Run(climbers, 5); double near = 9; int shared = 0;
+            Run(goats, 240, () => { climbers.Update(.05, t); foreach (var g in goats.Herd) { if (g.Does < Ibexes.Does.Walks && climbers.Theirs(land.Idx((int)Math.Floor(g.X), (int)Math.Floor(g.Z)))) shared++; foreach (var o in climbers.Team) near = Math.Min(near, TerraMath.JsHypot(g.X + TerraMath.Wdx(g.X, g.Z) - o.X, g.Z + TerraMath.Wdz(g.X, g.Z) - o.Z)); } });
+            Assert.AreEqual(Ibexes.N, goats.Herd.Count); Assert.AreEqual(2, climbers.Team.Count); Assert.AreEqual(0, shared); Assert.Greater(near, .25); Assert.Greater(goats.Leaps, 10); Assert.GreaterOrEqual(climbers.Tops, 1);
+        }
+
+        [Test]
         public void TheClimbersGoUpAndComeDown()
         {
             var s = Wire(new Climbers(land, lands, town, folk)); s.Settle(); Assert.GreaterOrEqual(s.Homes.Count, 2); var h = s.Homes[0]; cx = h % land.W + .5; cz = h / land.W + .5; Run(s, 4); Assert.AreEqual(2, s.Team.Count); Assert.GreaterOrEqual(s.Walls, Climbers.FEWEST);
@@ -224,7 +240,7 @@ namespace TerraMir.Tests
                 {
                     var o = s.Team[k]; Assert.LessOrEqual(Math.Sqrt((o.X - was[k].X) * (o.X - was[k].X) + (o.Y - was[k].Y) * (o.Y - was[k].Y) + (o.Z - was[k].Z) * (o.Z - was[k].Z)), .035); was[k] = (o.X, o.Y, o.Z); if (o.Holds) held++; if (o.Waves) waved++; if (o.Hard > .6 && o.Does == Climbers.Does.Goes) { up++; climbed++; Assert.IsTrue(s.Team[1 - k].Holds, "the other one holds the rope"); } low = Math.Min(low, o.Y); high = Math.Max(high, o.Y);
                     // a boot on the ground is neither in it nor over it
-                    for (int l = 0; l < 2; l++) { var m = s.Boots.M[2 * k + l]; double y = m[13] - Climbers.ANKLE - land.Below(m[12], m[14]); if (o.Go < .02) off = Math.Max(off, Math.Abs(y)); Assert.Greater(y, -.09); Assert.Less(y, .14); }
+                    for (int l = 0; l < 2; l++) { var m = s.Boots.M[2 * k + l]; double y = m[13] - Climbers.ANKLE - land.Below(m[12], m[14]); if (o.Go < .02) off = Math.Max(off, Math.Abs(y)); Assert.Greater(y, -.09); double rock = 0; for (int q = 0; q < 4; q++) rock = Math.Max(rock, land.Below(m[12] + (q == 0 ? .04 : q == 1 ? -.04 : 0), m[14] + (q == 2 ? .04 : q == 3 ? -.04 : 0))); Assert.Less(m[13] - Climbers.ANKLE - rock, .06, "on a wall the rock right before it counts"); }
                 }
                 if (up == 2) both++; apart = Math.Min(apart, TerraMath.JsHypot(s.Team[0].X - s.Team[1].X, s.Team[0].Z - s.Team[1].Z) + Math.Abs(s.Team[0].Y - s.Team[1].Y)); for (int k = 0; k < Climbers.ROPE; k++) { var m = s.Rope.M[k]; stretch = Math.Max(stretch, Math.Sqrt(m[4] * m[4] + m[5] * m[5] + m[6] * m[6])); }
             });
