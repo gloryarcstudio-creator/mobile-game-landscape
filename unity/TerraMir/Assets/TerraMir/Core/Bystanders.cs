@@ -20,7 +20,19 @@ namespace TerraMir.Core
 
         public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false)
         {
-            if (m >= MOST) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Whose = whose, Person = person };
+            if (m >= MOST || whose == null && !person && Twice(x, y, z, sin, cos, half * 2 + thick)) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Whose = whose, Person = person };
+        }
+
+        // step U1007: an animal whose scene has told of it is told of once more when it is drawn, unless its model is in the list below. Impalas, zebras, wild dogs, reindeer and iguanas were not in it: each gave way to
+        // its own likeness and stood half a cell beside its place. One that lies on one of them, the same way, is that animal itself, which is smaller while it fades in, but not larger
+        const double SAME = .45, ALONG = .97, LIKE = 1.6;
+        bool Twice(double x, double y, double z, double sin, double cos, double length)
+        {
+            for (int k = 0; k < m; k++)
+            {
+                ref readonly var b = ref now[k]; if (b.Whose == null || b.Person) continue; if (length > LIKE * (b.Half * 2 + b.Thick)) continue; double dx = x - b.X, dz = z - b.Z, r = SAME * (b.Half + b.Thick); if (dx * dx + dz * dz < r * r && Math.Abs(y - b.Y) < HIGH && Math.Abs(sin * b.Sin + cos * b.Cos) > ALONG) return true;
+            }
+            return false;
         }
 
         // the models whose scenes tell of them themselves, with Berths or YardRoom: the others are told of when they are drawn

@@ -74,6 +74,39 @@ namespace TerraMir.Tests
             Assert.GreaterOrEqual(stems, 9);
         }
 
+        // step U1007: the trunks are made anew with a coat of bark, and nothing of the old ones is left
+        sealed class Coated { public List<int> Rest = new List<int>(); public Made O = new Made(); public Barks.Coat On = new Barks.Coat(); public BuildingMesh B; public bool Any; }
+        static Coated Strip(BuildingMesh b) { var r = new Coated { B = b }; r.Any = Crowns.Strip(b.Type, b.Pos, b.Col, r.Rest, r.O.P, r.O.N, r.O.C, r.O.T, r.On); return r; }
+        [Test]
+        public void TrunksWearBarkAndTheBirchesOfTheTeremAreWhite()
+        {
+            var with = new List<string>(); foreach (var b in Models())
+            {
+                var s = Strip(b); if (s.On.At.Count == 0) continue; with.Add(b.Type); int n = s.O.P.Count / 3; Assert.AreEqual(s.On.At.Count, s.On.At.Distinct().Count(), b.Type); Assert.AreEqual(s.On.At.Count, s.On.U.Count); Assert.AreEqual(s.On.At.Count, s.On.V.Count); Assert.AreEqual(s.On.At.Count, s.On.Pale.Count);
+                foreach (int k in s.On.At) { Assert.That(k, Is.InRange(0, n - 1)); Assert.GreaterOrEqual(s.O.P[k * 3 + 1], -.12, b.Type); Assert.LessOrEqual(s.O.C[k * 3 + 1], s.O.C[k * 3] + .02, b.Type + ": wood is brown or white"); } Assert.IsTrue(s.On.Pale.All(x => x == (b.Type == "terem")), b.Type);
+                // round every tube the picture closes: the first and the last corner of a ring lie in one place and a whole number of pictures apart
+                for (int k = 1; k < s.On.At.Count; k++) { int a = s.On.At[k - 1], c = s.On.At[k]; if (c != a + 1 || s.On.V[k] != s.On.V[k - 1]) continue; Assert.Less(Math.Abs(s.On.U[k] - s.On.U[k - 1]), .75, b.Type); }
+                Assert.Less(s.On.At.Count, 1400, b.Type); foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (Boughs.Bearer(b.Type) && Boughs.Timber(b.Type, q)) foreach (int k in q.At) Assert.IsFalse(s.Rest.Contains(k), b.Type + " keeps its old trunk");
+            }
+            foreach (string t in new[] { "manor", "terem", "apiary", "dec_48", "dec_52", "dec_56", "dec_89", "bare_89" }) Assert.Contains(t, with);
+        }
+
+        // the crown of the tree house hung in the air above its roof: now wood goes from the ground into it, through the roof and on both sides of the house, and none of it crosses the walls' outside
+        [Test]
+        public void TheTreeHouseIsHeldByItsTree()
+        {
+            var b = Models().First(x => x.Type == "dec_48"); var s = Strip(b); var wood = s.On.At.Select(k => (x: s.O.P[k * 3], y: s.O.P[k * 3 + 1], z: s.O.P[k * 3 + 2])).ToList(); var trees = Trees(Sculpt.Split(b.Pos, b.Col)); double low = trees.Min(q => q.Lo[1]);
+            Assert.Greater(wood.Max(p => p.y), low + .25); Assert.Less(wood.Min(p => p.y), .0); Assert.IsTrue(wood.Any(p => p.x > .33 && p.y > .85 && p.y < 1.1)); Assert.IsTrue(wood.Any(p => p.x < -.33 && p.y > .85 && p.y < 1.1)); Assert.IsTrue(wood.Any(p => Math.Abs(p.x) < .1 && p.y > 1.25 && p.y < low + .3 && p.z > -.3));
+            foreach (var p in wood) { Assert.Less(Math.Abs(p.x), .52); if (p.y > low + .22) Assert.IsTrue(trees.Any(q => Math.Pow((p.x - q.Mid(0)) / q.Half(0), 2) + Math.Pow((p.y - q.Mid(1)) / q.Half(1), 2) + Math.Pow((p.z - q.Mid(2)) / q.Half(2), 2) < 1.05), $"a bough ends in the air at {p.x:0.00} {p.y:0.00} {p.z:0.00}"); if (p.y > .84 && p.y < 1.08 && Math.Abs(p.x) > .16 && p.z > -.26) Assert.Greater(Math.Abs(p.x), .25, "within the house"); }
+        }
+
+        // the bough of the swing tree goes over the place where its rope hangs
+        [Test]
+        public void TheRopeOfTheSwingHangsFromABough()
+        {
+            foreach (var b in Models().Where(x => x.Type == "dec_89" || x.Type == "bare_89")) { var s = Strip(b); var near = s.On.At.Where(k => Math.Abs(s.O.P[k * 3 + 2] - .5) < .07 && Math.Abs(s.O.P[k * 3]) < .06).Select(k => s.O.P[k * 3 + 1]).ToList(); Assert.IsNotEmpty(near); Assert.That(near.Average(), Is.InRange(1.17, 1.31), b.Type); }
+        }
+
         // the apples and berries that hung on a ball lie on the crown that has taken its place
         [Test]
         public void FruitHangsOnTheCrown()

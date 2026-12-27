@@ -57,6 +57,26 @@ namespace TerraMir.Core
             for (int k = 0; k < m * 3; k++) { r.pos[q0 * 3 + k] = (float)pos[k]; r.nor[q0 * 3 + k] = (float)nor[k]; r.col[q0 * 3 + k] = (float)col[k]; } for (int k = 0; k < m; k++) { r.twig[(q0 + k) * 3] = (float)uv[k * 2]; r.twig[(q0 + k) * 3 + 1] = (float)uv[k * 2 + 1]; r.twig[(q0 + k) * 3 + 2] = CARD; } foreach (int k in tri) r.idx[z++] = q0 + k; return r;
         }
 
+        // step U1007: the wood of a tree beside a house or in a decoration, for a model that is drawn with the tiles of Core/Cladding: on[k] says which corner it is and where it lies on the picture of bark
+        public sealed class Coat { public readonly List<int> At = new List<int>(); public readonly List<double> U = new List<double>(), V = new List<double>(); public readonly List<bool> Pale = new List<bool>(); }
+        public static bool Birch(double[] c) => c[0] > .6 && c[1] > .6 && c[2] > .5;
+        internal static void Coated(Sculpt m, Coat coat, int rings, int sides, Func<double, double[]> line, Func<double, double, double> thick, double[] col, Func<double, double> light, int one)
+        {
+            int from = m.Count; var uv = new List<double>(); Round(m.Pos, m.Nor, m.Col, uv, m.Tri, rings, sides, line, thick, col, light, one); if (coat != null) for (int k = 0; k < uv.Count / 2; k++) { coat.At.Add(from + k); coat.U.Add(uv[k * 2]); coat.V.Add(uv[k * 2 + 1]); coat.Pale.Add(Birch(col)); }
+        }
+        // a trunk along a line through these three points, with roots; how thick it is at each of them
+        internal static void Trunk(Sculpt m, Coat coat, double[] foot, double[] mid, double[] top, double[] wide, double[] col, int seed, double roots = 1)
+        {
+            double phase = Sculpt.Dice(seed, 1007) * 6.28; double Thick(double t) => t < .5 ? wide[0] + (wide[1] - wide[0]) * t * 2 : wide[1] + (wide[2] - wide[1]) * (t * 2 - 1);
+            Coated(m, coat, 11, 11, t => Bend(foot, mid, top, Math.Pow(t, 1.3)), (t0, w) =>
+            {
+                double t = Math.Pow(t0, 1.3), k = Math.Max(0, 1 - t / .20), knot = .04 * Math.Sin(w * 2 + t * 9 + phase) + .03 * Math.Sin(w * 3 - t * 13); return Thick(t) * (1 + knot + roots * k * k * (.22 + 1.05 * Math.Pow(.5 + .5 * Math.Cos(w * 5 + phase + .5 * Math.Sin(w * 2 + phase)), 1.5)));
+            }, col, t => .74 + .30 * Math.Min(1, t * 2.4), seed);
+        }
+        // a bough that grows out of a trunk: from a place within it, over a second one, to its end
+        internal static void Bough(Sculpt m, Coat coat, double[] from, double[] over, double[] to, double thick, double thin, double[] col, int seed) =>
+            Coated(m, coat, 6, 7, t => { double q = 1 - t; var p = new double[3]; for (int i = 0; i < 3; i++) p[i] = q * q * from[i] + 2 * q * t * over[i] + t * t * to[i]; return p; }, (t, w) => (thick + (thin - thick) * t) * (1 + .6 * Math.Max(0, 1 - t / .3)), col, t => .98, seed);
+
         // the curve through a, b (in the middle) and c
         static double[] Bend(double[] a, double[] b, double[] c, double t) { var r = new double[3]; for (int i = 0; i < 3; i++) { double over = 2 * b[i] - .5 * (a[i] + c[i]), q = 1 - t; r[i] = q * q * a[i] + 2 * q * t * over + t * t * c[i]; } return r; }
 

@@ -45,8 +45,8 @@ namespace TerraMir.Tests
                 foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
                 {
                     var rest = new List<int>(); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>();
-                    if (!Crowns.Strip(b.Type, b.Pos, b.Col, rest, p, n, c, t)) { Assert.AreEqual(b.N, rest.Count, b.Type); continue; }
-                    with.Add(file + " " + b.Type); most = Math.Max(most, t.Count / 3); int gone = (b.N - rest.Count) / 3; Assert.Greater(gone, 0); Assert.AreEqual(0, gone % 20, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
+                    var coat = new Barks.Coat(); if (!Crowns.Strip(b.Type, b.Pos, b.Col, rest, p, n, c, t, coat)) { Assert.AreEqual(b.N, rest.Count, b.Type); continue; }
+                    with.Add(file + " " + b.Type); most = Math.Max(most, t.Count / 3); int gone = (b.N - rest.Count) / 3; Assert.Greater(gone, 0); if (coat.At.Count == 0) Assert.AreEqual(0, gone % 20, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());   // step U1007: a tree's trunk goes too
                     foreach (int k in t) Assert.IsTrue(k >= 0 && k < p.Count / 3); foreach (double v in p) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in c) Assert.IsTrue(v >= 0 && v <= 1);
                     var kept = new HashSet<int>(rest); var left = Enumerable.Range(0, b.N).Where(k => !kept.Contains(k)).ToList();
                     // step U965: a tree has roots and branches as well, lower than its crown was

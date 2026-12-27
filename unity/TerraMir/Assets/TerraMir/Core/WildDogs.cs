@@ -299,7 +299,7 @@ namespace TerraMir.Core
                     if (!srk.Good(g.X, g.Z)) Off++;
                 }
             }
-            int n = 0, nl = 0; room ??= new Berths(land, ND, .35, .11);
+            int n = 0, nl = 0; room ??= new Berths(land, ND, .35, .11) { Seen = true };
             foreach (var g in D)
             {
                 double s = SIZE * K; bool mv = g.St == Doing.Greet || g.St == Doing.ToRing || g.St == Doing.Lap || g.St == Doing.Home, fast = g.St == Doing.Lap || g.St == Doing.ToRing;

@@ -133,7 +133,7 @@ namespace TerraMir
 
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
-        internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); }
+        internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat; }
         // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
         internal static void Straighten(Mesh m)
         {
@@ -151,7 +151,7 @@ namespace TerraMir
             for (int f = 0; f < wall.From.Count; f++) for (int k = 0; k < 3; k++) { int e = ((k == 0 ? 0 : 3 - k) + f * 3) * 3; v2.Add(LandView.ToWorld(wall.Pos[e], wall.Pos[e + 1], wall.Pos[e + 2])); n2.Add(LandView.ToWorld(wall.Nor[e], wall.Nor[e + 1], wall.Nor[e + 2])); tri.Add(tri.Count); c2.Add(c[wall.From[f] * 3]); }
             m.Clear(); m.vertices = v2.ToArray(); m.normals = n2.ToArray(); m.colors = c2.ToArray(); m.triangles = tri.ToArray(); m.RecalculateBounds(); return wall;
         }
-        internal static Bushes Plant(Mesh m) => Take(m, Crowns.Strip);
+        internal static Bushes Plant(Mesh m) { var coat = new Barks.Coat(); var b = Take(m, (type, p, c, rest, pos, nor, col, tri) => Crowns.Strip(type, p, c, rest, pos, nor, col, tri, coat)); if (b != null) b.Coat = coat; return b; }
         internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
         internal static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
         {
@@ -211,6 +211,7 @@ namespace TerraMir
             if (b == null) return; string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = v.Count == 0 ? new List<Vector2>() : new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on);   // a tree's crown may be nothing but leaves
             var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], 0)); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (sway == null ? 0 : (float)sway(type, b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])))); }
+            if (b.Coat != null) for (int k = 0; k < b.Coat.At.Count; k++) { int at = first + b.Coat.At[k], what = b.Coat.Pale[k] ? Cladding.BIRCH : Cladding.BARK; var q = Cladding.STUFF[what]; uv[at] = new Vector2((float)b.Coat.U[k], (float)b.Coat.V[k]); on[at] = new Vector4(q.Col, q.Row, what, 1); var paint = col[at]; paint.a = (float)q.Strength; col[at] = paint; }   // step U1007
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }      // the space is mirrored
             m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }

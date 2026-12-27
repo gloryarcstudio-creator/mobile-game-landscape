@@ -255,7 +255,7 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.Age < 1));
             }
             Shown = true;
-            int nl = 0; room ??= new Berths(land, NA, .55, .18);
+            int nl = 0; room ??= new Berths(land, NA, .55, .18) { Seen = true };
             for (int q = 0; q < NA; q++)
             {
                 var m = A[q];

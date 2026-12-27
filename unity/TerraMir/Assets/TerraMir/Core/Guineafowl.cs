@@ -188,7 +188,7 @@ namespace TerraMir.Core
                 }
             }
             Shown = true;
-            int n = 0, nw = 0; double tt = Tt; room ??= new Berths(land, N, .33, .2);
+            int n = 0, nw = 0; double tt = Tt; room ??= new Berths(land, N, .33, .2) { Seen = true };
             foreach (var b in B)
             {
                 bool dash = b.St == BDoing.Dash;

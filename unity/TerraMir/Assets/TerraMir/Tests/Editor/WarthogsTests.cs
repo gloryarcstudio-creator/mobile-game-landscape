@@ -274,6 +274,15 @@ namespace TerraMir.Tests
             for (int k = 0; k < TONES.Length; k++) CollectionAssert.AreEqual(TONES[k], tones[k], "sound " + k);
         }
 
+        // step U1007: in Glory's valley they stand beside each other, and beside whoever walks through their meadow
+        [Test]
+        public void TheyMakeWayForACaravan()
+        {
+            land.ArtRevision = 455; Step(90); for (int q = 0; q < 40; q++) Step(90.05 + q * .05); Assert.AreEqual(4, wt.NHog); double x = wt.A[0].X, z = wt.A[0].Z, y = land.Underfoot(x, z); int seen = 0, close = 0;
+            for (int q = 0; q < 400; q++) { land.Around.Tell(null, x, y, z, 0, 1, 0, .24, true); land.Around.Next(); Step(92.1 + q * .05); if (q < 40 || wt.St != Warthogs.Herd.Graze) continue; seen++; for (int k = 0; k < 4; k++) if (TerraMath.JsHypot(wt.HogAt[k][0] - x, wt.HogAt[k][2] - z) < .14) { close++; break; } }
+            Assert.Greater(seen, 200); Assert.Less(close, seen * .05);
+        }
+
         [Test]
         public void TheyRunOnlyWhileGrazingAndAllGoUnderGround()
         {

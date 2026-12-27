@@ -56,6 +56,8 @@ namespace TerraMir.Core
         public readonly double[][] HogAt = new double[4][], LegA = new double[4][], DustAt = new double[ND][];
         readonly LandShape land; readonly Lands lands; readonly Elephants ele; readonly Zebras zbr; readonly Giraffes grf; readonly Meerkats srk; readonly Rhino rhn; readonly WarmSpring spring;
 
+        Berths room;                                // step U1007: they stand beside each other, and make way for the caravan
+
         public Warthogs(LandShape land, Lands lands, Elephants ele, Zebras zbr, Giraffes grf, Meerkats srk, Rhino rhn, WarmSpring spring, int seed = 432)
         {
             this.land = land; this.lands = lands; this.ele = ele; this.zbr = zbr; this.grf = grf; this.srk = srk; this.rhn = rhn; this.spring = spring;
@@ -291,13 +293,14 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.Age < 1.2));
             }
             NestAt[0] = N[0]; NestAt[1] = land.Underfoot(N[0], N[1]) + .005; NestAt[2] = N[1]; NestAt[3] = -Math.Atan2(U[1], U[0]); NestAt[4] = 0; NestAt[5] = kk;
-            int nh = 0;
-            foreach (var a in A)
+            int nh = 0; room ??= new Berths(land, 4, .48, .20) { Seen = true };
+            for (int q = 0; q < 4; q++)
             {
-                if (a.In > .97) continue;
+                var a = A[q]; if (a.In > .97) continue;
                 double S = a.S * SIZE * kk, pin = a.St == Doing.Go && !ReferenceEquals(a, M) ? -.5 * a.In : .4 * a.In;
-                double y = land.Underfoot(a.X, a.Z) - a.In * .35 * S - .03 * a.Kn * S + (a.Mv > 0 ? .012 * S * Math.Abs(Math.Sin(a.Wph)) : 0);
-                var o = HogAt[nh]; o[0] = a.X; o[1] = y; o[2] = a.Z; o[3] = -a.H; o[4] = 0; o[5] = -.22 * a.Kn + pin; o[6] = S;
+                double gx = a.X, gz = a.Z; if (a.In < .1) room.At(q, ref gx, ref gz, Math.PI / 2 - a.H, true, a.Mv > 0, a.S);
+                double y = land.Underfoot(gx, gz) - a.In * .35 * S - .03 * a.Kn * S + (a.Mv > 0 ? .012 * S * Math.Abs(Math.Sin(a.Wph)) : 0);
+                var o = HogAt[nh]; o[0] = gx; o[1] = y; o[2] = gz; o[3] = -a.H; o[4] = 0; o[5] = -.22 * a.Kn + pin; o[6] = S;
                 HeadA[nh] = a.Hd;
                 TailA[nh] = -.35 - (Math.PI - .5) * a.Tail + .08 * Math.Sin(Tt * 9 + a.S * 5) * a.Tail;
                 double sw = a.Mv > 0 ? Math.Sin(a.Wph) * .45 : 0;
@@ -305,7 +308,7 @@ namespace TerraMir.Core
                 LegSy[nh] = a.Kn > 0 ? 1 - .4 * a.Kn : 1;
                 nh++;
             }
-            NHog = nh;
+            room.Part(d); NHog = nh;
             int nd = 0;
             foreach (var p in D)
             {

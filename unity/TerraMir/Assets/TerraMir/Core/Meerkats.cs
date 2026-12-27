@@ -238,7 +238,7 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.Age < .8 && p.Y > land.Underfoot(p.X, p.Z) - .01));
             }
             for (int k = 0; k < 2; k++) { var o = MoundAt[k]; o[0] = M[k][0]; o[1] = land.Underfoot(M[k][0], M[k][1]); o[2] = M[k][1]; o[3] = kk; }
-            int n = 0, own = -1; room ??= new Berths(land, NK, .24, .11);
+            int n = 0, own = -1; room ??= new Berths(land, NK, .24, .11) { Seen = true };
             foreach (var m in Mk)
             {
                 own++; if (m.Sink >= 1) { m.Y = -1; continue; }

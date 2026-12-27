@@ -299,7 +299,7 @@ namespace TerraMir.Core
                 }
                 D.RemoveAll(p => !(p.L > 0));
             }
-            int n = 0; room ??= new Berths(land, A.Count, .27, .09);
+            int n = 0; room ??= new Berths(land, A.Count, .27, .09) { Seen = true };
             foreach (var o in A)
             {
                 if (o.Dn >= .98) continue; double gx = o.X, gz = o.Z, up = room.At(o.Q, ref gx, ref gz, Math.PI / 2 - o.H, o.St != Doing.In && o.Nx != Next.In, o.St == Doing.Walk);

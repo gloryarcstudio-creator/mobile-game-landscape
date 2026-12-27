@@ -101,18 +101,35 @@ namespace TerraMir.Core
             for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = first + u * AROUND + k, b = first + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); }
         }
 
-        // roots round the foot of a trunk and branches from its upper end into the crown; the trunk itself stays as it is
+        // the trunks of a model: what stands under a crown, up to it
         public static bool Stem(Sculpt.Part s, Sculpt.Part ball) =>
             s.Faces >= 20 && s != ball && Math.Abs(s.Mid(0) - ball.Mid(0)) < .06 && Math.Abs(s.Mid(2) - ball.Mid(2)) < .06 && s.Half(0) < .14 && s.Half(2) < .14 && s.Half(1) > 2 * Math.Max(s.Half(0), s.Half(2)) && s.Lo[1] < ball.Lo[1] && s.Hi[1] > ball.Lo[1] - .02;
-        public static void Wood(Sculpt m, Sculpt.Part s, Sculpt.Part ball, int seed)
+        // step U1007: the trunk itself too: one tube with roots and bark that goes into the crown, and boughs that grow out of it
+        public static void Wood(Sculpt m, Sculpt.Part s, Sculpt.Part ball, int seed, Barks.Coat coat = null)
         {
-            double x = s.Mid(0), z = s.Mid(2), r = Math.Max(s.Half(0), s.Half(2)), foot = s.Lo[1], low = ball.Lo[1], high = s.Hi[1] - foot; var bark = s.Col; double Light(double t) => .82 + .2 * t;
-            for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * Sculpt.Dice(k, seed)) / 5 + seed, far = r * (2.1 + .7 * Sculpt.Dice(k, seed + 2)); double cs = Math.Cos(w), sn = Math.Sin(w); m.Stick(new[] { C(x + cs * r * .35, foot + r * 2.4, z + sn * r * .35), C(x + cs * r * .95, foot + r * .75, z + sn * r * .95), C(x + cs * far, foot - .012, z + sn * far) }, new[] { r * .30, r * .42, r * .16 }, bark, Light, 5); }
+            double x = s.Mid(0), z = s.Mid(2), r = Math.Max(s.Half(0), s.Half(2)), foot = s.Lo[1], low = ball.Lo[1], high = s.Hi[1] - foot, end = ball.Mid(1) - ball.Half(1) * .22, turn = Sculpt.Dice(seed, 3) * 6.28, lean = r * .5; var bark = s.Col;
+            double mx = x + Math.Cos(turn) * lean, mz = z + Math.Sin(turn) * lean, my = (foot + end) / 2; Barks.Trunk(m, coat, C(x, foot - .03, z), C(mx, my, mz), C(x, end, z), new[] { r * .98, r * .74, r * .42 }, bark, seed);
             for (int k = 0; k < 4; k++)
             {
                 double w = 2 * Math.PI * (k + .4 * Sculpt.Dice(k, seed + 7)) / 4 + seed * .7, cs = Math.Cos(w), sn = Math.Sin(w), from = Math.Max(foot + high * .45, low - ball.Half(1) * (.02 + .16 * (k & 1))), far = .52 + .1 * Sculpt.Dice(k, seed + 9);
-                m.Stick(new[] { C(x + cs * r * .3, from, z + sn * r * .3), C(x + cs * ball.Half(0) * far * .55, from + ball.Half(1) * .22, z + sn * ball.Half(2) * far * .55), C(ball.Mid(0) + cs * ball.Half(0) * far, ball.Mid(1) - ball.Half(1) * .32, ball.Mid(2) + sn * ball.Half(2) * far) }, new[] { r * .55, r * .42, r * .22 }, bark, Light, 5);
+                Barks.Bough(m, coat, C(mx + (x - mx) * .4, from, mz + (z - mz) * .4), C(x + cs * ball.Half(0) * far * .55, from + ball.Half(1) * .22, z + sn * ball.Half(2) * far * .55), C(ball.Mid(0) + cs * ball.Half(0) * far, ball.Mid(1) - ball.Half(1) * .32, ball.Mid(2) + sn * ball.Half(2) * far), r * .50, r * .22, bark, seed * 5 + k);
             }
+        }
+
+        // step U1007: the two trees that carry something. The tree house stood on a sawn-off stump and its crown hung in the air above the roof: the stump goes on through the roof, and three boughs grow round the
+        // house up into the crown. The tree with the rope swing is one trunk that leans out over the water with the bough the rope hangs from.
+        public static bool Bearer(string type) => type == "dec_48" || type == "dec_89" || type == "bare_89";
+        public static bool Timber(string type, Sculpt.Part q) => type == "dec_48" ? q.Faces == 28 && q.Lo[1] < .05 : Bearer(type) && q.Faces >= 24 && q.Col[0] < .22 && q.Col[1] < .5 * q.Col[0];
+        public static void Bear(Sculpt m, string type, double[] col, Barks.Coat coat)
+        {
+            if (type == "dec_48")
+            {
+                const double Z = -.11; Barks.Trunk(m, coat, C(0, -.03, Z), C(.012, .80, Z - .02), C(0, 1.62, -.19), new[] { .125, .095, .055 }, col, 48, .9);
+                foreach (int s in new[] { -1, 1 }) { Barks.Bough(m, coat, C(.02 * s, .42, Z), C(.52 * s, .66, Z - .10), C(.24 * s, 1.52, -.20 + .04 * s), .060, .028, col, 60 + s); Barks.Bough(m, coat, C(.388 * s, .93, -.165), C(.45 * s, 1.18, -.06), C(.26 * s, 1.55, .00), .028, .013, col, 63 + s); }
+                Barks.Bough(m, coat, C(0, .50, Z), C(.03, .74, -.56), C(-.04, 1.50, -.42), .058, .026, col, 66); return;
+            }
+            Barks.Trunk(m, coat, C(0, -.03, -.235), C(.012, .74, -.02), C(0, 1.31, .62), new[] { .118, .080, .030 }, col, 89, .5);
+            Barks.Bough(m, coat, C(.005, .92, .10), C(.10, 1.16, .06), C(.20, 1.40, .20), .046, .020, col, 90); Barks.Bough(m, coat, C(0, .98, .15), C(-.10, 1.20, .02), C(-.14, 1.46, -.08), .044, .020, col, 91);
         }
     }
 }

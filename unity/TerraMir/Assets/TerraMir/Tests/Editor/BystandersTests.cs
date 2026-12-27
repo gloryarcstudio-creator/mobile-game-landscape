@@ -53,6 +53,16 @@ namespace TerraMir.Tests
             Assert.AreEqual(x, ax); Assert.AreEqual(z, az); land.Around.Next(); Assert.AreEqual(1, land.Around.Count); Assert.IsTrue(Bystanders.Told("hen"), "Runtime/Draws leaves out whom the scenes tell of"); Assert.IsFalse(Bystanders.Told("cow"));
         }
 
+        // step U1007: Runtime/Draws tells of it once more where it is drawn. Impalas and reindeer gave way to that; and those whose scene reckons in the picture told of a place a quarter of a cell away
+        [Test]
+        public void NorIsItsOwnLikeness([Values(false, true)] bool seen)
+        {
+            var land = Valley(455); var (x, z) = Level(land); double wx = seen ? 0 : TerraMath.Wdx(x, z), wz = seen ? 0 : TerraMath.Wdz(x, z); if (seen) { double gx = x, gz = z; x = gx + TerraMath.Wdx(gx, gz); z = gz + TerraMath.Wdz(gx, gz); } var r = new Berths(land, 1, .5, .18) { Seen = seen }; double ax = 0, az = 0, far = 0;
+            void Likeness(double sin, double cos) => land.Around.Tell(null, ax + wx + .03, land.Underfoot(ax + wx, az + wz), az + wz, sin, cos, .16, .18);
+            for (int k = 0; k < 120; k++) { land.Around.Next(); ax = x; az = z; r.At(0, ref ax, ref az, 0); far = Math.Max(far, TerraMath.JsHypot(ax - x, az - z)); r.Part(DT); Likeness(0, k % 2 == 0 ? 1 : -1); } Assert.AreEqual(0, far, 1e-9); Assert.AreEqual(1, land.Around.Count);
+            for (int k = 0; k < 120; k++) { land.Around.Next(); ax = x; az = z; r.At(0, ref ax, ref az, 0); r.Part(DT); land.Around.Tell(null, x + wx + .03, land.Underfoot(x + wx, z + wz), z + wz, 1, 0, .16, .18); } Assert.Greater(TerraMath.JsHypot(ax - x, az - z), .1, "but another that lies across it is in its way");
+        }
+
         [Test]
         public void HigherUpAndInThePagesWorldNobodyIsInTheWay()
         {

@@ -12,6 +12,10 @@ namespace TerraMir.Core
         readonly LandShape land; readonly double half, thick, pace, most; readonly bool wet; readonly double[] px, pz, x, z, sin, cos, size; readonly bool[] down, walks, known; bool any;
         public readonly double[] DX, DZ;                                // how far the k-th is drawn from its own place
 
+        // step U1007: some scenes of the warm lands reckon in the picture, not on the map (their y is land.Underfoot): their places are not moved with the drawn ground once more
+        public bool Seen;
+        double Ground(double ax, double az) => Seen ? land.Underfoot(ax, az) : land.StandY(ax, az);
+
         // n animals at most, each so long and so thick; wet: on the water, which has no banks; most: no further from its own place than this (0: its own length)
         public Berths(LandShape land, int n, double length, double thick, bool wet = false, double most = 0)
         {
@@ -25,7 +29,7 @@ namespace TerraMir.Core
         public double At(int k, ref double ax, ref double az, double ry, bool standing = true, bool walking = false, double large = 1)
         {
             if (!On || k >= DX.Length) return 0; known[k] = true; any = true; x[k] = ax; z[k] = az; sin[k] = Math.Sin(ry); cos[k] = Math.Cos(ry); down[k] = standing; walks[k] = walking; size[k] = large;
-            if (standing) { Drawn(k, out double qx, out double qy, out double qz); land.Around.Tell(this, qx, qy, qz, sin[k], cos[k], half * large, thick * large); } if (DX[k] == 0 && DZ[k] == 0) return 0; double from = wet ? 0 : land.StandY(ax, az); ax += DX[k]; az += DZ[k]; return wet ? 0 : land.StandY(ax, az) - from;
+            if (standing) { Drawn(k, out double qx, out double qy, out double qz); land.Around.Tell(this, qx, qy, qz, sin[k], cos[k], half * large, thick * large); } if (DX[k] == 0 && DZ[k] == 0) return 0; double from = wet ? 0 : Ground(ax, az); ax += DX[k]; az += DZ[k]; return wet ? 0 : Ground(ax, az) - from;
         }
 
         // whoever was not told of since the last time is gone and forgotten
@@ -62,13 +66,13 @@ namespace TerraMir.Core
         }
 
         // where the ground carries it in the picture (the drawn ground is moved sideways, TerraMath.Wdx)
-        void Drawn(int k, out double qx, out double qy, out double qz) { double ax = x[k] + DX[k], az = z[k] + DZ[k]; qx = ax + TerraMath.Wdx(ax, az); qz = az + TerraMath.Wdz(ax, az); qy = wet ? LandShape.WATER : Math.Max(LandShape.WATER, land.StandY(ax, az)); }
+        void Drawn(int k, out double qx, out double qy, out double qz) { double ax = x[k] + DX[k], az = z[k] + DZ[k]; qx = ax; qz = az; if (!Seen) { qx += TerraMath.Wdx(ax, az); qz += TerraMath.Wdz(ax, az); } qy = wet ? LandShape.WATER : Math.Max(LandShape.WATER, Ground(ax, az)); }
 
         // no step off a bank, into the water, into a tree or a wall; on the water none ashore
         bool Free(int k, double ax, double az)
         {
-            double qx = x[k] + ax, qz = z[k] + az; int i = (int)Math.Floor(qx), j = (int)Math.Floor(qz), i0 = (int)Math.Floor(x[k]), j0 = (int)Math.Floor(z[k]); if (!land.Inb(i, j) || !land.Inb(i0, j0)) return false; int c = land.Idx(i, j), c0 = land.Idx(i0, j0);
-            if (wet) return c == c0 || land.Heights[c] <= land.Heights[c0]; if (c != c0 && (land.Obj[c] == Flora.T_TREE || land.Bld[c] != 0 && land.Bld[c] != land.Bld[c0])) return false; return Math.Abs(land.StandY(qx, qz) - land.StandY(x[k], z[k])) <= BANK;
+            double qx = x[k] + ax, qz = z[k] + az, x0 = x[k], z0 = z[k]; if (Seen) { TerraMath.Unwarp(qx, qz, out qx, out qz); TerraMath.Unwarp(x0, z0, out x0, out z0); } int i = (int)Math.Floor(qx), j = (int)Math.Floor(qz), i0 = (int)Math.Floor(x0), j0 = (int)Math.Floor(z0); if (!land.Inb(i, j) || !land.Inb(i0, j0)) return false; int c = land.Idx(i, j), c0 = land.Idx(i0, j0);
+            if (wet) return c == c0 || land.Heights[c] <= land.Heights[c0]; if (c != c0 && (land.Obj[c] == Flora.T_TREE || land.Bld[c] != 0 && land.Bld[c] != land.Bld[c0])) return false; return Math.Abs(land.StandY(qx, qz) - land.StandY(x0, z0)) <= BANK;
         }
     }
 }

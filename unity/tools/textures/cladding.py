@@ -75,12 +75,63 @@ def weave(t):
     return close(r, over, True)[0], over, best[0]
 
 
+# Step U1007: the bark of the trees beside houses (Core/Barks). Nothing of it is painted in VillageSurfaces, so it is reckoned here: plates with furrows between them, twice as high as wide (the
+# tile shows it squeezed; the trunk lays it out again), the same as Barks.Picture draws; and the white bark of a birch with its dark dashes.
+def dice(a, b):
+    s = np.sin(a * 12.9898 + b * 78.233) * 43758.5453
+    return s - np.floor(s)
+
+
+def wrap(d, by):
+    return d - by * np.round(d / by)
+
+
+def place(n):
+    at = (np.arange(n) + .5) / n
+    return np.meshgrid(at, at[::-1])
+
+
+def bark(n=896):
+    u, v = place(n)
+    x, y = u + .012 * np.sin(v * 2 * np.pi * 3), v + .010 * np.sin(u * 2 * np.pi * 4)
+    one, two, own = np.full(x.shape, 9.0), np.full(x.shape, 9.0), np.zeros(x.shape)
+    for a in range(5):
+        for b in range(3):
+            k = a * 7 + b * 31
+            dx = wrap(x * 5 - (a + .5 + (b % 2) * .5 + .62 * (dice(k, 1) - .5)), 5)
+            dy = wrap(y * 3 - (b + .5 + .7 * (dice(k, 2) - .5)), 3)
+            d = np.sqrt(dx * dx + dy * dy * 1.3)
+            near = d < one
+            two = np.where(near, one, np.minimum(two, d))
+            own = np.where(near, k, own)
+            one = np.where(near, d, one)
+    plate = np.minimum(1, (two - one) / .26)
+    plate = plate * plate * (3 - 2 * plate)
+    h = plate * (.86 + .14 * dice(own, 3)) + .10 * np.sin((x * 14 + .22 * np.sin(y * 4 * np.pi) + dice(own, 4)) * 2 * np.pi) * plate
+    step = n // 128
+    light = .30 + .36 * h + .55 * (np.roll(h, -step, 1) - np.roll(h, step, 1)) * .5 + .55 * (np.roll(h, step, 0) - np.roll(h, -step, 0)) * .5
+    return .34 + 1.32 * light / light.mean() * .5
+
+
+def birch(n=896):
+    u, v = place(n)
+    r = 1 + .05 * np.sin(v * 2 * np.pi * 9 + 1.2 * np.sin(u * 2 * np.pi)) * np.sin(v * 2 * np.pi * 4 + u * 2 * np.pi)
+    for k in range(34):   # dashes that lie round the trunk, and among them a few dark scars
+        scar = k % 9 == 4
+        long, high = (.13 + .05 * dice(k, 13), .030 + .012 * dice(k, 14)) if scar else (.045 + .10 * dice(k, 13), .0045 + .004 * dice(k, 14))
+        dx, dy = wrap(u - dice(k, 11), 1) / long, wrap(v - (k + .7 * dice(k, 12)) / 34, 1)
+        dy = (dy + .012 * np.sin(u * 2 * np.pi * 3 + k)) / high
+        d = np.abs(dx) ** 1.6 + dy * dy + (.12 * np.sin(u * 2 * np.pi * 13 + k) if scar else 0)
+        r *= 1 - (.82 if scar else .62) * np.clip((1.15 - d) / .5, 0, 1)
+    return r
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else '../../TerraMir/Assets/TerraMir/Resources/TerraMir/Textures'
     source = Image.open(folder + '/VillageSurfaces.png').convert('RGB')
     size = source.width // 8
     sheet = np.full((CELL * 4, CELL * 4), 188, np.uint8)
-    show = Image.new('L', (5 * 460, 2 * 460))
+    show = Image.new('L', (5 * 460, 3 * 460))
     for n, (name, col, row, flat) in enumerate(STUFF):
         t = linear(np.asarray(source.crop((col * size + 5, row * size + 5, (col + 1) * size - 5, (row + 1) * size - 5))).astype(float)) @ np.array([.3, .5, .2])
         t = t / (blur(t, 48) / t.mean()) ** flat
@@ -94,6 +145,10 @@ def main():
         print('%-8s sewn over %3d px, its size times %.3f, difference %.3f, brightest %.2f' % (name, over, r.shape[0] / (size * .96), cost, r.max() * 2))
         twice = Image.fromarray(np.tile(full, (2, 2))).resize((450, 450), Image.LANCZOS)
         show.paste(twice, (n % 5 * 460, n // 5 * 460))
+    for n, made in ((10, bark()), (11, birch())):
+        tile = np.asarray(Image.fromarray(painted(made / made.mean() * .5).round().astype(np.uint8)).resize((CONTENT, CONTENT), Image.LANCZOS))
+        sheet[n // 4 * CELL:(n // 4 + 1) * CELL, n % 4 * CELL:(n % 4 + 1) * CELL] = np.pad(tile, (CELL - CONTENT) // 2, mode='wrap')
+        show.paste(Image.fromarray(np.tile(tile, (2, 2))).resize((450, 450), Image.LANCZOS), (n % 5 * 460, n // 5 * 460))
     Image.fromarray(sheet).save(folder + '/VillageCladding.png')
     if len(sys.argv) > 2:
         show.save(sys.argv[2], quality=90)

@@ -263,7 +263,7 @@ namespace TerraMir.Core
                 foreach (var p in D) { p.Age += dd; p.X += p.Vx * dd; p.Z += p.Vz * dd; p.Y += .12 * dd; }
                 D.RemoveAll(p => !(p.Age < 1.8));
             }
-            int n = 0; room ??= new Berths(land, Z.Count, .48, .19);
+            int n = 0; room ??= new Berths(land, Z.Count, .48, .19) { Seen = true };
             foreach (var e in Z)
             {
                 double gx = e.X, gz = e.Z; room.At(n, ref gx, ref gz, Math.PI / 2 - e.H, true, e.St == Doing.Walk || e.St == Doing.Run); e.Dx = gx - e.X; e.Dz = gz - e.Z;

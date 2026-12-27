@@ -8,13 +8,14 @@ namespace TerraMir.Core
 {
     public static class Cladding
     {
-        public const int NONE = 0, THATCH = 1, TILES = 2, BOARDS = 3, SIDING = 4, PLASTER = 5, STONE = 6, FLAGS = 7, LEAVES = 8, PAINTED = 9, CLOTH = 10;
+        public const int NONE = 0, THATCH = 1, TILES = 2, BOARDS = 3, SIDING = 4, PLASTER = 5, STONE = 6, FLAGS = 7, LEAVES = 8, PAINTED = 9, CLOTH = 10, BARK = 11, BIRCH = 12;
         public struct Stuff { public int Col, Row; public double Size, Strength; }   // its tile, how many cells the tile covers, how much of it is seen
         public static readonly Stuff[] STUFF =
         {
             new Stuff { Col = 3, Row = 3, Size = 1, Strength = 0 }, new Stuff { Col = 0, Row = 0, Size = .556, Strength = .8 }, new Stuff { Col = 1, Row = 0, Size = .801, Strength = .62 }, new Stuff { Col = 2, Row = 0, Size = .725, Strength = .6 },
             new Stuff { Col = 3, Row = 0, Size = .53, Strength = 1 }, new Stuff { Col = 0, Row = 1, Size = .69, Strength = 1 }, new Stuff { Col = 1, Row = 1, Size = .542, Strength = 1 }, new Stuff { Col = 2, Row = 1, Size = .732, Strength = .8 }, new Stuff { Col = 3, Row = 1, Size = .399, Strength = .6 },
             new Stuff { Col = 0, Row = 2, Size = .687, Strength = .62 }, new Stuff { Col = 1, Row = 2, Size = .839, Strength = .7 },   // stone painted over, as a lighthouse is; linen
+            new Stuff { Col = 2, Row = 2, Size = 1, Strength = 1 }, new Stuff { Col = 3, Row = 2, Size = 1, Strength = 1 },   // step U1007: bark, only on trunks made by Core/Barks, which know their places in the picture themselves
         };
 
         // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across; little: a decoration, whose green is a
