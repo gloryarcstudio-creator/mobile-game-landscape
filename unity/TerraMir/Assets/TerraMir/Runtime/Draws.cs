@@ -143,24 +143,28 @@ namespace TerraMir
         public static System.Func<double, double, double> Ground;      // how high the land is at a place of the page, or null
         static readonly Dictionary<Mesh, bool> winged = new Dictionary<Mesh, bool>(); static readonly Dictionary<Material, Material> thin = new Dictionary<Material, Material>(); static readonly int PassingId = Shader.PropertyToID("_Passing");
         static bool close; static Vector3 from, along; static float near; public static float Beside;      // step U875: how far the companion of a walk is, 0: no walk
+        public static Vector4 Sight; static readonly int SightId = Shader.PropertyToID("_PassingSight"); static Vector3 toward; static float upTo;      // step U1005: the companion's middle and how wide the sight on them is, 0: none
         static void Between(Vector3 p, Vector3 f)
         {
             double way = Ground == null ? 0 : Beside > 0 ? Beside : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
             var q = Passing.Plane(p.x, p.y, p.z, f.x, f.y, f.z, way); Shader.SetGlobalVector(PassingId, new Vector4((float)q[0], (float)q[1], (float)q[2], (float)q[3]));
+            if (Beside <= 0) Sight = Vector4.zero; Shader.SetGlobalVector(SightId, Sight); toward = new Vector3(Sight.x, Sight.y, Sight.z) - p; upTo = toward.magnitude; if (upTo > 1e-4f) toward /= upTo;
         }
         static bool Passes(in Matrix4x4 m, in Vector3 mid, float round)
         {
             float x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03 - from.x, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13 - from.y, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23 - from.z;
-            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (deep - round > near || deep + round < 0) return false; return Beside > 0 || Passing.Flies(m.m13, Ground(m.m03, -m.m23));      // step U894: on a walk whoever stands there as well
+            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (Sight.w > 0) { float on = x * toward.x + y * toward.y + z * toward.z, sx = x - toward.x * on, sy = y - toward.y * on, sz = z - toward.z * on; if (Passing.Hides(upTo, on, Mathf.Sqrt(sx * sx + sy * sy + sz * sz), round, Sight.w, Clear)) return true; } if (deep - round > near || deep + round < 0) return false; return Beside > 0 || Passing.Flies(m.m13, Ground(m.m03, -m.m23));      // step U894: on a walk whoever stands there as well
         }
         // step U894: at which part of the way from the camera to the companion of a walk somebody is; no walk: far
         public static float Part(in Vector3 at) => Beside <= 0 || !close ? 9 : Vector3.Dot(at - from, along) / Beside;
         static bool Winged(Mesh mesh) { if (!winged.TryGetValue(mesh, out bool one)) { string n = mesh.name; winged[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Passing.Meant(n.Substring(FROM[0].Length)); } return one; }
         const int LAST = 3050;                                  // after the water, the smoke and the light
+        // step U1005: what is drawn now belongs to a scene without a resident: the companion of a walk holds nothing of it, so it may be seen through right up to them
+        public static bool Alien; static readonly Dictionary<Material, Material> thinner = new Dictionary<Material, Material>(); static readonly int ClearId = Shader.PropertyToID("_Clear"); static float Clear => (float)(Alien ? Passing.CLOSE : Passing.CLEAR);
         static Material Thin(Material mat)
         {
-            if (thin.TryGetValue(mat, out var t) && (t == null || t.shader != null)) { if (t != null) { t.CopyPropertiesFromMaterial(mat); t.renderQueue = LAST; } return t != null ? t : mat; }
-            string n = mat.shader.name; var s = n == "TerraMir/Smooth" || n == "TerraMir/SmoothTint" ? Shader.Find(n + "Passing") : null; thin[mat] = t = s == null ? null : new Material(mat) { shader = s, name = mat.name + " passing", hideFlags = HideFlags.HideAndDontSave, renderQueue = LAST }; return t != null ? t : mat;
+            var thin = Alien ? thinner : Draws.thin; if (thin.TryGetValue(mat, out var t) && (t == null || t.shader != null)) { if (t != null) { t.CopyPropertiesFromMaterial(mat); t.renderQueue = LAST; t.SetFloat(ClearId, Clear); } return t != null ? t : mat; }
+            string n = mat.shader.name; var s = n == "TerraMir/Smooth" || n == "TerraMir/SmoothTint" ? Shader.Find(n + "Passing") : null; thin[mat] = t = s == null ? null : new Material(mat) { shader = s, name = mat.name + " passing", hideFlags = HideFlags.HideAndDontSave, renderQueue = LAST }; if (t != null) t.SetFloat(ClearId, Clear); return t != null ? t : mat;
         }
         static Material Near(Mesh mesh, Material mat, Matrix4x4[] at, int n, in Vector3 mid, float round)
         {

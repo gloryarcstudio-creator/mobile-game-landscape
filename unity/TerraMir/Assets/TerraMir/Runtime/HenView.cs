@@ -3466,21 +3466,24 @@ namespace TerraMir
             foreach (var scene in View.Scenes)
             {
                 scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (scene is Ploughing field && field.Tilled) (fields ??= new FieldView()).Draw(View, field, mat);   // step U900
-                foreach (var p in scene.Parts)
+                Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }
-                    if (p.N == 1) { Draws.One(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
-                    int n = Mathf.Min(p.N, sceneM.Length);
-                    for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
+                    if (p.N == 1) { var m = ThreeM(p.M[0]); if (p.Unlit < 0 || !Lost(m)) Draws.One(mesh, m, SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
+                    int n = 0;
+                    for (int k = 0; k < p.N && n < sceneM.Length; k++) { sceneM[n] = ThreeM(p.M[k]); if (p.Unlit < 0 || !Lost(sceneM[n])) n++; }      // step U1005: the strings of the balloons
+                    if (n == 0) continue;
                     Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
-                foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
+                Draws.Alien = false; foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
                 foreach (var c in scene.Clouds) if (c.N > 0 && !c.Off) SceneCloud(c);
             }
         }
+        // step U1005: on a walk whoever comes before the camera is taken out of the picture (Figures.There, Core/Passing). What they hold and has one colour only went on hanging there without them
+        static bool Lost(in Matrix4x4 at) => Draws.Part(new Vector3(at.m03, at.m13, at.m23)) < (Passing.GONE + Passing.WHOLE) * .5;
         // a glow of a scene (step U565): glowTex as a disc one unit across; a three.js point of size 1 is .2867 across under the 32° view
         void SceneLight(ResidentScene.Light l)
         {

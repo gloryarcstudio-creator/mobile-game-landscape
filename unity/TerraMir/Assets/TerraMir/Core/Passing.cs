@@ -28,6 +28,15 @@ namespace TerraMir.Core
         {
             double k = 1 / (way * (WHOLE - GONE)); return new[] { fx * k, fy * k, fz * k, -(px * fx + py * fy + pz * fz) * k - GONE / (WHOLE - GONE) };
         }
+        // Step U1005: on a walk a rider on the far half of the way stood right before the companion and hid them. Whatever is on the line of sight to them, up to CLEAR before them, is a ghost there, the softer the farther from the line
+        public const double CLEAR = .60, CLOSE = .15, FADE = .30, GHOST = .22, INNER = .55, OUTER = 1.6;      // INNER, OUTER: parts of the width of the sight; CLOSE: the same as CLEAR for what is surely not the companion's own
+        // how much of a point is left: way, deep: how far the companion and the point are along the line of sight, side: how far the point is from this line, wide: the sight's width, 0: no walk
+        public static double Seen(double way, double deep, double side, double wide, double clear = CLEAR)
+        {
+            if (wide <= 0) return 1; double held = Math.Max(0, Math.Min(1, (way - clear - deep) / FADE)), open = Soft((side / wide - INNER) / (OUTER - INNER)); return 1 - held * (1 - GHOST) * (1 - open);
+        }
+        // is anything of a thing of this size, with its middle there, on the line of sight
+        public static bool Hides(double way, double deep, double side, double round, double wide, double clear = CLEAR) => wide > 0 && deep + round > 0 && deep - round < way - clear && side - round < wide * OUTER;
         // so far the camera must be to see a flier at height y whole, in the middle of the picture
         public static double Room(double y, double pitch) => (y - AIM) / Math.Max(.2, Math.Sin(pitch)) / (1 - WHOLE - .10);
     }

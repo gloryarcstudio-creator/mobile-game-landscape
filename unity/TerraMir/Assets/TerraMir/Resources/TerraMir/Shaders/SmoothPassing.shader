@@ -3,6 +3,7 @@ Shader "TerraMir/SmoothPassing"
 {
     Properties
     {
+        _Clear ("On a walk: so far before the companion they are seen through (Core/Passing)", Float) = .6
         _Step ("Step of a walking animal", Vector) = (0, 0, 0, 0)
     }
     SubShader

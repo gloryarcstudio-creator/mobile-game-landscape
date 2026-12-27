@@ -27,6 +27,21 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, Passing.Way(9, 0), "level"); Assert.AreEqual(0, Passing.Way(1, -.5), "below the plane");
         }
 
+        // step U1005: a rider between the camera and the companion of a walk is a ghost there; the companion and what they have in their hands are whole
+        [Test]
+        public void WhatIsOnTheLineOfSightIsAGhost()
+        {
+            const double WIDE = .46; foreach (double way in new[] { 1.9, 2.6, 3.3 })
+            {
+                Assert.AreEqual(Passing.GHOST, Passing.Seen(way, way - Passing.CLEAR - Passing.FADE, 0, WIDE), 1e-9); Assert.AreEqual(1, Passing.Seen(way, way - Passing.CLEAR, 0, WIDE), 1e-9, "at the companion"); Assert.AreEqual(1, Passing.Seen(way, way + 1, 0, WIDE), 1e-9, "behind them"); Assert.AreEqual(1, Passing.Seen(way, 1, WIDE * Passing.OUTER, WIDE), 1e-9, "beside it"); Assert.AreEqual(1, Passing.Seen(way, 1, 0, 0), "no walk");
+                double last = 0; for (double side = 0; side < 1; side += .02) { double k = Passing.Seen(way, 1, side, WIDE); Assert.GreaterOrEqual(k, last); if (side > 0) Assert.Less(k - last, .09, "softly"); last = k; }
+            }
+            Assert.IsTrue(Passing.Hides(3.3, 2, .3, .5, WIDE)); Assert.IsFalse(Passing.Hides(3.3, 3.3, 0, .5, WIDE), "the companion"); Assert.IsFalse(Passing.Hides(3.3, 2, 2, .5, WIDE), "far beside"); Assert.IsFalse(Passing.Hides(3.3, -1, 0, .5, WIDE), "behind the camera"); Assert.IsFalse(Passing.Hides(3.3, 2, 0, .5, 0), "no walk");
+            Assert.AreEqual(Passing.GHOST, Passing.Seen(1.3, .8, 0, WIDE, Passing.CLOSE), 1e-9, "a horse right before them"); Assert.AreEqual(1, Passing.Seen(1.3, 1.16, 0, WIDE, Passing.CLOSE), 1e-9); Assert.IsTrue(Passing.Hides(1.3, .8, 0, .1, WIDE, Passing.CLOSE));
+            // whatever is seen through is drawn with the material that can do it
+            for (double deep = 0; deep < 3.3; deep += .1) for (double side = 0; side < 1.2; side += .1) if (Passing.Seen(3.3, deep, side, WIDE) < 1 - 1e-9) Assert.IsTrue(Passing.Hides(3.3, deep, side, .01, WIDE));
+        }
+
         [Test]
         public void OnlyWhatIsHighOverTheGroundIsMeantAndTheNotebookShowsItWhole()
         {

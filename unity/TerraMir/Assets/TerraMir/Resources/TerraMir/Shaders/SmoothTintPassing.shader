@@ -4,6 +4,7 @@ Shader "TerraMir/SmoothTintPassing"
     Properties
     {
         _Color ("Colour (linear)", Color) = (1, 1, 1, 1)
+        _Clear ("On a walk: so far before the companion they are seen through (Core/Passing)", Float) = .6
         _Step ("Step of a walking animal", Vector) = (0, 0, 0, 0)
     }
     SubShader

@@ -39,7 +39,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 30; n++)
             {
                 double a = Rand() * 6.283, r = 1.5 + Rand() * 5, x = CamX() + Math.Cos(a) * r, z = CamZ() + Math.Sin(a) * r, b = Rand() * 6.283, s = Math.Sin(b), c = Math.Cos(b);
-                if (!Line(x - s * 1.4, z - c * 1.4, x, z)) continue;
+                if (!Line(x - s * 1.4, z - c * 1.4, x, z) || Taken(x, z, .7) || Taken(x - s * .7, z - c * .7, .7)) continue;
                 Px = x; Pz = z; Here = true; Moves = false; Wait = .5; Trail.Clear(); for (int k = 46; k >= 0; k--) Trail.Add(new[] { x - s * k * .03, z - c * k * .03 }); return true;
             }
             return false;
@@ -54,7 +54,7 @@ namespace TerraMir.Core
                 foreach (var D in DIRS)
                 {
                     int a = i + D[0], b = j + D[1]; if (!land.Inb(a, b)) continue; int e = land.Idx(a, b);
-                    if (dep.ContainsKey(e) || !Ground(e) || Math.Abs(land.Heights[e] - land.Heights[c]) > 1 || Hyp(a + .5 - CamX(), b + .5 - CamZ()) > 10) continue; dep[e] = d + 1; prev[e] = c; Q.Add(e);
+                    if (dep.ContainsKey(e) || !Ground(e) || Taken(a + .5, b + .5, ROUND) || Math.Abs(land.Heights[e] - land.Heights[c]) > 1 || Hyp(a + .5 - CamX(), b + .5 - CamZ()) > 10) continue; dep[e] = d + 1; prev[e] = c; Q.Add(e);
                 }
             }
             if (C1.Count == 0) C1 = C2; if (C1.Count == 0) return false;
@@ -77,11 +77,19 @@ namespace TerraMir.Core
             double[] L = Trail[0], M = Trail[Math.Min(1, Trail.Count - 1)]; return new[] { L[0], L[1], Math.Atan2(M[0] - L[0], M[1] - L[1]) };
         }
 
+        // step U1005: the page's rider goes through whoever stands in his way. Now he rides round those who stand there when he sets out, and holds the horse for those who come before it
+        public const double ROUND = .42, AHEAD = .52, ROOM = .34, PATIENT = 3; public double Held; bool Taken(double x, double z, double r)
+        {
+            var all = land.ArtRevision >= 455 ? land.Around : null; if (all == null) return false; double y = land.StandY(x, z); x += TerraMath.Wdx(x, z); z += TerraMath.Wdz(x, z);
+            for (int k = 0; k < all.Count; k++) { ref readonly var b = ref all[k]; double dx = b.X - x, dz = b.Z - z; if (b.Person && dx * dx + dz * dz < r * r && Math.Abs(b.Y - y) < Bystanders.HIGH) return true; } return false;
+        }
+
         double Step(double dt, double speed)   // trlStep: how far it went
         {
             if (!Moves) { if ((Wait -= dt) <= 0) { if (Route()) Fail = 0; else { Wait = 1.5; if (++Fail >= 2) { Fail = 0; Here = false; } } } return 0; }
             var P = Pi < Way.Count ? Way[Pi] : new[] { Px, Pz }; bool last = Pi >= Way.Count - 1; double dx = P[0] - Px, dz = P[1] - Pz, d = Hyp(dx, dz), sp = Math.Min(d, speed * dt);
             if (d < (last ? .03 : .3)) { if (last) { Moves = false; Wait = 2.5 + Rand() * 4; } else Pi++; return 0; }
+            if (Taken(Px + dx / d * AHEAD, Pz + dz / d * AHEAD, ROOM)) { Held += dt; if (Held > PATIENT) { Held = 0; Moves = false; Wait = .2; } return 0; } Held = 0;
             Px += dx / d * sp; Pz += dz / d * sp; var E = Trail[Trail.Count - 1]; if (Hyp(Px - E[0], Pz - E[1]) >= .03) { Trail.Add(new[] { Px, Pz }); if (Trail.Count > 80) Trail.RemoveAt(0); }
             return sp;
         }
@@ -93,7 +101,7 @@ namespace TerraMir.Core
             bool on = ok && On > 0; Vis += ((on ? 1 : 0) - Vis) * Math.Min(1, dt * .6); Horse.N = Leg.N = 0; St = "off";
             if (Vis < .02) { if (!on) Here = false; return; }
             if (!Here || Hyp(Px - CamX(), Pz - CamZ()) > 12) { if (!Come()) return; Rides++; }
-            bool was = Moves; double sp = Step(dt, .95 * (Reduced ? .6 : 1)); if (was && !Moves) Stops++; Ran += sp; Amp += ((Moves ? 1 : 0) - Amp) * Math.Min(1, dt * 3); Ph += sp / .06; St = "ride";
+            bool was = Moves; double sp = Step(dt, .95 * (Reduced ? .6 : 1)); if (was && !Moves) Stops++; Ran += sp; Amp += ((Moves && Held == 0 ? 1 : 0) - Amp) * Math.Min(1, dt * 3); Ph += sp / .06; St = "ride";
             var H = Back(.05); Hx = H[0]; Hz = H[1]; Hy = land.StandY(Hx, Hz); double bob = Amp > .1 ? Math.Abs(Math.Sin(Ph)) * .022 * Amp : 0;
             var M = M4.Yxz(Hx + TerraMath.Wdx(Hx, Hz), Hy + bob, Hz + TerraMath.Wdz(Hx, Hz), 0, H[2], 0, Vis); Horse.Add(M);
             for (int l = 0; l < 4; l++)
@@ -104,7 +112,7 @@ namespace TerraMir.Core
             bool Near(double r) => Hyp(Hx - CamX(), Hz - CamZ()) < r && CamDist() < 45;   // nearBy58
             if (Vis > .7 && Ran > 3 && ChronOnce != null && ChronOnce("ride1") && Near(14)) Say("По деревне проехал всадник");   // «По дорожкам поселения проехал всадник на гнедой лошади»
             if (!Near(13)) return;
-            if (Moves) { if ((Hoof -= dt) <= 0) { Hoof = .19; double q = 1 + Rand() * .1; Beep(610 * q, .035, .0055, "triangle", 420); Beep(520 * q, .035, .0045, "triangle", 380, .09); } }
+            if (Moves && Held == 0) { if ((Hoof -= dt) <= 0) { Hoof = .19; double q = 1 + Rand() * .1; Beep(610 * q, .035, .0055, "triangle", 420); Beep(520 * q, .035, .0045, "triangle", 380, .09); } }
             else if ((Snort -= dt) <= 0) { Snort = 4 + Rand() * 5; Beep(150, .32, .009, "sawtooth", 95); }
         }
     }

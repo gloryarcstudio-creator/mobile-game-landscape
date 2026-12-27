@@ -2,6 +2,8 @@
 // says; Math.random a Lehmer generator from 95, drawn by the scene alone; frames of .05 from t 20 for 115 s, the first ride in 1 s): the rider comes
 // into sight, rides from place to place, looks around on the way and is gone after 80 s. Nobody is called. Every tenth frame, from the twentieth
 // second every twenty-fifth, the scene, on every fourth of those the matrices of the horse and its legs.
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
 
@@ -18,6 +20,25 @@ namespace TerraMir.Tests
             rig.RunCrew(s, Rows, 2301, 10, 400, 25, () => new double[] { s.On, s.Next1, s.Vis, s.Here ? 1 : 0, s.Px, s.Pz, s.Way.Count, s.Pi, s.Moves ? 1 : 0, s.Wait, s.Ph, s.Amp, s.Fail, s.Ran, s.Hoof, s.Snort, s.Rides, s.Stops, s.Hx, s.Hy, s.Hz, s.Trail.Count }, -1, -1, 1, new int[0], new int[0]);
             rig.Heard(552, 0, 325953.489929668, 219580, 20.46, 2.776, 24.66, 1112);
             Assert.AreEqual(1, rig.says, "told once, near the view");
+        }
+
+        // step U1005: whoever stands in his way is ridden round, and he holds the horse for who comes before it
+        [Test]
+        public void HeRidesRoundThoseWhoStandThere()
+        {
+            var met = new List<double[]>(); var trail = Ride(met, out double free, out _); Assert.Greater(free, 12, "nobody there"); for (int k = 60; k < trail.Count; k += trail.Count / 6) met.Add(trail[k]); Assert.GreaterOrEqual(met.Count, 5);
+            var round = Ride(met, out double far, out int held); Assert.Greater(far, 5, "he still rides"); double least = 9; foreach (var p in round) foreach (var q in met) least = Math.Min(least, Math.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]))); Assert.Greater(least, .12); double through = 0; foreach (var p in round) foreach (var q in met) if (Math.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1])) < .25) through++;
+            Assert.Less(through / round.Count, .02, "through somebody"); Assert.Less(held, 1200 * .5, "he does not stand there for ever");
+        }
+        // where he rides in a minute among people who stand at these places
+        static List<double[]> Ride(List<double[]> people, out double far, out int held)
+        {
+            var rig = new SceneRig(); rig.land.ArtRevision = 455; var s = new HorseRider(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 95); s.Next1 = .1; var trail = new List<double[]>(); held = 0;
+            for (int k = 0; k < 1200; k++)
+            {
+                foreach (var p in people) rig.land.Around.Tell(p, p[0] + TerraMath.Wdx(p[0], p[1]), rig.land.StandY(p[0], p[1]), p[1] + TerraMath.Wdz(p[0], p[1]), 0, 1, .05, .1, true); rig.land.Around.Next(); s.Update(.05, k * .05); if (s.Held > 0) held++; if (s.Here && s.Horse.N > 0) trail.Add(new[] { s.Px, s.Pz });
+            }
+            far = s.Ran; return trail;
         }
 
         static readonly double[][] Rows =
