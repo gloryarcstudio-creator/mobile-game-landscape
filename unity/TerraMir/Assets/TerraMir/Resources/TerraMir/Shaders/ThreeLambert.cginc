@@ -3,7 +3,7 @@
 // .5 * N.y + .5). Bootstrap puts the light values in (already divided by pi, as three's BRDF_Lambert does):
 // the sun as the directional light's colour, the hemisphere in _HemiSky and _HemiGround.
 // Use: #pragma surface surf ThreeLambert ...; o.Gloss carries the face side (+1 or -1) for two-sided materials;
-// o.Specular how much of its own colour a thing keeps in the dusk (0, as nobody sets it: Dusk.cginc has its way; people .8, or their faces would be grey).
+// o.Specular how much of its own colour a thing keeps in the dusk (0, as nobody sets it: Dusk.cginc has its way; people .95, or their faces would be grey).
 #ifndef TERRAMIR_THREE_LAMBERT
 #define TERRAMIR_THREE_LAMBERT
 
@@ -31,7 +31,7 @@ inline fixed4 LightingThreeLambert(SurfaceOutput s, UnityGI gi)
 {
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
     fixed4 c;
-    c.rgb = Dusky(s.Albedo * (gi.light.color * max(0, dot(n, gi.light.dir)) + gi.indirect.diffuse), 1 - s.Specular) + s.Albedo * gi.indirect.specular;
+    c.rgb = Dusky(s.Albedo * Lively(gi.light.color * max(0, dot(n, gi.light.dir)) + gi.indirect.diffuse, s.Specular), 1 - s.Specular) + s.Albedo * gi.indirect.specular;
     c.a = s.Alpha;
     return c;
 }

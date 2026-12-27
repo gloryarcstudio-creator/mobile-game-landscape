@@ -36,7 +36,7 @@ Shader "TerraMir/PersonPassing"
             o.Albedo = IN.color.rgb * lerp(float3(1, 1, 1), UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb, IN.color.a);
             o.Alpha = 1;
             o.Gloss = 1;
-            o.Specular = .8;      // step U975: a face is no moonlit stone
+            o.Specular = .95;      // step U975, U1006: a face is no moonlit stone
         }
         ENDCG
     }

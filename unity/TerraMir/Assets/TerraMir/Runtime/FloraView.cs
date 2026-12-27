@@ -33,7 +33,7 @@ namespace TerraMir
             if (foliageShader == null || smoothShader == null) { Debug.LogError("TerraMir: shaders TerraMir/Foliage or TerraMir/Smooth not found"); enabled = false; return; }
             var foliage = new Material(foliageShader) { enableInstancing = true };
             foliage.SetTexture("_TwigTex", Resources.Load<Texture2D>("TerraMir/Textures/twig"));
-            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf"));
+            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf")); barked = View.Land.ArtRevision >= 455; if (barked) foliage.SetTexture("_Bark", Barked());
             foliage.SetTexture("_Bough", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandBough"));
             foliage.SetTexture("_Canopy", Resources.Load<Texture2D>("TerraMir/Textures/VillageCanopy"));
             var low = new Material(foliage); low.SetFloat("_Whole", .5f);      // step U957: the bushes
@@ -56,7 +56,7 @@ namespace TerraMir
                     kind.Mat = foliage;
                     Mesh old = distant ? kind.LowMesh : kind.Mesh;
                     if (old != null) Destroy(old);
-                    if (distant) kind.LowMesh = ToMesh(d, gamma); else kind.Mesh = ToMesh(d, gamma);
+                    if (distant) kind.LowMesh = ToMesh(Worn(d, true), gamma); else kind.Mesh = ToMesh(Worn(d, false), gamma);
                 }
             var headland = View.GetComponent<HeadlandArt>(); bool hewn = headland != null && View.Land.ArtRevision >= 455; if (hewn) { headland.Hew(); headland.Raise(gamma); stone750 = headland.Stone; hewn = stone750 != null; }   // step U750
             if (headland != null && headland.Meshes.TryGetValue("cragA",out var stone) && kinds.TryGetValue("boulder",out var boulder))
@@ -80,6 +80,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.ContainsKey(Lianas.TREE)) Overgrow(grove, foliage, gamma);      // steps U959, U1002
             if (View.Land.ArtRevision >= 455) foreach (var (key, k) in kinds) if (k.Mat == foliage && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(foliage); k.Mat.SetVector("_Crown", crown); k.Mat.SetFloat("_Shades", key.StartsWith(Lianas.TREE) ? 1 : .5f); }
+            if (barked && grove != null && headland != null) foreach (var (key, tree) in new[] { ("coastOlive", "meadow"), ("coastCypress", "birch") }) foreach (var d in grove) if (d.name == tree && kinds.TryGetValue(tree, out var k)) headland.Stand(key, ToMesh(Worn(d, false), gamma), k.Mat);      // step U1006
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
         }
 
@@ -95,7 +96,7 @@ namespace TerraMir
         void Ripe(MeshData[] grove, Material foliage, bool gamma)
         {
             MeshData bloom = null, distant = null; foreach (var d in grove) { if (d.name == "blossom") bloom = d; else if (d.name == "blossom__lod") distant = d; } if (bloom == null) return;
-            var at = Orchard.Places(bloom); kinds[Orchard.RIPE] = new Kind { Mesh = ToMesh(Orchard.Ripe(bloom, at, false), gamma), LowMesh = distant != null ? ToMesh(Orchard.Ripe(distant, at, true), gamma) : null, Mat = foliage };
+            var at = Orchard.Places(bloom); kinds[Orchard.RIPE] = new Kind { Mesh = ToMesh(Worn(Orchard.Ripe(bloom, at, false), false), gamma), LowMesh = distant != null ? ToMesh(Worn(Orchard.Ripe(distant, at, true), true), gamma) : null, Mat = foliage };
         }
 
         // step U960: the bush with its berries (Core/BerryBush)
@@ -113,7 +114,7 @@ namespace TerraMir
             for (int look = 0; look < WildTrees.LOOKS; look++)
             {
                 string key = WildTrees.Key(look); var dress = WildTrees.Of(near, look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); }
-                kinds[key] = new Kind { Mesh = ToMesh(WildTrees.Make(near, dress, false), gamma), LowMesh = distant != null ? ToMesh(WildTrees.Make(distant, dress, true), gamma) : null, Mat = foliage };
+                kinds[key] = new Kind { Mesh = ToMesh(WildTrees.Make(Worn(near, false), dress, false), gamma), LowMesh = distant != null ? ToMesh(WildTrees.Make(Worn(distant, true), dress, true), gamma) : null, Mat = foliage };
             }
             var all = new string[WildTrees.LOOKS]; for (int look = 0; look < all.Length; look++) all[look] = WildTrees.Key(look); looks[Lianas.TREE] = (all, Wild);
         }
@@ -160,6 +161,13 @@ namespace TerraMir
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Firs.Make(kind, far, pos, nor, col, tri, twig); float[] Of(List<double> l) { var f = new float[l.Count]; for (int k = 0; k < f.Length; k++) f[k] = (float)l[k]; return f; }
             return ToMesh(new MeshData { name = kind + (far ? "__lod" : ""), n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
+        }
+        // step U1006: the picture on their trunks (Core/Barks); barked: the trees wear it
+        static Texture2D bark; static bool barked; static MeshData Worn(MeshData d, bool far) => barked ? Barks.Wear(d, far) : d;
+        static Texture2D Barked()
+        {
+            if (bark != null) return bark; var from = Barks.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
+            bark = new Texture2D(Barks.WIDE, Barks.HIGH, TextureFormat.RGBA32, true, true) { name = "Bark", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear }; bark.SetPixels32(px); bark.Apply(true, true); return bark;
         }
         // step U1000: the picture on their boughs (Core/Needles)
         static Texture2D needles;

@@ -9,4 +9,11 @@ float3 Dusky(float3 c, float k)
     c *= lerp(1, _Moonlit.rgb, w);
     return lerp(c, dot(c, float3(.20, .52, .28)) * _Moonlit.rgb, w * .40);
 }
+// Step U1006: the light of the dusk is blue itself, and in it a face was as blue as a wall in the shade, the hair olive. The people of the island are lit as brightly, by a light without that colour, a little
+// warm: they stay themselves among all the blue. keep: how much of a thing's own colour is kept (o.Specular)
+float3 Lively(float3 light, float keep)
+{
+    float w = _Moonlit.w * _Moonlit.w * keep;
+    return lerp(light, dot(light, float3(.25, .55, .20)) * float3(1.26, .97, .74), w * .95);
+}
 #endif

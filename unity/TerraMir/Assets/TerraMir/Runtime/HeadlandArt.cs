@@ -14,13 +14,17 @@ namespace TerraMir
         public static Texture2D Woven { get; private set; }      // step U786: the tiles of Core/Cladding, closed on themselves
         public Material Stone { get; private set; }   // boulders and crags (step U750), null: they are drawn with Surface as the page's
 
-        public Material Of(string key) => Stone != null && Boulders.Is(key) ? Stone : leaves != null && leafy.Contains(key) ? leaves : Surface;
+        public Material Of(string key) => trees.TryGetValue(key, out var tree) ? tree : Stone != null && Boulders.Is(key) ? Stone : leaves != null && leafy.Contains(key) ? leaves : Surface;
 
         // step U752: the palms of the harbour and of the slopes (Core/Palms), drawn as the trees of the woods are: they sway
         Material leaves; readonly HashSet<string> leafy = new HashSet<string>();
         public void Palms(Mesh harbour, Mesh slope, Material foliage) { Plant("palmFan", harbour, foliage); Plant("coastFan453", slope, foliage); }
         // step U774: and the shrubs (Core/Shrubs)
         public void Plant(string key, Mesh mesh, Material foliage) { leaves = foliage; leafy.Add(key); if (Meshes.TryGetValue(key, out var old)) Destroy(old); mesh.name = key; Meshes[key] = mesh; }
+
+        // step U1006: and the two trees of its groves, the oak and the linden of the meadows with other leaves painted on them: now they are the same trees, with bark, and sway and fade as those do
+        readonly Dictionary<string, Material> trees = new Dictionary<string, Material>();
+        public void Stand(string key, Mesh mesh, Material tree) { trees[key] = tree; if (Meshes.TryGetValue(key, out var old)) Destroy(old); mesh.name = key; Meshes[key] = mesh; }
 
         // Step U750: every heap of stones and every crag gets hewn stones (Core/Boulders) and the rock of the slopes
         public void Hew()

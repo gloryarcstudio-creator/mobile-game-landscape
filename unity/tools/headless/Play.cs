@@ -577,7 +577,7 @@ static class Play
     // step U923: whether the camera stands inside a house: over its cells, under its roof
     static bool Indoors(LandView v, Vector3 at)
     {
-        TerraMath.Unwarp(at.x, -at.z, out double gx, out double gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); if (!v.Land.Inb(i, j)) return false; int c = v.Land.Idx(i, j), b = v.Land.Bld[c]; if (b <= 0) return false; var h = v.Sites.List[b - 1];
+        TerraMath.Unwarp(at.x, -at.z, out double gx, out double gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); if (!v.Land.Inb(i, j)) return false; int c = v.Land.Idx(i, j), b = v.Land.Bld[c]; if (b <= 0) return false; if (b > v.Sites.List.Count) return at.y < v.Land.CurY[c] + .8; var h = v.Sites.List[b - 1];      // a house of the neighbours (step U980)
         return h.Done && Array.IndexOf(ViewLine.AIRY, h.T) < 0 && Math.Min(Math.Min(gx - h.I, h.I + 2 - gx), Math.Min(gz - h.J, h.J + 2 - gz)) > .15 && at.y < v.Land.CurY[c] + .75 * v.GetComponent<SiteView>().Tall(h);
     }
     static void Strolls(LandView v, CameraRig rig, float seconds, int stay = -1, double until = 0)
