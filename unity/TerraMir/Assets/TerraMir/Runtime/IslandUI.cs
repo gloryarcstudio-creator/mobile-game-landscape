@@ -31,6 +31,14 @@ namespace TerraMir
                 float side = twigs[k].width, off = TerraMir.Core.Flourish.OUT * u; GUI.DrawTexture(k == 0 ? new Rect(Mathf.Round(r.x - off), Mathf.Round(r.y - off), side, side) : new Rect(Mathf.Round(r.xMax + off - side), Mathf.Round(r.yMax + off - side), side, side), twigs[k]);
             }
         }
+        // step U967 (Core/Vista): the strait painted at the head of a sheet that greets the player
+        static Texture2D head;
+        public static void Head(Rect r)
+        {
+            if (Event.current.type != EventType.Repaint) return; float u = unit > 0 ? unit : 1, rim = Mathf.Round(1.5f * u); int w = Mathf.RoundToInt(r.width - 2 * rim), h = Mathf.RoundToInt(r.height - rim); if (w < 8 || h < 8) return;
+            if (head == null || head.width != w || head.height != h) { if (head != null) Object.Destroy(head); head = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Island UI head", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp }; head.LoadRawTextureData(TerraMir.Core.Vista.Draw(w, h, 6 * u)); head.Apply(false, true); }
+            GUI.DrawTexture(new Rect(Mathf.Round(r.x) + rim, Mathf.Round(r.y) + rim, w, h), head);
+        }
         static void All(GUIStyle s, TerraMir.Core.Plates.Look look, Color ink) { var t = Plate(look, s); s.normal.background = s.hover.background = s.active.background = s.focused.background = t; s.normal.textColor = s.hover.textColor = s.active.textColor = s.focused.textColor = ink; }
         // the trough of a bar, what is filled of it, a wooden frame round a picture
         public static void Bar(GUIStyle s, int what) => All(s, what == 0 ? TerraMir.Core.Plates.Groove : what == 1 ? TerraMir.Core.Plates.Fill : TerraMir.Core.Plates.Full, Ink);

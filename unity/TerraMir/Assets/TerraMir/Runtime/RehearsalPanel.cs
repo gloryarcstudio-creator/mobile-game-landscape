@@ -31,6 +31,8 @@ namespace TerraMir
             yield return T("valley", () => Rig.Here(), 5);
             yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
+            yield return T("hello", () => helloOpen = true); if (Away.Of(View.Sites, 0, 172800) is Away back) yield return T("welcome", () => Welcome(back));      // step U967: the sheets with a painted head
+            if (View.Sites.Campaign.Active) yield return T("stage", () => { stageShown = Mathf.Max(1, View.Sites.Campaign.Stage); stageRows = Milestones.Of(View.Sites, stageShown); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; });
             Action Look(double x, double z, float d) => () => { Rig.tx = (float)x; Rig.tz = (float)z; Rig.dist = d; Rig.Apply(); };
             yield return T("look-ground", Look(13, 18, 9), 6);
             if (View.Ship != null && View.Ship.PierSpot(out double px, out double pz))      // step U882: the trade ship is let in at once

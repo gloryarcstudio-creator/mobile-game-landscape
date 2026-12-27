@@ -12,13 +12,16 @@ namespace TerraMir
         static string GoodName(string r) { int k = Array.IndexOf(GOODS, r); return k < 0 ? r : GOODS_NAME[k]; }
 
         // the dimmed land, the paper, the title and «Закрыть»; what is left for the content, or null when it has been closed
-        Rect? SheetOf(string title, float wide, float high, float left, float right, float top, float bottom, float u, ref bool open)
+        Rect? SheetOf(string title, float wide, float high, float left, float right, float top, float bottom, float u, ref bool open, string under = null)      // under: a second line, and the painted strip of Core/Vista behind both (step U967)
         {
             Aim(u); var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all); Shade(all, .14f, .22f, .23f, .65f);
-            float w = Mathf.Min(right - left, wide), h = Mathf.Min(bottom - top - 34 * u, high + 66 * u + 1); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); IslandUI.Lay(panel, box); labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(panel.x + 15 * u, panel.y + 10 * u, w - 128 * u, 34 * u), title, titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), "Закрыть", btn)) { open = false; return null; }
-            return new Rect(panel.x + 15 * u, panel.y + 54 * u, w - 30 * u, h - 66 * u);
+            float w = Mathf.Min(right - left, wide), head = (under == null ? 54 : 72) * u, h = Mathf.Min(bottom - top - 34 * u, high + head + 12 * u + 1); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); IslandUI.Lay(panel, box); labelBold.normal.textColor = IslandUI.Ink;
+            if (under != null) { IslandUI.Head(new Rect(panel.x, panel.y, w, 64 * u)); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 4 * u, w - 131 * u, 25 * u), title, titleBeside); GUI.Label(new Rect(panel.x + 18 * u, panel.y + 23 * u, w - 131 * u, 18 * u), under, underStyle ?? (underStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleLeft, wordWrap = false })); underStyle.fontSize = Mathf.RoundToInt(13 * u); }
+            else GUI.Label(new Rect(panel.x + 15 * u, panel.y + 10 * u, w - 128 * u, 34 * u), title, titleBeside);
+            if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), "Закрыть", btn)) { open = false; return null; }
+            return new Rect(panel.x + 15 * u, panel.y + head, w - 30 * u, h - head - 12 * u);
         }
+        GUIStyle underStyle;
 
         // so much of a good: its picture and «6 дерева» beside it
         void Good(Rect r, string res, string words, float u) { var pic = GoodPicture(res); if (pic != null) GUI.DrawTexture(new Rect(r.x, r.y + (r.height - 46 * u) / 2, 46 * u, 46 * u), pic); GUI.Label(new Rect(r.x + 52 * u, r.y, r.width - 52 * u, r.height), words, aimName); }

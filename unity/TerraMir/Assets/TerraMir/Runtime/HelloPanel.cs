@@ -30,8 +30,8 @@ namespace TerraMir
         void DrawHello(float u, float left, float right, float top, float bottom)
         {
             if (helloWords == null || helloU != u) { helloU = u; helloWords = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), wordWrap = true }; helloWords.padding = new RectOffset(0, 0, 0, 0); }
-            float foot = 50 * u, row = Mathf.Clamp((bottom - top - 100 * u - foot) / HELLO.Length - 6 * u, 62 * u, 72 * u), total = HELLO.Length * (row + 6 * u);      // step U848: the button stays in sight on a low screen too
-            if (!(SheetOf("Синий пролив", 600 * u, total + foot, left, right, top, bottom, u, ref helloOpen) is Rect view)) return; var start = new Rect(view.x, view.yMax - 44 * u, view.width, 42 * u); view.height -= foot; float wide = Inner(view, total, u), y = 0; Draw(view, ref helloScroll, 0, total); helloScroll = GUI.BeginScrollView(view, helloScroll, new Rect(0, 0, wide, total));
+            float foot = 50 * u, row = Mathf.Clamp((bottom - top - 118 * u - foot) / HELLO.Length - 6 * u, 62 * u, 72 * u), total = HELLO.Length * (row + 6 * u);      // step U848: the button stays in sight on a low screen too
+            if (!(SheetOf("Синий пролив", 600 * u, total + foot, left, right, top, bottom, u, ref helloOpen, "Пять жителей и целый архипелаг") is Rect view)) return; var start = new Rect(view.x, view.yMax - 44 * u, view.width, 42 * u); view.height -= foot; float wide = Inner(view, total, u), y = 0; Draw(view, ref helloScroll, 0, total); helloScroll = GUI.BeginScrollView(view, helloScroll, new Rect(0, 0, wide, total));
             foreach (var (pic, name, words) in HELLO)
             {
                 var r = new Rect(0, y, wide, row); GUI.Box(r, GUIContent.none, hintStyle); var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(new Rect(8 * u, y + (row - 58 * u) / 2, 58 * u, 58 * u), tex);
