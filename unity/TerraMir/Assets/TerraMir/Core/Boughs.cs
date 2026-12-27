@@ -1,0 +1,103 @@
+// Step U965: the trees that belong to a building, a ruin or a decoration (the lindens of the manor, the birches of the terem, the apple tree of the apiary, the birch of the school). On the page a crown
+// is a smooth ball, and as one ball with leaves on it (Core/Crowns) it still looked like a sweet on a stick. Here the ball is made of round boughs, one beside and above the other, dark between
+// them and light where the sun comes; the trunk stands on roots and goes into the crown with branches. The crown is as large as the ball was.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static class Boughs
+    {
+        public const double LARGE = .26;                                    // a smaller ball is a bush
+        const double OUT = .54, BOUGH = .50;                                // how far from the middle a bough has its own, and how large it is: shares of the ball
+        static readonly double[] FRESH = { .15, .40, .045 }, SUN = { .44, .70, .11 };
+        static double[] C(params double[] c) => c;
+        static double[] Mix(double[] a, double[] b, double k) => C(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+        static double Most(Sculpt.Part q) => Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2)));
+        // which of a model's green balls are the crowns of trees: the large ones, and the smaller ones that grow out of them
+        public static List<Sculpt.Part> Of(List<Sculpt.Part> balls)
+        {
+            var r = balls.FindAll(q => Most(q) > LARGE); int large = r.Count; foreach (var q in balls) for (int k = 0; k < large && !r.Contains(q); k++) if (Touch(q, r[k])) r.Add(q); return r;
+        }
+        static bool Touch(Sculpt.Part a, Sculpt.Part b) { double s = 0; for (int i = 0; i < 3; i++) { double d = (a.Mid(i) - b.Mid(i)) / (a.Half(i) + b.Half(i)); s += d * d; } return s < .8; }
+
+        // the boughs of one ball: where each has its middle, and its halves
+        static List<double[]> Parted(Sculpt.Part q, int seed)
+        {
+            var r = new List<double[]>(); int n = Most(q) > .38 ? 11 : 7; for (int k = 0; k < n; k++)
+            {
+                double y = 1 - 1.52 * (k + .4) / n, w = k * 2.39996 + seed * 1.7, s = Math.Sqrt(Math.Max(0, 1 - y * y)), far = OUT * (.94 + .12 * Sculpt.Dice(k, seed)), size = BOUGH * (.86 + .22 * Sculpt.Dice(k + 4, seed));
+                r.Add(C(q.Mid(0) + s * Math.Cos(w) * far * q.Half(0), q.Mid(1) + y * far * q.Half(1), q.Mid(2) + s * Math.Sin(w) * far * q.Half(2), size * q.Half(0), size * q.Half(1) * .92, size * q.Half(2)));
+            }
+            return r;
+        }
+        static bool Within(double[] b, double[] p, double share) { double s = 0; for (int i = 0; i < 3; i++) { double d = (p[i] - b[i]) / (b[i + 3] * share); s += d * d; } return s < 1; }
+
+        // the crowns of a model, each made of its boughs; `balls`: all of them, large and small, for one hides what is within another
+        public static void Grow(Sculpt m, List<Sculpt.Part> balls)
+        {
+            var all = new List<(Sculpt.Part of, double[] b)>(); for (int k = 0; k < balls.Count; k++) foreach (var b in Parted(balls[k], k + 3)) all.Add((balls[k], b));
+            for (int n = 0; n < all.Count; n++)
+            {
+                var (q, b) = all[n]; var low = Mix(q.Col, FRESH, .72); var top = Mix(q.Col, SUN, .80); double wide = Math.Sqrt(b[3] * b[5]);
+                // how much sun comes to a place of the crown: from above and from without; g: the way out of the bough, o: out of the crown
+                double[] Out(double[] p) => Sculpt.Unit(C((p[0] - q.Mid(0)) / q.Half(0), (p[1] - q.Mid(1)) / q.Half(1) + .1, (p[2] - q.Mid(2)) / q.Half(2)));
+                double Far(double[] p) { double x = (p[0] - q.Mid(0)) / q.Half(0), y = (p[1] - q.Mid(1)) / q.Half(1), z = (p[2] - q.Mid(2)) / q.Half(2); return Math.Min(1, Math.Sqrt(x * x + y * y + z * z)); }
+                const int AROUND = 8, UP = 4; int from = m.Count;
+                for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++)
+                {
+                    double a = Math.PI * u / UP, w = 2 * Math.PI * (k + u * .5) / AROUND, r = .84 + .09 * Sculpt.Dice(k + n * 9, u); var d = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); var p = C(b[0] + d[0] * b[3] * r, b[1] + d[1] * b[4] * r, b[2] + d[2] * b[5] * r); var o = Out(p); double deep = Math.Max(0, Far(p) - .45) / .55;
+                    m.Corner(p, C(d[0] * .5 + o[0] * .5, d[1] * .5 + o[1] * .5 + .1, d[2] * .5 + o[2] * .5), Mix(low, top, .30 * Math.Max(0, d[1]) * deep), .38 + .34 * deep + .16 * d[1]);
+                }
+                // what lies wholly within the other boughs nobody sees
+                bool Deep(int c) { var p = C(m.Pos[c * 3], m.Pos[c * 3 + 1], m.Pos[c * 3 + 2]); for (int j = 0; j < all.Count; j++) if (j != n && Within(all[j].b, p, .80)) return true; return false; }
+                var deepAt = new bool[(UP + 1) * AROUND]; for (int k = 0; k < deepAt.Length; k++) deepAt[k] = Deep(from + k); void Skin(int a, int c, int e) { if (!(deepAt[a - from] && deepAt[c - from] && deepAt[e - from])) m.Face(a, c, e); }
+                for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, c = from + u * AROUND + (k + 1) % AROUND; Skin(a, c, a + AROUND); Skin(c, c + AROUND, a + AROUND); }
+                double leaf = Math.Max(.050, Math.Min(.105, wide * .46)); int leaves = (int)Math.Max(18, Math.Min(46, 4 * Math.PI * wide * wide / (leaf * leaf) * .95));
+                for (int k = 0; k < leaves; k++)
+                {
+                    double y = 1 - 1.86 * (k + .5) / leaves, w = k * 2.39996 + n, s = Math.Sqrt(1 - y * y), r = .86 + .16 * Sculpt.Dice(k, n); var d = C(s * Math.Cos(w), y, s * Math.Sin(w)); var p = C(b[0] + d[0] * b[3] * r, b[1] + d[1] * b[4] * r, b[2] + d[2] * b[5] * r);
+                    bool within = false; for (int j = 0; j < all.Count && !within; j++) within = j != n && Within(all[j].b, p, .86); if (within) continue;
+                    var o = Out(p); var g = Sculpt.Unit(C(d[0] * .6 + o[0] * .4, d[1] * .6 + o[1] * .4 + .05, d[2] * .6 + o[2] * .4)); var side = Sculpt.Unit(Rounding.Cross(g, Math.Abs(g[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var down = Rounding.Cross(side, g); if (down[1] > 0) down = C(-down[0], -down[1], -down[2]);
+                    double turn = Sculpt.Dice(k, n + 5) * 6.283, sun = Math.Max(0, Math.Min(1, .34 + .42 * d[1] + .30 * o[1] + .34 * (Sculpt.Dice(k, n + 8) - .5))); var t = new double[3]; for (int i = 0; i < 3; i++) t[i] = side[i] * Math.Cos(turn) + down[i] * (.45 + .6 * Math.Sin(turn)) + g[i] * .32;
+                    Crowns.Blade(m, p, Sculpt.Unit(t), g, leaf * (.82 + .42 * Sculpt.Dice(k, n + 4)), Mix(low, top, sun), (.74 + .34 * (d[1] + 1) / 2) * (.88 + .24 * Sculpt.Dice(k + 3, n + 1)));
+                }
+            }
+        }
+
+        // the fruit that hung on the ball: it goes along the line from the middle of the ball to where the crown ends now
+        static readonly double[] GOLD = { .84, .56, .075 }, BLUSH = { .70, .10, .035 };
+        public static bool Fruit(Sculpt.Part f, List<Sculpt.Part> balls) => (f.Faces == 20 || f.Faces == 80) && Most(f) < .05 && Math.Min(f.Half(0), f.Half(1)) > .7 * Most(f) && !(f.Col[1] > f.Col[0]) && balls.Exists(q => Off(q, f) is > .6 and < 1.9);
+        static double Off(Sculpt.Part q, Sculpt.Part f) { double s = 0; for (int i = 0; i < 3; i++) { double d = (f.Mid(i) - q.Mid(i)) / q.Half(i); s += d * d; } return Math.Sqrt(s); }
+        public static void Hang(Sculpt m, Sculpt.Part f, List<Sculpt.Part> balls)
+        {
+            int near = 0; for (int k = 1; k < balls.Count; k++) if (Off(balls[k], f) < Off(balls[near], f)) near = k; var q = balls[near]; var o = C(q.Mid(0), q.Mid(1), q.Mid(2)); var d = Sculpt.Unit(C(f.Mid(0) - o[0], f.Mid(1) - o[1], f.Mid(2) - o[2])); double r = Most(f), end = 0;
+            var cuts = new List<(double from, double to)>(); for (int k = 0; k < balls.Count; k++) foreach (var b in Parted(balls[k], k + 3))
+            {
+                double aa = 0, ab = 0, bb = -1; for (int i = 0; i < 3; i++) { double u = d[i] / b[i + 3], v = (o[i] - b[i]) / b[i + 3]; aa += u * u; ab += u * v; bb += v * v; } double root = ab * ab - aa * bb; if (root <= 0) continue; root = Math.Sqrt(root); if ((-ab + root) / aa > 0) cuts.Add(((-ab - root) / aa, (-ab + root) / aa));
+            }
+            cuts.Sort((x, y) => x.from.CompareTo(y.from)); foreach (var c in cuts) if (c.from <= end + .06) end = Math.Max(end, c.to);
+            var at = C(o[0] + d[0] * end, o[1] + d[1] * end - r * .4, o[2] + d[2] * end); bool apple = r > .03; bool pale = f.Col[1] > .7 * f.Col[0]; var skin = pale ? GOLD : f.Col; const int AROUND = 8, UP = 6; int first = m.Count;
+            for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++)
+            {
+                double a = Math.PI * u / UP, w = 2 * Math.PI * k / AROUND; var g = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); double lean = Math.Max(0, g[0] * .8 + g[2] * .3), high = apple && u == 0 ? .74 : 1;
+                m.Corner(C(at[0] + g[0] * r, at[1] + g[1] * r * high, at[2] + g[2] * r), g, pale ? Mix(skin, BLUSH, .75 * lean * lean) : skin, u == 0 && apple ? .6 : .92 + .16 * g[1]);
+            }
+            for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = first + u * AROUND + k, b = first + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); }
+        }
+
+        // roots round the foot of a trunk and branches from its upper end into the crown; the trunk itself stays as it is
+        public static bool Stem(Sculpt.Part s, Sculpt.Part ball) =>
+            s.Faces >= 20 && s != ball && Math.Abs(s.Mid(0) - ball.Mid(0)) < .06 && Math.Abs(s.Mid(2) - ball.Mid(2)) < .06 && s.Half(0) < .14 && s.Half(2) < .14 && s.Half(1) > 2 * Math.Max(s.Half(0), s.Half(2)) && s.Lo[1] < ball.Lo[1] && s.Hi[1] > ball.Lo[1] - .02;
+        public static void Wood(Sculpt m, Sculpt.Part s, Sculpt.Part ball, int seed)
+        {
+            double x = s.Mid(0), z = s.Mid(2), r = Math.Max(s.Half(0), s.Half(2)), foot = s.Lo[1], low = ball.Lo[1], high = s.Hi[1] - foot; var bark = s.Col; double Light(double t) => .82 + .2 * t;
+            for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * Sculpt.Dice(k, seed)) / 5 + seed, far = r * (2.1 + .7 * Sculpt.Dice(k, seed + 2)); double cs = Math.Cos(w), sn = Math.Sin(w); m.Stick(new[] { C(x + cs * r * .35, foot + r * 2.4, z + sn * r * .35), C(x + cs * r * .95, foot + r * .75, z + sn * r * .95), C(x + cs * far, foot - .012, z + sn * far) }, new[] { r * .30, r * .42, r * .16 }, bark, Light, 5); }
+            for (int k = 0; k < 4; k++)
+            {
+                double w = 2 * Math.PI * (k + .4 * Sculpt.Dice(k, seed + 7)) / 4 + seed * .7, cs = Math.Cos(w), sn = Math.Sin(w), from = Math.Max(foot + high * .45, low - ball.Half(1) * (.02 + .16 * (k & 1))), far = .52 + .1 * Sculpt.Dice(k, seed + 9);
+                m.Stick(new[] { C(x + cs * r * .3, from, z + sn * r * .3), C(x + cs * ball.Half(0) * far * .55, from + ball.Half(1) * .22, z + sn * ball.Half(2) * far * .55), C(ball.Mid(0) + cs * ball.Half(0) * far, ball.Mid(1) - ball.Half(1) * .32, ball.Mid(2) + sn * ball.Half(2) * far) }, new[] { r * .55, r * .42, r * .22 }, bark, Light, 5);
+            }
+        }
+    }
+}

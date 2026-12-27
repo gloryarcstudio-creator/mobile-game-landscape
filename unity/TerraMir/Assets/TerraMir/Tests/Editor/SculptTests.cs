@@ -49,7 +49,8 @@ namespace TerraMir.Tests
                     with.Add(file + " " + b.Type); most = Math.Max(most, t.Count / 3); int gone = (b.N - rest.Count) / 3; Assert.Greater(gone, 0); Assert.AreEqual(0, gone % 20, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
                     foreach (int k in t) Assert.IsTrue(k >= 0 && k < p.Count / 3); foreach (double v in p) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in c) Assert.IsTrue(v >= 0 && v <= 1);
                     var kept = new HashSet<int>(rest); var left = Enumerable.Range(0, b.N).Where(k => !kept.Contains(k)).ToList();
-                    for (int i = 0; i < 3; i++) { Assert.AreEqual(left.Min(k => b.Pos[k * 3 + i]), Enumerable.Range(0, p.Count / 3).Min(k => p[k * 3 + i]), .115, b.Type + " " + i); Assert.AreEqual(left.Max(k => b.Pos[k * 3 + i]), Enumerable.Range(0, p.Count / 3).Max(k => p[k * 3 + i]), .115, b.Type + " " + i); }
+                    // step U965: a tree has roots and branches as well, lower than its crown was
+                    for (int i = 0; i < 3; i++) { double least = left.Min(k => b.Pos[k * 3 + i]), now = Enumerable.Range(0, p.Count / 3).Min(k => p[k * 3 + i]); if (i == 1 && least > .2) { Assert.Less(now, least + .18, b.Type); Assert.Greater(now, -.06, b.Type); } else Assert.AreEqual(least, now, .115, b.Type + " " + i); Assert.AreEqual(left.Max(k => b.Pos[k * 3 + i]), Enumerable.Range(0, p.Count / 3).Max(k => p[k * 3 + i]), .115, b.Type + " " + i); }
                 }
             Console.WriteLine(most + " " + string.Join(", ", with));
             foreach (string s in new[] { "buildings448 garden", "buildings448 fort", "restored apiary", "restored manor", "decormesh dec_56" }) Assert.Contains(s, with);

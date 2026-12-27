@@ -1,0 +1,83 @@
+// Step U965: the trees beside a building, a ruin or a decoration have crowns of boughs, branches and roots.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    public class BoughsTests
+    {
+        static IEnumerable<BuildingMesh> Models() => new[] { "buildings448", "restored", "decormesh" }.SelectMany(f => BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + f).bytes));
+        static List<Sculpt.Part> Trees(List<Sculpt.Part> parts) => Boughs.Of(parts.FindAll(q => q.Faces == 80 && q.Col[1] > 1.35 * q.Col[0] && q.Col[1] > 1.6 * q.Col[2] && q.Half(1) > .5 * q.Half(0)));
+        sealed class Made { public List<double> P = new List<double>(), N = new List<double>(), C = new List<double>(); public List<int> T = new List<int>(); public Sculpt M; public Made() { M = new Sculpt(P, N, C, T); } }
+
+        [Test]
+        public void TheManorTheTeremAndTheApiaryHaveTrees()
+        {
+            var with = Models().Where(b => Trees(Sculpt.Split(b.Pos, b.Col)).Count > 0).Select(b => b.Type).ToList(); foreach (string s in new[] { "manor", "terem", "apiary", "dec_48", "dec_52", "dec_56" }) Assert.Contains(s, with);
+            foreach (string s in new[] { "garden", "tower", "fort", "dec_10", "dec_31" }) CollectionAssert.DoesNotContain(with, s);      // bushes are no trees
+        }
+
+        [Test]
+        public void ACrownIsAsLargeAsTheBallAndLighterAbove()
+        {
+            foreach (var b in Models())
+            {
+                var parts = Sculpt.Split(b.Pos, b.Col); var trees = Trees(parts); if (trees.Count == 0) continue; var o = new Made(); Boughs.Grow(o.M, trees); int n = o.P.Count / 3; Assert.Greater(o.T.Count, 0); Assert.LessOrEqual(o.T.Count / 3, 1700 * trees.Count, b.Type);
+                foreach (double v in o.P.Concat(o.N)) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in o.C) Assert.IsTrue(v >= 0 && v <= 1);
+                for (int i = 0; i < 3; i++) { Assert.AreEqual(trees.Min(q => q.Lo[i]), Enumerable.Range(0, n).Min(k => o.P[k * 3 + i]), i == 1 ? .17 : .11, b.Type + " " + i); Assert.AreEqual(trees.Max(q => q.Hi[i]), Enumerable.Range(0, n).Max(k => o.P[k * 3 + i]), .11, b.Type + " " + i); }
+                double low = trees.Min(q => q.Lo[1]), high = trees.Max(q => q.Hi[1]); double Green(Func<double, bool> at) => Enumerable.Range(0, n).Where(k => at((o.P[k * 3 + 1] - low) / (high - low))).Average(k => o.C[k * 3 + 1]); Assert.Greater(Green(u => u > .7), 1.25 * Green(u => u < .3), b.Type);
+                Assert.IsTrue(Enumerable.Range(0, n).All(k => o.C[k * 3 + 1] > o.C[k * 3]), b.Type);
+            }
+        }
+
+        // branches begin at the trunk and end within the crown, roots end at its foot
+        [Test]
+        public void TheTrunkHasRootsAndBranches()
+        {
+            int stems = 0; foreach (var b in Models())
+            {
+                var parts = Sculpt.Split(b.Pos, b.Col); foreach (var q in Trees(parts)) foreach (var s in parts.Where(x => Boughs.Stem(x, q)))
+                {
+                    stems++; var o = new Made(); Boughs.Wood(o.M, s, q, 1); double r = Math.Max(s.Half(0), s.Half(2)); for (int k = 0; k < o.P.Count / 3; k++)
+                    {
+                        double x = o.P[k * 3] - s.Mid(0), y = o.P[k * 3 + 1], z = o.P[k * 3 + 2] - s.Mid(2), far = Math.Sqrt(x * x + z * z); Assert.GreaterOrEqual(y, s.Lo[1] - .06, b.Type); Assert.LessOrEqual(y, q.Mid(1), b.Type); Assert.LessOrEqual(far, y < s.Lo[1] + r * 3 ? r * 3.4 : q.Half(0) * .9, b.Type);
+                    }
+                }
+            }
+            Assert.GreaterOrEqual(stems, 9);
+        }
+
+        // the apples and berries that hung on a ball lie on the crown that has taken its place
+        [Test]
+        public void FruitHangsOnTheCrown()
+        {
+            var with = new List<string>(); foreach (var b in Models())
+            {
+                var parts = Sculpt.Split(b.Pos, b.Col); var trees = Trees(parts); if (trees.Count == 0) continue; var crown = new Made(); Boughs.Grow(crown.M, trees); foreach (var f in parts.Where(q => !trees.Contains(q) && Boughs.Fruit(q, trees)))
+                {
+                    if (!with.Contains(b.Type)) with.Add(b.Type); var o = new Made(); Boughs.Hang(o.M, f, trees); int n = o.P.Count / 3; double[] mid = { 0, 0, 0 }; for (int i = 0; i < 3; i++) mid[i] = (Enumerable.Range(0, n).Min(k => o.P[k * 3 + i]) + Enumerable.Range(0, n).Max(k => o.P[k * 3 + i])) / 2;
+                    double near = Enumerable.Range(0, crown.P.Count / 3).Min(k => Math.Sqrt(Math.Pow(crown.P[k * 3] - mid[0], 2) + Math.Pow(crown.P[k * 3 + 1] - mid[1], 2) + Math.Pow(crown.P[k * 3 + 2] - mid[2], 2))); Assert.Less(near, .12, b.Type);
+                    double moved = Math.Sqrt(Math.Pow(f.Mid(0) - mid[0], 2) + Math.Pow(f.Mid(1) - mid[1], 2) + Math.Pow(f.Mid(2) - mid[2], 2)); Assert.Less(moved, .55, b.Type);
+                }
+            }
+            CollectionAssert.AreEquivalent(new[] { "apiary", "dec_52", "dec_56" }, with);
+        }
+
+        // in the snowy lands the tops of its boughs are white, what is under them is green, and a leaf is never half of each
+        [Test]
+        public void SnowLiesOnTheTopOfACrown()
+        {
+            foreach (string type in new[] { "dec_48", "dec_52", "dec_56", "manor" })
+            {
+                var b = Models().Last(x => x.Type == type); var o = new Made(); Boughs.Grow(o.M, Trees(Sculpt.Split(b.Pos, b.Col))); int n = o.P.Count / 3; var nor = o.N.Select(v => (float)v).ToArray(); var on = Snowcaps.Lie(o.P.Select(v => (float)v).ToArray(), nor, o.T.ToArray(), Snowcaps.BELOW, Enumerable.Repeat(true, n).ToArray()); Assert.IsNotNull(on, type);
+                bool White(int k) => on[k] > Snowcaps.LEVEL; int white = Enumerable.Range(0, n).Count(White); Assert.Greater(white, n * .10, type); Assert.Less(white, n * .6, type); for (int k = 0; k < n; k++) if (White(k)) Assert.Greater(nor[k * 3 + 1], .2, type);
+                double High(bool w) => Enumerable.Range(0, n).Where(k => White(k) == w).Average(k => o.P[k * 3 + 1]); Assert.Greater(High(true), High(false) + .1, type);
+                var many = new int[n]; foreach (int k in o.T) many[k]++; for (int t = 0; t + 5 < o.T.Count; t += 3) if (o.T[t] == o.T[t + 3] && many[o.T[t]] == 2 && many[o.T[t + 1]] + many[o.T[t + 2]] == 3) Assert.AreEqual(1, new[] { t, t + 1, t + 2, t + 3, t + 4, t + 5 }.Select(k => White(o.T[k])).Distinct().Count(), type);
+            }
+        }
+    }
+}

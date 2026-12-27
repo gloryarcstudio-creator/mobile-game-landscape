@@ -22,7 +22,9 @@ namespace TerraMir.Core
         // step U753: the green balls that stand for bushes and crowns in a building, a ruin or a decoration (and the flowers of Core/Posies); rest: the corners of all the other triangles. False: there are none
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; bool posy = Posies.Is(type); foreach (var q in Sculpt.Split(p, c)) { seed++; if (Ball(q) || posy && (q.Faces == 80 || q.Faces == 20) && q.Half(1) > .3 * q.Half(0) && Green(q.Col)) Clump(m, q, seed); else if (posy && Posies.Flower(q)) Posies.Make(m, q, seed); else rest.AddRange(q.At); } return tri.Count > 0;
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; bool posy = Posies.Is(type); var parts = Sculpt.Split(p, c); var trees = Boughs.Of(parts.FindAll(q => Ball(q) && Green(q.Col)));      // step U965: a tree is more than a large bush
+            foreach (var q in parts) { seed++; if (trees.Contains(q)) continue; if (trees.Count > 0 && Boughs.Fruit(q, trees)) { Boughs.Hang(m, q, trees); continue; } if (Ball(q) || posy && (q.Faces == 80 || q.Faces == 20) && q.Half(1) > .3 * q.Half(0) && Green(q.Col)) Clump(m, q, seed); else if (posy && Posies.Flower(q)) Posies.Make(m, q, seed); else rest.AddRange(q.At); }
+            if (trees.Count > 0) { Boughs.Grow(m, trees); for (int k = 0; k < trees.Count; k++) foreach (var s in parts) if (Boughs.Stem(s, trees[k])) { Boughs.Wood(m, s, trees[k], k + 1); break; } } return tri.Count > 0;
         }
         static bool Ball(Sculpt.Part q) { double most = Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2))), least = Math.Min(q.Half(0), Math.Min(q.Half(1), q.Half(2))); return (q.Faces == 80 && most > .075 || q.Faces == 20 && most > .065) && least > .32 * most && Math.Abs(q.Half(0) - q.Half(2)) < .25 * most && (Green(q.Col) || most > .12 && Rosy(q.Col)); }
         static bool Rosy(double[] c) => c[0] > .85 && c[0] > 1.2 * c[1] && c[2] > 1.04 * c[1];   // a cherry in blossom (step U754)

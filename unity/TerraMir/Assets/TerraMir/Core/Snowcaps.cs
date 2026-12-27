@@ -13,7 +13,7 @@ namespace TerraMir.Core
         public const float LEVEL = 4, NONE = LEVEL - 2, BURIED = 8;                                      // what stands for the edge of the snow, and for a corner without any; nothing (0) in every other model
 
         // corners and normals three numbers each: for every corner LEVEL and as much more as it is over the edge of the snow, BURIED more on the sides of a seam, whose normals are turned to those of the roof (nor is changed), so that no line shows through; null: this has no roof
-        public static float[] Lie(float[] pos, float[] nor, int[] tri, double below = BELOW)
+        public static float[] Lie(float[] pos, float[] nor, int[] tri, double below = BELOW, bool[] leaf = null)
         {
             int n = pos.Length / 3; double top = 0; for (int v = 0; v < n; v++) top = Math.Max(top, pos[v * 3 + 1]); double least = Math.Min(HIGH, top * below);
             var bed = new Dictionary<(int, int), List<int>>(); (int, int) Cell(double x, double z) => ((int)Math.Floor(x / WIDE), (int)Math.Floor(z / WIDE));      // which faces lie over which place
@@ -28,7 +28,7 @@ namespace TerraMir.Core
             var first = new Dictionary<(int, int, int), int>(); var roof = new bool[n]; var up = new List<int>(); var open = new float[n]; var whole = new float[n];
             for (int t = 0; t + 2 < tri.Length; t += 3)
             {
-                int a = tri[t], b = tri[t + 1], c = tri[t + 2]; if ((nor[a * 3 + 1] + nor[b * 3 + 1] + nor[c * 3 + 1]) / 3 < SLOPE) continue; up.Add(t);
+                int a = tri[t], b = tri[t + 1], c = tri[t + 2]; if ((nor[a * 3 + 1] + nor[b * 3 + 1] + nor[c * 3 + 1]) / 3 < SLOPE || leaf != null && leaf[a]) continue; up.Add(t);
                 foreach (int v in new[] { a, b, c }) { var key = ((int)Math.Round(pos[v * 3] / JOINS), (int)Math.Round(pos[v * 3 + 1] / JOINS), (int)Math.Round(pos[v * 3 + 2] / JOINS)); if (first.TryGetValue(key, out int o)) root[Of(v)] = Of(o); else first[key] = v; }
                 root[Of(b)] = Of(a); root[Of(c)] = Of(a);
             }
@@ -42,7 +42,7 @@ namespace TerraMir.Core
                 whole[o] += area; if (free) open[o] += area;
             }
             bool any = false; foreach (int t in up) { int o = Of(tri[t]); if (open[o] < whole[o] * .5f) continue; roof[tri[t]] = roof[tri[t + 1]] = roof[tri[t + 2]] = any = true; }
-            if (!any) return null;
+            var crown = leaf == null ? null : Crown(pos, nor, tri, leaf, least, (x, y, z) => { if (bed.TryGetValue(Cell(x, z), out var here)) foreach (int q in here) if (Over(pos, tri, q, x, y, z, out double under) && under < -THICK) return false; return true; }); if (!any && crown == null) return null;
             var seam = new int[n]; for (int v = 0; v < n; v++) seam[v] = -1;
             for (int t = 0; t + 2 < tri.Length; t += 3)
             {
@@ -56,7 +56,23 @@ namespace TerraMir.Core
                 }
             }
             var r = new float[n]; for (int v = 0; v < n; v++) { if (!roof[v] && seam[v] < 0) { r[v] = NONE; continue; } int o = Of(roof[v] ? v : seam[v]); double tall = high[o] - low[o], edge = tall < FLAT ? low[o] - .06 : low[o] + tall * FREE; r[v] = LEVEL + (roof[v] ? 0 : BURIED) + (float)Math.Max(-1.9, Math.Min(1.9, pos[v * 3 + 1] - edge)); }
+            if (crown != null) for (int v = 0; v < n; v++) if (leaf[v]) r[v] = crown[v];
             return r;
+        }
+
+        // step U965: the crown of a tree that belongs to a building or a decoration (Core/Boughs). Snow lies on the top of every bough that has the sky over it, and a leaf is either white or green, never half of each
+        const double THICK = .16, ROUND = .52;                                                  // so far over a place another bough is; how level the top of a bough is where the snow ends
+        static float[] Crown(float[] pos, float[] nor, int[] tri, bool[] leaf, double least, Func<double, double, double, bool> open)
+        {
+            int n = leaf.Length; var root = new int[n]; for (int v = 0; v < n; v++) root[v] = v; int Of(int v) { while (root[v] != v) v = root[v] = root[root[v]]; return v; } var faces = new int[n]; for (int t = 0; t + 2 < tri.Length; t += 3) if (leaf[tri[t]]) { root[Of(tri[t + 1])] = Of(tri[t]); root[Of(tri[t + 2])] = Of(tri[t]); }
+            for (int t = 0; t + 2 < tri.Length; t += 3) if (leaf[tri[t]]) faces[Of(tri[t])]++; var sum = new double[n * 4]; for (int v = 0; v < n; v++) if (leaf[v]) { int o = Of(v) * 4; sum[o] += pos[v * 3]; sum[o + 1] += pos[v * 3 + 1]; sum[o + 2] += pos[v * 3 + 2]; sum[o + 3]++; }
+            var r = new float[n]; var white = new Dictionary<int, bool>(); bool any = false; for (int v = 0; v < n; v++)
+            {
+                r[v] = NONE; if (!leaf[v]) continue; int o = Of(v); if (faces[o] == 0) continue;
+                if (faces[o] <= 2) { if (!white.TryGetValue(o, out bool w)) { double m = sum[o * 4 + 3], x = sum[o * 4] / m, y = sum[o * 4 + 1] / m, z = sum[o * 4 + 2] / m; white[o] = w = y > least && nor[v * 3 + 1] > ROUND && open(x, y, z); } if (w) { r[v] = LEVEL + .5f; any = true; } }
+                else if (pos[v * 3 + 1] > least) { bool free = open(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); double over = Math.Max(-.12, Math.Min(.3, (nor[v * 3 + 1] - ROUND) * .4)); r[v] = LEVEL + (float)(free ? over : Math.Min(over, -.05)); any |= free && over > 0; }
+            }
+            return any ? r : null;
         }
 
         // up: how far a place is over the plane of a face; is it over the face itself?
@@ -68,7 +84,7 @@ namespace TerraMir.Core
 
         // step U962: decorations in the snowy lands. It lies on roofs, posts and lids; not on what blooms, what is hot, what residents sit on, eat from or play with
         public const double SMALL = .62;                                                       // BELOW of a decoration: the rim of a well has none, its roof has
-        static readonly HashSet<int> CARRY = new HashSet<int> { -1, 11, 13, 14, 17, 19, 25, 30, 38, 39, 41, 48, 49, 53, 58, 61, 65, 70, 73, 76, 78, 81, 85 };
+        static readonly HashSet<int> CARRY = new HashSet<int> { -1, 11, 13, 14, 17, 19, 25, 30, 38, 39, 41, 48, 49, 52, 53, 56, 58, 61, 65, 70, 73, 76, 78, 81, 85, 89 };
         public static bool Carries(int decoration) => CARRY.Contains(decoration);
 
         // does it lie on what stands there, two cells wide
