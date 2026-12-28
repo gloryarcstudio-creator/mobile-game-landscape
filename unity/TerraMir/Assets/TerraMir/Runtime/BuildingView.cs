@@ -48,7 +48,8 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) < 0 ? null : SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)); var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                if (fisher >= 0 && clad != null) Dressed(go, fisher, mat);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
@@ -258,6 +259,17 @@ namespace TerraMir
         }
 
         // updateBayBoat(): the fishers walk along the cape's boardwalk, sway a little, and turn round at its ends
+        // step U1045: in Glory's line they are people like the residents, who really walk (Core/Fishhouses)
+        readonly Transform[] boots = new Transform[4];
+        void Dressed(GameObject go, int who, Material mat)
+        {
+            var man = SiteView.Make("quayman" + who); var leg = SiteView.Make("quayleg" + who); if (man == null || leg == null) return; var filter = go.GetComponent<MeshFilter>(); Destroy(filter.sharedMesh); filter.sharedMesh = man;
+            for (int s = 0; s < 2; s++)
+            {
+                var boot = new GameObject("Leg"); boot.transform.SetParent(go.transform, false); boot.AddComponent<MeshFilter>().sharedMesh = leg; var mr = boot.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+                boot.transform.localPosition = LandView.ToWorld(FigureShape.HIP_X * (s * 2 - 1), FigureShape.HIP_Y, 0); boots[who * 2 + s] = boot.transform;
+            }
+        }
         void PlaceFishers()
         {
             float t = Time.time;
@@ -266,6 +278,12 @@ namespace TerraMir
                 if (fishers[i] == null) continue;
                 Bay.FisherPose(i, t, out double x, out double y, out double z, out double ry, out double rz);
                 fishers[i].transform.SetPositionAndRotation(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -(float)(ry * Mathf.Rad2Deg), (float)(rz * Mathf.Rad2Deg)));
+                if (boots[i * 2] != null)
+                {
+                    Fishhouses.Stroll(i, t, out double rot, out double leg, out double sink); fishers[i].transform.SetPositionAndRotation(LandView.ToWorld(x, y - sink, z), Quaternion.Euler(0, -(float)(rot * Mathf.Rad2Deg), (float)(leg * .06 * Mathf.Rad2Deg))); fishers[i].transform.localScale = Vector3.one;
+                    for (int s = 0; s < 2; s++) boots[i * 2 + s].localRotation = Quaternion.AngleAxis((s == 0 ? 1 : -1) * (float)(leg * Mathf.Rad2Deg), Vector3.right);
+                    continue;
+                }
                 fishers[i].transform.localScale = Vector3.one * fisherScale[i];
             }
         }
