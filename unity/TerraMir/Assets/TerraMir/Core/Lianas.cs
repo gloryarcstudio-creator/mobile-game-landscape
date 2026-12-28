@@ -56,18 +56,18 @@ namespace TerraMir.Core
         }
 
         // the tree with all of it; far: strips for the stems, fewer leaves, no rosette; more: what else grows on it (Core/WildTrees)
-        public static MeshData Hung(MeshData tree, List<Line> lines, bool far, Action<Sculpt, Barks.Coat> more = null)
+        public static MeshData Hung(MeshData tree, List<Line> lines, bool far, Action<Sculpt, Barks.Coat, Barks.Coat> more = null)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri);
-            foreach (var line in lines) Liana(m, line, far);
-            var bark = new Barks.Coat(); var moss = new Barks.Coat(); Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k, tree.twig.Contains(Barks.CARD) ? bark : null); if (!far) Rosette(m, tree); more?.Invoke(m, moss);
+            var cards = new Barks.Coat(); foreach (var line in lines) Liana(m, line, far, cards);
+            var bark = new Barks.Coat(); var moss = new Barks.Coat(); Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k, tree.twig.Contains(Barks.CARD) ? bark : null); if (!far) Rosette(m, tree); more?.Invoke(m, moss, cards);
             int n = tree.n + m.Count; float[] Both(float[] a, List<double> b) { var r = new float[n * 3]; Array.Copy(a, r, tree.n * 3); if (b != null) for (int k = 0; k < b.Count; k++) r[tree.n * 3 + k] = (float)b[k]; return r; }
-            var twig = Both(tree.twig, null); foreach (var (coat, card) in new[] { (bark, Barks.CARD), (moss, Mosses.CARD) }) for (int k = 0; k < coat.At.Count; k++) { int v = (tree.n + coat.At[k]) * 3; twig[v] = (float)coat.U[k]; twig[v + 1] = (float)coat.V[k]; twig[v + 2] = card; }      // step U1008
+            var twig = Both(tree.twig, null); foreach (var (coat, card) in new[] { (bark, Barks.CARD), (moss, Mosses.CARD), (cards, Corollas.CARD) }) for (int k = 0; k < coat.At.Count; k++) { int v = (tree.n + coat.At[k]) * 3; twig[v] = (float)coat.U[k]; twig[v + 1] = (float)coat.V[k]; twig[v + 2] = card; }      // step U1008
             var idx = new int[tree.idx.Length + tri.Count]; Array.Copy(tree.idx, idx, tree.idx.Length); for (int k = 0; k < tri.Count; k++) idx[tree.idx.Length + k] = tri[k] + tree.n;
             return new MeshData { name = tree.name, n = n, pos = Both(tree.pos, pos), nor = Both(tree.nor, nor), col = Both(tree.col, col), twig = twig, own = new float[0], idx = idx, first = new float[0] };
         }
 
-        static void Liana(Sculpt m, Line line, bool far)
+        static void Liana(Sculpt m, Line line, bool far, Barks.Coat cards)
         {
             var at = line.At; int s = line.Seed; double total = 0; var run = new double[at.Count]; for (int k = 1; k < at.Count; k++) { total += Far(at[k], at[k - 1]); run[k] = total; }
             double[] On(double d, out double[] way) { int k = 1; while (k < at.Count - 1 && run[k] < d) k++; double t = (d - run[k - 1]) / Math.Max(1e-6, run[k] - run[k - 1]); way = Sculpt.Unit(Sculpt.Less(at[k], at[k - 1])); return Mix(at[k - 1], at[k], t); }
@@ -79,14 +79,14 @@ namespace TerraMir.Core
             double step = far ? .125 : .064; int leaf = 0; for (double d = .04; d < total; d += step, leaf++)
             {
                 var p = On(d, out var way); double x = p[0], z = p[2], l = Math.Max(1e-6, Math.Sqrt(x * x + z * z)), own = Dice(leaf, s + 31), w = Math.Atan2(z, x) + (leaf % 2 == 0 ? 1.05 : -1.05) + (own - .5) * .8, size = (far ? .092 : line.Blooms ? .078 : .064) * (.8 + .5 * own) * (1 - .3 * d / total); bool hangs = way[1] < -.55;
-                var o = C(Math.Cos(w), hangs ? -.55 : .12, Math.Sin(w)); Leaf(m, p, Sculpt.Unit(o), C(x / l, 0, z / l), size, Mix(LEAF, YOUNG, Dice(leaf, s + 41) * .8), .85 + .3 * own);
+                var o = C(Math.Cos(w), hangs ? -.55 : .12, Math.Sin(w)); Corollas.Leaf(m, cards, p, Sculpt.Unit(o), Sculpt.Unit(C(x / l, .8, z / l)), size * 1.12, Mix(LEAF, YOUNG, Dice(leaf, s + 41) * .8), .85 + .3 * own, far);
             }
             if (!line.Blooms) return; var hue = BLOOM[(s / 3) % BLOOM.Length]; int bunches = line.Slung ? 4 : 5; for (int b = 0; b < bunches; b++)      // in bunches here and there, not like beads on a string
             {
                 double mid = total * Math.Min(.97, (b + .25 + .6 * Dice(b, s + 5)) / bunches); int flowers = 2 + (int)(Dice(b, s + 7) * 3.99); for (int k = 0; k < flowers; k++)
                 {
                     double w = 2.4 * k + b, off = k == 0 ? 0 : .042; var p = On(Math.Max(.01, Math.Min(total - .004, mid + Math.Sin(w) * off)), out var way); double l = Math.Max(1e-6, Math.Sqrt(p[0] * p[0] + p[2] * p[2])); bool lies = way[1] > -.55 && !line.Slung;
-                    var side = C(-p[2] / l, 0, p[0] / l); var o = Sculpt.Unit(C(p[0] / l * (lies ? .3 : 1) + side[0] * Math.Cos(w) * .5, lies ? 1 : .4, p[2] / l * (lies ? .3 : 1) + side[2] * Math.Cos(w) * .5)); Flower(m, Plus(Plus(p, side, Math.Cos(w) * off), o, .02), o, (far ? .060 : .054) * (.8 + .4 * Dice(k, s + b)), hue, k + s, far);
+                    var side = C(-p[2] / l, 0, p[0] / l); var o = Sculpt.Unit(C(p[0] / l * (lies ? .3 : 1) + side[0] * Math.Cos(w) * .5, lies ? 1 : .4, p[2] / l * (lies ? .3 : 1) + side[2] * Math.Cos(w) * .5)); Corollas.Flower(m, cards, Plus(Plus(p, side, Math.Cos(w) * off), o, .02), o, (far ? .060 : .054) * (.8 + .4 * Dice(k, s + b)), hue, k + s, far);
                 }
             }
         }
@@ -97,26 +97,6 @@ namespace TerraMir.Core
         internal static void Turned(Sculpt m, int a, int b, int c, double[] n)
         {
             double[] P(int k) => C(m.Pos[k * 3], m.Pos[k * 3 + 1], m.Pos[k * 3 + 2]); var g = Rounding.Cross(Sculpt.Less(P(b), P(a)), Sculpt.Less(P(c), P(a))); if (Rounding.Dot(g, n) < 0) m.Face(a, c, b); else m.Face(a, b, c);
-        }
-
-        // a pointed leaf from p along o, folded along its middle, its upper side outwards
-        static void Leaf(Sculpt m, double[] p, double[] o, double[] outward, double size, double[] c, double light)
-        {
-            var n = Sculpt.Unit(C(outward[0], .8, outward[2])); var side = Sculpt.Unit(Rounding.Cross(o, n)); n = Sculpt.Unit(Rounding.Cross(side, o)); if (n[1] < 0) n = C(-n[0], -n[1], -n[2]); var mid = Plus(Plus(p, o, size * .42), n, size * .07); var tip = Plus(p, o, size);
-            int a = m.Corner(p, n, c, light * .72), l = m.Corner(Plus(mid, side, size * .30), Sculpt.Unit(Plus(n, side, .35)), c, light), r = m.Corner(Plus(mid, side, -size * .30), Sculpt.Unit(Plus(n, side, -.35)), c, light * 1.08), t = m.Corner(tip, n, c, light * 1.2);
-            Turned(m, a, l, t, n); Turned(m, a, r, t, n);
-        }
-
-        // five petals and a yellow heart
-        internal static void Flower(Sculpt m, double[] p, double[] o, double size, double[] hue, int seed, bool far)
-        {
-            var u = Sculpt.Unit(Rounding.Cross(o, Math.Abs(o[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var v = Rounding.Cross(o, u); double[] At(double a, double r, double h) { double x = Math.Cos(a) * r, y = Math.Sin(a) * r; return C(p[0] + u[0] * x + v[0] * y + o[0] * h, p[1] + u[1] * x + v[1] * y + o[1] * h, p[2] + u[2] * x + v[2] * y + o[2] * h); }
-            if (far) { int e = m.Count; for (int k = 0; k < 5; k++) m.Corner(At(2 * Math.PI * k / 5 + seed, size * .82, 0), o, hue, .85 + .3 * Dice(k, seed)); for (int k = 1; k < 4; k++) Turned(m, e, e + k, e + k + 1, o); return; }      // one spot of colour
-            for (int k = 0; k < 5; k++)
-            {
-                double a = 2 * Math.PI * k / 5 + seed; int b = m.Corner(At(a, size * .1, 0), o, hue, .55), l = m.Corner(At(a - .45, size * .72, size * .14), o, hue, .95), r = m.Corner(At(a + .45, size * .72, size * .14), o, hue, 1.05), t = m.Corner(At(a, size, size * .06), o, hue, 1.15); Turned(m, b, l, r, o); Turned(m, l, t, r, o);
-            }
-            var heart = C(.92, .66, .08); int f = m.Count; for (int k = 0; k < 3; k++) m.Corner(At(k * 2.1, size * .21, size * .16), o, heart, 1); Turned(m, f, f + 1, f + 2, o);
         }
 
         // the middle of the trunk near the height y and how thick it is there; its colour is that of the tree's own wood

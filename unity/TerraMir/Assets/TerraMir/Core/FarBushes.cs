@@ -55,7 +55,7 @@ namespace TerraMir.Core
             int low = Point(0, -1, 0); for (int k = 0; k < SIDES; k++) { int n = (k + 1) % SIDES, a = first + k, b = first + n; m.Face(top, b, a); m.Face(a, b, a + SIDES); m.Face(b, b + SIDES, a + SIDES); m.Face(low, a + SIDES, b + SIDES); }
         }
 
-        static void Cacao(Sculpt m, bool ripe, bool far)
+        static void Cacao(Sculpt m, bool ripe, bool far, Barks.Coat cards)
         {
             const int STEMS = 5; for (int k = 0; k < STEMS; k++)
             {
@@ -65,7 +65,7 @@ namespace TerraMir.Core
                 int leaves = far ? 6 : 8; for (int q = 0; q < leaves; q++)
                 {
                     bool young = q >= leaves - 2; double a = w + (young ? 2.1 * q : (q - (leaves - 3) * .5) * (2 * Math.PI / (leaves - 1))) + .35 * (Sculpt.Dice(q, k + 64) - .5), up = young ? 1.05 : .55 - .10 * (q % 3), droop = young ? .9 : 1.55 + .25 * Sculpt.Dice(q, k + 65), l = (young ? .15 : .245) * (.88 + .24 * Sculpt.Dice(q, k + 66));
-                    var from = P(young ? 1 : .86 + .05 * (q % 3)); var tint = young ? Mixed(COPPER, LUSH, .15 + .4 * Sculpt.Dice(q, k + 67)) : Mixed(GLOSS, LUSH, .75 * Sculpt.Dice(q, k + 68)); Hanging(m, from, a, up, droop, l, young ? .034 : .056, tint, young ? Mixed(COPPER, GLOSS, .4) : UNDER, far);
+                    var from = P(young ? 1 : .86 + .05 * (q % 3)); var tint = young ? Mixed(COPPER, LUSH, .15 + .4 * Sculpt.Dice(q, k + 67)) : Mixed(GLOSS, LUSH, .75 * Sculpt.Dice(q, k + 68)); Hanging(m, cards, from, a, up, droop, l, young ? .034 : .056, tint, young ? Mixed(COPPER, GLOSS, .4) : UNDER, far);
                 }
                 if (!ripe) continue; int pods = far ? 2 : 3; for (int q = 0; q < pods; q++)      // they grow on the wood, on the sides where one can see them: between two crowns of leaves
                 {
@@ -75,15 +75,15 @@ namespace TerraMir.Core
             }
         }
 
-        // a long leaf that goes out, bends over and hangs: a pale rib, the two halves folded up a little, a drawn-out tip
-        static void Hanging(Sculpt m, double[] p, double w, double up, double droop, double l, double half, double[] c, double[] root, bool far)
+        // a long leaf that goes out, bends over and hangs: a pale rib, the two halves folded up a little, a drawn-out tip. Step U1015: its outline and its ribs are the picture of Core/Corollas
+        static void Hanging(Sculpt m, Barks.Coat cards, double[] p, double w, double up, double droop, double l, double half, double[] c, double[] root, bool far)
         {
             int parts = far ? 2 : 5; double co = Math.Cos(w), si = Math.Sin(w), u = 0, y = 0; int rib = -1, left = -1, right = -1;
             for (int k = 0; k <= parts; k++)
             {
-                double t = (double)k / parts, a = up - droop * t; if (k > 0) { double b = up - droop * (t - .5 / parts); u += Math.Cos(b) * l / parts; y += Math.Sin(b) * l / parts; } double wide = half * Math.Pow(Math.Sin(Math.PI * Math.Min(1, .06 + .94 * Math.Pow(t, .85))), .75), nu = -Math.Sin(a), ny = Math.Cos(a), fold = wide * .30; if (ny < 0) { nu = -nu; ny = -ny; }
-                double[] At(double off, double rise) => new[] { p[0] + co * (u + nu * rise) - si * off, p[1] + y + ny * rise, p[2] + si * (u + nu * rise) + co * off }; double[] N(double q) => Sculpt.Unit(new[] { co * nu * .6 + si * q, ny + .45, si * nu * .6 - co * q }); var skin = Mixed(root, c, Math.Min(1, .25 + 1.3 * t)); double wave = k % 2 == 0 ? 1.06 : .92;
-                int r = m.Corner(At(0, 0), N(0), Mixed(skin, LUSH, .35), 1.05), e = m.Corner(At(-wide, fold), N(-.45), skin, wave), f = m.Corner(At(wide, fold), N(.45), skin, wave * .95); if (k > 0) { m.Face(rib, r, left); m.Face(r, e, left); m.Face(rib, right, r); m.Face(right, f, r); } rib = r; left = e; right = f;
+                double t = (double)k / parts, a = up - droop * t; if (k > 0) { double b = up - droop * (t - .5 / parts); u += Math.Cos(b) * l / parts; y += Math.Sin(b) * l / parts; } double wide = half * 1.32, nu = -Math.Sin(a), ny = Math.Cos(a), fold = wide * .30; if (ny < 0) { nu = -nu; ny = -ny; }
+                double[] At(double off, double rise) => new[] { p[0] + co * (u + nu * rise) - si * off, p[1] + y + ny * rise, p[2] + si * (u + nu * rise) + co * off }; double[] N(double q) => Sculpt.Unit(new[] { co * nu * .6 + si * q, ny + .45, si * nu * .6 - co * q }); var skin = Mixed(root, c, Math.Min(1, .25 + 1.3 * t));
+                int r = m.Corner(At(0, 0), N(0), skin, 1.05), e = m.Corner(At(-wide, fold), N(-.45), skin), f = m.Corner(At(wide, fold), N(.45), skin, .95); for (int q = -1; q <= 1; q++) { Corollas.Leaf(q, t, out double cu, out double cv); cards.Add(q < 0 ? e : q > 0 ? f : r, cu, cv); } if (k > 0) { m.Face(rib, r, left); m.Face(r, e, left); m.Face(rib, right, r); m.Face(right, f, r); } rib = r; left = e; right = f;
             }
         }
 

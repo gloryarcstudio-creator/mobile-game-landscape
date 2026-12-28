@@ -30,7 +30,7 @@ namespace TerraMir.Tests
             var lines = Lianas.Lines(Tree()); foreach (bool far in new[] { false, true })
             {
                 var tree = Tree(far); var m = Lianas.Hung(tree, lines, far); Assert.AreEqual(tree.name, m.name); Assert.AreEqual(m.n * 3, m.pos.Length); Assert.AreEqual(m.n * 3, m.nor.Length); Assert.AreEqual(m.n * 3, m.col.Length); Assert.AreEqual(m.n * 3, m.twig.Length); Assert.AreEqual(0, m.idx.Length % 3); Assert.IsTrue(m.idx.All(k => k >= 0 && k < m.n)); Assert.IsTrue(m.pos.Concat(m.nor).Concat(m.col).All(v => !float.IsNaN(v) && !float.IsInfinity(v))); Assert.IsTrue(m.col.All(c => c >= 0 && c <= 1.2f));
-                for (int k = 0; k < tree.n * 3; k++) { Assert.AreEqual(tree.pos[k], m.pos[k]); Assert.AreEqual(tree.twig[k], m.twig[k]); } for (int k = 0; k < tree.idx.Length; k++) Assert.AreEqual(tree.idx[k], m.idx[k]); for (int k = tree.n * 3; k < m.n * 3; k++) Assert.AreEqual(0, m.twig[k], "neither a card nor a painted crown");
+                for (int k = 0; k < tree.n * 3; k++) { Assert.AreEqual(tree.pos[k], m.pos[k]); Assert.AreEqual(tree.twig[k], m.twig[k]); } for (int k = 0; k < tree.idx.Length; k++) Assert.AreEqual(tree.idx[k], m.idx[k]); for (int k = tree.n; k < m.n; k++) { float card = m.twig[k * 3 + 2]; Assert.IsTrue(card == Corollas.CARD || card == 0 && m.twig[k * 3] == 0 && m.twig[k * 3 + 1] == 0, "a leaf, a blossom or no card, never a painted crown"); }
                 Assert.That((m.idx.Length - tree.idx.Length) / 3, far ? Is.InRange(200, 900) : Is.InRange(700, 2600), "triangles more"); Assert.Less(Enumerable.Range(0, m.n).Max(v => TerraMath.JsHypot(m.pos[v * 3], m.pos[v * 3 + 2])), 1.35); Assert.Greater(Enumerable.Range(0, m.n).Min(v => m.pos[v * 3 + 1]), -.1);
             }
         }

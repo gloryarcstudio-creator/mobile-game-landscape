@@ -3462,7 +3462,7 @@ namespace TerraMir
         }
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
-        FieldView fields; readonly DownView down = new DownView();
+        FieldView fields; readonly DownView down = new DownView(); readonly CorollaView corollas = new CorollaView();
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -4228,7 +4228,7 @@ namespace TerraMir
             if (ip == null || ipeFlowerMesh == null || ipePetalMesh == null || ipeCarpetMesh == null) return;
             ip.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < ip.NFlower; k++) ipeFM[k] = YxzPose(ip.FlowerAt[k]);
-            if (ip.NFlower > 0) Draws.Instanced(ipeFlowerMesh, 0, mat, ipeFM, ip.NFlower, null, ShadowCastingMode.Off, true);
+            if (ip.NFlower > 0 && !(View.Land.ArtRevision >= 455 && corollas.Draw(ipeFM, ip.NFlower))) Draws.Instanced(ipeFlowerMesh, 0, mat, ipeFM, ip.NFlower, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ip.NPetal; k++) ipePM[k] = YxzPose(ip.PetalAt[k]);
             if (ip.NPetal > 0) Draws.Instanced(ipePetalMesh, 0, mat, ipePM, ip.NPetal, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ip.NCarpet; k++) ipeCM[k] = YxzPose(ip.CarpetAt[k]);

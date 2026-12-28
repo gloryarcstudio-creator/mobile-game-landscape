@@ -14,6 +14,7 @@ Shader "TerraMir/Foliage"
         _Needles ("Bough of a conifer", 2D) = "white" {}
         _Bark ("Bark", 2D) = "gray" {}
         _Moss ("Hanging moss", 2D) = "white" {}
+        _Corolla ("Blossom and leaf", 2D) = "white" {}
         _Whole ("Reach of a bush that goes as a whole, 0 for a tree", Float) = 0
         _Shades ("How far each tree has a shade of its own", Float) = 0
         _Crown ("A tree that goes as a whole: its leaves from (x) up to (y), how wide (z), 0: it is cut", Vector) = (0, 0, 0, 0)
@@ -30,7 +31,7 @@ Shader "TerraMir/Foliage"
         #include "ThreeLambert.cginc"
         #include "Beside.cginc"
 
-        sampler2D _TwigTex, _LeafTex, _Needles, _Bark, _Moss;
+        sampler2D _TwigTex, _LeafTex, _Needles, _Bark, _Moss, _Corolla;
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
         float _Whole;    // step U957: on a walk a bush so wide right before the lens is not cut but fades by dots, all of it
         float4 _Crown;   // step U969: the same for a tree when the camera is in its crown or right before it: from inside, what the lens had not cut away hung there like a green sack
@@ -90,8 +91,16 @@ Shader "TerraMir/Foliage"
             else if (_LeafLens > 0 && IN.face < 0 && IN.deep < _LeafLens + 2.6 && (IN.sprig.z > 2.5 && IN.sprig.z < 5.5 || IN.sprig.z < .5 && IN.sprig.w > .45)) clip(-1);
             #endif
             float3 c = IN.color.rgb;
+            // step U1015: a blossom or a leaf (Core/Corollas): red its light, green the yellow throat
+            if (IN.sprig.z > 7.5)
+            {
+                float4 petal = tex2D(_Corolla, IN.sprig.xy);
+                clip(petal.a - .42);
+                c = lerp(c, float3(.92, .56, .05), petal.g) * (.22 + 1.34 * petal.r);
+                o.Emission = c * .05;
+            }
             // step U1008: a beard of moss (Core/Mosses)
-            if (IN.sprig.z > 6.5)
+            else if (IN.sprig.z > 6.5)
             {
                 float4 moss = tex2D(_Moss, IN.sprig.xy);
                 clip(moss.a - .33);

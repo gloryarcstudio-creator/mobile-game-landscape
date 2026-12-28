@@ -1,6 +1,7 @@
 // Step U774: the four low plants of the islands' slopes and gardens. The exported ones were a stone's shape painted green with a few cones or boxes on it, and at the beginning of the game two dozen of
 // them lie around the first house like mossy boulders. Here they are plants: lavender with a sheaf of narrow leaves and flowering stalks, sage of soft grey leaves, bougainvillea with its bright bracts,
 // hibiscus with open flowers. Each stands on the ground at the middle, is as large as the old one, and is drawn as the trees are (Shaders/Foliage, both sides of a leaf).
+// Step U1015: the leaves and the blossoms of the last two are cards with the pictures of Core/Corollas; the red stars of the hibiscus on dark green looked like Christmas: they are rose, coral and peach.
 using System;
 using System.Collections.Generic;
 
@@ -13,10 +14,13 @@ namespace TerraMir.Core
         static double Dice(double a, double b) => Sculpt.Dice(a, b);
         static double[] Mixed(double[] a, double[] b, double k) => C(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
 
-        public static bool Make(string kind, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        // twig: for every corner its place in the picture and which picture it is, 0 for none
+        public static bool Make(string kind, List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig = null)
         {
-            var m = new Sculpt(pos, nor, col, tri);
-            if (kind == "lavender") Lavender(m); else if (kind == "sageGarden") Sage(m); else if (kind == "bougainvillea") Bougainvillea(m); else if (kind == "hibiscus") Hibiscus(m); else return false; return true;
+            var m = new Sculpt(pos, nor, col, tri); var cards = new Barks.Coat();
+            if (kind == "lavender") Lavender(m); else if (kind == "sageGarden") Sage(m); else if (kind == "bougainvillea") Bougainvillea(m, cards); else if (kind == "hibiscus") Hibiscus(m, cards); else return false;
+            if (twig != null) { var of = new float[m.Count * 3]; for (int k = 0; k < cards.At.Count; k++) { int v = cards.At[k] * 3; of[v] = (float)cards.U[k]; of[v + 1] = (float)cards.V[k]; of[v + 2] = Corollas.CARD; } twig.AddRange(of); }
+            return true;
         }
 
         // a plant that would stand in the mountain brook (its samples [x, y, z]) is left out
@@ -36,7 +40,7 @@ namespace TerraMir.Core
         }
 
         // a mound of leaves over a dark heart
-        static void Mound(Sculpt m, double[] mid, double[] half, int leaves, double leaf, double[] c, double[] tip, int seed, double open = .5)
+        static void Mound(Sculpt m, double[] mid, double[] half, int leaves, double leaf, double[] c, double[] tip, int seed, double open = .5, Barks.Coat cards = null)
         {
             const int AROUND = 8, UP = 3; int from = m.Count;
             for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * (.06 + .62 * u / UP), w = 2 * Math.PI * (k + .5 * u) / AROUND, r = .78 + .1 * Dice(k + seed, u); var d = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); m.Corner(C(mid[0] + d[0] * half[0] * r, mid[1] + d[1] * half[1] * r, mid[2] + d[2] * half[2] * r), d, c, .42 + .14 * d[1]); }
@@ -45,7 +49,8 @@ namespace TerraMir.Core
             {
                 double y = 1 - 1.42 * (k + .5) / leaves, w = k * 2.39996 + seed, s = Math.Sqrt(1 - y * y); var d = C(s * Math.Cos(w), y, s * Math.Sin(w)); double r = .80 + .22 * Dice(k, seed), turn = Dice(k + 5, seed) * 6.283;
                 var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(side, d); if (up[1] < 0) up = C(-up[0], -up[1], -up[2]); var t = new double[3]; for (int i = 0; i < 3; i++) t[i] = side[i] * Math.Cos(turn) * .8 + up[i] * (.35 + .5 * Math.Sin(turn)) + d[i] * open;
-                Crowns.Blade(m, C(mid[0] + d[0] * half[0] * r, mid[1] + d[1] * half[1] * r, mid[2] + d[2] * half[2] * r), Sculpt.Unit(t), d, leaf * (.8 + .45 * Dice(k, seed + 4)), Mixed(c, tip, Math.Max(0, Math.Min(1, .15 + .55 * (y + .4) + .4 * (Dice(k, seed + 8) - .5)))), (.76 + .34 * (y + 1) / 2) * (.86 + .28 * Dice(k + 3, seed + 1)));
+                var foot = C(mid[0] + d[0] * half[0] * r, mid[1] + d[1] * half[1] * r, mid[2] + d[2] * half[2] * r); double size = leaf * (.8 + .45 * Dice(k, seed + 4)), light = (.76 + .34 * (y + 1) / 2) * (.86 + .28 * Dice(k + 3, seed + 1)); var tone = Mixed(c, tip, Math.Max(0, Math.Min(1, .15 + .55 * (y + .4) + .4 * (Dice(k, seed + 8) - .5))));
+                if (cards == null) Crowns.Blade(m, foot, Sculpt.Unit(t), d, size, tone, light); else Corollas.Leaf(m, cards, foot, Sculpt.Unit(t), d, size * 1.1, tone, light, false);
             }
         }
 
@@ -86,21 +91,21 @@ namespace TerraMir.Core
             for (int k = 0; k < 6; k++) { double w = k * 2.39996, r = .06 + .13 * k / 6; var d = Sculpt.Unit(C(Math.Cos(w) * .35, 1, Math.Sin(w) * .35)); Ear(m, C(Math.Cos(w) * r, .24 - .1 * r, Math.Sin(w) * r), d, .17 + .04 * Dice(k, 4), .017, bud, open, k); }
         }
 
-        static void Bougainvillea(Sculpt m)
+        static void Bougainvillea(Sculpt m, Barks.Coat cards)
         {
-            double[] leaf = { .10, .33, .05 }, fresh = { .32, .60, .10 }, bract = { .78, .06, .34 }, light = { .92, .22, .52 }, heart = { .95, .86, .62 };
+            double[] leaf = { .10, .33, .05 }, fresh = { .32, .60, .10 }, bract = { .78, .06, .34 }, light = { .92, .22, .52 };
             for (int q = 0; q < 4; q++)
             {
-                double w = q * 2.1 + .9, r = q == 0 ? 0 : .17, s = q == 0 ? 1.15 : .82; var mid = C(Math.Cos(w) * r, .13 * s, Math.Sin(w) * r); var half = C(.20 * s, .25 * s, .20 * s); Mound(m, mid, half, q == 0 ? 36 : 24, .085, leaf, fresh, q * 7 + 1);
-                for (int k = 0; k < 11; k++) { double y = 1 - .95 * (k + .4) / 11, a = k * 2.39996 + q, n = Math.Sqrt(1 - y * y); var d = C(n * Math.Cos(a), y, n * Math.Sin(a)); Bloom(m, C(mid[0] + d[0] * half[0] * 1.04, mid[1] + d[1] * half[1] * 1.04, mid[2] + d[2] * half[2] * 1.04), d, .052 + .014 * Dice(k, q), 3, Mixed(bract, light, Dice(k, q + 3)), heart, .7, a * 3); }
+                double w = q * 2.1 + .9, r = q == 0 ? 0 : .17, s = q == 0 ? 1.15 : .82; var mid = C(Math.Cos(w) * r, .13 * s, Math.Sin(w) * r); var half = C(.20 * s, .25 * s, .20 * s); Mound(m, mid, half, q == 0 ? 36 : 24, .085, leaf, fresh, q * 7 + 1, .5, cards);
+                for (int k = 0; k < 11; k++) { double y = 1 - .95 * (k + .4) / 11, a = k * 2.39996 + q, n = Math.Sqrt(1 - y * y); var d = C(n * Math.Cos(a), y, n * Math.Sin(a)); Corollas.Flower(m, cards, C(mid[0] + d[0] * half[0] * 1.04, mid[1] + d[1] * half[1] * 1.04, mid[2] + d[2] * half[2] * 1.04), d, .050 + .014 * Dice(k, q), Mixed(bract, light, Dice(k, q + 3)), a * 3, false, .42); }
             }
         }
 
-        static void Hibiscus(Sculpt m)
+        static void Hibiscus(Sculpt m, Barks.Coat cards)
         {
-            double[] leaf = { .07, .30, .05 }, fresh = { .24, .55, .09 }, red = { .84, .06, .045 }, coral = { .95, .28, .12 }, throat = { .38, .01, .06 }, gold = { .98, .74, .12 };
-            for (int q = 0; q < 3; q++) { double w = q * 2.09 + .3, r = .12, s = .86 + .2 * Dice(q, 5); var mid = C(Math.Cos(w) * r, .11 * s, Math.Sin(w) * r); var half = C(.185 * s, .20 * s, .185 * s); Mound(m, mid, half, 34, .105, leaf, fresh, q * 3 + 4);
-                for (int k = 0; k < 4; k++) { double y = .95 - .24 * k, a = w + (k - 1.5) * 1.15, n = Math.Sqrt(1 - y * y); var d = Sculpt.Unit(C(n * Math.Cos(a), y, n * Math.Sin(a))); double size = .078 + .014 * Dice(k, q); var at = C(mid[0] + d[0] * half[0] * 1.05, mid[1] + d[1] * half[1] * 1.05, mid[2] + d[2] * half[2] * 1.05); Bloom(m, at, d, size, 5, q == 1 ? coral : red, throat, .38, a); Strap(m, at, d, size * .95, .0055, 0, gold, gold, 1.1); } }
+            double[] leaf = { .07, .30, .05 }, fresh = { .24, .55, .09 }, gold = { .98, .74, .12 }; double[][] hue = { C(.90, .17, .30), C(.95, .30, .13), C(.97, .58, .40) };
+            for (int q = 0; q < 3; q++) { double w = q * 2.09 + .3, r = .12, s = .86 + .2 * Dice(q, 5); var mid = C(Math.Cos(w) * r, .11 * s, Math.Sin(w) * r); var half = C(.185 * s, .20 * s, .185 * s); Mound(m, mid, half, 34, .105, leaf, fresh, q * 3 + 4, .5, cards);
+                for (int k = 0; k < 4; k++) { double y = .95 - .24 * k, a = w + (k - 1.5) * 1.15, n = Math.Sqrt(1 - y * y); var d = Sculpt.Unit(C(n * Math.Cos(a), y, n * Math.Sin(a))); double size = .078 + .014 * Dice(k, q); var at = C(mid[0] + d[0] * half[0] * 1.05, mid[1] + d[1] * half[1] * 1.05, mid[2] + d[2] * half[2] * 1.05); Corollas.Flower(m, cards, at, d, size, hue[q], a, false, .30); Strap(m, at, d, size * .95, .0055, 0, gold, gold, 1.1); } }
         }
     }
 }

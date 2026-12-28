@@ -21,8 +21,9 @@ namespace TerraMir.Core
 
         public static MeshData Make(string kind, bool far)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); bool ripe = kind == SANDS || kind == ROCKS || kind == SNOW || kind == JUNGLE; if (kind == SANDS || kind == SANDS_BARE) Buckthorn(m, ripe, far); else if (kind == ROCKS || kind == ROCKS_BARE) Barberry(m, ripe, far); else if (kind == SNOW || kind == SNOW_BARE) Blueberry(m, ripe, far); else Cacao(m, ripe, far);
-            return new MeshData { name = kind, n = m.Count, pos = Floats(pos), nor = Floats(nor), col = Floats(col), twig = new float[m.Count * 3], own = new float[0], idx = tri.ToArray(), first = new float[0] };
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); var cards = new Barks.Coat(); bool ripe = kind == SANDS || kind == ROCKS || kind == SNOW || kind == JUNGLE; if (kind == SANDS || kind == SANDS_BARE) Buckthorn(m, ripe, far); else if (kind == ROCKS || kind == ROCKS_BARE) Barberry(m, ripe, far); else if (kind == SNOW || kind == SNOW_BARE) Blueberry(m, ripe, far); else Cacao(m, ripe, far, cards);
+            var twig = new float[m.Count * 3]; for (int k = 0; k < cards.At.Count; k++) { int v = cards.At[k] * 3; twig[v] = (float)cards.U[k]; twig[v + 1] = (float)cards.V[k]; twig[v + 2] = Corollas.CARD; }
+            return new MeshData { name = kind, n = m.Count, pos = Floats(pos), nor = Floats(nor), col = Floats(col), twig = twig, own = new float[0], idx = tri.ToArray(), first = new float[0] };
         }
         static float[] Floats(List<double> a) { var r = new float[a.Count]; for (int k = 0; k < r.Length; k++) r[k] = (float)a[k]; return r; }
         static double[] Mixed(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };

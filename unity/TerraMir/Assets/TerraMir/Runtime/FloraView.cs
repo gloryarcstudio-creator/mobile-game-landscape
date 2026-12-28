@@ -33,7 +33,7 @@ namespace TerraMir
             if (foliageShader == null || smoothShader == null) { Debug.LogError("TerraMir: shaders TerraMir/Foliage or TerraMir/Smooth not found"); enabled = false; return; }
             var foliage = new Material(foliageShader) { enableInstancing = true };
             foliage.SetTexture("_TwigTex", Resources.Load<Texture2D>("TerraMir/Textures/twig"));
-            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf")); barked = View.Land.ArtRevision >= 455; if (barked) { foliage.SetTexture("_Bark", Barked()); foliage.SetTexture("_Moss", Mossy()); }
+            foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf")); barked = View.Land.ArtRevision >= 455; if (barked) { foliage.SetTexture("_Bark", Barked()); foliage.SetTexture("_Moss", Mossy()); foliage.SetTexture("_Corolla", CorollaView.Picture); }
             foliage.SetTexture("_Bough", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandBough"));
             foliage.SetTexture("_Canopy", Resources.Load<Texture2D>("TerraMir/Textures/VillageCanopy"));
             var low = new Material(foliage); low.SetFloat("_Whole", .5f);      // step U957: the bushes
@@ -171,8 +171,13 @@ namespace TerraMir
 
         static Mesh Fir(string kind, bool far, bool gamma)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Firs.Make(kind, far, pos, nor, col, tri, twig); float[] Of(List<double> l) { var f = new float[l.Count]; for (int k = 0; k < f.Length; k++) f[k] = (float)l[k]; return f; }
-            return ToMesh(new MeshData { name = kind + (far ? "__lod" : ""), n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Firs.Make(kind, far, pos, nor, col, tri, twig); return Carded(kind + (far ? "__lod" : ""), pos, nor, col, tri, twig, gamma);
+        }
+        // some of its faces are cards with pictures on them
+        static Mesh Carded(string name, List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig, bool gamma)
+        {
+            float[] Of(List<double> l) { var f = new float[l.Count]; for (int k = 0; k < f.Length; k++) f[k] = (float)l[k]; return f; }
+            return ToMesh(new MeshData { name = name, n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
         }
         // step U1006: the picture on their trunks (Core/Barks); barked: the trees wear it
         static Texture2D bark; static bool barked; static MeshData Worn(MeshData d, bool far) => barked ? Barks.Wear(d, far) : d;
@@ -196,7 +201,7 @@ namespace TerraMir
         }
         static Mesh Shrub(string kind, bool gamma)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Shrubs.Make(kind, pos, nor, col, tri); return BuildingView.Made(kind, pos, nor, col, tri, gamma);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Shrubs.Make(kind, pos, nor, col, tri, twig); return Carded("Building " + kind, pos, nor, col, tri, twig, gamma);
         }
         static Mesh Palm(int seed, bool far, bool gamma, int look)
         {
