@@ -8,11 +8,11 @@ namespace TerraMir.Core
 {
     public static class Tumbledown
     {
-        public static readonly string[] TYPES = { "mill", "light", "garden", "obs", "tower", "pavil", "oldq", "fort", "manor", "lodge" };
+        public static readonly string[] TYPES = { "mill", "light", "garden", "obs", "tower", "pavil", "oldq", "fort", "manor", "lodge", "terem", "birdst", "apiary" };
         public static bool Has(BuildingMesh b) => b.Ruin && Array.IndexOf(TYPES, b.Type) >= 0;
 
-        // what stays the page's: the bushes, the pavilion's floor and the fort's, the manor's path with its round bed and its two trees
-        static bool Stays(string type, Sculpt.Part q) => q.Faces == 80 || type == "pavil" && q.Faces == 32 || type == "fort" && q.Faces == 12 && q.Half(0) > 1.9 || type == "manor" && (q.Faces == 56 || q.Faces == 24 && Math.Abs(q.Mid(0)) > 1.5 || q.Faces == 12 && q.Half(2) > .9);
+        // what stays the page's: the bushes (not what the birds left on the island), the floors of the pavilion, the fort, the terem and the bird station, a sapling, the apiary's tree, the manor's path with its round bed and its two trees
+        static bool Stays(string type, Sculpt.Part q) => q.Faces == 80 && (type != "birdst" && type != "apiary" || q.Half(1) > .040) || type == "birdst" && q.Faces == 12 && q.Half(0) > 1.9 || type == "terem" && (q.Faces == 20 || q.Faces == 12 && q.Half(0) > 1.9) || type == "apiary" && q.Faces == 28 || type == "pavil" && q.Faces == 32 || type == "fort" && q.Faces == 12 && q.Half(0) > 1.9 || type == "manor" && (q.Faces == 56 || q.Faces == 24 && Math.Abs(q.Mid(0)) > 1.5 || q.Faces == 12 && q.Half(2) > .9);
         // as Fishhouses.Strip: made in its own space and set down where the page's ruin stands
         public static bool Strip(BuildingMesh b, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
@@ -22,6 +22,7 @@ namespace TerraMir.Core
                 case "mill": Herds.Fallenmill(m); break; case "light": Herds.Fallenlight(m); break; case "garden": Herds.Fallencottage(m); break; case "obs": Herds.Fallendome(m); break;
                 case "tower": Herds.Fallentower(m); break; case "pavil": Herds.Fallenpavilion(m); break; case "oldq": Herds.Fallenquarry(m); break;
                 case "fort": Herds.Fallenfort(m); break; case "manor": Herds.Fallenmanor(m); break; case "lodge": Herds.Fallenlodge(m); break;
+                case "terem": Herds.Fallenterem(m); break; case "birdst": Herds.Fallenstation(m); break; case "apiary": Herds.Fallenapiary(m); break;
             }
             var t = b.Matrix; double size = Math.Sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]); for (int k = from; k < m.Count; k++)
             {
@@ -195,15 +196,17 @@ namespace TerraMir.Core
             foreach (var (x, z, t, s) in new[] { (-.7600, .3600, .9, .130), (-.5000, .7600, 2.4, .110) }) Posed(m, C(x, .030, z), Sculpt.Unit(C(.25 * Math.Cos(t), 1, .30 * Math.Sin(t))), C(Math.Cos(t), 0, Math.Sin(t)), q => { foreach (int e in new[] { 1, -1 }) { int f = q.Count; const int U = 4; for (int a = 0; a <= U; a++) for (int b = 0; b <= U; b++) { double u = a * 2.0 / U - 1, v = b * 2.0 / U - 1; q.Corner(C(u * s * (1 - .25 * (v + 1) / 2), .030 - .030 * (u * u + v * v) / 2 + e * .002, v * s), C(u * .3 * e, e, v * .3 * e), Workshops.Tint(PATINATED, .72 + .22 * Sculpt.Dice(a * 5 + b, 7517))); } for (int a = 0; a < U; a++) for (int b = 0; b < U; b++) { int o = f + a * (U + 1) + b; q.Face(o, o + 1, o + U + 2); q.Face(o, o + U + 2, o + U + 1); } } });
             Starlet(m, C(-.2800, .0300, .8300), Sculpt.Unit(C(.2, 1, .45)), .0560, LEAFGOLD);
             // the telescope on what is left of its stand
-            { double[] a = C(.2900, .0900, .8300), d = Sculpt.Unit(C(.62, .30, -.62)); Posed(m, a, d, C(0, 1, 0), q =>
-                {
-                    var tube = C(.040, .185, .205); Turn(q, new[,] { { 0, -.0600 }, { .0400, -.0600 }, { .0440, -.0500 }, { .0300, -.0360 }, { .0300, -.0200 }, { .0520, -.0140 }, { .0560, .0020 }, { .0520, .0160 }, { .0520, .1900 }, { .0600, .1940 }, { .0640, .2060 }, { .0640, .2280 }, { .0700, .2340 }, { .0700, .4500 }, { .0820, .4560 }, { .0870, .4700 }, { .0870, .5300 }, { .0820, .5380 }, { .0740, .5380 }, { .0720, .5240 }, { 0, .5340 } }, 20,
-                        (k, w) => k == 8 || k == 7 || k == 12 || k == 13 ? Mix(tube, C(.22, .44, .38), .55 * Sculpt.Dice(Math.Round(w * 3), k)) : k > 18 ? Lit(LENSBLUE, k == 20 ? 1.3 : .8) : Lit(OLDBRASS, .80 + .45 * Sculpt.Dice(Math.Round(w * 5), k)));
-                }); Snapped(m, C(.6200, 0, .5600), C(.5450, .2550, .5900), .0230, WEATHERED, 7521); Snapped(m, C(.4000, .0220, .4700), C(.7200, .0240, .7600), .0210, Lit(WEATHERED, 1.1), 7522); Snapped(m, C(.8300, .0200, .1600), C(.6600, .0300, .4600), .0200, WEATHERED, 7523); }
+            { double[] a = C(.2900, .0900, .8300), d = Sculpt.Unit(C(.62, .30, -.62)); Posed(m, a, d, C(0, 1, 0), Spyglasstube); Snapped(m, C(.6200, 0, .5600), C(.5450, .2550, .5900), .0230, WEATHERED, 7521); Snapped(m, C(.4000, .0220, .4700), C(.7200, .0240, .7600), .0210, Lit(WEATHERED, 1.1), 7522); Snapped(m, C(.8300, .0200, .1600), C(.6600, .0300, .4600), .0200, WEATHERED, 7523); }
             Beam(m, C(-.0600, .0250, -.0800), C(.1500, .0400, .1300), HEWNSTONES[2], 7531, 1, .4); Turned(m, -.0600, -.0800, .0650, .1700, .0620, HEWNSTONES[1]); foreach (int s in new[] { -1, 1 }) Slat(m, C(s * .1500, .010, .5700), C(s * .1480, s > 0 ? .300 : .470, .5500), C(0, 0, 1), .0220, .0330, WEATHERED, 7533 + s);
             foreach (var p in new[] { C(.78, -.30, .100), C(.14, .80, .075), C(-.80, -.10, .090), C(.30, -.80, .080) }) Fallenstone(m, p[0], p[1], p[2] * .92, p[0] < 0 ? C(.76, .74, .68) : HEWNSTONES[(int)(p[2] * 1000) % 4], 7540 + (int)(p[0] * 100));
             Creeper(m, At, 150, .98, 7551); Creeper(m, At, -118, .90, 7553); Creeper(m, At, 74, .46, 7555); Cushions(m, tops, Foot, s => Around(Swing(s, length)), 0, 4, 7560);
             for (int k = 0; k < 24; k++) { double d = 360.0 * (k + .7 * Sculpt.Dice(k, 7571)) / 24; if (Math.Abs(d - 180) > 162) continue; var g = Around(d); double r = R + .030 + .05 * Sculpt.Dice(k, 7572); Courtyard.Tuft(m, g[0] * r, -.0100, g[2] * r, .085 + .065 * Sculpt.Dice(k, 7573), 5, C(.250, .330, .085), 7574 + k); }
+        }
+        // a telescope's tube in worn paint between rings of brass, y: the way it looks
+        static void Spyglasstube(Sculpt q)
+        {
+            var tube = C(.040, .185, .205); Turn(q, new[,] { { 0, -.0600 }, { .0400, -.0600 }, { .0440, -.0500 }, { .0300, -.0360 }, { .0300, -.0200 }, { .0520, -.0140 }, { .0560, .0020 }, { .0520, .0160 }, { .0520, .1900 }, { .0600, .1940 }, { .0640, .2060 }, { .0640, .2280 }, { .0700, .2340 }, { .0700, .4500 }, { .0820, .4560 }, { .0870, .4700 }, { .0870, .5300 }, { .0820, .5380 }, { .0740, .5380 }, { .0720, .5240 }, { 0, .5340 } }, 20,
+                (k, w) => k == 8 || k == 7 || k == 12 || k == 13 ? Mix(tube, C(.22, .44, .38), .55 * Sculpt.Dice(Math.Round(w * 3), k)) : k > 18 ? Lit(LENSBLUE, k == 20 ? 1.3 : .8) : Lit(OLDBRASS, .80 + .45 * Sculpt.Dice(Math.Round(w * 5), k)));
         }
         static readonly double[] OLDBRASS = { .430, .330, .130 };
         static void Turned(Sculpt m, double x, double z, double low, double high, double r, double[] c) => Ornaments.Put(m, q => Turn(q, new[,] { { r * 1.3, 0 }, { r * 1.3, .0200 }, { r, .0320 }, { r * .92, high * .7 }, { r * .60, high * .9 }, { 0, high } }, 14, (k, w) => Lit(c, .85 + .25 * Sculpt.Dice(Math.Round(w * 4), k))), C(x, low, z), 1);
