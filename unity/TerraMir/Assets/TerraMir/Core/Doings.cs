@@ -107,7 +107,8 @@ namespace TerraMir.Core
             var scene = SceneOf?.Invoke(f); string a = scene != null ? InScene(f, scene) : null; if (a != null) return a;
             var hb = f.Role; bool walks = f.State == "walk";
             if (f.Rest) return Resting(f);
-            if (f.CarryR != null) return "несёт " + (RES.TryGetValue(f.CarryR, out string r) ? r : "груз") + " на склад";
+            string load = land.ArtRevision >= 455 ? Burdens.Words(f) : null;      // step U1025
+            if (f.CarryR != null) return load ?? "несёт " + (RES.TryGetValue(f.CarryR, out string r) ? r : "груз") + " на склад";
             if (f.Seek && f.JobKind != null) return (f.State == "work" ? "ищет " : "идёт искать ") + Sought(hb?.T);   // step U884
             if (f.State == "work" && f.JobKind != null)
                 return (JOB.TryGetValue(f.JobKind, out string j) ? j : "работает") + (f.JobKind == "build" && f.JobB != null ? ": " + Low(Construction.Kinds[f.JobB.T].Name) : "");
@@ -120,8 +121,9 @@ namespace TerraMir.Core
             if (f.Hw && folk.HwT > 0) return "поздравляет соседей с новосельем";
             if (f.Cheer && folk.FestT > 0) return f.FN ? "празднует у Народного дома" : "празднует у ратуши";
             if (walks && f.Next == "deposit") return "идёт на склад";
+            if (walks && f.Load && load != null) return load;
             if (walks && f.JobKind != null) return f.JobKind == "build" ? "идёт на стройку" : f.JobKind == "take" ? "идёт за сырьём" : f.JobKind == "bayCargo" ? "идёт к причалу за корзиной рыбаков" : "идёт на работу";
-            if (f.Load) return "несёт сырьё в мастерскую";
+            if (f.Load) return load ?? "несёт сырьё в мастерскую";
             if (f.Chat && f.State == "idle") return "беседует с соседями";   // step U694
             return hb == null ? "гуляет и ждёт дел" : folk.FullOf(hb.T) ? "отдыхает, потому что склад полон" : "ждёт работы";
         }

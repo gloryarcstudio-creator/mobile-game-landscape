@@ -71,6 +71,7 @@ static class Play
         if (Opt(a, "cuts", "") != "") GUI.Cuts = new SortedDictionary<string, string>();      // which texts Unity would cut off (step U888)
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
         if (Opt(a, "games", "") is var gm && gm.Contains(":")) Games.Begin(view, gm);      // games=28:20,17|27:9,8: such decorations stand there and children play on each of them all the time (step U1023)
+        if (Opt(a, "loads", "") is var hauls && hauls.Contains(",")) Loads.Begin(view, hauls);      // loads=20,17: a row of residents, each with another load on the back
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view); if (Opt(a, "huddle", "") != "") Huddle.Begin(Opt(a, "huddle", "") == "2");
         if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where

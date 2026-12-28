@@ -22,6 +22,7 @@ namespace TerraMir.Core
         // rest: the corners that stay; false: nothing here is made anew
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
+            if (type.StartsWith("haul_")) return Burdens.Shape(type, new Sculpt(pos, nor, col, tri));      // step U1025: what the residents carry
             if (!TYPES.Contains(type)) return false; var m = new Sculpt(pos, nor, col, tri); foreach (var q in Sculpt.Split(p, c)) if (!Goes(type, q)) rest.AddRange(q.At); else if (type == "dec_25") Log(m, C(q.Lo[0], q.Mid(1), q.Mid(2)), C(q.Hi[0], q.Mid(1), q.Mid(2)), .062, q.Mid(2) * 31 + q.Mid(1) * 17); else if (type == "dec_51") Hearth(m, q);
             switch (type)
             {

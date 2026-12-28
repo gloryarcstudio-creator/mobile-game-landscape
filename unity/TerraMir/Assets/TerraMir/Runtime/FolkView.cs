@@ -204,6 +204,7 @@ namespace TerraMir
             }
             if (bn > 0) Draws.Instanced(blob, 0, blobMat, blobs, bn, null, ShadowCastingMode.Off, false);
 
+            if (View.Land.ArtRevision >= 455 && Carry(n)) return;
             // packs on the backs of those who carry something, coloured by what it is (PACK_COL)
             if (packs.Length != n) { packs = new Matrix4x4[n]; packCols = new Vector4[n]; }
             int pn = 0;
@@ -252,10 +253,24 @@ namespace TerraMir
                 var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }
                 figures[k].Update(dt, f.X + (hand != null ? f.DX : 0), f.Z + (hand != null ? f.DZ : 0), f.SitY, beat, stance, hands); if (f.Swing) figures[k].Kick(Folk.Stretch(f));      // step U1024
                 Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
+                string load = right.HasValue || left.HasValue || f.Rest ? null : Burdens.Of(f); if (load != null) Burdens.Hold(load, out right, out left);      // step U1025
                 if (View.Lantern != null && View.Lantern.Carries(f)) right = View.Lantern.Grip;      // step U973
                 figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k])); if (hand != null && hand.Tool != "") Hold(hand.Tool, mats[k]);
             }
             Restore(dt, t); figures.Draw();
+        }
+
+        // step U1025 (Core/Burdens): what they carry, each thing in a shape of its own; false: the page's packs are drawn
+        DecorView wares; readonly Dictionary<string, List<Matrix4x4>> burdens = new Dictionary<string, List<Matrix4x4>>();
+        bool Carry(int n)
+        {
+            if (wares == null) wares = View.GetComponent<DecorView>(); if (wares == null || !wares.Moving(Burdens.LOGS, out _, out _)) return false; foreach (var b in burdens.Values) b.Clear();
+            for (int k = 0; k < n; k++)
+            {
+                string load = Burdens.Of(Folk.People[k]); if (load == null) continue; if (!burdens.TryGetValue(load, out var at)) burdens[load] = at = new List<Matrix4x4>(); float drop = figures == null ? 0 : (float)figures[k].Drop; at.Add(drop > 0 ? mats[k] * Matrix4x4.Translate(new Vector3(0, -drop, 0)) : mats[k]);
+            }
+            foreach (var b in burdens) if (b.Value.Count > 0 && wares.Moving(b.Key, out var mesh, out var with)) Draws.Instanced(mesh, 0, with, b.Value, null, ShadowCastingMode.On, true);
+            return true;
         }
 
         // step U988: the people of the neighbouring villages (Core/Villagers)
@@ -277,7 +292,7 @@ namespace TerraMir
 
         // step U843: those who work at the old places, and who came to see them (Core/Restorers), with what they hold
         public List<Restorers.Man> AtOldPlaces => restorers?.Men;      // step U846: for the sounds of their work
-        Restorers restorers; HeadlandArt art; static readonly Grips.At SAW_R = new Grips.At(.035, .345, .15), SAW_L = new Grips.At(-.045, .345, .13), HEAP_R = new Grips.At(.085, .262, .135), HEAP_L = new Grips.At(-.085, .262, .135);
+        Restorers restorers; HeadlandArt art; static readonly Grips.At SAW_R = new Grips.At(-.035, .345, .15), SAW_L = new Grips.At(.045, .345, .13), HEAP_R = new Grips.At(-.085, .262, .135), HEAP_L = new Grips.At(.085, .262, .135);      // step U1025: the right hand is at -x, their arms were crossed
         void Restore(float dt, float t)
         {
             var old = View.Sites?.Campaign?.Places; if (old == null) return; restorers ??= new Restorers(old); restorers.Update(dt, t); if (restorers.Men.Count == 0) return; if (art == null) art = View.GetComponent<HeadlandArt>(); var land = View.Land;

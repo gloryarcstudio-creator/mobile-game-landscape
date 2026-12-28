@@ -157,7 +157,7 @@ namespace TerraMir.Core
             }
             else Gourd(m, C(x, y, z), .050, s);
         }
-        static void Cabbage(Sculpt m, double x, double y, double z, double s, double big = 1)
+        internal static void Cabbage(Sculpt m, double x, double y, double z, double s, double big = 1)
         {
             Ball(m, C(x, y + .036 * big, z), .036 * big, HEART, 9, 5);
             for (int ring = 0; ring < 2; ring++) for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * ring) / 5 + s, up = ring == 0 ? .55 : 1.2; Crowns.Blade(m, C(x + Math.Cos(w) * .014 * big, y + .004, z + Math.Sin(w) * .014 * big), Sculpt.Unit(C(Math.Cos(w), up, Math.Sin(w))), C(Math.Cos(w) * .8, .6, Math.Sin(w) * .8), (ring == 0 ? .066 : .058) * big, CABBAGE, .95 + .25 * Sculpt.Dice(k, s + ring)); }
@@ -166,7 +166,7 @@ namespace TerraMir.Core
         {
             Ball(m, at, r, c, 7, 4); double w = s * 2.4; Rod(m, C(at[0], at[1] + r * .8, at[2]), C(at[0] + Math.Cos(w) * .005, at[1] + r * 1.55, at[2] + Math.Sin(w) * .005), .0022, .0018, DARK, 3);
         }
-        static void Gourd(Sculpt m, double[] at, double r, double s)
+        internal static void Gourd(Sculpt m, double[] at, double r, double s)
         {
             const int N = 16, U = 5; int from = m.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double a = Math.PI * (.06 + .88 * u / U), w = 2 * Math.PI * k / N + s; bool rib = (k & 1) == 0; double wide = r * Math.Sin(a) * (rib ? 1 : .88), high = r * .74 * (1 + Math.Cos(a)) - (u == 0 ? r * .10 : 0); m.Corner(C(at[0] + Math.Cos(w) * wide, at[1] + high, at[2] + Math.Sin(w) * wide), C(Math.Cos(w) * Math.Sin(a), Math.Cos(a) * 1.2, Math.Sin(w) * Math.Sin(a)), PUMPKIN, rib ? 1.08 : .74); }
             for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } for (int k = 1; k + 1 < N; k++) m.Face(from, from + k, from + k + 1);
