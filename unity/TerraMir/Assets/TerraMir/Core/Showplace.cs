@@ -132,7 +132,7 @@ namespace TerraMir.Core
             Ornaments.Bar(m, C(CX, .9300, CZ), C(CX, 1.3000, CZ), .0095, C(.30, .165, .065), 8); Orb(m, C(CX, 1.3080, CZ), .0160, .0160, .0160, y => BRAID, 10, 7);
             Plate(m, 12, 6, (s, t) => C(CX + .0060 + .2300 * s, 1.2300 + .0090 * Math.Sin(s * 5.5) * s + .0580 * (1 - .92 * s) * (1 - 2 * t), CZ + .0180 * Math.Sin(s * 7) * (.3 + s)), (s, t) => .0017, (s, t, up) => Lit(Math.Abs(t - .5) < .12 ? C(.90, .82, .62) : ochre, .92 + .14 * Math.Cos(s * 7)));
             // before the tent: the pack with its rolled blanket and the lantern, on the crate
-            Ornaments.Put(m, TravelPack, C(-.8250, .0480, .3950), 1.30, Math.PI + .25); Ornaments.Put(m, Lantern, C(-.6600, .3715, .6300), 1.70, .3);
+            Ornaments.Put(m, TravelPack, C(-.8250, .0480, .3950), 1.30, Math.PI + .25); Ornaments.Put(m, WatchLamp, C(-.6600, .3715, .6300), 1.70, .3);
         }
 
         // a compass rose laid flat: long points to the four quarters, short ones between them, a ring

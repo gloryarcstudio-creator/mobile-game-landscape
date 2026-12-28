@@ -120,13 +120,15 @@ namespace TerraMir.Core
         // house up into the crown. The tree with the rope swing is one trunk that leans out over the water with the bough the rope hangs from.
         public static bool Bearer(string type) => type == "dec_48" || type == "dec_89" || type == "bare_89";
         public static bool Timber(string type, Sculpt.Part q) => type == "dec_48" ? q.Faces == 28 && q.Lo[1] < .05 : Bearer(type) && q.Faces >= 24 && q.Col[0] < .22 && q.Col[1] < .5 * q.Col[0];
+        // step U1010: the lantern under the eaves of the tree house: how high it burns and how far before the middle; it burns in the evening like those one places oneself (Evening.Lamps)
+        public const int HUT = 48; public const double HUT_Y = 1.0400, HUT_Z = .0550;
         public static void Bear(Sculpt m, string type, double[] col, Barks.Coat coat)
         {
             if (type == "dec_48")
             {
                 const double Z = -.11; Barks.Trunk(m, coat, C(0, -.03, Z), C(.012, .80, Z - .02), C(0, 1.62, -.19), new[] { .125, .095, .055 }, col, 48, .9);
                 foreach (int s in new[] { -1, 1 }) { Barks.Bough(m, coat, C(.02 * s, .42, Z), C(.52 * s, .66, Z - .10), C(.24 * s, 1.52, -.20 + .04 * s), .060, .028, col, 60 + s); Barks.Bough(m, coat, C(.388 * s, .93, -.165), C(.45 * s, 1.18, -.06), C(.26 * s, 1.55, .00), .028, .013, col, 63 + s); }
-                Barks.Bough(m, coat, C(0, .50, Z), C(.03, .74, -.56), C(-.04, 1.50, -.42), .058, .026, col, 66); return;
+                Barks.Bough(m, coat, C(0, .50, Z), C(.03, .74, -.56), C(-.04, 1.50, -.42), .058, .026, col, 66); Ornaments.Put(m, Herds.WatchLamp, C(0, HUT_Y + .0570 * 1.20, HUT_Z), 1.20, .3); return;
             }
             Barks.Trunk(m, coat, C(0, -.03, -.235), C(.012, .74, -.02), C(0, 1.31, .62), new[] { .118, .080, .030 }, col, 89, .5);
             Barks.Bough(m, coat, C(.005, .92, .10), C(.10, 1.16, .06), C(.20, 1.40, .20), .046, .020, col, 90); Barks.Bough(m, coat, C(0, .98, .15), C(-.10, 1.20, .02), C(-.14, 1.46, -.08), .044, .020, col, 91);

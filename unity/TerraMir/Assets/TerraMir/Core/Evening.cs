@@ -52,10 +52,11 @@ namespace TerraMir.Core
             var r = new List<double[]>();
             for (int c = 0; c < land.N && r.Count < LAMP_MAX; c++)
             {
-                bool gift = Souvenirs.Shines(land.Obj[c], out double beside, out double up); if (land.Obj[c] != T_LANTERN && !gift || c == lifted) continue;
+                bool gift = Souvenirs.Shines(land.Obj[c], out double beside, out double up), hut = land.Obj[c] == Boughs.HUT && land.ArtRevision >= 455; if (land.Obj[c] != T_LANTERN && !gift && !hut || c == lifted) continue;
                 double x = c % land.W + .5, z = c / land.W + .5, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z);
                 if (gift) { double turn = land.DecorTurn(c) * Math.PI / 2; wx += Math.Cos(turn) * beside; wz -= Math.Sin(turn) * beside; }      // step U896
-                r.Add(new[] { wx, land.CurY[c] + (gift ? up : .88), wz, land.CurY[c] + .09, c });
+                if (hut) { double turn = land.DecorTurn(c) * Math.PI / 2; wx += Math.Sin(turn) * Boughs.HUT_Z; wz += Math.Cos(turn) * Boughs.HUT_Z; up = Boughs.HUT_Y; }      // step U1010
+                r.Add(new[] { wx, land.CurY[c] + (gift || hut ? up : .88), wz, land.CurY[c] + .09, c });
             }
             return r;
         }

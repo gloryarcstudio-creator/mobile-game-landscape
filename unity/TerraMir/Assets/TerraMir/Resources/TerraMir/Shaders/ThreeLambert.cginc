@@ -31,7 +31,10 @@ inline fixed4 LightingThreeLambert(SurfaceOutput s, UnityGI gi)
 {
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
     fixed4 c;
-    c.rgb = Dusky(s.Albedo * Lively(gi.light.color * max(0, dot(n, gi.light.dir)) + gi.indirect.diffuse, s.Specular), 1 - s.Specular) + s.Albedo * gi.indirect.specular;
+    // step U1010: where a lamp shines the eye is with the lamp: the dusk's blue goes from there, and red things do not glow redder still. Orange light laid over blue made pink of every rock
+    float3 lamp = gi.indirect.specular; float lit = dot(lamp, .3333); lit = lit / (lit + .08) * .9; float red = saturate((s.Albedo.r - s.Albedo.g) / (s.Albedo.r + .02));
+    float3 own = lerp(s.Albedo, dot(s.Albedo, float3(.25, .60, .15)) * float3(1.35, .95, .55), .5 * red);
+    c.rgb = Dusky(s.Albedo * Lively(gi.light.color * max(0, dot(n, gi.light.dir)) + gi.indirect.diffuse, max(s.Specular, lit)), (1 - s.Specular) * (1 - lit)) + own * lamp;
     c.a = s.Alpha;
     return c;
 }

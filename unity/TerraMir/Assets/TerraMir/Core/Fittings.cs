@@ -56,7 +56,7 @@ namespace TerraMir.Core
                     if (q.Faces == 32 && At(.62, .529, .455)) { Telescope(m); return true; }
                     if (q.Faces == 12 && At(.81, 1.36, -.5)) { Flag(m, FLAGS[1]); return true; } if (q.Faces == 12 && At(.05, .335, .62)) { Chart(m); return false; } if (q.Faces == 9 && At(-.3, .25, .383)) { Doorway(m); return true; }
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs
-                case "tower": if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
+                case "tower": Herds.Watching(m, type, q); if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
                 case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return Herds.Slipway(m, q); if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;      // step U993 (Core/Boathouse): the ship on its slip
                 case "fort": if (q.Faces == 12 && At(.38, 2.82, -.75)) { if (q.Half(1) > .05) Flag(m, FLAGS[3]); return true; } return Garrison.Instead(m, q);      // step U794
                 case "mill": if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
@@ -76,7 +76,7 @@ namespace TerraMir.Core
                     if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } if (q.Faces == 210) Knob(m, q.Hi[1]); return false;
                 case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return false;       // step U787; the paving itself: Core/Masonry
-                case "birdst":
+                case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
                     if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return false;
                     Pebble(m, C(q.Mid(0), .05 + q.Half(1) * .5, q.Mid(2)), q.Half(0), C(q.Col[0] * 1.25, q.Col[1] * 1.25, q.Col[2] * 1.25), q.Mid(0) * 7 + q.Mid(2) * 3); Courtyard.Tuft(m, q.Mid(0) - q.Half(0) * .9, .045, q.Mid(2) + q.Half(2) * .7, .10, 6, C(.30, .42, .09), q.Mid(0)); return true;
                 case "songcourt": if (Festivities.Floor(q)) Festivities.Frame(m); return Pleasures.Court(m, q);                                             // step U788

@@ -63,7 +63,7 @@ namespace TerraMir.Tests
         public void TheLadderStandsOnTheGroundAndReachesThePlatform()
         {
             var (p, c) = Of("tower"); var pos = new List<double>(); var none = new List<double>(); Fittings.Strip("tower", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Select(k => pos[k * 3 + 1]).ToArray(); Assert.AreEqual(0, y.Min(), .05); Assert.Greater(y.Max(), 1.7);
-            Assert.IsTrue(Enumerable.Range(0, pos.Count / 3).All(k => pos[k * 3] > .12 || y[k] > 2.9), "beside the door");
+            Assert.IsTrue(Enumerable.Range(0, pos.Count / 3).All(k => pos[k * 3] > .12 || y[k] > 1.95), "beside the door; over it are the lantern of step U1010 and the flag");
         }
 
         // step U777
