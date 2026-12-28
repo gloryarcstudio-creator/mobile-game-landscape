@@ -14,7 +14,7 @@ namespace TerraMir
 
         Mesh bal, lamp;
         Material mat, lampMat;
-        readonly Matrix4x4[] balM = new Matrix4x4[60], lampM = new Matrix4x4[120], paneM = new Matrix4x4[20]; DecorView wares;
+        readonly Matrix4x4[] balM = new Matrix4x4[60], lampM = new Matrix4x4[120], paneM = new Matrix4x4[40]; DecorView wares;
 
         void Start()
         {
@@ -80,10 +80,11 @@ namespace TerraMir
                 void Glow(int kind, double x, double y, double z, double size) { foreach (int c in folk.CellsOf(kind)) if (!View.Lands.Hidden(c) && m < lampM.Length) lampM[m++] = Base(decor, c) * Matrix4x4.TRS(new Vector3((float)x, (float)y, -(float)z), Quaternion.identity, Vector3.one * (float)(size / Herds.GAZEBO_LAMP)); }
                 Glow(Folk.T_STORY, Herds.STORY_X, Herds.STORY_Y, Herds.STORY_Z, Herds.STORY_LAMP); Glow(Folk.T_JETTY, Bathhouse.PILE_X, Bathhouse.LAMP_Y, Bathhouse.PILE_Z, Bathhouse.LAMP); Glow(Folk.T_TELESCOPE, Toolyard.LAMP_X, Toolyard.LAMP_Y, Toolyard.LAMP_Z, Toolyard.LAMP); foreach (int s in new[] { -1, 1 }) Glow(Folk.T_GREENHOUSE, s * Herds.LANTERN_X, Herds.LANTERN_Y, 0, Herds.LANTERN);
             }
-            // step U1034: the window of the bath house
+            // step U1034: the window of the bath house; step U1037: and of the mill
             if (View.Land.ArtRevision >= 455 && Nooks.Lit(EveningView.Eve) > .3 && (wares != null || (wares = View.GetComponent<DecorView>()) != null) && wares.Moving("bathpane", out var pane, out _))
             {
                 int w = 0; foreach (int c in folk.CellsOf(Folk.T_BANYA)) if (!View.Lands.Hidden(c) && w < paneM.Length) paneM[w++] = Base(decor, c) * Matrix4x4.Translate(new Vector3((float)Bathhouse.PANE_X, (float)Bathhouse.PANE_Y, -(float)Bathhouse.PANE_Z));
+                foreach (int c in folk.CellsOf(Folk.T_WATERWHEEL)) if (!View.Lands.Hidden(c) && w < paneM.Length) paneM[w++] = Base(decor, c) * Matrix4x4.TRS(new Vector3((float)Farmyard.PANE_X, (float)Farmyard.PANE_Y, -(float)Farmyard.PANE_Z), Quaternion.identity, Vector3.one * (float)Farmyard.PANE);
                 if (w > 0) Draws.Instanced(pane, 0, lampMat, paneM, w, null, ShadowCastingMode.Off, false);
             }
             if (m > 0) Draws.Instanced(lamp, 0, lampMat, lampM, m, null, ShadowCastingMode.Off, false);

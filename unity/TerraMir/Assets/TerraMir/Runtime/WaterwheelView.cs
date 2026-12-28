@@ -13,6 +13,7 @@ namespace TerraMir
 
         Mesh wheel, drop;
         Material mat, dropMat;
+        DecorView wares; bool told;
         readonly Matrix4x4[] wheelM = new Matrix4x4[60], dropM = new Matrix4x4[48];
 
         void Start()
@@ -61,7 +62,9 @@ namespace TerraMir
                     dropM[nd++] = B * Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.identity, new Vector3((float)(1 - p * .5), (float)(1 + p), (float)(1 - p * .5)));
                 }
             }
-            if (n > 0) Draws.Instanced(wheel, 0, mat, wheelM, n, null, ShadowCastingMode.On, true);
+            // step U1037: the wheel of Core/Farmyard, under the name of the page's for the notebook
+            Mesh made = null; Material wood = null; bool own = n > 0 && View.Land.ArtRevision >= 455 && (wares != null || (wares = View.GetComponent<DecorView>()) != null) && wares.Moving("millwheel", out made, out wood); if (own && !told) { told = true; made.name = wheel.name; }
+            if (n > 0) Draws.Instanced(own ? made : wheel, 0, own ? wood : mat, wheelM, n, null, ShadowCastingMode.On, true);
             if (nd > 0) Draws.Instanced(drop, 0, dropMat, dropM, nd, null, ShadowCastingMode.Off, false);
         }
     }
