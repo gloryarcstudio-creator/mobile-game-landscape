@@ -37,19 +37,10 @@ namespace TerraMir.Core
             return best;
         }
 
-        // step U1018: which corners are the round body of the bush; the rest are its berries and the paper tufts that stood out of it
-        static bool[] Body(MeshData bush)
-        {
-            var up = new int[bush.n]; var at = new Dictionary<(int, int, int), int>(); for (int v = 0; v < bush.n; v++) { var key = (Step(bush.pos[v * 3]), Step(bush.pos[v * 3 + 1]), Step(bush.pos[v * 3 + 2])); if (at.TryGetValue(key, out int one)) up[v] = one; else at[key] = up[v] = v; }
-            int Root(int v) { while (up[v] != v) v = up[v] = up[up[v]]; return v; } static int Step(float x) => (int)Math.Round(x * 1e4);
-            for (int t = 0; t + 2 < bush.idx.Length; t += 3) for (int q = 1; q < 3; q++) up[Root(bush.idx[t + q])] = Root(bush.idx[t]);
-            var many = new int[bush.n]; for (int v = 0; v < bush.n; v++) many[Root(v)]++; var body = new bool[bush.n]; for (int v = 0; v < bush.n; v++) body[v] = many[Root(v)] >= 50; return body;
-        }
-
         // bush: one of the groves' (its own berries are left out); ways: null for a bush that has been picked
         public static MeshData Make(MeshData bush, List<double[]> ways, bool far)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); var own = new List<float>(); var now = new int[bush.n]; var body = Body(bush);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); var own = new List<float>(); var now = new int[bush.n]; var body = Sprigs.Body(bush);
             for (int v = 0; v < bush.n; v++)
             {
                 if (Berry(bush, v) || !far && !body[v]) { now[v] = -1; continue; } double inner = far ? 1 : WITHIN; var c = new double[] { bush.col[v * 3] * inner, bush.col[v * 3 + 1] * inner, bush.col[v * 3 + 2] * inner };

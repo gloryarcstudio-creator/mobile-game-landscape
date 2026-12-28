@@ -182,7 +182,7 @@ namespace TerraMir
             return ToMesh(new MeshData { name = name, n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
         }
         // step U1006: the picture on their trunks (Core/Barks); barked: the trees wear it
-        static Texture2D bark; static bool barked; static MeshData Worn(MeshData d, bool far) => barked ? Barks.Wear(d, far) : d;
+        static Texture2D bark; static bool barked; static MeshData Worn(MeshData d, bool far) => !barked ? d : far ? Barks.Wear(d, true) : Sprigs.Crown(Barks.Wear(d, false));
         static Texture2D Barked()
         {
             if (bark != null) return bark; var from = Barks.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);

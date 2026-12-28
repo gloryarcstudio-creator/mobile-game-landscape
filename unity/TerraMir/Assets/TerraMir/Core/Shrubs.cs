@@ -18,7 +18,7 @@ namespace TerraMir.Core
         public static bool Make(string kind, List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig = null)
         {
             var m = new Sculpt(pos, nor, col, tri); var cards = new Barks.Coat();
-            if (kind == "lavender") Lavender(m); else if (kind == "sageGarden") Sage(m); else if (kind == "bougainvillea") Bougainvillea(m, cards); else if (kind == "hibiscus") Hibiscus(m, cards); else return false;
+            if (kind == "lavender") Lavender(m); else if (kind == "sageGarden") Sage(m, cards); else if (kind == "bougainvillea") Bougainvillea(m, cards); else if (kind == "hibiscus") Hibiscus(m, cards); else return false;
             if (twig != null) { var of = new float[m.Count * 3]; for (int k = 0; k < cards.At.Count; k++) { int v = cards.At[k] * 3; of[v] = (float)cards.U[k]; of[v + 1] = (float)cards.V[k]; of[v + 2] = Corollas.CARD; } twig.AddRange(of); }
             return true;
         }
@@ -39,8 +39,8 @@ namespace TerraMir.Core
             m.Face(a, b, e); m.Face(b, f, e); m.Face(e, f, t); return At(1, 0);
         }
 
-        // a mound of leaves over a dark heart
-        static void Mound(Sculpt m, double[] mid, double[] half, int leaves, double leaf, double[] c, double[] tip, int seed, double open = .5, Barks.Coat cards = null)
+        // a mound of leaves over a dark heart; sprigs: step U1019, narrow ones (Core/Sprigs) in place of single leaves
+        static void Mound(Sculpt m, double[] mid, double[] half, int leaves, double leaf, double[] c, double[] tip, int seed, double open = .5, Barks.Coat cards = null, bool sprigs = false)
         {
             const int AROUND = 8, UP = 3; int from = m.Count;
             for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * (.06 + .62 * u / UP), w = 2 * Math.PI * (k + .5 * u) / AROUND, r = .78 + .1 * Dice(k + seed, u); var d = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); m.Corner(C(mid[0] + d[0] * half[0] * r, mid[1] + d[1] * half[1] * r, mid[2] + d[2] * half[2] * r), d, c, .42 + .14 * d[1]); }
@@ -50,7 +50,7 @@ namespace TerraMir.Core
                 double y = 1 - 1.42 * (k + .5) / leaves, w = k * 2.39996 + seed, s = Math.Sqrt(1 - y * y); var d = C(s * Math.Cos(w), y, s * Math.Sin(w)); double r = .80 + .22 * Dice(k, seed), turn = Dice(k + 5, seed) * 6.283;
                 var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(side, d); if (up[1] < 0) up = C(-up[0], -up[1], -up[2]); var t = new double[3]; for (int i = 0; i < 3; i++) t[i] = side[i] * Math.Cos(turn) * .8 + up[i] * (.35 + .5 * Math.Sin(turn)) + d[i] * open;
                 var foot = C(mid[0] + d[0] * half[0] * r, mid[1] + d[1] * half[1] * r, mid[2] + d[2] * half[2] * r); double size = leaf * (.8 + .45 * Dice(k, seed + 4)), light = (.76 + .34 * (y + 1) / 2) * (.86 + .28 * Dice(k + 3, seed + 1)); var tone = Mixed(c, tip, Math.Max(0, Math.Min(1, .15 + .55 * (y + .4) + .4 * (Dice(k, seed + 8) - .5))));
-                if (cards == null) Crowns.Blade(m, foot, Sculpt.Unit(t), d, size, tone, light); else Corollas.Leaf(m, cards, foot, Sculpt.Unit(t), d, size * 1.1, tone, light, false);
+                if (cards == null) Crowns.Blade(m, foot, Sculpt.Unit(t), d, size, tone, light); else if (sprigs) Sprigs.Sprig(m, cards, foot, Sculpt.Unit(t), d, size * 1.65, size * .50, Mixed(c, tone, .5), tone, light * 1.1); else Corollas.Leaf(m, cards, foot, Sculpt.Unit(t), d, size * 1.1, tone, light, false);
             }
         }
 
@@ -84,10 +84,10 @@ namespace TerraMir.Core
             }
         }
 
-        static void Sage(Sculpt m)
+        static void Sage(Sculpt m, Barks.Coat cards)
         {
             double[] leaf = { .20, .38, .13 }, pale = { .52, .70, .34 }, bud = { .24, .18, .58 }, open = { .48, .44, .86 };
-            for (int q = 0; q < 4; q++) { double w = q * 1.9 + .4, r = q == 0 ? 0 : .155, s = q == 0 ? 1.12 : .80 + .1 * Dice(q, 3); Mound(m, C(Math.Cos(w) * r, .085 * s, Math.Sin(w) * r), C(.185 * s, .205 * s, .185 * s), q == 0 ? 44 : 30, .095, leaf, pale, q * 5 + 2, .75); }
+            for (int q = 0; q < 4; q++) { double w = q * 1.9 + .4, r = q == 0 ? 0 : .155, s = q == 0 ? 1.12 : .80 + .1 * Dice(q, 3); Mound(m, C(Math.Cos(w) * r, .085 * s, Math.Sin(w) * r), C(.185 * s, .205 * s, .185 * s), q == 0 ? 44 : 30, .095, leaf, pale, q * 5 + 2, .75, cards, true); }
             for (int k = 0; k < 6; k++) { double w = k * 2.39996, r = .06 + .13 * k / 6; var d = Sculpt.Unit(C(Math.Cos(w) * .35, 1, Math.Sin(w) * .35)); Ear(m, C(Math.Cos(w) * r, .24 - .1 * r, Math.Sin(w) * r), d, .17 + .04 * Dice(k, 4), .017, bud, open, k); }
         }
 

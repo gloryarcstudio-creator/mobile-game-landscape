@@ -1,6 +1,6 @@
 // Step U1006: trunks. The wood of every tree was two tubes of nine flat sides, one stuck on the other with a gap between them, and three sticks. On a walk, two steps from it, it looked like sawn planks. Now it is
 // one trunk that bends along the same line, as thick as before, with roots that spread over the ground and boughs that grow out of it into the crown, and it wears bark: a picture made here, of plates with furrows
-// between them, laid round the trunk and along every bough. The crowns stay as they are. The picture is as light as the plain brown on the whole, so from afar nothing changes.
+// between them, laid round the trunk and along every bough. The crowns stay as they are (from close by Sprigs.Crown, step U1019). The picture is as light as the plain brown on the whole, so from afar nothing changes.
 using System;
 using System.Collections.Generic;
 using System.Linq;

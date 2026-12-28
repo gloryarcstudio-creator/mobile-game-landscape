@@ -114,6 +114,7 @@ Shader "TerraMir/Foliage"
                 float4 petal = tex2D(_Corolla, IN.sprig.xy);
                 clip(petal.a - .42);
                 c = lerp(c, float3(.92, .56, .05), petal.g) * (.22 + 1.34 * petal.r);
+                if (IN.sprig.y > .5) c *= lerp(float3(1, 1, 1), lerp(float3(.74, .90, 1.16), float3(1.26, 1.04, .72), IN.canopyTone), _Shades);      // step U1019: sprigs have the shade of their tree
                 o.Emission = c * .05;
             }
             // step U1008: a beard of moss (Core/Mosses)

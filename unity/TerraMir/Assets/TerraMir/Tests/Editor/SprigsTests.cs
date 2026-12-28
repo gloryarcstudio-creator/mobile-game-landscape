@@ -40,6 +40,32 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U1019: the crowns of the trees: a sprig where each paper tuft was, all else as it was
+        [TestCase("meadow")]
+        [TestCase("birch")]
+        [TestCase("blossom")]
+        [TestCase("jungle")]
+        public void ACrownWearsThemInPlaceOfItsTufts(string name)
+        {
+            var d = Barks.Wear(MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes.First(x => x.name == name), false); var m = Sprigs.Crown(d); int Of(MeshData x, float number) => Enumerable.Range(0, x.n).Count(k => x.twig[k * 3 + 2] == number); Assert.AreEqual(m.n * 3, m.pos.Length); Assert.IsTrue(m.idx.All(k => k >= 0 && k < m.n)); Assert.IsTrue(m.pos.Concat(m.nor).Concat(m.col).All(v => !float.IsNaN(v)));
+            int cards = Of(m, Corollas.CARD); Assert.Greater(cards / 6, 60, "sprigs"); Assert.AreEqual(Of(d, Barks.CARD), Of(m, Barks.CARD), "the wood stays"); Assert.Greater(Of(m, 3), 300, "the crown stays"); Assert.Less(Of(m, 3), Of(d, 3) - 300, "the tufts are gone"); Assert.Less(m.idx.Length, d.idx.Length, "no more faces than before");
+            double Far(MeshData x, float a, float b, Func<int, double> of) => Enumerable.Range(0, x.n).Where(k => x.twig[k * 3 + 2] == a || x.twig[k * 3 + 2] == b).Max(of); Assert.AreEqual(Far(d, 3, 3, k => d.pos[k * 3 + 1]), Far(m, 3, Corollas.CARD, k => m.pos[k * 3 + 1]), .13, "as high"); Assert.AreEqual(Far(d, 3, 3, k => TerraMath.JsHypot(d.pos[k * 3], d.pos[k * 3 + 2])), Far(m, 3, Corollas.CARD, k => TerraMath.JsHypot(m.pos[k * 3], m.pos[k * 3 + 2])), .15, "as wide");
+            // it is as green (or as pink) as the crown under it
+            double[] Mean(float number) { var c = new double[3]; int n = 0; for (int k = 0; k < m.n; k++) if (m.twig[k * 3 + 2] == number) { n++; for (int i = 0; i < 3; i++) c[i] += m.col[k * 3 + i]; } return c.Select(v => v / n).ToArray(); } var leaf = Mean(Corollas.CARD); var crown = Mean(3); for (int i = 0; i < 3; i++) Assert.AreEqual(crown[i], leaf[i], .09, "colour " + i);
+        }
+
+        [Test]
+        public void WhatHasNoTuftsStaysAsItIs()
+        {
+            var grove = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes; var fir = grove.First(x => x.name == "fir"); Assert.AreSame(fir, Sprigs.Crown(fir)); var once = Sprigs.Crown(grove.First(x => x.name == "meadow")); Assert.AreSame(once, Sprigs.Crown(once));
+        }
+
+        [Test]
+        public void TheSageWearsNarrowOnes()
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); var twig = new List<float>(); Assert.IsTrue(Shrubs.Make("sageGarden", p, n, c, t, twig)); Assert.Greater(Enumerable.Range(0, twig.Count / 3).Count(k => twig[k * 3 + 2] == Corollas.CARD && twig[k * 3 + 1] > .5f), 500); Assert.IsTrue(twig.All(v => v <= Corollas.CARD));
+        }
+
         // the four corners of a berry lie in one place, and the shader draws them apart by the size that is in the number
         [Test]
         public void ABerryIsOneCard()
