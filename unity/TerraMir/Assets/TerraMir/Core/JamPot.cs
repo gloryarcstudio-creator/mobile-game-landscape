@@ -26,6 +26,7 @@ namespace TerraMir.Core
             Jar = NewPart("rs_jam_jar", MANY * 4, true); Lid = NewPart("rs_jam_lid", MANY * 4, true); Spoon = NewPart("rs_jam_spoon", 12, true); for (int k = 0; k < MANY; k++) { var l = NewLight(0xffae59, false); l.Far = 1.4; l.Power = .5; }
         }
 
+        public static double Round(Folk.Person f, double t) => t * 2.4 + f.Ph;      // how far round the spoon is
         Pot Get(int c) { if (!Pots.TryGetValue(c, out var p)) Pots[c] = p = new Pot(); return p; }
 
         public void Cook(Folk.Person f, double dt, double t)   // jamFolk
@@ -53,7 +54,8 @@ namespace TerraMir.Core
             }
             foreach (var f in folk.People)
             {
-                if (!f.Rest || !f.Jam) continue; double w = Reduced ? 0 : t * 2.4 + f.Ph;
+                if (!f.Rest || !f.Jam) continue; double w = Reduced ? 0 : Round(f, t);
+                if (Handwork.On(land)) { var q = Handwork.Spoon(w); Spoon.Put(Body(f, false), M4.T(q.X, q.Y, q.Z), M4.RX(q.Ax), M4.RY(q.Ay)); continue; }      // step U1035: in both hands
                 Spoon.Put(Body(f, false), M4.T(.05, .27, .1), M4.RY(Math.Sin(w) * .35), M4.RX(.42 + Math.Cos(w) * .06));
             }
         }

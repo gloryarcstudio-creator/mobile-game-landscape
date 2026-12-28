@@ -253,7 +253,7 @@ namespace TerraMir.Core
         // the resident's own frame, as three.js draws it: moving (walking there, or let go) or where the scene has put it
         protected double[] Body(Folk.Person f, bool walks)
         {
-            double x, y, z; if (walks) Folk.Drawn(f, out x, out y, out z); else { x = f.X + TerraMath.Wdx(f.X, f.Z); y = land.StandY(f.X, f.Z) + f.SitY; z = f.Z + TerraMath.Wdz(f.X, f.Z); }
+            double x, y, z; if (walks) Folk.Drawn(f, out x, out y, out z); else { x = f.X + (f.Set ? f.SetX : TerraMath.Wdx(f.X, f.Z)); y = land.StandY(f.X, f.Z) + f.SitY; z = f.Z + (f.Set ? f.SetZ : TerraMath.Wdz(f.X, f.Z)); }
             return M4.Yxz(x, y, z, f.RotX, f.Rot, f.RotZ);
         }
         // a point (x, y, z) of a frame

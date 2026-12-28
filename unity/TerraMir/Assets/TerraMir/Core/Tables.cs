@@ -150,16 +150,24 @@ namespace TerraMir.Core
             }
         }
 
+        // step U1035: the piece that side moves now, on the decoration; false: it moves none
+        public bool Moves(int c, int side, out double x, out double y, out double z)
+        {
+            x = y = z = 0; if (!Chk.TryGetValue(c, out var S) || S.Mv == null || S.Turn != side) return false; On(S, S.Mv.P, out x, out y, out z); return true;
+        }
         // where a piece stands, in prototype coordinates: rows across the table .042 apart, .2535 up, hopping as it moves
         public void PieceAt(int c, Game S, Piece p, out double x, out double y, out double z)
         {
-            double lx = (p.J - 2.5) * .042, lz = (p.I - 2.5) * .042, ly = .2535; var m = S.Mv;
+            On(S, p, out double lx, out double ly, out double lz); Local(c, lx, ly, lz, out x, out y, out z);
+        }
+        static void On(Game S, Piece p, out double lx, out double ly, out double lz)
+        {
+            lx = (p.J - 2.5) * .042; lz = (p.I - 2.5) * .042; ly = .2535; var m = S.Mv;
             if (m != null && m.P == p)
             {
                 double e = Math.Min(1, m.E);
                 lx = (m.Fj + (m.Tj - m.Fj) * e - 2.5) * .042; lz = (m.Fi + (m.Ti - m.Fi) * e - 2.5) * .042; ly += Math.Sin(Math.PI * e) * .04;
             }
-            Local(c, lx, ly, lz, out x, out y, out z);
         }
 
         // ---------- the samovar ----------

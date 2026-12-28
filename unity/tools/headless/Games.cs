@@ -20,7 +20,7 @@ sealed class Games : MonoBehaviour
         {
             if (Folk.RestKind(kind))
             {
-                var folk = view.Folk; if (folk.People.Any(p => p.Rest && p.RestC == cell)) continue; var f = who >= 0 ? folk.People[who] : folk.People.FirstOrDefault(p => p.State == "idle" && !p.Rest && p.Role == null && p.SitY == 0); if (f == null) continue; if (who >= 0) { folk.EndRest(f); f.State = "idle"; f.Path = null; }
+                var folk = view.Folk; if (who >= 0 ? folk.People[who].Rest && folk.People[who].RestC == cell : folk.People.Any(p => p.Rest && p.RestC == cell)) continue; var f = who >= 0 ? folk.People[who] : folk.People.FirstOrDefault(p => p.State == "idle" && !p.Rest && p.Role == null && p.SitY == 0); if (f == null) continue; if (who >= 0) { folk.EndRest(f); f.State = "idle"; f.Path = null; }
                 f.X = cell % view.Land.W + .5; f.Z = cell / view.Land.W + .5; f.RestC = cell; folk.Resting[cell] = 1; folk.Sit(f); System.Console.WriteLine($"resident {folk.People.IndexOf(f)} sits down on {kind}"); continue;
             }
             for (int slot = 0; slot < (kind == 27 ? 3 : 2) && n < all.Count; slot++, n++) { var h = all[n]; if (h.St != "play" || h.Play != cell) { h.St = "play"; h.Play = cell; h.Pk = kind; h.Slot = slot; h.T0 = Time.time - 3; } h.Pt = 9; h.Grow = 1; }

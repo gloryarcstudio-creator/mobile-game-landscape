@@ -48,6 +48,14 @@ namespace TerraMir
         }
 
         DecorView wares; bool told;
+        // step U1035: the fire in the hearth under the jam (Core/Yardgames), while it is hot
+        JamPot jam;
+        void Jam(Decor decor, Folk folk)
+        {
+            if (!Handwork.On(View.Land) || Draws.Flames == null) return; if (jam == null) foreach (var q in View.Scenes) if (q is JamPot p) { jam = p; break; } if (jam == null) return;
+            foreach (int c in folk.CellsOf(JamPot.T_JAM)) if (!View.Lands.Hidden(c) && jam.Pots.TryGetValue(c, out var p) && p.Heat > .2) Draws.Flames.Burn(Base(decor, c).MultiplyPoint3x4(new Vector3(0, (float)Yardgames.MOUTH_Y, -(float)Yardgames.MOUTH_Z)), .105f, .080f * (float)p.Heat);
+        }
+
         void LateUpdate()
         {
             var folk = View.Folk; var ov = View.Oven; var decor = View.Decor;
@@ -57,6 +65,7 @@ namespace TerraMir
 
             int g = 0, l = 0; if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh bread = null, shovel = null, fire = null; Material baked = null; bool made = wares != null && wares.Moving("ovenloaf", out bread, out baked) && wares.Moving("breadpeel", out shovel, out _) && wares.Moving("ovenglow", out fire, out _);      // step U1030: Core/Craftworks
             if (made && !told) { told = true; bread.name = loaf.name; fire.name = glow.name; }      // the notebook knows them by the page's names
+            Jam(decor, folk);
             foreach (int c in folk.CellsOf(Folk.T_OVEN))
             {
                 if (View.Lands.Hidden(c)) continue;

@@ -13,7 +13,7 @@ namespace TerraMir
         public LandView View;
         public CameraRig Rig;
 
-        Mesh white, dark, puff;
+        Mesh white, dark, puff; DecorView wares; bool told;
         Material mat, puffMat;
         readonly Matrix4x4[] whiteM = new Matrix4x4[Tables.MAX_PIECES], darkM = new Matrix4x4[Tables.MAX_PIECES], puffM = new Matrix4x4[Tables.MAX_PUFFS];
 
@@ -58,8 +58,10 @@ namespace TerraMir
                     if (p.W) whiteM[nw++] = m; else darkM[nd++] = m;
                 }
             }
-            if (nw > 0) Draws.Instanced(white, 0, mat, whiteM, nw, null, ShadowCastingMode.Off, false);
-            if (nd > 0) Draws.Instanced(dark, 0, mat, darkM, nd, null, ShadowCastingMode.Off, false);
+            // step U1035: turned pieces (Core/Yardgames); the notebook knows them by the page's names
+            Mesh pale = white, brown = dark; Material wood = mat; if (Handwork.On(View.Land) && (wares ??= View.GetComponent<DecorView>()) != null && wares.Moving("checkerw", out var one, out var with) && wares.Moving("checkerb", out var other, out _)) { if (!told) { told = true; one.name = white.name; other.name = dark.name; } pale = one; brown = other; wood = with; }
+            if (nw > 0) Draws.Instanced(pale, 0, wood, whiteM, nw, null, ShadowCastingMode.Off, false);
+            if (nd > 0) Draws.Instanced(brown, 0, wood, darkM, nd, null, ShadowCastingMode.Off, false);
 
             int k = 0;
             foreach (var p in tb.Puffs)

@@ -13,7 +13,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh skittle, bat;
-        Material mat;
+        Material mat; DecorView wares; bool told;
         readonly Matrix4x4[] skM = new Matrix4x4[150], batM = new Matrix4x4[60];
 
         void Start()
@@ -61,8 +61,10 @@ namespace TerraMir
                 foreach (var q in S.Sk)
                     if (ns < skM.Length) skM[ns++] = On(w, q.X, q.Y, q.Z, q.Ry, q.Rx);
             }
-            if (ns > 0) Draws.Instanced(skittle, 0, mat, skM, ns, null, ShadowCastingMode.On, true);
-            if (nb > 0) Draws.Instanced(bat, 0, mat, batM, nb, null, ShadowCastingMode.On, true);
+            // step U1035: turned skittles and bound bats (Core/Yardgames)
+            Mesh pin = skittle, club = bat; Material wood = mat; if (Handwork.On(View.Land) && (wares ??= View.GetComponent<DecorView>()) != null && wares.Moving("skittlewood", out var one, out var with) && wares.Moving("batwood", out var other, out _)) { if (!told) { told = true; one.name = skittle.name; other.name = bat.name; } pin = one; club = other; wood = with; }
+            if (ns > 0) Draws.Instanced(pin, 0, wood, skM, ns, null, ShadowCastingMode.On, true);
+            if (nb > 0) Draws.Instanced(club, 0, wood, batM, nb, null, ShadowCastingMode.On, true);
         }
     }
 }

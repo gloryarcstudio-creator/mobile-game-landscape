@@ -246,7 +246,7 @@ namespace TerraMir
             manners.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People, idle, View.Picked, Mathf.Atan2(-way.x, way.z));
         }
         Handwork craftsmen; Handwork Hands => craftsmen ??= Handwork.On(View.Land) && View.Decor != null
-            ? new Handwork(View.Land, View.Decor) { Bench = View.Workbench, Weaving = View.Weaving, Pastimes = View.Pastimes, Well = View.Sweep, Crafts = View.Crafts, Racks = View.FishRacks, Gorodki = View.Gorodki } : null;
+            ? new Handwork(View.Land, View.Decor) { Bench = View.Workbench, Weaving = View.Weaving, Pastimes = View.Pastimes, Well = View.Sweep, Crafts = View.Crafts, Racks = View.FishRacks, Gorodki = View.Gorodki, Tables = View.Tables } : null;
         void People(int n)
         {
             figures ??= new Figures(SaveGame.MANY + 24, false);      // step U861: room for everybody who may live here, and for the workers at the old places

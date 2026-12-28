@@ -132,6 +132,7 @@ namespace TerraMir.Core
             public double StT;           // f.stT: time reading
             public bool WwW;             // f.wwW: watching the water wheel (step U68)
             public bool Fishing;         // f.fishing: fishing from the jetty (step U70)
+            public bool Set; public double SetX, SetZ;   // at a decoration: drawn shifted like it, not like the ground under the feet, or it sat beside its stool (step U1035)
             public bool Edge;            // sits on the end of the jetty, the legs over the water (step U1034)
             public bool Jam, JarDone;    // f.jam: stirring the jam (step U623); f.jarDone: this visit's jar is on the shelf
             public bool Cab, CabDone; public double CabA;   // f.cab: chopping cabbage (step U910, Core/CabbageTub); f.cabDone: it is in the tub; f.cabA: where the chopper is in its stroke, 0..1
@@ -1286,6 +1287,11 @@ namespace TerraMir.Core
         // the resident stands up at once.
         public void Sit(Person f)
         {
+            SitDown(f); if (!f.Rest || f.RestC < 0 || !Handwork.On(land) || land.Obj[f.RestC] == 0 || f.Swim || f.Ski != null) return;
+            f.Set = true; f.SetX = Wdx(f.RestC % land.W + .5, f.RestC / land.W + .5); f.SetZ = Wdz(f.RestC % land.W + .5, f.RestC / land.W + .5);      // step U1035
+        }
+        void SitDown(Person f)
+        {
             int c = f.RestC, k = land.Obj[c], i = c % land.W, j = c / land.W;
             double a = DecRot(c);
             if (k == T_HAMMOCK)
@@ -1597,6 +1603,7 @@ namespace TerraMir.Core
         static bool InWater(Person f) => f.Swim || f.Fishing;
         public void EndRest(Person f)
         {
+            if (f.Set) { TerraMath.Unwarp(f.X + f.SetX, f.Z + f.SetZ, out f.X, out f.Z); f.Set = false; }
             if (InWater(f) && f.RestC >= 0) { f.X = f.RestC % land.W + .5; f.Z = f.RestC / land.W + .5; }   // f.wet: back on the jetty
             f.Swim = false; f.SwP = 0; f.Jam = false; f.App = false; f.Cab = false; f.Ski = null;
             if (f.RestC >= 0)
@@ -1819,7 +1826,7 @@ namespace TerraMir.Core
         // where the figure stands on the drawn ground (the ground mesh is warped like this)
         public static void Drawn(Person f, out double x, out double y, out double z)
         {
-            double px = f.X + f.DX, pz = f.Z + f.DZ; x = px + Wdx(px, pz); y = f.Y + f.DY; z = pz + Wdz(px, pz);
+            double px = f.X + f.DX, pz = f.Z + f.DZ; x = px + (f.Set ? f.SetX : Wdx(px, pz)); y = f.Y + f.DY; z = pz + (f.Set ? f.SetZ : Wdz(px, pz));
         }
     }
 }

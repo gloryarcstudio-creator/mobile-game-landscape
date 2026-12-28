@@ -37,6 +37,8 @@ namespace TerraMir.Core
         public static Held Peel(Folk.Person f, double t) => new Held(-.100, .235, .8 * Oven.PeelIn(t, f.Ph), 0, .15);
         public static Held Cone(Folk.Person f, double t) { double lick = Math.Max(0, Math.Sin(t * 1.1 + f.Ph)); return new Held(-.055 + .020 * lick, .245 + .040 * lick, .140 - .015 * lick, .15 * lick, 0, 0, 1.6); }
         public static Held Bow(Folk.Person f) => f.Aw ? new Held(-.040, .300, .030) : new Held(.110, .250, .040, .95);
+        // step U1035: the long spoon goes round in the jam, its bowl .30 from the hand
+        public static Held Spoon(double w) => new Held(-.020, .272, .092, .46 + Math.Cos(w) * .06, Math.Sin(w) * .30);
         public static readonly Held Rod = new Held(-.070, 0, 0);
         public static Held Balalaika(double t) => new Held(0, .235, .115, -.25, 0, -.8 - Math.Sin(t * 38) * .03);
         public static readonly Held Book = new Held(0, .240, .130, -.55);
@@ -60,7 +62,7 @@ namespace TerraMir.Core
         }
 
         readonly Decor decor; readonly LandShape land;
-        public Workbench Bench; public Weaving Weaving; public Pastimes Pastimes; public Sweep Well; public Crafts Crafts; public FishRacks Racks; public Gorodki Gorodki;
+        public Workbench Bench; public Weaving Weaving; public Pastimes Pastimes; public Sweep Well; public Crafts Crafts; public FishRacks Racks; public Gorodki Gorodki; public Tables Tables;
         public Handwork(LandShape land, Decor decor) { this.land = land; this.decor = decor; }
 
         // where the fingers lead the thread, in the spinning wheel's space
@@ -80,6 +82,7 @@ namespace TerraMir.Core
             else if (f.Cone) right = Cone(f, t).Of(0, -.010, -.006);
             else if (f.Arch) { var q = Bow(f); left = q.Of(0, 0, .140); if (f.AN) right = q.Of(0, 0, .0536 - f.Ad); }
             else if (f.Acc) { var q = Accordion(f, t); double w = .098 * FirePits.Squeeze(t, f.Ph); right = q.Of(-w, 0, .005); left = q.Of(w, 0, .005); }
+            else if (f.Jam) { var q = Spoon(JamPot.Round(f, t)); right = q.Of(0, 0, .014); left = q.Of(0, 0, .080); }
             else if (f.Fishing) { right = Rod.Of(.050, .222, .116); left = Rod.Of(.050, .270, .172); }
             else if (f.Bal) { var q = Balalaika(t); right = q.Of(.004 + .020 * Math.Sin(t * 9), .020, .020); left = q.Of(0, .200, .010); }
             else if (f.Story) { right = Book.Of(-.086, .016, -.030); left = Book.Of(.086, .016, -.030); }
@@ -107,6 +110,7 @@ namespace TerraMir.Core
                 right = Spot(f, c, r.X * k + r.Z * s, .37 + r.Y, -r.X * s + r.Z * k); left = Spot(f, c, l.X * k + l.Z * s, .37 + l.Y, -l.X * s + l.Z * k);
             }
             else if (f.Tea) { bool far = f.Teas == 1; At cup = Spot(f, c, far ? .158 : -.158, .287, .070), edge = Spot(f, c, far ? .172 : -.172, .276, -.070); right = far ? edge : cup; left = far ? cup : edge; }
+            else if (f.Chk && Tables != null && Tables.Moves(c, f.Chs, out double px, out double py, out double pz)) { bool far = f.Chs == 1; At piece = Spot(f, c, px, py + .016, pz), rest = Spot(f, c, far ? .150 : -.150, .256, far ? .075 : -.075); right = piece; left = rest; }      // step U1035: the hand goes with the piece
             else if (f.Chk) { double x = f.Chs == 1 ? .150 : -.150, s = f.Chs == 1 ? -1 : 1, on = Math.Max(0, Math.Min(1, (f.RotX - .10) / .12)); right = Spot(f, c, x * (1 - .55 * on), .258 + .012 * on, s * .070 * (1 - .4 * on)); left = Spot(f, c, x, .256, -s * .075); }
             else if (f.Rack && Racks != null && Racks.S.TryGetValue(c, out var R))      // the fish that was hung last, for a while
             {
