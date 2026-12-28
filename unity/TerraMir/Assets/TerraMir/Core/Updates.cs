@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1048, "@brush", "Терем", "Стены из брёвен, шатры из лемеха, резные кокошники и крыльцо с точёными столбами; на крыше золотой петушок."),
             New(1047, "@brush", "Старая усадьба", "Резные колонны, солнце на фронтоне, черепица, кирпичные трубы и ваза с цветами; вечером у входа горит фонарь."),
             New(1046, "@brush", "Причал гавани", "Маленький маяк с балконом, фонарь с цветами, ящик с рыбой, ловушка с омаром и занавески в окнах домиков."),
             New(1045, "@brush", "Домики гавани", "Черепичные крыши, фронтоны с круглыми окнами, а по причалу гуляют два рыбака: с удочкой и с канатом."),

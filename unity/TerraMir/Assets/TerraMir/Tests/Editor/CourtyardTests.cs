@@ -12,13 +12,13 @@ namespace TerraMir.Tests
     {
         static (float[] p, float[] c) Of(string type) { var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes).First(q => q.Type == type); return (b.Pos, b.Col); }
 
-        [TestCase("terem", 0)]
+        [TestCase("terem", 554)]        // the house itself is built anew (step U1048), the yard and its wall stay
         [TestCase("birdst", 5 * 80)]           // its five grey balls are stones now
         [TestCase("apiary", 12)]
         public void TheYardGetsAnEdge(string type, int gone)
         {
-            var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri)); Assert.AreEqual(gone * 3, p.Length / 3 - rest.Count); Assert.Less(tri.Count / 3, type == "apiary" ? 5400 : 6400);
-            Assert.IsTrue(pos.Concat(nor).All(v => !double.IsNaN(v)) && col.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < pos.Count / 3)); var x = Enumerable.Range(0, pos.Count / 3).ToArray(); Assert.IsTrue(x.All(k => Math.Abs(pos[k * 3]) < 2.15 && Math.Abs(pos[k * 3 + 2]) < 2.15), "the yard stays on its 4 by 4 cells"); bool Lamp(int k) => type == "birdst" && (TerraMath.JsHypot(pos[k * 3] - .76, pos[k * 3 + 2] - .18) < .06 || TerraMath.JsHypot(pos[k * 3] + 1.05, pos[k * 3 + 2] + .15) < .08); Assert.Less(x.Where(k => !Lamp(k)).Max(k => pos[k * 3 + 1]), .34, "nobody stumbles; the lanterns of step U1010 are on the table and in the lookout");
+            var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri)); Assert.AreEqual(gone * 3, p.Length / 3 - rest.Count); Assert.Less(tri.Count / 3, type == "terem" ? 31000 : type == "apiary" ? 5400 : 6400);
+            Assert.IsTrue(pos.Concat(nor).All(v => !double.IsNaN(v)) && col.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < pos.Count / 3)); var x = Enumerable.Range(0, pos.Count / 3).ToArray(); Assert.IsTrue(x.All(k => Math.Abs(pos[k * 3]) < 2.15 && Math.Abs(pos[k * 3 + 2]) < 2.15), "the yard stays on its 4 by 4 cells"); bool Lamp(int k) => type == "birdst" && (TerraMath.JsHypot(pos[k * 3] - .76, pos[k * 3 + 2] - .18) < .06 || TerraMath.JsHypot(pos[k * 3] + 1.05, pos[k * 3 + 2] + .15) < .08); bool House(int k) => type == "terem" && Math.Abs(pos[k * 3]) < 1.8 && pos[k * 3 + 2] > -1.6 && pos[k * 3 + 2] < 1.1; Assert.Less(x.Where(k => !Lamp(k) && !House(k)).Max(k => pos[k * 3 + 1]), .34, "nobody stumbles; the lanterns of step U1010 are on the table and in the lookout");
             // along every side there is something to see at the edge
             for (int k = 0; k < 40; k++) { double a = -1.4 + 2.8 * k / 39; foreach (int s in new[] { -1, 1 }) { Assert.IsTrue(x.Any(q => Math.Abs(pos[q * 3] - a) < .12 && Math.Abs(pos[q * 3 + 2] - s * 1.9) < .16), type); Assert.IsTrue(x.Any(q => Math.Abs(pos[q * 3 + 2] - a) < .12 && Math.Abs(pos[q * 3] - s * 1.9) < .16), type); } }
         }

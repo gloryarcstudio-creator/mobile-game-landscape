@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U1047: the old manor as it is restored (Core/Estates)
+    // Steps U1047, U1048: the old manor and the terem as they are restored (Core/Estates, Core/Terem)
     public class EstatesTests
     {
         static readonly Dictionary<string, (float[] p, float[] c)> OLD = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes).ToDictionary(q => q.Type + (q.I < 0 ? "/" + q.J + q.Matrix[12] + q.Matrix[14] : ""), q => (q.Pos, q.Col));
@@ -16,7 +16,7 @@ namespace TerraMir.Tests
         static Shape Of(string type) { if (MADE.TryGetValue(type, out var s)) return s; var (p, c) = OLD[type]; s = new Shape { Page = (float[])p.Clone() }; Hips.Straighten(type, s.Page); Assert.IsTrue(Fittings.Strip(type, s.Page, c, s.Rest, s.P, s.N, s.C, s.T), type); return MADE[type] = s; }
         static bool Has(Shape s, int k, int rgb) { double r = Evening.ToSrgb(s.C[k * 3]) * 255 / (rgb >> 16 & 255), g = Evening.ToSrgb(s.C[k * 3 + 1]) * 255 / (rgb >> 8 & 255), b = Evening.ToSrgb(s.C[k * 3 + 2]) * 255 / (rgb & 255); return Math.Abs(r - g) < .004 && Math.Abs(b - g) < .004 && r > .5; }
 
-        [TestCase("manor", 9000, 27500)]        // four times the ground of a workshop
+        [TestCase("manor", 9000, 27500)] [TestCase("terem", 9000, 31000)]        // four times the ground of a workshop; the kerb round the yard is a sixth of it
         public void Shapes(string type, int least, int most)
         {
             var s = Of(type); int n = s.Count; Assert.AreEqual(s.P.Count, s.N.Count); Assert.AreEqual(s.P.Count, s.C.Count); Assert.IsTrue(s.T.All(k => k >= 0 && k < n)); Assert.That(s.T.Count / 3, Is.InRange(least, most)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN));
@@ -49,5 +49,41 @@ namespace TerraMir.Tests
         // the sun shines before the pediment, not in it
         [Test]
         public void TheSunIsOnThePediment() { var s = Of("manor"); var gold = Enumerable.Range(0, s.Count).Where(k => s.C[k * 3] > .5 && s.C[k * 3 + 2] < .2 && s.C[k * 3 + 1] < s.C[k * 3] * .75 && s.At(k)[1] > 1.14 && s.At(k)[2] > .2).Select(s.At).ToList(); Assert.Greater(gold.Count, 150); Assert.IsTrue(gold.All(p => p[2] > .2799)); Assert.AreEqual(0, gold.Average(p => p[0]), .02); }
+
+        // ---- the terem
+        [Test]
+        public void TheTeremKeepsItsMeasures()
+        {
+            var s = Of("terem"); double[] Edge(int i) { var v = Enumerable.Range(0, s.Page.Length / 3).Select(k => (double)s.Page[k * 3 + i]).ToList(); return new[] { v.Min(), v.Max() }; } for (int i = 0; i < 3; i += 2) { Assert.Greater(s.All.Min(p => p[i]), Edge(i)[0] - .1); Assert.Less(s.All.Max(p => p[i]), Edge(i)[1] + .1); } Assert.AreEqual(Edge(1)[1], s.All.Max(p => p[1]), .1);
+            foreach (var (rgb, x, z, high) in new[] { (0xA8473A, 0.0, -.70, 2.145), (0x4F8A62, -1.33, -.95, 2.545), (0x4F8A62, 1.33, -.45, 2.845) }) { var tent = Enumerable.Range(0, s.Count).Where(k => Has(s, k, rgb)).Select(s.At).Where(p => Math.Abs(p[0] - x) < .12 && Math.Abs(p[2] - z) < .12).ToList(); Assert.AreEqual(high, tent.Max(p => p[1]), .04); }
+        }
+
+        // round logs lie before the walls and leave the windows and the door free
+        [Test]
+        public void LogsLeaveTheWindowsFree()
+        {
+            var s = Of("terem"); var (page, col) = OLD["terem"]; int panes = 0; foreach (var q in Sculpt.Split(s.Page, col))
+            {
+                bool pane = q.Faces == 12 && Math.Abs(q.Half(1) - .12) < .002 && Math.Abs(q.Half(0) - .09) < .002, door = q.Faces == 12 && Math.Abs(q.Half(0) - .16) < .002 && Math.Abs(q.Half(1) - .25) < .002; if (!pane && !door) continue; panes++; double way = q.Mid(2) > -.7 && !(Math.Abs(q.Mid(2) + .79) < .02) ? 1 : -1;
+                var over = Enumerable.Range(0, s.Count).Where(k => Has(s, k, 0xBB8448)).Select(s.At).Where(p => Math.Abs(p[0] - q.Mid(0)) < q.Half(0) - .004 && Math.Abs(p[1] - q.Mid(1)) < q.Half(1) - .004 && Math.Abs(p[2] - q.Mid(2)) < .08).ToList(); Assert.IsEmpty(over.Select(p => string.Join(" ", p)).Take(2), "before the pane at " + q.Mid(0) + " " + q.Mid(2) + " " + way);
+            }
+            Assert.AreEqual(11, panes); Assert.Greater(Enumerable.Range(0, s.Count).Count(k => Has(s, k, 0xBB8448)), 1500);
+        }
+
+        // one climbs to the door: six steps, each a little higher than the last, and nothing in the way on them
+        [Test]
+        public void OneClimbsToTheDoor()
+        {
+            var s = Of("terem"); for (int k = 0; k < 6; k++) { double z = .07 + .156 * k, y = .55 - .092 * k; var on = Enumerable.Range(0, s.Count).Where(i => s.C[i * 3] > s.C[i * 3 + 2] * 2.5).Select(s.At).Where(p => Math.Abs(p[0] + .45) < .22 && Math.Abs(p[2] - z - .08) < .03 && p[1] < y + .05 && p[1] > y - .03).ToList(); Assert.IsNotEmpty(on, "step " + k); Assert.AreEqual(y, on.Max(p => p[1]), .012); }
+            var way = s.All.Where(p => Math.Abs(p[0] + .45) < .14 && p[2] > .05 && p[2] < .95 && p[1] > .60 - .59 * (p[2] - .05) + .06 && p[1] < .97); Assert.IsEmpty(way.Select(p => string.Join(" ", p.Select(v => Math.Round(v, 3)))).Distinct().Take(8), "free to walk");
+        }
+
+        // the cock stands on the ridge, all of it over the tent, and there is a lantern over the steps
+        [Test]
+        public void TheCockStandsOnTheRidge()
+        {
+            var s = Of("terem"); var gold = s.All.Where(p => Math.Abs(p[0]) < .3 && Math.Abs(p[2] + .70) < .3 && p[1] > 2.2).ToList(); Assert.Greater(gold.Count, 400); Assert.That(gold.Max(p => p[1]), Is.InRange(2.45, 2.62)); Assert.AreEqual(Herds.GLOWS, Quayside.Lamp("terem"));
+            var glow = Evening.Lin(Herds.GLOWS); var glass = Enumerable.Range(0, s.Count).Where(k => Enumerable.Range(0, 3).All(i => Math.Abs(s.C[k * 3 + i] - glow[i]) < 1e-6)).Select(s.At).ToList(); Assert.Greater(glass.Count, 20); Assert.IsTrue(glass.All(p => Math.Abs(p[0] + .45) < .05 && Math.Abs(p[2] - .40) < .05 && p[1] > .97 && p[1] < 1.1));
+        }
     }
 }

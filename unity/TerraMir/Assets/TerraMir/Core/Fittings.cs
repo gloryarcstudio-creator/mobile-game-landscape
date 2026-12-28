@@ -77,7 +77,7 @@ namespace TerraMir.Core
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } return Herds.Skydome(m, q);      // step U1044 (Core/Restorations)
                 case "pavil": return Herds.Pavilion(m, q); case "oldq": return Herds.Stonecrane(m, q);
                 case "manor": return Herds.Manorhouse(m, q);      // step U1047 (Core/Estates)
-                case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return false;       // step U787; the paving itself: Core/Masonry
+                case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return Herds.Teremhouse(m, q);      // step U1048 (Core/Terem)       // step U787; the paving itself: Core/Masonry
                 case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
                     if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return false;
                     Pebble(m, C(q.Mid(0), .05 + q.Half(1) * .5, q.Mid(2)), q.Half(0), C(q.Col[0] * 1.25, q.Col[1] * 1.25, q.Col[2] * 1.25), q.Mid(0) * 7 + q.Mid(2) * 3); Courtyard.Tuft(m, q.Mid(0) - q.Half(0) * .9, .045, q.Mid(2) + q.Half(2) * .7, .10, 6, C(.30, .42, .09), q.Mid(0)); return true;

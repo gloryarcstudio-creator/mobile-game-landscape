@@ -89,14 +89,14 @@ namespace TerraMir.Core
         }
 
         // a roof of n slopes that meet in one point, laid with shingles; apothem: from the middle to the middle of an eave; first: the way the first slope looks
-        static void Tented(Sculpt m, double[] mid, int n, double first, double apothem, double y0, double y1, double bend, int rows, double tile, int rgb, double[] trim, int seed)
+        static void Tented(Sculpt m, double[] mid, int n, double first, double apothem, double y0, double y1, double bend, int rows, double tile, int rgb, double[] trim, int seed, Laid? kind = null)
         {
             double tan = Math.Tan(Math.PI / n); double Way(double t) => y0 + (y1 - y0) * ((1 - bend) * t + bend * t * t); double[] Out(int s) => C(Math.Sin(first + s * 2 * Math.PI / n), 0, Math.Cos(first + s * 2 * Math.PI / n));
             double[] On(int s, double u, double t, double h) { var o = Out(s); double k = Math.Max(0, Math.Min(1, t)), dy = (y1 - y0) * (1 - bend + 2 * bend * k), l = Math.Sqrt(dy * dy + apothem * apothem), d = apothem * (1 - t) + dy / l * h; return C(mid[0] + o[0] * d + o[2] * u, Way(t) + apothem / l * h, mid[2] + o[2] * d - o[0] * u); }
             for (int s = 0; s < n; s++)
             {
                 double half = apothem * tan; const int CUT = 6; for (int k = 0; k < CUT; k++) { double a = (double)k / CUT, b = (k + 1.0) / CUT; var g0 = Sculpt.Less(On(s, 0, a, 1), On(s, 0, a, 0)); foreach (int side in new[] { 1, -1 }) { var g = C(g0[0] * side, g0[1] * side, g0[2] * side); double h = side > 0 ? 0 : -.0140; var c = side > 0 ? Workshops.Tint(rgb, .46) : PINEWOOD; int f = m.Corner(On(s, -half * (1 - a), a, h), g, c, side > 0 ? 1 : .9); m.Corner(On(s, half * (1 - a), a, h), g, c, side > 0 ? 1 : .9); m.Corner(On(s, -half * (1 - b), b, h), g, c, side > 0 ? 1 : .9); m.Corner(On(s, half * (1 - b), b, h), g, c, side > 0 ? 1 : .9); m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2); } }
-                for (int r = 0; r < rows; r++) { double w = half * (1 - (r + .4) / rows); int count = Math.Max(1, (int)Math.Round(2 * w / tile)); if (count % 2 != r % 2) count++; int row = r, side = s; Tiles(m, (u, t, h) => On(side, u / w * half * (1 - Math.Min(1, (row + t) / rows)), (row + t) / rows, h), -w, w, 1, count, rgb, n == 4 ? Laid.Shake : Laid.Beaver, seed + r * 17 + s * 211); }
+                for (int r = 0; r < rows; r++) { double w = half * (1 - (r + .4) / rows); int count = Math.Max(1, (int)Math.Round(2 * w / tile)); if (count % 2 != r % 2) count++; int row = r, side = s; Tiles(m, (u, t, h) => On(side, u / w * half * (1 - Math.Min(1, (row + t) / rows)), (row + t) / rows, h), -w, w, 1, count, rgb, kind ?? (n == 4 ? Laid.Shake : Laid.Beaver), seed + r * 17 + s * 211); }
                 Slat(m, On(s, -half, .012, -.010), On(s, half, .012, -.010), Out(s), .0150, .0110, trim, seed + 900 + s); var hip = new double[7][]; for (int k = 0; k <= 6; k++) { double t = k / 6.0; hip[k] = On(s, half * (1 - t), t, .0100); } m.Stick(hip, new[] { .0200, .0195, .0190, .0185, .0180, .0175, .0170 }, Workshops.Tint(rgb, .80), t => .95, 6);
             }
         }
