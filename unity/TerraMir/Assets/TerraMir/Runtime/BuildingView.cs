@@ -48,7 +48,7 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
                 if (fisher >= 0 && clad != null) Dressed(go, fisher, mat);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
@@ -59,6 +59,7 @@ namespace TerraMir
                 string landmark = b.Type == "hall" ? "hall" :
                     b.Ruin && b.I==13 && b.J==8 && b.Type=="mill" ? "ruinMill" :
                     b.Ruin && b.I==14 && b.J==17 && b.Type=="light" ? "ruinLight" : null;
+                if (clad != null && Tumbledown.Has(b)) landmark = null;      // step U1057
                 if (landmark != null && art != null && art.Meshes.TryGetValue(landmark, out Mesh model))
                 {
                     var filter = go.GetComponent<MeshFilter>();
