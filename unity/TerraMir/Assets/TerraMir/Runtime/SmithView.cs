@@ -15,7 +15,7 @@ namespace TerraMir
         public LandView View;
         public Camera Cam;
 
-        Mesh hammer, shoe, forge, stone, blade, spark; DecorView wares;
+        Mesh hammer, shoe, forge, stone, blade, spark; DecorView wares; bool told;
         Material mat, shoeMat, glowMat, sparkMat;
         Vector4 hot, cold;
         readonly Matrix4x4[] glowM = new Matrix4x4[60], hamM = new Matrix4x4[12], stoneM = new Matrix4x4[60], bladeM = new Matrix4x4[12], sparkM = new Matrix4x4[Smithy.SPK];
@@ -65,7 +65,8 @@ namespace TerraMir
             double t = Time.time, eve = EveningView.Eve;
             sm.Update(Mathf.Min(Time.deltaTime, .05f));
 
-            int g = 0;
+            int g = 0; bool held = Handwork.On(View.Land); if (held && wares == null) wares = View.GetComponent<DecorView>(); Mesh coals = null, iron = null, mallet = null; Material forged = null; bool made = held && wares != null && wares.Moving("forgecoals", out coals, out _) && wares.Moving("horseshoe", out iron, out _) && wares.Moving("forgehammer", out mallet, out forged);      // step U1030: Core/Craftworks
+            if (made && !told) { told = true; mallet.name = hammer.name; }      // the notebook knows it by the page's name
             foreach (int c in folk.CellsOf(Folk.T_ANVIL))
             {
                 if (View.Lands.Hidden(c) || !sm.AnvS.TryGetValue(c, out var A)) continue;
@@ -77,25 +78,26 @@ namespace TerraMir
                     glowM[g] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
                     float k = (float)Smithy.GlowK(A.Heat, eve, t, c);
                     glowC[g++] = new Vector4(k, k * .38f, k * .08f, 1);
+                    if (made && A.Heat > .3 && Draws.Flames != null) { decor.Local(c, Herds.FORGE_X, Herds.FORGE_Y, Herds.FORGE_Z, out x, out y, out z); Draws.Flames.Burn(LandView.ToWorld(x, y, z), .110f, .085f * (float)A.Heat); }
                 }
                 if (sm.SmithBusy(c))
                 {
                     decor.Local(c, -.02, .31, 0, out x, out y, out z);
                     shoeProps.Clear(); shoeProps.SetVector(ColorId, Vector4.Lerp(cold, hot, (float)Smithy.ShoeHot(A.Shoe)));
-                    Draws.One(shoe, Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one), shoeMat, 0, null, 0, shoeProps, ShadowCastingMode.Off, true);
+                    Draws.One(made ? iron : shoe, Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one), shoeMat, 0, null, 0, shoeProps, ShadowCastingMode.Off, true);
                 }
             }
-            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(forge, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
+            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(made ? coals : forge, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
 
-            int n = 0, s = 0, b = 0; bool held = Handwork.On(View.Land);
+            int n = 0, s = 0, b = 0;
             foreach (var f in folk.People)
             {
                 if (!f.Rest || !f.Smith || f.RestC < 0 || n >= hamM.Length) continue;
                 hamM[n++] = held ? FolkView.InHand(f, Handwork.Hammer(f, t)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .33f, -.09f), AboutX(Smithy.HamAngle(f, t)), Vector3.one);
-                if (!held) continue; if (wares == null) wares = View.GetComponent<DecorView>();      // step U1027: the horseshoe in the tongs
+                if (!held) continue;      // step U1027: the horseshoe in the tongs
                 if (wares != null && wares.Moving("tongs", out var tongs, out var steel)) Draws.One(tongs, FolkView.InHand(f, Handwork.Tongs), steel, 0);
             }
-            if (n > 0) Draws.Instanced(hammer, 0, mat, hamM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(made ? mallet : hammer, 0, made ? forged : mat, hamM, n, null, ShadowCastingMode.On, true);
 
             foreach (int c in folk.CellsOf(Folk.T_GRIND))
             {

@@ -47,6 +47,7 @@ namespace TerraMir
             return Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up), Vector3.one);
         }
 
+        DecorView wares; bool told;
         void LateUpdate()
         {
             var folk = View.Folk; var ov = View.Oven; var decor = View.Decor;
@@ -54,7 +55,8 @@ namespace TerraMir
             ov.Update(Mathf.Min(Time.deltaTime, .05f));
             double t = Time.time;
 
-            int g = 0, l = 0;
+            int g = 0, l = 0; if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh bread = null, shovel = null, fire = null; Material baked = null; bool made = wares != null && wares.Moving("ovenloaf", out bread, out baked) && wares.Moving("breadpeel", out shovel, out _) && wares.Moving("ovenglow", out fire, out _);      // step U1030: Core/Craftworks
+            if (made && !told) { told = true; bread.name = loaf.name; fire.name = glow.name; }      // the notebook knows them by the page's names
             foreach (int c in folk.CellsOf(Folk.T_OVEN))
             {
                 if (View.Lands.Hidden(c)) continue;
@@ -62,8 +64,9 @@ namespace TerraMir
                 double h = ov.Heat(c);
                 if (h > .02 && g < glowM.Length)
                 {
-                    glowM[g] = w * Matrix4x4.Translate(new Vector3(0, .235f, -.205f));
+                    glowM[g] = made ? w : w * Matrix4x4.Translate(new Vector3(0, .235f, -.205f));
                     Oven.Glow(h, EveningView.Eve, t, c, out double r, out double gg, out double bb);
+                    if (made && h > .25 && Draws.Flames != null) Draws.Flames.Burn(w.MultiplyPoint3x4(new Vector3(.012f, (float)Herds.MOUTH_Y, -(float)Herds.MOUTH_Z)), .085f, .072f * Mathf.Min(1, (float)h * 1.4f));
                     glowC[g++] = new Vector4((float)r, (float)gg, (float)bb, 1);
                 }
                 int n = ov.Loaves(c);
@@ -78,9 +81,9 @@ namespace TerraMir
                 if (f.Rest && f.Oven && p < peelM.Length)
                     peelM[p++] = Handwork.On(View.Land) ? FolkView.InHand(f, Handwork.Peel(f, t)) : FolkView.Body(f) * Matrix4x4.Translate(new Vector3(.09f, .24f, -(float)(.08 + Oven.PeelIn(t, f.Ph))));
 
-            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(glow, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
-            if (l > 0) Draws.Instanced(loaf, 0, mat, loafM, l, null, ShadowCastingMode.On, true);
-            if (p > 0) Draws.Instanced(peel, 0, mat, peelM, p, null, ShadowCastingMode.On, true);
+            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(made ? fire : glow, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
+            if (l > 0) Draws.Instanced(made ? bread : loaf, 0, made ? baked : mat, loafM, l, null, ShadowCastingMode.On, true);
+            if (p > 0) Draws.Instanced(made ? shovel : peel, 0, made ? baked : mat, peelM, p, null, ShadowCastingMode.On, true);
         }
     }
 }

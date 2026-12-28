@@ -159,6 +159,12 @@ namespace TerraMir.Core
             foreach (int c in folk.CellsOf(Folk.T_STAGE)) if (!hidden(c)) { decor.Local(c, 0, .260, -.040, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }      // step U1028: the footlights
             foreach (int c in folk.CellsOf(Folk.T_GREENHOUSE)) if (!hidden(c)) foreach (int s in new[] { -1, 1 }) { decor.Local(c, s * Herds.LANTERN_X, Herds.LANTERN_Y, 0, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }      // step U1029: the lanterns under its ridge
         }
+        // step U1030: the fire in the oven's mouth and the coals of the forge, as strong as they are hot
+        public static void Hearths(LandShape land, Decor decor, Folk folk, Func<int, bool> hidden, double eve, Func<int, double> oven, Func<int, double> forge, List<double[]> into)
+        {
+            double on = Lit(eve); if (on <= 0 || land.ArtRevision < 455) return; void One(int c, double heat, double lx, double ly, double lz) { if (heat <= .05 || hidden(c)) return; decor.Local(c, lx, ly, lz, out double x, out double y, out double z); into.Add(new[] { x, y, z, on * Math.Min(1, heat) }); }
+            foreach (int c in folk.CellsOf(Folk.T_OVEN)) One(c, oven(c), 0, .300, .340); foreach (int c in folk.CellsOf(Folk.T_ANVIL)) One(c, forge(c), Herds.FORGE_X - .060, .340, Herds.FORGE_Z);
+        }
         // step U1028: the candles before the stage, in its own space; their flames are drawn by Runtime/StageView
         public const int FOOTLIGHTS = 4; public const double FOOT_Y = .1320, FOOT_Z = -.0480; public static double FootX(int k) => -.3300 + .2200 * k;
         // the glass of such a lantern when it is lit, over the painted one, round its own middle: corners, their light and the faces

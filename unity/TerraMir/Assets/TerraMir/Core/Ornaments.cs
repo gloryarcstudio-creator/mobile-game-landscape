@@ -16,13 +16,14 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_59", "bare_59", "dec_60", "bare_60", "dec_68", "potdisc", "potclay", "potjug0", "potjug1", "potjug2", "potjug3", "potjug4", "potjug5", "ovenloaf", "breadpeel", "ovenglow", "forgecoals", "forgehammer", "horseshoe", "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             if (type.StartsWith("haul_")) return Burdens.Shape(type, new Sculpt(pos, nor, col, tri));      // step U1025: what the residents carry
+            if (type.StartsWith("potjug")) { Herds.Potjug(new Sculpt(pos, nor, col, tri), type[6] - '0'); return true; }      // step U1030
             if (!TYPES.Contains(type)) return false; var m = new Sculpt(pos, nor, col, tri); foreach (var q in Sculpt.Split(p, c)) if (!Goes(type, q)) rest.AddRange(q.At); else if (type == "dec_25") Log(m, C(q.Lo[0], q.Mid(1), q.Mid(2)), C(q.Hi[0], q.Mid(1), q.Mid(2)), .062, q.Mid(2) * 31 + q.Mid(1) * 17); else if (type == "dec_51") Hearth(m, q);
             switch (type)
             {
@@ -44,6 +45,17 @@ namespace TerraMir.Core
                 case "swingboat": Herds.SwingBoat(m); break;
                 case "dec_84": case "bare_84": Herds.WithyTable(m); break;                                       // step U1027
                 case "tongs": Herds.SmithTongs(m); break;
+                case "dec_59": case "bare_59": Herds.PotteryTrim(m, type == "dec_59"); break;              // step U1030
+                case "dec_60": case "bare_60": Herds.OvenTrim(m, type == "dec_60"); break;
+                case "dec_68": Herds.SmithyTrim(m); break;
+                case "potdisc": Herds.Potdisc(m); break;
+                case "potclay": Herds.Potclay(m); break;
+                case "ovenloaf": Herds.Ovenloaf(m); break;
+                case "ovenglow": Herds.Ovenglow(m); break;
+                case "breadpeel": Herds.Breadpeel(m); break;
+                case "forgecoals": Herds.Forgecoals(m); break;
+                case "forgehammer": Herds.Forgehammer(m); break;
+                case "horseshoe": Herds.Horseshoe(m); break;
                 case "dec_57": case "bare_57": Herds.EaselTrim(m, type == "dec_57"); break;               // step U1029
                 case "dec_58": case "bare_58": Herds.GreenhouseTrim(m); break;
                 case "paintbrush": Herds.Paintbrush(m); break;
@@ -97,6 +109,7 @@ namespace TerraMir.Core
                 case "dec_26": return true;
                 case "dec_45": return q.Faces == 72 || q.Faces == 40 || q.Faces == 12 && q.Mid(0) > .2 && q.Half(1) < .01;
                 case "dec_51": return q.Faces != 48;
+                case "dec_59": case "bare_59": case "dec_60": case "bare_60": case "dec_68": return true;      // step U1030
                 case "dec_57": case "bare_57": return true;                                                // step U1029
                 case "dec_58": case "bare_58": return q.Faces == 20 || q.Col[2] > .75 && q.Col[0] < .6 || q.Half(1) < .0065 && q.Col[0] < .1;                                    // its panes, which only the picture of the catalogue has: they hid what grows in there
                 case "dec_72": return q.Mid(1) > .28 && Math.Abs(q.Mid(2) + .05) < .09 && (q.Faces == 32 || q.Faces == 112 || q.Faces == 12 && q.Mid(1) < .45);

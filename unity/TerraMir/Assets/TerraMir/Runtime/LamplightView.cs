@@ -34,7 +34,7 @@ namespace TerraMir
         {
             want.Clear(); fires.Clear(); Flames.Clear(); Harbour(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
             foreach (var l in Evening.Lamps(land, lifted)) Add(1, (long)l[4], l[0], l[1], l[2], 2.7, 1.05 * (View.LampLighter != null ? View.LampLighter.Glow((int)l[4]) : 1));
-            if (View.Decor != null && View.Folk != null) { Nooks.Lamps(land, View.Decor, View.Folk, View.Lands.Hidden, EveningView.Eve, nooks); for (int k = 0; k < nooks.Count; k++) Add(11, k, nooks[k][0], nooks[k][1], nooks[k][2], 2.1, .95 * nooks[k][3]); }      // step U1022
+            if (View.Decor != null && View.Folk != null) { Nooks.Lamps(land, View.Decor, View.Folk, View.Lands.Hidden, EveningView.Eve, nooks); if (View.Oven != null && View.Smithy != null) Nooks.Hearths(land, View.Decor, View.Folk, View.Lands.Hidden, EveningView.Eve, View.Oven.Heat, c => View.Smithy.AnvS.TryGetValue(c, out var a) ? a.Heat : 0, nooks); for (int k = 0; k < nooks.Count; k++) Add(11, k, nooks[k][0], nooks[k][1], nooks[k][2], 2.1, .95 * nooks[k][3]); }      // step U1022
             for (int k = 0; k < want.Count; k++) if (want[k].Item1 / 1000000L == 1) Mirror(want[k].Item1, want[k].Item2.X, want[k].Item2.Y, want[k].Item2.Z, want[k].Item2.Power);
             var eve = EveningView.Lights; if (eve != null)
             {

@@ -2,6 +2,7 @@
 // not under the clouds its disc (turning while someone works it), the clay rising on it and the jugs on the shelf, each
 // glazed (potDone.setColorAt); on each spinning wheel the wheel turning about its axle and the skein on the spindle,
 // coloured by the cell. It moves the spinning wheels on each frame; the potter's work is in Crafts.PotFolk.
+using System.Linq;
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -57,6 +58,7 @@ namespace TerraMir
 
         static Quaternion Turn(double rot) => Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up);
 
+        DecorView wares; bool told; static readonly string[] POT = Enumerable.Range(0, Herds.POTS).Select(g => "potjug" + g).ToArray(); readonly Matrix4x4[][] pots = Enumerable.Range(0, Herds.POTS).Select(g => new Matrix4x4[40]).ToArray(); readonly int[] potN = new int[Herds.POTS];
         void LateUpdate()
         {
             var folk = View.Folk; var cr = View.Crafts; var decor = View.Decor;
@@ -65,7 +67,8 @@ namespace TerraMir
             cr.UpdateSpin(Mathf.Min(Time.deltaTime, .05f));
             int W = View.Land.W;
 
-            int a = 0, b = 0, d = 0;
+            int a = 0, b = 0, d = 0; if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); System.Array.Clear(potN, 0, potN.Length); Mesh head = null, wet = null; Material wood = null; bool made = wares != null && wares.Moving("potdisc", out head, out wood) && wares.Moving("potclay", out wet, out _);      // step U1030: Core/Craftworks
+            if (made && !told) { told = true; wet.name = clay.name; }      // the notebook knows them by the page's names
             foreach (int c in folk.CellsOf(Folk.T_POTTER))
             {
                 if (View.Lands.Hidden(c)) continue;
@@ -86,13 +89,15 @@ namespace TerraMir
                 {
                     var s = Crafts.POT_SLOT[k];
                     decor.Local(c, s[0], s[1], s[2], out x, out y, out z);
+                    if (made) { int g = Crafts.GlazeOf(q, k, c); if (potN[g] < pots[g].Length) pots[g][potN[g]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot + c * 1.7 + k * 2.1), Vector3.one); continue; }
                     jugM[d] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
                     jugC[d] = glaze[Crafts.GlazeOf(q, k, c)];
                     d++;
                 }
             }
-            if (a > 0) Draws.Instanced(disc, 0, mat, discM, a, null, ShadowCastingMode.On, true);
-            if (b > 0) Draws.Instanced(clay, 0, mat, clayM, b, null, ShadowCastingMode.On, true);
+            if (a > 0) Draws.Instanced(made ? head : disc, 0, made ? wood : mat, discM, a, null, ShadowCastingMode.On, true);
+            if (b > 0) Draws.Instanced(made ? wet : clay, 0, made ? wood : mat, clayM, b, null, ShadowCastingMode.On, true);
+            for (int g = 0; g < potN.Length; g++) if (potN[g] > 0 && wares.Moving(POT[g], out var pot, out var fired)) Draws.Instanced(pot, 0, fired, pots[g], potN[g], null, ShadowCastingMode.On, true);
             if (d > 0) { jugProps.Clear(); jugProps.SetVectorArray(ColorId, jugC); Draws.Instanced(jug, 0, tintMat, jugM, d, jugProps, ShadowCastingMode.On, true); }
 
             int n = 0, m = 0;
