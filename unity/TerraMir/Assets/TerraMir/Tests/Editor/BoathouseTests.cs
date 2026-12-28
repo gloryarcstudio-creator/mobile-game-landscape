@@ -64,14 +64,16 @@ namespace TerraMir.Tests
         [Test]
         public void TheShipyardIsSound()
         {
-            Sound(Yard); Assert.That(Yard.Count, Is.InRange(5000, 24000)); Assert.AreEqual(2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28, yardPage.n / 3 - Yard.Rest.Count / 3, "the flag, the box of a ship with its hoops, casks, the rope, the logs"); double low = 9, far = 0; for (int k = 0; k < Yard.Count; k++) { low = Math.Min(low, Yard.P[k * 3 + 1]); if (Yard.P[k * 3 + 1] < .9) far = Math.Max(far, Math.Max(Math.Abs(Yard.P[k * 3]), Math.Abs(Yard.P[k * 3 + 2]))); } Assert.Greater(low, .045, "nothing under the paving"); Assert.Less(far, 1.96, "nothing beyond it");
+            Sound(Yard); Assert.That(Yard.Count, Is.InRange(12000, 60000)); Assert.AreEqual(2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28 + HALL, yardPage.n / 3 - Yard.Rest.Count / 3, "the flag, the box of a ship with its hoops, casks, the rope, the logs; the hall's roof, gate and corners, the crane"); double low = 9, far = 0; for (int k = 0; k < Yard.Count; k++) { low = Math.Min(low, Yard.P[k * 3 + 1]); if (Yard.P[k * 3 + 1] < .9) far = Math.Max(far, Math.Max(Math.Abs(Yard.P[k * 3]), Math.Abs(Yard.P[k * 3 + 2]))); } Assert.Greater(low, .045, "nothing under the paving"); Assert.Less(far, 2.00, "nothing beyond it");
         }
 
-        // it lies on the keel blocks between the rails, does not come into the wall behind, and is lower than the crane's load
+        const int HALL = 204;      // step U1053: triangles of the hall and of the crane
+
+        // it lies on the keel blocks between the rails (told by its brown wood from the painted gate behind it and from the red tiles over the gate), does not come into the wall behind, and is lower than the crane's load
         [Test]
         public void TheShipLiesOnItsSlip()
         {
-            var ship = new List<double[]>(); for (int k = 0; k < Yard.Count; k++) { double x = Yard.P[k * 3], y = Yard.P[k * 3 + 1], z = Yard.P[k * 3 + 2]; if (Math.Abs(x) < .46 && y > .20 && y < 1.1 && z > -.4 && z < 1.8) ship.Add(new[] { x, y, z }); } Assert.Greater(ship.Count, 3500);
+            var ship = new List<double[]>(); for (int k = 0; k < Yard.Count; k++) { double x = Yard.P[k * 3], y = Yard.P[k * 3 + 1], z = Yard.P[k * 3 + 2]; if (Math.Abs(x) < .46 && y > .20 && y < 1.1 && z > -.4 && z < 1.8 && Yard.C[k * 3 + 2] < .45 * Yard.C[k * 3] && Yard.C[k * 3 + 1] > .3 * Yard.C[k * 3]) ship.Add(new[] { x, y, z }); } Assert.Greater(ship.Count, 3500);
             Assert.AreEqual(.225, ship.Min(p => p[1]), .02); Assert.Less(ship.Max(p => p[1]), .95); Assert.Greater(ship.Min(p => p[2]), -.30, "before the doors"); Assert.Less(ship.Max(p => p[2]), 1.80); Assert.AreEqual(ship.Max(p => p[0]), -ship.Min(p => p[0]), .03, "as wide to the left as to the right");
         }
 

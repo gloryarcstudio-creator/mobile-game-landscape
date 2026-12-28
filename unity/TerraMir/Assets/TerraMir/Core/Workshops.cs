@@ -10,7 +10,7 @@ namespace TerraMir.Core
     public static class Workshops
     {
         // the colours of the roofs laid anew: those of the page (sRGB)
-        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 }, { "museum", 0x5F7F8F }, { "nhall", Herds.HALLTILE }, { "stable", Herds.STABLETILE }, { "inn", Herds.INNTILE }, { "windmill", Herds.MILLTILE } };      // steps U1040, U1041, U1042 (Core/Landmarks)
+        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 }, { "museum", 0x5F7F8F }, { "nhall", Herds.HALLTILE }, { "stable", Herds.STABLETILE }, { "inn", Herds.INNTILE }, { "windmill", Herds.MILLTILE }, { "school", Herds.SCHOOLTILE }, { "shipyard", Herds.SHIPTILE } };      // steps U1040, U1041, U1042 (Core/Landmarks)
         // mesh: the name of the model, with or without what stands before it; −1: its roof is the page's
         public static int Roof(string mesh) { string s = mesh.Substring(mesh.LastIndexOf(' ') + 1); return s.StartsWith("bld_", StringComparison.Ordinal) && ROOFS.TryGetValue(s.Substring(4).TrimEnd('2'), out int c) ? c : -1; }
         // a colour in a shade, linear; the shade is that of the colour as painted, so that a brush finds the colour under it again
