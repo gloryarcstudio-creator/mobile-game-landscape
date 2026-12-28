@@ -10,12 +10,12 @@ namespace TerraMir.Tests
     public class CorollasTests
     {
         const int S = Corollas.SIDE;
-        static (double light, double heart, double there) At(byte[] px, double u, double v) { int o = ((int)(v * S) * S * 2 + (int)(u * S * 2)) * 4; return (px[o] / 255.0, px[o + 1] / 255.0, px[o + 3] / 255.0); }
+        static (double light, double heart, double there) At(byte[] px, double u, double v) { int o = ((int)(v * Corollas.HIGH) * S * 2 + (int)(u * S * 2)) * 4; return (px[o] / 255.0, px[o + 1] / 255.0, px[o + 3] / 255.0); }
 
         [Test]
         public void ThePictureShowsABlossomAndALeaf()
         {
-            var px = Corollas.Picture(); Assert.AreEqual(S * 2 * S * 4, px.Length); Corollas.Blossom(0, 0, out double u, out double v); Assert.AreEqual(1, At(px, u, v).there); Assert.Greater(At(px, u, v).heart, .9, "the throat");
+            var px = Corollas.Picture(); Assert.AreEqual(S * 2 * Corollas.HIGH * 4, px.Length); Corollas.Blossom(0, 0, out double u, out double v); Assert.AreEqual(1, At(px, u, v).there); Assert.Greater(At(px, u, v).heart, .9, "the throat");
             for (int k = 0; k < 24; k++) { Corollas.Blossom(.5 * Math.Cos(k * .2618), .5 * Math.Sin(k * .2618), out u, out v); var p = At(px, u, v); Assert.AreEqual(1, p.there, .01, "petals all round"); Assert.Less(p.heart, .05); Assert.That(p.light, Is.InRange(.25, .95)); }
             for (int k = 0; k < 4; k++) { Corollas.Blossom(k % 2 * 2 - 1, k / 2 * 2 - 1, out u, out v); Assert.AreEqual(0, At(px, u, v).there, "nothing in the corners"); }
             for (int k = 1; k < 10; k++) { Corollas.Leaf(0, k * .1, out u, out v); var rib = At(px, u, v); Assert.AreEqual(1, rib.there, .01); Assert.AreEqual(0, rib.heart); Corollas.Leaf(.28, k * .1, out u, out v); if (k < 8) Assert.Less(At(px, u, v).light, rib.light, "the rib is paler than the blade"); Corollas.Leaf(.95, k * .1, out u, out v); Assert.AreEqual(0, At(px, u, v).there, "narrower than its card"); }
@@ -48,7 +48,7 @@ namespace TerraMir.Tests
         public void TheCacaosLeavesWearIt()
         {
             foreach (bool far in new[] { false, true }) { var m = LandBushes.Make(LandBushes.JUNGLE, far); Assert.Greater(Enumerable.Range(0, m.n).Count(k => m.twig[k * 3 + 2] == Corollas.CARD && m.twig[k * 3] > .5f), 100); Assert.Greater(Enumerable.Range(0, m.n).Count(k => m.twig[k * 3 + 2] == 0), 20, "wood and pods"); }
-            Assert.IsTrue(LandBushes.Make(LandBushes.SANDS, false).twig.All(v => v == 0));
+            foreach (string kind in LandBushes.Kinds) { var m = LandBushes.Make(kind, true); if (!kind.StartsWith("jungle")) Assert.IsFalse(Enumerable.Range(0, m.n).Any(k => m.twig[k * 3 + 2] == Corollas.CARD), kind + ": from afar whole leaves"); }
         }
     }
 }

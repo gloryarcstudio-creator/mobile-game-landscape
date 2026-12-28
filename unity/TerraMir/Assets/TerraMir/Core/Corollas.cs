@@ -8,11 +8,11 @@ namespace TerraMir.Core
 {
     public static class Corollas
     {
-        public const int SIDE = 128; public const float CARD = 8;       // two pictures side by side; the third number beside the place in the picture, by which Foliage.shader knows them
+        public const int SIDE = 128, ACROSS = 2 * SIDE, HIGH = 2 * SIDE; public const float CARD = 8;       // two pictures side by side, above them the sprig of Core/Sprigs; the third number beside the place in the picture, by which Foliage.shader knows them
         const double INSET = .012;                                      // so far from its edge a card ends
         // where a card's corner lies in the picture: a blossom's from -1 to 1 across and up; a leaf's across from -1 to 1 and from its stalk 0 to its tip 1
-        public static void Blossom(double x, double y, out double u, out double v) { u = .25 + x * (.25 - INSET); v = .5 + y * (.5 - 2 * INSET); }
-        public static void Leaf(double x, double t, out double u, out double v) { u = .75 + x * (.25 - INSET); v = 2 * INSET + t * (1 - 4 * INSET); }
+        public static void Blossom(double x, double y, out double u, out double v) { u = .25 + x * (.25 - INSET); v = .25 + y * (.25 - INSET); }
+        public static void Leaf(double x, double t, out double u, out double v) { u = .75 + x * (.25 - INSET); v = INSET + t * (.5 - 2 * INSET); }
 
         // a blossom whose middle is at p and which looks along o, a little like a funnel; far: flat. size: how far its petals reach. The light falls through petals: those that look down are not dark
         internal static void Flower(Sculpt m, Barks.Coat cards, double[] p, double[] o, double size, double[] hue, double turn, bool far, double deep = .20)
@@ -57,14 +57,14 @@ namespace TerraMir.Core
         // rows from below, 4 bytes a point
         public static byte[] Picture()
         {
-            var px = new byte[SIDE * 2 * SIDE * 4]; const int FINE = 3;
-            for (int j = 0; j < SIDE; j++) for (int i = 0; i < SIDE * 2; i++)
+            var px = new byte[ACROSS * HIGH * 4]; const int FINE = 3;
+            for (int j = 0; j < HIGH; j++) for (int i = 0; i < ACROSS; i++)
             {
                 double light = 0, heart = 0, there = 0; for (int q = 0; q < FINE * FINE; q++)
                 {
-                    double x = (i % SIDE + (q % FINE + .5) / FINE) / SIDE * 2 - 1, y = (j + (q / FINE + .5) / FINE) / SIDE * 2 - 1; bool on = i < SIDE ? Petals(x, y, out double l, out double h) : Blade(x, y, out l, out h); if (!on) continue; there++; light += l; heart += h;
+                    double x = (i % SIDE + (q % FINE + .5) / FINE) / SIDE * 2 - 1, y = (j % SIDE + (q / FINE + .5) / FINE) / SIDE * 2 - 1, h = 0, l; bool on = j >= SIDE ? Sprigs.Shade(y, (i + (q % FINE + .5) / FINE) / ACROSS, out l) : i < SIDE ? Petals(x, y, out l, out h) : Blade(x, y, out l, out h); if (!on) continue; there++; light += l; heart += h;
                 }
-                int o = (j * SIDE * 2 + i) * 4; if (there > 0) { light /= there; heart /= there; } else light = .62; px[o] = Byte(light); px[o + 1] = Byte(heart); px[o + 2] = 0; px[o + 3] = Byte(there / (FINE * FINE));
+                int o = (j * ACROSS + i) * 4; if (there > 0) { light /= there; heart /= there; } else light = .62; px[o] = Byte(light); px[o + 1] = Byte(heart); px[o + 2] = 0; px[o + 3] = Byte(there / (FINE * FINE));
             }
             return px;
         }
@@ -90,7 +90,7 @@ namespace TerraMir.Core
             heart = Soft(.27 + .05 * Math.Cos(5 * (Math.Atan2(y, x) - .31)), .13, r); if (r < .30) light = light * (1 - heart) + heart * (.66 - .42 * Soft(.10, .03, r)); for (int k = 0; k < 5; k++) { double a = k * 1.2566 + .9, dx = x - .085 * Math.Cos(a), dy = y - .085 * Math.Sin(a); if (dx * dx + dy * dy < .0016) { light = .95; heart = 1; } } return true;
         }
 
-        static bool Blade(double x, double y, out double light, out double heart)
+        internal static bool Blade(double x, double y, out double light, out double heart)
         {
             heart = 0; light = 0; double t = (y + .97) / 1.94; if (t < 0 || t > 1) return false; double side = Math.Abs(x), stalk = t < .06 ? .035 : 0, half = t < .035 ? 0 : .72 * Math.Pow(Math.Sin(Math.PI * Math.Pow((t - .035) / .965, .72)), .86) * (1 - .30 * Soft(.62, .95, t)) * (1 + .020 * Math.Sin(t * 44 + (x > 0 ? 1.4 : 0))); if (side > Math.Max(half, stalk)) return false;
             double rib = Soft(.040 * (1.15 - t), .010, side), run = (t - .30 * side * (1 - .3 * t)) * 9.5, near = Math.Abs(run - Math.Round(run)), fine = Soft(.13, .03, near) * Soft(.90, .78, t) * Soft(1.0, .75, side / Math.Max(.01, half)), bulge = .5 + .5 * Math.Cos((run - Math.Floor(run) - .62) * 2 * Math.PI) * Soft(.92, .80, t);

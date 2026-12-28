@@ -11,7 +11,7 @@ namespace TerraMir.Tests
     public class BerryBushTests
     {
         static MeshData[] grove; static MeshData Of(string name) { grove ??= MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes; return grove.First(m => m.name == name); }
-        static bool Red(MeshData m, int v) => m.twig[v * 3 + 2] == 0 && m.col[v * 3] > m.col[v * 3 + 1] * 3;
+        static bool Red(MeshData m, int v) => m.twig[v * 3 + 2] > Sprigs.BERRY && m.col[v * 3] > m.col[v * 3 + 1] * 3;
         static IEnumerable<(MeshData bush, MeshData made, bool far, bool ripe)> All()
         {
             var ways = BerryBush.Ways(Of(BerryBush.FULL)); foreach (bool far in new[] { false, true }) foreach (bool ripe in new[] { false, true }) { var b = Of(BerryBush.FULL + (far ? "__lod" : "")); yield return (b, BerryBush.Make(b, ripe ? ways : null, far), far, ripe); }
@@ -32,7 +32,7 @@ namespace TerraMir.Tests
         {
             foreach (var (bush, m, far, ripe) in All())
             {
-                int red = Enumerable.Range(0, m.n).Count(v => Red(m, v)); if (!ripe) { Assert.AreEqual(0, red, bush.name); continue; } Assert.Greater(red, far ? 50 : 300, bush.name);
+                int red = Enumerable.Range(0, m.n).Count(v => Red(m, v)); if (!ripe) { Assert.AreEqual(0, red, bush.name); continue; } Assert.Greater(red, far ? 50 : 240, bush.name);
                 var up = new List<(double x, double y, double z)>(); for (int v = 0; v < m.n; v++) if (Red(m, v)) up.Add((m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])); for (int side = 0; side < 4; side++) { double a = side * Math.PI / 2; Assert.IsTrue(up.Exists(p => p.x * Math.Cos(a) + p.z * Math.Sin(a) > .15), bush.name + ": berries on every side"); }
             }
         }

@@ -14,7 +14,7 @@ namespace TerraMir
             get
             {
                 if (picture != null) return picture; var from = Corollas.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-                picture = new Texture2D(Corollas.SIDE * 2, Corollas.SIDE, TextureFormat.RGBA32, true, true) { name = "Corolla", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true); return picture;
+                picture = new Texture2D(Corollas.ACROSS, Corollas.HIGH, TextureFormat.RGBA32, true, true) { name = "Corolla", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true); return picture;
             }
         }
 

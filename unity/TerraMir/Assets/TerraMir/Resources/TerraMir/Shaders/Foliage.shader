@@ -66,6 +66,13 @@ Shader "TerraMir/Foliage"
             float flutter = sin(_Breeze * 2.15 + branchPhase) * .008 * tipWind;
             v.vertex.x += sin(_Breeze + phaseWind) * .028 * tipWind + flutter;
             v.vertex.z -= sin(_Breeze * .73 + phaseWind * .8) * .014 * tipWind;
+            // step U1018: a berry (Core/Sprigs): its card is drawn apart from its middle, always towards the camera; leafPos, which only leaves need, tells from where the sun shines on it
+            if (v.texcoord1.z > 8.5)
+            {
+                float3 across = normalize(mul(UNITY_MATRIX_V[0].xyz, (float3x3)unity_ObjectToWorld)), upright = normalize(mul(UNITY_MATRIX_V[1].xyz, (float3x3)unity_ObjectToWorld));
+                v.vertex.xyz += (across * v.texcoord1.x + upright * (v.texcoord1.y * (v.texcoord1.z > 9.5 ? 1.6 : 1))) * frac(v.texcoord1.z);
+                o.leafPos = float3(dot(UNITY_MATRIX_V[0].xyz, _WorldSpaceLightPos0.xyz), dot(UNITY_MATRIX_V[1].xyz, _WorldSpaceLightPos0.xyz), dot(UNITY_MATRIX_V[2].xyz, _WorldSpaceLightPos0.xyz));
+            }
             #ifdef UNITY_PASS_SHADOWCASTER
             o.deep = 9; o.apart = 9;
             #else
@@ -91,7 +98,17 @@ Shader "TerraMir/Foliage"
             else if (_LeafLens > 0 && IN.face < 0 && IN.deep < _LeafLens + 2.6 && (IN.sprig.z > 2.5 && IN.sprig.z < 5.5 || IN.sprig.z < .5 && IN.sprig.w > .45)) clip(-1);
             #endif
             float3 c = IN.color.rgb;
-            // step U1015: a blossom or a leaf (Core/Corollas): red its light, green the yellow throat
+            // step U1018: a berry: a round ball on a flat card, light towards the sun, dark at its rim, with a glint and the dry end of its blossom below
+            if (IN.sprig.z > 8.5)
+            {
+                float2 at = IN.sprig.xy; float off = dot(at, at); clip(1 - off);
+                float3 n = float3(at, sqrt(1 - off)), sun = normalize(IN.leafPos + float3(0, 0, .001));
+                c *= lerp(.42, 1.12, smoothstep(-.7, .9, dot(n, sun))) * (1 - .30 * off * off);
+                c *= lerp(.38, 1, smoothstep(.10, .24, length((at - float2(.10, -.66)) * float2(1, 1.7))));
+                c += (float3(.85, .85, .85) - c) * .62 * smoothstep(.90, .975, dot(n, normalize(sun + float3(0, .1, 1))));
+                o.Albedo = c; o.Alpha = 1; o.Gloss = 1; return;
+            }
+            // step U1015: a blossom or a leaf (Core/Corollas) or a sprig of leaves (Core/Sprigs): red its light, green the yellow throat
             if (IN.sprig.z > 7.5)
             {
                 float4 petal = tex2D(_Corolla, IN.sprig.xy);

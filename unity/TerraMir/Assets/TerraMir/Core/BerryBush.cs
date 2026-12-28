@@ -1,5 +1,6 @@
 // Step U960: the bush with berries. Each berry was a little double pyramid of one red, and from afar a bush had none at all, so that one did not see which of them were worth a walk. The bush of the groves keeps its shape:
 // round berries hang on it in bunches where the old ones were, and one spot for each bunch from afar. The other lands have bushes of their own (Core/LandBushes).
+// Step U1018: from close by it is covered with sprigs of leaves (Core/Sprigs), and its berries are round and shine.
 using System;
 using System.Collections.Generic;
 
@@ -36,41 +37,54 @@ namespace TerraMir.Core
             return best;
         }
 
+        // step U1018: which corners are the round body of the bush; the rest are its berries and the paper tufts that stood out of it
+        static bool[] Body(MeshData bush)
+        {
+            var up = new int[bush.n]; var at = new Dictionary<(int, int, int), int>(); for (int v = 0; v < bush.n; v++) { var key = (Step(bush.pos[v * 3]), Step(bush.pos[v * 3 + 1]), Step(bush.pos[v * 3 + 2])); if (at.TryGetValue(key, out int one)) up[v] = one; else at[key] = up[v] = v; }
+            int Root(int v) { while (up[v] != v) v = up[v] = up[up[v]]; return v; } static int Step(float x) => (int)Math.Round(x * 1e4);
+            for (int t = 0; t + 2 < bush.idx.Length; t += 3) for (int q = 1; q < 3; q++) up[Root(bush.idx[t + q])] = Root(bush.idx[t]);
+            var many = new int[bush.n]; for (int v = 0; v < bush.n; v++) many[Root(v)]++; var body = new bool[bush.n]; for (int v = 0; v < bush.n; v++) body[v] = many[Root(v)] >= 50; return body;
+        }
+
         // bush: one of the groves' (its own berries are left out); ways: null for a bush that has been picked
         public static MeshData Make(MeshData bush, List<double[]> ways, bool far)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); var twig = new List<float>(); var now = new int[bush.n];
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri); var own = new List<float>(); var now = new int[bush.n]; var body = Body(bush);
             for (int v = 0; v < bush.n; v++)
             {
-                if (Berry(bush, v)) { now[v] = -1; continue; } var c = new double[] { bush.col[v * 3], bush.col[v * 3 + 1], bush.col[v * 3 + 2] };
-                now[v] = m.Corner(At(bush.pos, v), At(bush.nor, v), c); for (int q = 0; q < 3; q++) twig.Add(bush.twig[v * 3 + q]);
+                if (Berry(bush, v) || !far && !body[v]) { now[v] = -1; continue; } double inner = far ? 1 : WITHIN; var c = new double[] { bush.col[v * 3] * inner, bush.col[v * 3 + 1] * inner, bush.col[v * 3 + 2] * inner };
+                now[v] = m.Corner(At(bush.pos, v), At(bush.nor, v), c); for (int q = 0; q < 3; q++) own.Add(bush.twig[v * 3 + q]);
             }
             for (int t = 0; t + 2 < bush.idx.Length; t += 3) { int a = now[bush.idx[t]], b = now[bush.idx[t + 1]], c = now[bush.idx[t + 2]]; if (a >= 0 && b >= 0 && c >= 0) m.Face(a, b, c); }
-            if (ways != null) for (int k = 0; k < ways.Count; k++) Bunch(m, bush, ways[k], k, far);
-            int all = m.Count; while (twig.Count < all * 3) twig.Add(0); return new MeshData { name = bush.name, n = all, pos = Floats(pos), nor = Floats(nor), col = Floats(col), twig = twig.ToArray(), own = new float[0], idx = tri.ToArray(), first = new float[0] };
+            var cards = new Barks.Coat(); var fruit = new Sprigs.Fruit(); if (!far) Leafy(m, cards, bush, body); if (ways != null) for (int k = 0; k < ways.Count; k++) Bunch(m, fruit, bush, ways[k], k, far);
+            var twig = new float[m.Count * 3]; own.CopyTo(twig); for (int k = 0; k < cards.At.Count; k++) { int v = cards.At[k] * 3; twig[v] = (float)cards.U[k]; twig[v + 1] = (float)cards.V[k]; twig[v + 2] = Corollas.CARD; } fruit.Into(twig);
+            return new MeshData { name = bush.name, n = m.Count, pos = Floats(pos), nor = Floats(nor), col = Floats(col), twig = twig, own = new float[0], idx = tri.ToArray(), first = new float[0] };
+        }
+
+        // sprigs all over the body, lying on it like shingles with their ends off it
+        public const int SPRIGS = 190; const double WITHIN = .58;      // how light the body is between them
+        static void Leafy(Sculpt m, Barks.Coat cards, MeshData bush, bool[] body)
+        {
+            var idx = new List<int>(); for (int t = 0; t + 2 < bush.idx.Length; t += 3) if (body[bush.idx[t]]) { for (int q = 0; q < 3; q++) idx.Add(bush.idx[t + q]); } var skin = new MeshData { pos = bush.pos, idx = idx.ToArray() };
+            for (int k = 0; k < SPRIGS; k++)
+            {
+                double y = 1 - 1.42 * (k + .5) / SPRIGS, flat = Math.Sqrt(1 - y * y), w = k * 2.399963, turn = 2 * Math.PI * Sculpt.Dice(k, 1018), tone = Sculpt.Dice(k, 1019); var d = new[] { Math.Cos(w) * flat, y, Math.Sin(w) * flat }; double r = Skin(skin, d); if (r <= 0) continue;
+                var u = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? new double[] { 0, 1, 0 } : new double[] { 1, 0, 0 })); var v = Rounding.Cross(d, u); double a = Math.Cos(turn), b = Math.Sin(turn); var p = new double[3]; var o = new double[3]; for (int q = 0; q < 3; q++) { p[q] = d[q] * r * .97 + (q == 1 ? MIDDLE : 0); o[q] = d[q] * .42 + u[q] * a + v[q] * b + (q == 1 ? .30 : 0); }
+                double[] own = null; double least = 1e9; for (int e = 0; e < bush.n; e++) { if (!body[e]) continue; var g = Sculpt.Less(At(bush.pos, e), p); double far = Rounding.Dot(g, g); if (far < least) { least = far; own = new double[] { bush.col[e * 3], bush.col[e * 3 + 1], bush.col[e * 3 + 2] }; } }      // the colour the bush has there
+                double size = .118 * (.85 + .35 * Sculpt.Dice(k, 1020)), light = .88 + .30 * tone; Sprigs.Sprig(m, cards, p, Sculpt.Unit(o), d, size, size * .44, Mixed(own, new double[3], .35), new[] { own[0] * light + .02 * tone, own[1] * light, own[2] * light * .9 }, 1.12);
+            }
         }
         static float[] Floats(List<double> a) { var r = new float[a.Count]; for (int k = 0; k < r.Length; k++) r[k] = (float)a[k]; return r; }
 
-        static void Bunch(Sculpt m, MeshData bush, double[] d, int k, bool far)
+        static void Bunch(Sculpt m, Sprigs.Fruit fruit, MeshData bush, double[] d, int k, bool far)
         {
             double r = Skin(bush, d); if (r <= 0) return; var mid = new[] { d[0] * r, MIDDLE + d[1] * r, d[2] * r }; if (mid[1] < .09) return; var skin = Mixed(RED, DARK, Sculpt.Dice(k, 3) * .8);
-            if (far) { Ball(m, new[] { mid[0] + d[0] * .008, mid[1] + d[1] * .008, mid[2] + d[2] * .008 }, SIZE * 1.75, skin, d, 4, 1); return; }
-            var u = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? new double[] { 0, 1, 0 } : new double[] { 1, 0, 0 })); var v = Rounding.Cross(d, u); int many = 3 + (Sculpt.Dice(k, 7) > .6 ? 1 : 0); for (int q = 0; q < many; q++)
+            if (far) { Sprigs.Berry(m, fruit, new[] { mid[0] + d[0] * .008, mid[1] + d[1] * .008, mid[2] + d[2] * .008 }, SIZE * 1.75, false, d, skin); return; }
+            var u = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? new double[] { 0, 1, 0 } : new double[] { 1, 0, 0 })); var v = Rounding.Cross(d, u); int many = 4 + (Sculpt.Dice(k, 7) > .5 ? 1 : 0); for (int q = 0; q < many; q++)
             {
-                double a = 2 * Math.PI * q / many + k, off = SIZE * 1.12, s = SIZE * (.86 + .3 * Sculpt.Dice(k, q + 11)), x = Math.Cos(a) * off, y = Math.Sin(a) * off, o = SIZE * (.35 + .4 * Sculpt.Dice(q, k)); Ball(m, new[] { mid[0] + u[0] * x + v[0] * y + d[0] * o, mid[1] + u[1] * x + v[1] * y + d[1] * o, mid[2] + u[2] * x + v[2] * y + d[2] * o }, s, Mixed(skin, LIGHT, Sculpt.Dice(q, k + 5) * .5), d, 6, 2);
+                double a = 2 * Math.PI * q / many + k, off = SIZE * (1.0 + .7 * Sculpt.Dice(q, k + 21)), s = SIZE * (.86 + .3 * Sculpt.Dice(k, q + 11)), x = Math.Cos(a) * off, y = Math.Sin(a) * off, o = SIZE * (.35 + .4 * Sculpt.Dice(q, k)); Sprigs.Berry(m, fruit, new[] { mid[0] + u[0] * x + v[0] * y + d[0] * o, mid[1] + u[1] * x + v[1] * y + d[1] * o, mid[2] + u[2] * x + v[2] * y + d[2] * o }, s, false, d, Mixed(skin, LIGHT, Sculpt.Dice(q, k + 5) * .5));
             }
         }
         static double[] Mixed(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
-
-        // a ball of a few faces, lighter on the side that looks outwards and up
-        static void Ball(Sculpt m, double[] at, double r, double[] c, double[] way, int sides, int rings)
-        {
-            int Point(double x, double y, double z) => m.Corner(new[] { at[0] + x * r, at[1] + y * r, at[2] + z * r }, new[] { x, y, z }, c, .78 + .16 * Math.Max(0, y) + .14 * Math.Max(0, x * way[0] + y * way[1] + z * way[2]));
-            int top = Point(0, 1, 0), first = m.Count; for (int q = 1; q <= rings; q++) { double v = Math.PI * q / (rings + 1), wide = Math.Sin(v), y = Math.Cos(v); for (int i = 0; i < sides; i++) { double a = 2 * Math.PI * (i + .5 * q) / sides; Point(Math.Cos(a) * wide, y, Math.Sin(a) * wide); } }
-            int low = Point(0, -1, 0); for (int i = 0; i < sides; i++)
-            {
-                int n = (i + 1) % sides; m.Face(top, first + n, first + i); for (int q = 0; q + 1 < rings; q++) { int a = first + q * sides + i, b = first + q * sides + n, e = a + sides, f = b + sides; m.Face(a, b, e); m.Face(b, f, e); } int last = first + (rings - 1) * sides; m.Face(low, last + i, last + n);
-            }
-        }
     }
 }

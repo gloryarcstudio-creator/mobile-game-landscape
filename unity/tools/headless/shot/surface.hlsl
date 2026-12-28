@@ -4,6 +4,7 @@ struct UnityIndirect { float3 diffuse, specular; };
 struct UnityGI { UnityLight light; UnityIndirect indirect; };
 struct UnityGIInput { UnityLight light; float3 worldPos; float atten; };
 UnityGI UnityGlobalIllumination(UnityGIInput d, float occlusion, float3 n) { UnityGI g = (UnityGI)0; g.light = d.light; g.light.color *= d.atten; return g; }
+#define _WorldSpaceLightPos0 _SunDir
 float4 _SunColor, _SunDir, _SpecColor, _MainTex_ST, _AmbientSky, _AmbientGround;
 float4 _ShadowRows[4], _ShadowSize;      // _ShadowSize: 1 / size, strength, normal bias in metres, how far from the camera there are shadows
 Texture2D _ShadowTex; SamplerState sampler_ShadowTex;

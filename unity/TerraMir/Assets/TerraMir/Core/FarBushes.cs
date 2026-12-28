@@ -11,26 +11,26 @@ namespace TerraMir.Core
         static readonly double[] BLUE = Evening.Lin(0x3a58b4), INDIGO = Evening.Lin(0x283a86), BLOOM = Evening.Lin(0x86a4e2), FROST = Evening.Lin(0x86b58c), COLD = Evening.Lin(0x44805f), NIGHT = Evening.Lin(0x24493f), TWIG = Evening.Lin(0x8a5440), SNOW_TOP = { .90, .94, .98 }, SNOW_EDGE = { .64, .74, .87 };
         static readonly double[] GLOSS = Evening.Lin(0x4f9a38), LUSH = Evening.Lin(0x7dbb45), UNDER = Evening.Lin(0x2c6330), COPPER = Evening.Lin(0xc9764a), TRUNK = Evening.Lin(0x7c5a41); static readonly double[][] PODS = { Evening.Lin(0xf2b325), Evening.Lin(0xe9852a), Evening.Lin(0xb23c38), Evening.Lin(0xd9c43a) };
 
-        static void Blueberry(Sculpt m, bool ripe, bool far)
+        static void Blueberry(Sculpt m, bool ripe, bool far, Barks.Coat cards, Sprigs.Fruit fruit)
         {
-            Within(m, .19, .15, .19, Mixed(NIGHT, COLD, .45), far, .085, .030); int boughs = far ? 10 : 15;
+            Within(m, far ? null : cards, .19, .15, .19, Mixed(NIGHT, COLD, .45), far, .085, .030); int boughs = far ? 10 : 15;
             for (int k = 0; k < boughs; k++)
             {
                 bool tall = k < 5; double w = 2.4 * k + .5 * Sculpt.Dice(k, 31), lean = tall ? .05 + .025 * k : .22 + .10 * Sculpt.Dice(k, 32), high = (tall ? .48 : .36) + .06 * (Sculpt.Dice(k, 33) - .5) - (tall ? 0 : lean * .2), c = Math.Cos(w), s = Math.Sin(w), foot = .02 + .06 * Sculpt.Dice(k, 34);
                 double[] P(double t) { double r = foot + (lean - foot) * Math.Pow(t, 1.25) + .007 * Math.Sin(t * 8 + k); return new[] { c * r, high * t * (1.12 - .12 * t), s * r }; }
-                m.Stick(far ? new[] { P(0), P(1) } : new[] { P(0), P(.4), P(.75), P(1.04) }, far ? new[] { .011, .005 } : new[] { .010, .008, .006, .003 }, TWIG, t => .6 + .5 * t, far ? 3 : 4);
-                int leaves = far ? 9 : 16; for (int q = 0; q < leaves; q++)
+                m.Stick(far ? new[] { P(0), P(1) } : new[] { P(0), P(.4), P(.72), P(k < 3 || k % 3 != 0 ? .92 : 1.04) }, far ? new[] { .011, .005 } : new[] { .010, .008, .006, .003 }, TWIG, t => .6 + .5 * t, far ? 3 : 4);
+                int leaves = far ? 9 : 11; for (int q = 0; q < leaves; q++)
                 {
                     double t = Math.Min(1, .20 + .84 * (q + .5 * Sculpt.Dice(q, k + 35)) / leaves), a = q * 2.4 + k, l = (far ? .128 : .094) * (.8 + .4 * Sculpt.Dice(q, k + 36)); var p = P(t); var d = Sculpt.Unit(new[] { Math.Cos(a) + c * .5, .15 + .45 * t, Math.Sin(a) + s * .5 });
-                    Blade(m, p, d, l, far ? .046 : .0275, .55, Mixed(COLD, FROST, .25 + .55 * t * Sculpt.Dice(q, k + 37)), Mixed(NIGHT, COLD, .5));
+                    Leaves(m, far ? null : cards, p, d, l, far ? .046 : .0275, .55, Mixed(COLD, FROST, .25 + .55 * t * Sculpt.Dice(q, k + 37)), Mixed(NIGHT, COLD, .5));
                 }
                 // three broad cushions lie over the middle, smaller ones slope outwards on the lower boughs; a few boughs have shed theirs
                 if (k < 3 || k % 3 != 0) { var end = P(k < 3 ? .97 : .93); double wide = (k < 3 ? .106 - .012 * k : tall ? .080 : .072) * (.88 + .24 * Sculpt.Dice(k, 38)); Cushion(m, new[] { end[0], end[1] + .004, end[2] }, wide, k < 3 ? .058 : .040, w, k < 3 ? .12 : .42, k, far); }
-                if (!ripe) continue; bool bare = k > 2 && k % 3 == 0; if (k == 0 || k == 1) continue; int bunches = far && !bare ? 1 : 2; for (int q = 0; q < bunches; q++)      // on the outer side, below the cushion
+                if (!ripe) continue; bool bare = k > 2 && k % 3 == 0; if (k == 0 || k == 1) continue; const int bunches = 2; for (int q = 0; q < bunches; q++)      // on the outer side, below the cushion
                 {
                     double t = bare ? .96 - .26 * q : .80 - .24 * q, turn = w + (q == 0 ? .25 : -.45) * (k % 2 == 0 ? 1 : -1); var p = P(t); double off = bare ? .038 : .074, x = p[0] + Math.Cos(turn) * off, z = p[2] + Math.Sin(turn) * off;
-                    if (far) { Berry(m, new[] { x, p[1] - .004, z }, .036, 1, Mixed(BLUE, INDIGO, Sculpt.Dice(k, 39) * .5)); continue; }
-                    for (int e = 0; e < 3; e++) { double a = 2 * Math.PI / 3 * e + k, size = .0205 * (.85 + .3 * Sculpt.Dice(e, k + 40)); Frosted(m, new[] { x + Math.Cos(a) * .021, p[1] - .010 * (e % 2), z + Math.Sin(a) * .021 }, size, Mixed(BLUE, INDIGO, Sculpt.Dice(e, k + 41) * .8)); }
+                    if (far) { Sprigs.Berry(m, fruit, new[] { x, p[1] - .004, z }, .030, false, Out(p, turn), Mixed(BLUE, INDIGO, Sculpt.Dice(k, 39) * .5)); continue; }
+                    for (int e = 0; e < 4; e++) { double a = 2 * Math.PI / 4 * e + k, size = .0205 * (.85 + .3 * Sculpt.Dice(e, k + 40)); Sprigs.Berry(m, fruit, new[] { x + Math.Cos(a) * .021, p[1] - .010 * (e % 2), z + Math.Sin(a) * .021 }, size, false, Out(p, turn + .6 * Math.Sin(a)), Mixed(Mixed(BLUE, INDIGO, Sculpt.Dice(e, k + 41) * .8), BLOOM, .16)); }
                 }
             }
         }
@@ -38,21 +38,14 @@ namespace TerraMir.Core
         // a cushion of snow over a bough: flat, with lobes round its edge, blue where it turns under. way, slope: which side it leans to and how much
         static void Cushion(Sculpt m, double[] at, double r, double high, double way, double slope, int seed, bool far)
         {
-            int sides = far ? 7 : 10; var rings = far ? new[] { (.80, .55), (1.0, -.25) } : new[] { (.55, .90), (.90, .48), (.98, -.28) }; double c = Math.Cos(way), s = Math.Sin(way); int top = m.Corner(new[] { at[0], at[1] + high, at[2] }, new[] { c * slope * .5, 1, s * slope * .5 }, SNOW_TOP), first = m.Count;
+            // step U1018: from close by it was a slab with corners; now it swells and turns under softly
+            int sides = far ? 7 : 12; var rings = far ? new[] { (.80, .55), (1.0, -.25) } : new[] { (.45, .93), (.80, .70), (1.0, .22), (.96, -.14), (.72, -.28) }; double c = Math.Cos(way), s = Math.Sin(way); int top = m.Corner(new[] { at[0], at[1] + high, at[2] }, new[] { c * slope * .5, 1, s * slope * .5 }, SNOW_TOP), first = m.Count;
             foreach (var (wide, up) in rings) for (int k = 0; k < sides; k++)
             {
-                double a = 2 * Math.PI * k / sides + seed, lobe = .80 + .30 * Sculpt.Dice(k / 2, seed + 51) + .16 * (k % 2), l = r * wide * (up > .8 ? 1 : lobe), x = Math.Cos(a) * l, z = Math.Sin(a) * l, n = up > .8 ? .35 : up > 0 ? .9 : 1.4, past = Math.Max(0, x * c + z * s), hang = up < 0 ? .012 * Sculpt.Dice(k, seed + 52) : 0;
-                m.Corner(new[] { at[0] + x, at[1] + high * up - slope * past - hang, at[2] + z }, Sculpt.Unit(new[] { Math.Cos(a) * n + c * slope * .5, up > 0 ? 1 : -.1, Math.Sin(a) * n + s * slope * .5 }), Mixed(SNOW_EDGE, SNOW_TOP, up > .8 ? 1 : up > 0 ? .80 : .10));
+                double a = 2 * Math.PI * k / sides + seed, lobe = far ? .80 + .30 * Sculpt.Dice(k / 2, seed + 51) + .16 * (k % 2) : 1 + .15 * Math.Sin(a * 3 + seed * 1.7) + .08 * Math.Sin(a * 5 + seed * 2.9), l = r * wide * (up > .8 ? 1 : lobe), x = Math.Cos(a) * l, z = Math.Sin(a) * l, n = up > .8 ? .35 : up > .3 ? .8 : up > 0 ? 1.6 : 1.4, past = Math.Max(0, x * c + z * s), hang = up < .2 ? .012 * (far ? Sculpt.Dice(k, seed + 52) : .5 + .5 * Math.Sin(a * 4 + seed)) : 0;
+                m.Corner(new[] { at[0] + x, at[1] + high * up - slope * past - hang, at[2] + z }, Sculpt.Unit(new[] { Math.Cos(a) * n + c * slope * .5, up > .2 ? 1 : up > 0 ? .45 : -.1 + up, Math.Sin(a) * n + s * slope * .5 }), Mixed(SNOW_EDGE, SNOW_TOP, up > .8 ? 1 : up > .3 ? .90 : up > 0 ? .62 : .10));
             }
             for (int k = 0; k < sides; k++) { int n = (k + 1) % sides; m.Face(top, first + n, first + k); for (int q = 0; q + 1 < rings.Length; q++) { int a = first + q * sides + k, b = first + q * sides + n; m.Face(a, b, a + sides); m.Face(b, b + sides, a + sides); } }
-        }
-
-        // a blueberry: dark below, on top the bloom that rubs off
-        static void Frosted(Sculpt m, double[] at, double r, double[] c)
-        {
-            int Point(double x, double y, double z) => m.Corner(new[] { at[0] + x * r, at[1] + y * r, at[2] + z * r }, new[] { x, y, z }, Mixed(c, BLOOM, Math.Max(0, y) * .55)); int top = Point(0, 1, 0), first = m.Count; const int SIDES = 5;
-            for (int q = 0; q < 2; q++) for (int k = 0; k < SIDES; k++) { double a = 2 * Math.PI * (k + .5 * q) / SIDES, v = Math.PI * (q + 1) / 3; Point(Math.Cos(a) * Math.Sin(v), Math.Cos(v), Math.Sin(a) * Math.Sin(v)); }
-            int low = Point(0, -1, 0); for (int k = 0; k < SIDES; k++) { int n = (k + 1) % SIDES, a = first + k, b = first + n; m.Face(top, b, a); m.Face(a, b, a + SIDES); m.Face(b, b + SIDES, a + SIDES); m.Face(low, a + SIDES, b + SIDES); }
         }
 
         static void Cacao(Sculpt m, bool ripe, bool far, Barks.Coat cards)
