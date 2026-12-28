@@ -24,7 +24,7 @@ namespace TerraMir.Tests
 
         static IEnumerable<TestCaseData> Tools()
         {
-            TestCaseData One(string name, string file, string type, int hands, Action<Folk.Person> what, Func<Folk.Person, double, Handwork.Held> at) => new TestCaseData(file, type, hands, what, at).SetArgDisplayNames(name);
+            TestCaseData One(string name, string file, string type, int hands, Action<Folk.Person> what, Func<Folk.Person, double, Handwork.Held> at) => new TestCaseData(file, type, hands, what, at).SetName("In the hands: " + name);
             yield return One("hammer", "smithmesh", "hammer", 1, f => f.Smith = true, Handwork.Hammer);
             yield return One("blade on the stone", "smithmesh", "blade", 2, f => f.Grind = f.GrOn = true, (f, t) => Handwork.Blade(f));
             yield return One("blade looked at", "smithmesh", "blade", 2, f => f.Grind = true, (f, t) => Handwork.Blade(f));
