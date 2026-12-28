@@ -15,7 +15,7 @@ namespace TerraMir
         public LandView View;
         public Camera Cam;
 
-        Mesh hammer, shoe, forge, stone, blade, spark;
+        Mesh hammer, shoe, forge, stone, blade, spark; DecorView wares;
         Material mat, shoeMat, glowMat, sparkMat;
         Vector4 hot, cold;
         readonly Matrix4x4[] glowM = new Matrix4x4[60], hamM = new Matrix4x4[12], stoneM = new Matrix4x4[60], bladeM = new Matrix4x4[12], sparkM = new Matrix4x4[Smithy.SPK];
@@ -87,10 +87,14 @@ namespace TerraMir
             }
             if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(forge, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
 
-            int n = 0, s = 0, b = 0;
+            int n = 0, s = 0, b = 0; bool held = Handwork.On(View.Land);
             foreach (var f in folk.People)
-                if (f.Rest && f.Smith && f.RestC >= 0 && n < hamM.Length)
-                    hamM[n++] = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .33f, -.09f), AboutX(Smithy.HamAngle(f, t)), Vector3.one);
+            {
+                if (!f.Rest || !f.Smith || f.RestC < 0 || n >= hamM.Length) continue;
+                hamM[n++] = held ? FolkView.InHand(f, Handwork.Hammer(f, t)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .33f, -.09f), AboutX(Smithy.HamAngle(f, t)), Vector3.one);
+                if (!held) continue; if (wares == null) wares = View.GetComponent<DecorView>();      // step U1027: the horseshoe in the tongs
+                if (wares != null && wares.Moving("tongs", out var tongs, out var steel)) Draws.One(tongs, FolkView.InHand(f, Handwork.Tongs), steel, 0);
+            }
             if (n > 0) Draws.Instanced(hammer, 0, mat, hamM, n, null, ShadowCastingMode.On, true);
 
             foreach (int c in folk.CellsOf(Folk.T_GRIND))
@@ -101,7 +105,7 @@ namespace TerraMir
                 stoneM[s++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot) * AboutX(-S.A), Vector3.one);
                 var P = sm.Grinder(c);
                 if (P != null && b < bladeM.Length)
-                    bladeM[b++] = FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.03f, .27f, -.12f), AboutX(P.GrOn ? .35 : -.2), Vector3.one);
+                    bladeM[b++] = held ? FolkView.InHand(P, Handwork.Blade(P)) : FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.03f, .27f, -.12f), AboutX(P.GrOn ? .35 : -.2), Vector3.one);
             }
             if (s > 0) Draws.Instanced(stone, 0, mat, stoneM, s, null, ShadowCastingMode.On, true);
             if (b > 0) Draws.Instanced(blade, 0, mat, bladeM, b, null, ShadowCastingMode.Off, true);

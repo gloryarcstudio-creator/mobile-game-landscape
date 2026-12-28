@@ -47,7 +47,7 @@ namespace TerraMir.Core
             decor.Pose(c, out _, out _, out _, out double r);
             for (int k = 0; k < 2; k++)
             {
-                decor.Local(c, px + .07, .52, .02, out double x, out double y, out double z);
+                decor.Local(c, px + .07, Handwork.On(land) ? Handwork.BENCH + .0275 : .52, .02, out double x, out double y, out double z);
                 double a = r + Math.PI / 2 + (R() - .5) * 1.6, sp = .35 + R() * .4;
                 if (Shav.Count >= MAX_SHAV) Shav.RemoveAt(0);
                 Shav.Add(new Shaving { X = x, Y = y, Z = z, Vx = Math.Sin(a) * sp, Vz = Math.Cos(a) * sp, Vy = .5 + R() * .6, Ry = R() * 6, Rx = R() * 6, C = c, Gy = gy });
@@ -69,7 +69,7 @@ namespace TerraMir.Core
                 if (f.WbS) { f.WbS = false; Shave(c, .18); }
             }
             P.Px = px;
-            folk.BanLocal(c, px * .55, -.34, out f.X, out f.Z);
+            folk.BanLocal(c, px * .55, Handwork.On(land) ? -.22 : -.34, out f.X, out f.Z);      // step U1027: nearer to a lower bench
         }
 
         // updateBenches: a plane no one held this frame slides back (3 a second); the shavings fly (falling 3.2, turning)

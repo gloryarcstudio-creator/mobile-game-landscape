@@ -84,10 +84,17 @@ namespace TerraMir
             return SiteView.Copy(from, c);
         }
         void Drop(Kind k) { if (houses != null) houses.Thaw(k.Mesh); Distant.Forget(k.Mesh); if (k.Whole != k.Mesh) { Distant.Forget(k.Whole); Destroy(k.Whole); } Destroy(k.Mesh); }
+        // step U1027 (Core/Handwork): what somebody works at is within their reach
+        static void Fit(Mesh m)
+        {
+            string type = m.name.Replace("Building ", ""); if (!Handwork.Fits(type)) return; var v = m.vertices;
+            for (int k = 0; k < v.Length; k++) { double x = v[k].x, y = v[k].y, z = -v[k].z; Handwork.Fit(type, ref x, ref y, ref z); v[k] = new Vector3((float)x, (float)y, -(float)z); }
+            m.vertices = v; m.RecalculateBounds();
+        }
         static void Dress(Mesh m, bool roof)
         {
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            SiteView.Straighten(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip);
+            SiteView.Straighten(m); Fit(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip);
             var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m);   // step U728: round after that
             SiteView.Leaf(m, bushes); SiteView.Leaf(m, made, Dooryard.Sway);
         }

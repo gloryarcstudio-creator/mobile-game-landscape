@@ -47,7 +47,7 @@ namespace TerraMir
             {
                 if (!f.Rest || !f.Chop || f.RestC < 0 || n >= axeM.Length) continue;
                 double ang = Pastimes.Swing(Pastimes.ChopV(t, f.Ct));
-                axeM[n++] = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .3f, -.05f), Quaternion.AngleAxis(-(float)(ang * Mathf.Rad2Deg), Vector3.right), Vector3.one);
+                axeM[n++] = Handwork.On(View.Land) ? FolkView.InHand(f, Handwork.Axe(f, t)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .3f, -.05f), Quaternion.AngleAxis(-(float)(ang * Mathf.Rad2Deg), Vector3.right), Vector3.one);
             }
             if (n > 0) Draws.Instanced(axe, 0, mat, axeM, n, null, ShadowCastingMode.On, true);
 

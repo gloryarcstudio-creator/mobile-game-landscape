@@ -171,6 +171,9 @@ namespace TerraMir
 
         // f.g.matrix: where the figure stands, and g.rotation (order YXZ): the facing, then leaning back in a rocking chair
         // or lying in a hammock (step U49), then swaying to the accordion at a fire pit (step U50)
+        // step U1027 (Core/Handwork): a tool in the hands of f
+        public static Matrix4x4 InHand(Folk.Person f, in Handwork.Held q) => Body(f) * Matrix4x4.TRS(new Vector3((float)q.X, (float)q.Y, -(float)q.Z),
+            Quaternion.AngleAxis(-(float)(q.Ax * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis(-(float)(q.Ay * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis((float)(q.Az * Mathf.Rad2Deg), Vector3.forward), Vector3.one * (float)q.K);
         public static Matrix4x4 Body(Folk.Person f)
         {
             Folk.Drawn(f, out double x, out double y, out double z);
@@ -242,6 +245,8 @@ namespace TerraMir
             var cam = Camera.main; var way = cam != null ? cam.transform.forward : Vector3.forward; idle ??= k => Folk.People[k].State == "idle" && !still(k) && !Folk.People[k].Cheer && !Folk.People[k].Hw && !Folk.People[k].Wd;
             manners.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People, idle, View.Picked, Mathf.Atan2(-way.x, way.z));
         }
+        Handwork craftsmen; Handwork Hands => craftsmen ??= Handwork.On(View.Land) && View.Decor != null
+            ? new Handwork(View.Land, View.Decor) { Bench = View.Workbench, Weaving = View.Weaving, Pastimes = View.Pastimes, Well = View.Sweep, Crafts = View.Crafts, Racks = View.FishRacks, Gorodki = View.Gorodki } : null;
         void People(int n)
         {
             figures ??= new Figures(SaveGame.MANY + 24, false);      // step U861: room for everybody who may live here, and for the workers at the old places
@@ -253,9 +258,10 @@ namespace TerraMir
                 var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }
                 figures[k].Update(dt, f.X + (hand != null ? f.DX : 0), f.Z + (hand != null ? f.DZ : 0), f.SitY, beat, stance, hands); if (f.Swing) figures[k].Kick(Folk.Stretch(f));      // step U1024
                 Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
+                bool craft = f.Rest && !right.HasValue && !left.HasValue && Hands != null && Hands.Find(f, t, out right, out left);      // step U1027
                 string load = right.HasValue || left.HasValue || f.Rest ? null : Burdens.Of(f); if (load != null) Burdens.Hold(load, out right, out left);      // step U1025
                 if (View.Lantern != null && View.Lantern.Carries(f)) right = View.Lantern.Grip;      // step U973
-                figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k])); if (hand != null && hand.Tool != "") Hold(hand.Tool, mats[k]);
+                figures.Hold(k, right, left, dt, craft); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k])); if (hand != null && hand.Tool != "") Hold(hand.Tool, mats[k]);
             }
             Restore(dt, t); figures.Draw();
         }

@@ -101,12 +101,13 @@ namespace TerraMir
                 if (n[k] > 0) { bandProps[k].Clear(); bandProps[k].SetVectorArray(ColorId, bandC[k]); Draws.Instanced(band[k], 0, bandMat[k], bandM[k], n[k], bandProps[k], ShadowCastingMode.Off, true); }
 
             // the painters' brushes and palettes, the gardeners' cans and water
-            int p = 0, g = 0, s = 0;
+            int p = 0, g = 0, s = 0; bool held = Handwork.On(View.Land);
             foreach (var f in folk.People)
             {
                 if (!f.Rest || f.RestC < 0) continue;
                 if (f.Paint && p < brushM.Length)
                 {
+                    if (held) { brushM[p] = FolkView.InHand(f, Handwork.Brush(f, t)); palM[p++] = FolkView.InHand(f, Handwork.Palette); continue; }      // step U1027
                     var body = FolkView.Body(f);
                     brushM[p] = body * Matrix4x4.TRS(new Vector3(.11f, .32f, -.1f), AboutX(Easel.BrushA(t, f.Ph)), Vector3.one);
                     palM[p++] = body * Matrix4x4.Translate(new Vector3(-.13f, .26f, -.07f));
@@ -114,7 +115,7 @@ namespace TerraMir
                 else if (f.Gh && g < canM.Length)
                 {
                     double pour = Greenhouse.Pour(t, f.Ph);
-                    var cm = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.12f, .2f, -.08f), AboutX(pour), Vector3.one);
+                    var cm = held ? FolkView.InHand(f, Handwork.Can(f, t)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.12f, .2f, -.08f), AboutX(pour), Vector3.one);
                     canM[g++] = cm;
                     if (pour > .45) streamM[s++] = Matrix4x4.TRS(cm.MultiplyPoint3x4(new Vector3(0, .06f, -.125f)), Quaternion.identity, new Vector3(1, (float)Greenhouse.Stream(pour), 1));
                 }

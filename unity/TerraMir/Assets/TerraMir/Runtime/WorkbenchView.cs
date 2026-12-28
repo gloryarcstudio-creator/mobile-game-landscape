@@ -38,7 +38,7 @@ namespace TerraMir
         {
             var folk = View.Folk; var wb = View.Workbench; var decor = View.Decor;
             if (folk == null || wb == null || decor == null) return;
-            wb.Update(Mathf.Min(Time.deltaTime, .05f));
+            wb.Update(Mathf.Min(Time.deltaTime, .05f)); bool held = Handwork.On(View.Land);      // step U1027
 
             int n = 0;
             foreach (int c in folk.CellsOf(Folk.T_BENCHWORK))
@@ -46,7 +46,7 @@ namespace TerraMir
                 if (View.Lands.Hidden(c) || n >= planeM.Length) continue;
                 var P = wb.Get(c);
                 decor.Pose(c, out _, out _, out _, out double rot);
-                decor.Local(c, P.Px, .4925 + P.Py, .02, out double x, out double y, out double z);
+                decor.Local(c, P.Px, (held ? Handwork.BENCH : .4925) + P.Py, held ? Handwork.PLANE_Z : .02, out double x, out double y, out double z);
                 planeM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
             }
             if (n > 0) Draws.Instanced(plane, 0, mat, planeM, n, null, ShadowCastingMode.On, true);

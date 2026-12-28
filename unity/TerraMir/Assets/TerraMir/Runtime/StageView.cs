@@ -58,7 +58,7 @@ namespace TerraMir
             {
                 if (View.Lands.Hidden(c) || n >= balM.Length) continue;
                 var P = st.Player(c);
-                balM[n++] = P != null
+                balM[n++] = P != null && Handwork.On(View.Land) ? FolkView.InHand(P, Handwork.Balalaika(t)) : P != null      // step U1027
                     ? FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.02f, .24f, -.11f), AboutX(-.25) * AboutZ(.8 + System.Math.Sin(t * 38) * .03), Vector3.one)
                     : Base(decor, c) * Matrix4x4.TRS(new Vector3(.31f, .16f, .39f), AboutX(-.2) * AboutZ(.35), Vector3.one);
             }

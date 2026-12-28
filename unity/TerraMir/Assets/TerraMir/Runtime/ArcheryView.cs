@@ -49,7 +49,8 @@ namespace TerraMir
                 if (View.Lands.Hidden(c) || !ar.ArcS.TryGetValue(c, out var S)) continue;
                 decor.Pose(c, out _, out _, out _, out double rot);
                 var f = S.Shooter; double d = 0; Matrix4x4 B;
-                if (f != null && f.Aw) { B = FolkView.Body(f) * Matrix4x4.Translate(new Vector3(-.04f, .3f, -.06f)); d = f.Ad; }   // BOW_T
+                if (f != null && Handwork.On(View.Land)) { B = FolkView.InHand(f, Handwork.Bow(f)); d = f.Aw ? f.Ad : 0; }      // step U1027
+                else if (f != null && f.Aw) { B = FolkView.Body(f) * Matrix4x4.Translate(new Vector3(-.04f, .3f, -.06f)); d = f.Ad; }   // BOW_T
                 else if (f != null) B = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(-.11f, .2f, -.05f), AboutX(.95), Vector3.one);   // BOW_LOW
                 else
                 {

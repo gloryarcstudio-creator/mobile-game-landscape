@@ -61,7 +61,7 @@ namespace TerraMir
             if (View.Jetty != null)
             {
                 View.Jetty.Fishers(fishers);
-                for (int k = 0; k < fishers.Count; k++) rodM[k] = FolkView.Body(fishers[k]);
+                for (int k = 0; k < fishers.Count; k++) rodM[k] = Handwork.On(View.Land) ? FolkView.InHand(fishers[k], Handwork.Rod) : FolkView.Body(fishers[k]);
                 if (fishers.Count > 0) Draws.Instanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
             }
             foreach (var r in fj.Ripples)

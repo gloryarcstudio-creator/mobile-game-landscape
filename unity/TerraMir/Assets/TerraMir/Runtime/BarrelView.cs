@@ -70,7 +70,7 @@ namespace TerraMir
                 discM[n++] = W * Matrix4x4.Translate(new Vector3(0, (float)RainBarrel.SurfaceY(B.Lv), 0));
                 Folk.Person F = null;
                 foreach (var f in folk.People) if (f.Rest && f.Water && f.RestC == c) { F = f; break; }
-                canM[w++] = F != null ? FolkView.Body(F) * Matrix4x4.TRS(new Vector3(.11f, .2f, -.12f), AboutX(F.Pour ? .75 : 0), Vector3.one)
+                canM[w++] = F != null && Handwork.On(View.Land) ? FolkView.InHand(F, Handwork.WateringCan(F)) : F != null ? FolkView.Body(F) * Matrix4x4.TRS(new Vector3(.11f, .2f, -.12f), AboutX(F.Pour ? .75 : 0), Vector3.one)
                                       : W * Matrix4x4.TRS(new Vector3(.25f, 0, -.16f), Turn(.6), Vector3.one);
             }
             if (n > 0) Draws.Instanced(disc, 0, discMat, discM, n, discProps, ShadowCastingMode.Off, true);

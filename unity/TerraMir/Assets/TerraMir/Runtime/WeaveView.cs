@@ -111,24 +111,24 @@ namespace TerraMir
             if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
             if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Draws.Instanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
 
-            int nk = 0, nw = 0, nd = 0, nrod = 0; for (int k = 0; k < fillN.Length; k++) fillN[k] = 0;
+            int nk = 0, nw = 0, nd = 0, nrod = 0; for (int k = 0; k < fillN.Length; k++) fillN[k] = 0; double table = Handwork.On(View.Land) ? Handwork.STAND : 0;      // step U1027
             foreach (int c in folk.CellsOf(Folk.T_BASKET))
             {
                 if (View.Lands.Hidden(c) || !wv.BskS.TryGetValue(c, out var S)) continue;
                 decor.Pose(c, out _, out _, out _, out double rot);
-                if (S.Done > 0) { if (nd < doneM.Length) doneM[nd++] = Put(decor, c, rot, 0, Weaving.LiftY(S), 0, Turn(S.Ang * .05), Vector3.one); }
+                if (S.Done > 0) { if (nd < doneM.Length) doneM[nd++] = Put(decor, c, rot, 0, table + Weaving.LiftY(S), 0, Turn(S.Ang * .05), Vector3.one); }
                 else
                 {
-                    if (nk < stakeM.Length) stakeM[nk++] = Put(decor, c, rot, 0, 0, 0, Quaternion.identity, Vector3.one);
+                    if (nk < stakeM.Length) stakeM[nk++] = Put(decor, c, rot, 0, table, 0, Quaternion.identity, Vector3.one);
                     for (int k = 0; k < S.N && nw < rowM.Length; k++)
                     {
                         float s = (float)(1 + k * .022);
-                        rowM[nw] = Put(decor, c, rot, 0, .038 + k * .014, 0, Quaternion.identity, new Vector3(s, 1, s));
+                        rowM[nw] = Put(decor, c, rot, 0, table + .038 + k * .014, 0, Quaternion.identity, new Vector3(s, 1, s));
                         rowC[nw++] = rowCol[k % 2];
                     }
                     if (S.Held && S.Weave && nrod < rodM.Length)
                     {
-                        double y = .038 + S.N * .014, r = .078 + S.N * .0017;
+                        double y = table + .038 + S.N * .014, r = .078 + S.N * .0017;
                         rodM[nrod++] = Put(decor, c, rot, System.Math.Sin(S.Ang) * r, y, System.Math.Cos(S.Ang) * r, Turn(S.Ang + System.Math.PI / 2) * AboutZ(.15), Vector3.one);
                     }
                 }

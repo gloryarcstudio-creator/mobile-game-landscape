@@ -1475,13 +1475,13 @@ namespace TerraMir.Core
             if (k == T_SWEEP)   // one at a time, beside the post, facing along the pole (15..20 s)
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
-                BanLocal(c, .27, .235, out f.X, out f.Z); f.Rot = a - Math.PI / 2; f.SitY = 0; f.Shd = true; f.ShT = 0; f.ShC = -1; f.Wait = 15 + R() * 5; f.Rest = true;
+                BanLocal(c, Handwork.On(land) ? .25 : .27, .235, out f.X, out f.Z); f.Rot = a - Math.PI / 2; f.SitY = 0; f.Shd = true; f.ShT = 0; f.ShC = -1; f.Wait = 15 + R() * 5; f.Rest = true;
                 return;
             }
             if (k == T_LOOM || k == T_BASKET)   // one at a time, on the loom's stool or the basket maker's bench, facing it (18..26 s)
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
-                if (k == T_LOOM) { BanLocal(c, 0, .37, out f.X, out f.Z); f.SitY = .14; f.Loom = true; f.LStop = false; f.LT = 0; f.Lc = -1; }
+                if (k == T_LOOM) { BanLocal(c, 0, Handwork.On(land) ? .27 : .37, out f.X, out f.Z); f.SitY = .14; f.Loom = true; f.LStop = false; f.LT = 0; f.Lc = -1; }
                 else { BanLocal(c, 0, .3, out f.X, out f.Z); f.SitY = .1; f.Bask = true; f.BStop = false; f.BT = 0; f.Bc = -1; }
                 f.Rot = a + Math.PI; f.Wait = 18 + R() * 8; f.Rest = true;
                 return;
@@ -1489,7 +1489,7 @@ namespace TerraMir.Core
             if (k == T_BENCHWORK)   // one at a time, before the bench (13..19 s); the plane moves it along the board; not in the rain
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c) || Wet(.4)) { EndRest(f); f.Wait = .3; return; }
-                BanLocal(c, 0, -.34, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Wb = true; f.WbT = 0; f.WbS = false; f.Wait = 13 + R() * 6; f.Rest = true;
+                BanLocal(c, 0, Handwork.On(land) ? -.22 : -.34, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Wb = true; f.WbT = 0; f.WbS = false; f.Wait = 13 + R() * 6; f.Rest = true;
                 return;
             }
             if (k == T_ANVIL || k == T_GRIND)   // one at a time: before the anvil (14..22 s, a new horseshoe; not in the rain), or on the grindstone's seat (12..18 s)
@@ -1511,7 +1511,7 @@ namespace TerraMir.Core
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
                 if (k == T_POTTER)
                 {
-                    BanLocal(c, 0, -.24, out f.X, out f.Z); f.Rot = a; f.SitY = .11; f.Potter = true; f.Wait = 14 + R() * 8; f.Rest = true;
+                    BanLocal(c, 0, Handwork.On(land) ? -.17 : -.24, out f.X, out f.Z); f.Rot = a; f.SitY = .11; f.Potter = true; f.Wait = 14 + R() * 8; f.Rest = true;
                     PotSat?.Invoke(c);
                 }
                 else
@@ -1530,7 +1530,7 @@ namespace TerraMir.Core
             if (k == T_RACK)   // one at a time, before the poles (12..17 s); the first fish after 1.2 s; not in the rain
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c) || Wet(.4)) { EndRest(f); f.Wait = .3; return; }
-                BanLocal(c, 0, -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Rack = true; f.Rk = 1.2; f.RkN = 0; f.Wait = 12 + R() * 5; f.Rest = true;
+                BanLocal(c, 0, Handwork.On(land) ? -.2 : -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Rack = true; f.Rk = 1.2; f.RkN = 0; f.Wait = 12 + R() * 5; f.Rest = true;
                 RackSat?.Invoke(c);
                 return;
             }

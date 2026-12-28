@@ -47,13 +47,13 @@ namespace TerraMir
         sealed class Grasp { public float K; public Vector3 At; }
         readonly List<Grasp> grasps = new List<Grasp>();
         // the right hand's and the left hand's places of the k-th person, from the feet, turned as they are (null: that hand is free); before Add
-        public void Hold(int k, Grips.At? right, Grips.At? left, float dt)
+        public void Hold(int k, Grips.At? right, Grips.At? left, float dt, bool tool = false)      // tool: a hammer or an axe is quick, the hand stays on it
         {
             while (grasps.Count < k * 2 + 2) grasps.Add(new Grasp());
             for (int q = 0; q < 2; q++)
             {
                 var g = grasps[k * 2 + q]; var to = q == 0 ? right : left; if (!(to is Grips.At p)) { g.K = Mathf.Max(0, g.K - dt * 5); continue; }
-                var at = new Vector3((float)p.X, (float)p.Y, -(float)p.Z); g.At = g.K <= 0 ? at : Vector3.Lerp(g.At, at, Mathf.Min(1, dt * 16)); g.K = Mathf.Min(1, g.K + dt * 5);
+                var at = new Vector3((float)p.X, (float)p.Y, -(float)p.Z); g.At = g.K <= 0 ? at : Vector3.Lerp(g.At, at, Mathf.Min(1, dt * (tool ? 34 : 16))); g.K = Mathf.Min(1, g.K + dt * 5);
             }
         }
 

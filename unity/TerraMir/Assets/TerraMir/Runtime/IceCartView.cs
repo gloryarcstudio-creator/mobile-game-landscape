@@ -63,7 +63,7 @@ namespace TerraMir
             {
                 if (k >= IceCream.MAX_CONES) break;
                 if (!(f.Rest && f.Cone && f.Icv == 2)) continue;
-                var m = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.1f, .25f, -.11f), Quaternion.identity, new Vector3(1.6f, 1.6f, 1.6f));
+                var m = Handwork.On(View.Land) ? FolkView.InHand(f, Handwork.Cone(f, Time.time)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.1f, .25f, -.11f), Quaternion.identity, new Vector3(1.6f, 1.6f, 1.6f));
                 coneM[k++] = m;
                 int s = Mathf.Clamp(f.ConeC, 0, 2);
                 scoopM[s][sn[s]++] = m;

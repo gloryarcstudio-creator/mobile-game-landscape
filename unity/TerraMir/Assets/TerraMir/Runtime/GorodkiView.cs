@@ -56,7 +56,7 @@ namespace TerraMir
                     if (B.St == 2) { Gorodki.BatAt(B, out double x, out double y, out double z, out double yaw); batM[nb++] = On(w, x, y, z, yaw, 0); }
                     else if (B.St == 0 || B.St == 3) batM[nb++] = On(w, B.X, B.Y, B.Z, B.Ry, 0);
                     else if (B.St == 1 && S.Hand != null)
-                        batM[nb++] = FolkView.Body(S.Hand) * Matrix4x4.TRS(new Vector3(-.12f, .24f, -.03f), Turn(System.Math.PI / 2) * AboutX(-.3 + S.Hand.Gw * 1.3), Vector3.one);
+                        batM[nb++] = Handwork.On(View.Land) ? FolkView.InHand(S.Hand, Handwork.Bat(S.Hand.Gw)) : FolkView.Body(S.Hand) * Matrix4x4.TRS(new Vector3(-.12f, .24f, -.03f), Turn(System.Math.PI / 2) * AboutX(-.3 + S.Hand.Gw * 1.3), Vector3.one);
                 }
                 foreach (var q in S.Sk)
                     if (ns < skM.Length) skM[ns++] = On(w, q.X, q.Y, q.Z, q.Ry, q.Rx);

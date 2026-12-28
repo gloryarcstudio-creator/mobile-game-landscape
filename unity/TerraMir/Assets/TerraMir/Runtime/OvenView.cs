@@ -76,7 +76,7 @@ namespace TerraMir
             int p = 0;
             foreach (var f in folk.People)
                 if (f.Rest && f.Oven && p < peelM.Length)
-                    peelM[p++] = FolkView.Body(f) * Matrix4x4.Translate(new Vector3(.09f, .24f, -(float)(.08 + Oven.PeelIn(t, f.Ph))));
+                    peelM[p++] = Handwork.On(View.Land) ? FolkView.InHand(f, Handwork.Peel(f, t)) : FolkView.Body(f) * Matrix4x4.Translate(new Vector3(.09f, .24f, -(float)(.08 + Oven.PeelIn(t, f.Ph))));
 
             if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(glow, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
             if (l > 0) Draws.Instanced(loaf, 0, mat, loafM, l, null, ShadowCastingMode.On, true);
