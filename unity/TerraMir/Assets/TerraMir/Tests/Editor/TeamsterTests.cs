@@ -75,7 +75,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheStablesYardIsMadeAnew()
         {
-            var d = Page("bld_stable"); var s = new Shape(); var rest = new List<int>(); Assert.IsTrue(Fittings.Strip("bld_stable", d.pos, d.col, rest, s.P, s.N, s.C, s.T)); Assert.Less(rest.Count, d.n); Assert.That(s.Count, Is.InRange(1500, 26000)); foreach (int k in s.T) Assert.IsTrue(k >= 0 && k < s.Count);
+            var d = Page("bld_stable"); var s = new Shape(); var rest = new List<int>(); Assert.IsTrue(Fittings.Strip("bld_stable", d.pos, d.col, rest, s.P, s.N, s.C, s.T)); Assert.Less(rest.Count, d.n); Assert.That(s.Count, Is.InRange(1500, 38000)); foreach (int k in s.T) Assert.IsTrue(k >= 0 && k < s.Count);
             foreach (double v in s.P.Concat(s.N).Concat(s.C)) Assert.IsFalse(double.IsNaN(v)); var left = Sculpt.Split(rest.SelectMany(k => new[] { d.pos[k * 3], d.pos[k * 3 + 1], d.pos[k * 3 + 2] }).ToList(), rest.SelectMany(k => new[] { d.col[k * 3], d.col[k * 3 + 1], d.col[k * 3 + 2] }).ToList());
             Assert.IsFalse(left.Any(q => q.Faces == 80 && q.Col[0] > q.Col[1]), "no balls for hay"); Assert.IsFalse(left.Any(q => q.Faces == 32), "no drum for a pail"); bool Near(double x, double y, double z) { for (int k = 0; k < s.Count; k++) if (Math.Abs(s.P[k * 3] - x) < .06 && Math.Abs(s.P[k * 3 + 1] - y) < .06 && Math.Abs(s.P[k * 3 + 2] - z) < .06) return true; return false; }
             Assert.IsTrue(Near(-1.4, .59, -.35), "hay on the rack"); Assert.IsTrue(Near(.7, .93, -.4), "hay in the loft"); Assert.IsTrue(Near(1.75, .05, .45), "the pail"); Assert.IsTrue(Near(-.15, .41, 1), "the saddle"); Assert.IsTrue(Near(-1.1, 1.91, -1.15), "the weathervane");

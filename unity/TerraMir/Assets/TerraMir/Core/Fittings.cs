@@ -31,6 +31,7 @@ namespace TerraMir.Core
             foreach (var f in FLAGS) if (type == f.Type || type == f.Type + "2") { double u = (x - f.X) / f.Long; if (u > .01 && u < 1.1 && Math.Abs(y - f.Y) < f.High && Math.Abs(z - f.Z) < .12) return 1.1 * u; }
             if (type == "bld_weaver" && Math.Abs(z - Wares.LINE) < .09 && x > .26 && x < .84 && y < Wares.BAR - .02) return .45 * (Wares.BAR - y) / .38;      // the cloths on their bar (step U780)
             if (type == "birdst" && x > 1.69 && Math.Abs(z + .15) < .10 && y > 1.02 && y < 1.26) return .9 * (x - 1.69) / .30;      // the wind sock (step U1051)
+            if (type == "bld_farm2" && y > .9 && x > -.835 && Math.Abs(z + .86) < .08) return .9 * (x + .84) / .36;      // the pennant (step U1055)
             return 0;
         }
         // the flags: where each begins at its pole, the middle of its height, how long and how high it is, and the colours of its bands from the top
@@ -64,7 +65,7 @@ namespace TerraMir.Core
                 case "school": return Herds.Schoolhouse(m, q);      // step U1053 (Core/Schoolhouse)
                 case "sch_bell": return Herds.Schoolbell(m, q);
                 case "nhall": return Herds.Commonhouse(m, q);      // step U1050 (Core/Townhalls)
-                case "stable": if (Herds.Stablehouse(m, q)) return true; return Herds.StableYard(m, q);      // step U990 (Core/Teamster)
+                case "stable": if (Herds.Stablehouse(m, q) || Herds.StableYard(m, q)) return true; return Herds.Paddock(m, q);      // steps U990 (Core/Teamster), U1055 (Core/Farmsteads)
                 case "inn": return Herds.InnTable(m, q) || Herds.Innhouse(m, q);           // steps U991 (Core/Strangers), U1052 (Core/Hostelry)
                 case "windmill": return Herds.Millyard(m, q) || Herds.Smockmill(m, q);      // steps U994 (Core/Millyard), U1052 (Core/Hostelry)
                 case "wm_cap": return Herds.Millcap(m, q);
@@ -95,7 +96,7 @@ namespace TerraMir.Core
                 case "sawmill": if (Herds.Sawhouse(m, q)) return true; if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
-                    return q.Faces == 18 && At(.6, .93, -.5);
+                    return q.Faces == 18 && At(.6, .93, -.5) || Herds.Fieldbed(m, q);      // step U1055 (Core/Farmsteads)
                 case "light": if (q.Faces == 176) { Lamp(m); Herds.Beaconry(m); } return false;
                 case "garden": return Herds.Gardenhouse(m, q);      // step U1042 (Core/Landmarks)
                 case "bakery": if (Herds.Bakehouse(m, q)) { if (q.Half(1) > .3 && q.Half(0) < .09) Cap(m, q); return true; }      // step U1040

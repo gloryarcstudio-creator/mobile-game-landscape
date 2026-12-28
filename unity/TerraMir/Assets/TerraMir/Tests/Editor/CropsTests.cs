@@ -27,7 +27,7 @@ namespace TerraMir.Tests
         public void ThePlantsStandOnTheirRidges()
         {
             var m = Farm("bld_farm"); var rows = new List<Crops.Row>(); Crops.Bars(m.pos, m.col, rows, new List<int>()); var f = new Crops(); f.Sow(rows); int n = f.Sway.Count;
-            Assert.AreEqual(n * 3, f.Pos.Count); Assert.AreEqual(n * 3, f.Nor.Count); Assert.AreEqual(n * 3, f.Col.Count); Assert.Less(n, 16000); Assert.Less(f.Tri.Count / 3, 7000, "a few farms stand in the view"); Assert.IsTrue(f.Tri.All(k => k >= 0 && k < n)); Assert.IsFalse(f.Pos.Concat(f.Nor).Concat(f.Col).Any(x => double.IsNaN(x)));
+            Assert.AreEqual(n * 3, f.Pos.Count); Assert.AreEqual(n * 3, f.Nor.Count); Assert.AreEqual(n * 3, f.Col.Count); Assert.Less(n, 18500); Assert.Less(f.Tri.Count / 3, 14000, "a few farms stand in the view; step U1055: ears of single grains"); Assert.IsTrue(f.Tri.All(k => k >= 0 && k < n)); Assert.IsFalse(f.Pos.Concat(f.Nor).Concat(f.Col).Any(x => double.IsNaN(x)));
             for (int k = 0; k < n; k++)
             {
                 double x = f.Pos[k * 3], y = f.Pos[k * 3 + 1], z = f.Pos[k * 3 + 2]; Assert.IsTrue(Math.Abs(x) < .9 && Math.Abs(z) < .9 && y > .06 && y < .45, $"{x} {y} {z}"); Assert.AreEqual(1, f.Nor[k * 3] * f.Nor[k * 3] + f.Nor[k * 3 + 1] * f.Nor[k * 3 + 1] + f.Nor[k * 3 + 2] * f.Nor[k * 3 + 2], 1e-6);

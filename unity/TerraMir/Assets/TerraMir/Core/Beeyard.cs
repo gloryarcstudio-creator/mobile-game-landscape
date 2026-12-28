@@ -135,7 +135,7 @@ namespace TerraMir.Core
             }
             if (Math.Abs(y - .16) < .01 && q.Half(0) < .025 && q.Half(2) < .025)
             {
-                bool gate = z > 1.8 && (At(-1, .16, 1.86) || At(-.5, .16, 1.86)); double top = gate ? .7200 : .3150, thick = gate ? .0290 : .0235, lean = .010 * (Sculpt.Dice(x * 7, z * 5) - .5); m.Stick(new[] { C(x, .0350, z), C(x + lean, top * .55, z - lean), C(x, top - .0100, z), C(x, top, z) }, new[] { thick, thick * .94, thick * .88, thick * .70 }, OAKEN, t => .86 + .16 * t, 8); Ornaments.Put(m, e => Turn(e, new[,] { { thick * .70, 0 }, { 0, .0030 } }, 8, (k, w) => SAPWOOD), C(x, top + thick * .10, z), 1); if (gate && x < -.8)
+                bool gate = z > 1.8 && (At(-1, .16, 1.86) || At(-.5, .16, 1.86)); Fencepost(m, x, z, .0350, gate ? .7200 : .3150, gate ? .0290 : .0235, OAKEN, 9841 + (int)(x * 13 + z * 7)); if (gate && x < -.8)
                 {
                     Timber(m, C(-1.0900, .7300, z), C(-.4100, .7300, z), .0240, .0220, 9845, null, .06, 8); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(-.7500 + s * .0480, .7200, z), C(-.7500 + s * .0480, .6650, z) }, Even(2, .0030), HEMPEN, t => 1, 4);
                     foreach (int s in new[] { -1, 1 }) Posed(m, C(-.7500, .6050, z), C(0, 0, s), C(0, 1, 0), e => { if (s > 0) Turn(e, new[,] { { 0, -.0090 }, { .0720, -.0090 }, { .0750, -.0050 }, { .0750, .0060 }, { .0720, .0095 }, { .0660, .0095 }, { .0650, .0080 }, { 0, .0080 } }, 24, (k, w) => k < 6 ? LEAFGOLD : CURTAINTEAL); else Turn(e, new[,] { { .0650, .0090 }, { .0650, .0096 }, { 0, .0096 } }, 24, (k, w) => CURTAINTEAL); Posed(e, C(0, s > 0 ? .0082 : .0098, 0), C(0, 1, 0), C(0, 0, 1), f => Hivesign(f, 6)); });

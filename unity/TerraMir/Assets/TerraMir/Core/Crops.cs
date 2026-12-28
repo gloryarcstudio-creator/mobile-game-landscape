@@ -1,6 +1,6 @@
 // Step U741: what grows on the farm's field. The page's rows are five bars, green and yellow in turn; here the yellow ones are wheat, the green ones cabbages, carrots and pumpkins, each on a
 // ridge of soil. The bars are taken out of the building's mesh and the plants put in (Runtime/SiteView), so that the pictures in the menus have them too. Every corner says how far the wind
-// moves it (Shaders/Cladding). Looks only: what the farm gives is reckoned elsewhere.
+// moves it (Shaders/Cladding). Looks only: what the farm gives is reckoned elsewhere. Step U1055: ears of single grains, feathery carrot tops, cabbages with wavy leaves, ribbed pumpkins on a vine.
 using System;
 using System.Collections.Generic;
 
@@ -62,25 +62,45 @@ namespace TerraMir.Core
             }
         }
 
+        // step U1055: an ear of grains that stand in four ranks, each a small face looking outwards, with awns; a stalk with one long leaf. Before, an ear was one diamond
         void Wheat(Row r)
         {
-            const int LINES = 4, STALKS = 34;
+            const int LINES = 4, STALKS = 25, GRAINS = 9;
             for (int j = 0; j < LINES; j++) for (int i = 0; i < STALKS; i++)
             {
-                int k = j * STALKS + i; double x = r.X - r.Long / 2 + r.Long * (i + .5 + .6 * (Own(k, 1) - .5)) / STALKS, z = r.Z + (j - 1.5) * .046 + .03 * (Own(k, 2) - .5), h = .20 + .06 * Own(k, 3), turn = Math.PI * 2 * Own(k, 4), lean = .012 + .03 * Own(k, 5), y = r.Y + .03, tone = .82 + .30 * Own(k, 6), cos = Math.Cos(turn), sin = Math.Sin(turn), tx = x + cos * lean, tz = z + sin * lean;
-                Both(Corner(x - sin * .006, y, z + cos * .006, 0, 1, .4, STRAW, .55), Corner(x + sin * .006, y, z - cos * .006, 0, 1, .4, STRAW, .55), Corner(tx, y + h * .82, tz, 0, 1, .4, STRAW, tone, .8));
-                double face = turn + .9, u = Math.Cos(face), v = Math.Sin(face), w = .0145; int low = Corner(tx - cos * .003, y + h * .70, tz - sin * .003, 0, 1, .3, EAR, .74 * tone, .75), top = Corner(tx + cos * .016, y + h + .035, tz + sin * .016, 0, 1, .3, EAR, 1.22 * tone, 1), a = Corner(tx + u * w, y + h * .88, tz + v * w, u, .8, v, EAR, tone, .9), b = Corner(tx - u * w, y + h * .88, tz - v * w, -u, .8, -v, EAR, tone, .9), c = Corner(tx - v * w, y + h * .88, tz + u * w, -v, .8, u, EAR, tone, .9), d = Corner(tx + v * w, y + h * .88, tz - u * w, v, .8, -u, EAR, tone, .9);
-                One(low, a, c); One(low, c, b); One(low, b, d); One(low, d, a); One(top, a, c); One(top, c, b); One(top, b, d); One(top, d, a);
+                int k = j * STALKS + i; double x = r.X - r.Long / 2 + r.Long * (i + .5 + .6 * (Own(k, 1) - .5)) / STALKS, z = r.Z + (j - 1.5) * .046 + .03 * (Own(k, 2) - .5), h = .150 + .060 * Own(k, 3), turn = Math.PI * 2 * Own(k, 4), lean = .010 + .026 * Own(k, 5), y = r.Y + .03, tone = .84 + .28 * Own(k, 6), cos = Math.Cos(turn), sin = Math.Sin(turn), tx = x + cos * lean, tz = z + sin * lean, ty = y + h;
+                Both(Corner(x - sin * .005, y, z + cos * .005, 0, 1, .4, STRAW, .55), Corner(x + sin * .005, y, z - cos * .005, 0, 1, .4, STRAW, .55), Corner(tx, ty + .010, tz, 0, 1, .4, STRAW, tone, .8));
+                { double w = turn + 2 + Own(k, 7), a = Math.Cos(w), b = Math.Sin(w), l = .05 + .03 * Own(k, 8), up = y + h * (.35 + .25 * Own(k, 9)), fx = x + cos * lean * .5, fz = z + sin * lean * .5; int f = Corner(fx, up, fz, 0, 1, .2, STRAW, .8 * tone, .4), p = Corner(fx + a * l * .5 - b * .005, up + .024, fz + b * l * .5 + a * .005, 0, 1, .2, STRAW, tone, .55), q = Corner(fx + a * l * .5 + b * .005, up + .024, fz + b * l * .5 - a * .005, 0, 1, .2, STRAW, tone, .55), t = Corner(fx + a * l, up + .006, fz + b * l, 0, 1, .2, STRAW, 1.15 * tone, .7); Both(f, p, q); Both(p, t, q); }
+                // the ear goes on up from the stalk and nods the way it leans
+                double nod = .10 + .28 * Own(k, 10); double[] Axis(double s) => new[] { tx + cos * nod * s * (.4 + s * 6), ty + s, tz + sin * nod * s * (.4 + s * 6) };
+                for (int g = 0; g < GRAINS; g++)
+                {
+                    double s = g * .0085, w = turn + g * Math.PI / 2 + (g / 4) * .35, a = Math.Cos(w), b = Math.Sin(w), fat = g == 0 || g > 6 ? 1.05 : 1.45, light = tone * (g % 2 == 0 ? 1.10 : .96) * (.92 + .030 * g); double[] foot = Axis(s), mid = Axis(s + .0130), end = Axis(s + .0290);
+                    int f = Corner(foot[0], foot[1], foot[2], a, 1.3, b, EAR, .72 * light, .85), l = Corner(mid[0] + a * .0098 * fat - b * .0072 * fat, mid[1], mid[2] + b * .0098 * fat + a * .0072 * fat, a - b * .5, 1.3, b + a * .5, EAR, light, .92), q = Corner(mid[0] + a * .0098 * fat + b * .0072 * fat, mid[1], mid[2] + b * .0098 * fat - a * .0072 * fat, a + b * .5, 1.3, b - a * .5, EAR, light, .92), t = Corner(end[0] + a * .0080, end[1], end[2] + b * .0080, a, 1.6, b, EAR, 1.22 * light, .97); One(f, l, t); One(f, t, q);
+                    if (g > 6) { var tip = Axis(s + .0560); Both(Corner(end[0] + a * .006 - b * .0011, end[1] - .006, end[2] + b * .006 + a * .0011, a, 1, b, STRAW, 1.1 * tone, .97), Corner(end[0] + a * .006 + b * .0011, end[1] - .006, end[2] + b * .006 - a * .0011, a, 1, b, STRAW, 1.1 * tone, .97), Corner(tip[0] + a * .010, tip[1], tip[2] + b * .010, a, 1, b, STRAW, 1.5 * tone, 1)); }
+                }
             }
         }
 
+        // a broad leaf with a pale rib and a wavy edge, seen from above; curl: how far it bends back over the head it grows round
+        void Broad(double x, double y, double z, double turn, double l, double w, double up, double curl, double[] c, double[] rib, int own)
+        {
+            const int LONG = 4, WIDE = 4; double cos = Math.Cos(turn), sin = Math.Sin(turn); int first = Pos.Count / 3;
+            for (int i = 0; i <= LONG; i++) for (int k = 0; k <= WIDE; k++)
+                {
+                    double t = (double)i / LONG, s = k * 2.0 / WIDE - 1, d = l * (t - curl * t * t), half = w * Math.Pow(Math.Max(0, 1 - Math.Pow(Math.Abs(t * 1.16 - .56) / .62, 2.6)), .5), h = up * Math.Sin(t * 2.0) + Math.Abs(s) * half * .42 + (Math.Abs(s) > .9 ? .0065 * Math.Sin(t * 17 + own + s * 2) : 0);
+                    Corner(x + cos * d - sin * half * s, y + h, z + sin * d + cos * half * s, cos * .35 + sin * s * .45, 1, sin * .35 - cos * s * .45, k == WIDE / 2 ? rib : c, (.62 + .44 * t) * (k == WIDE / 2 ? .95 : Math.Abs(s) > .9 ? 1.12 : .92), .10 * t);
+                }
+            for (int i = 0; i < LONG; i++) for (int k = 0; k < WIDE; k++) { int a = first + i * (WIDE + 1) + k; One(a, a + 1, a + WIDE + 1); One(a + 1, a + WIDE + 2, a + WIDE + 1); }
+        }
         void Cabbages(Row r)
         {
             const int N = 7;
             for (int i = 0; i < N; i++)
             {
-                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .02 * (Own(i, 1) - .5), y = r.Y + .04, big = .88 + .24 * Own(i, 2); Ball(x, y + .035 * big, z, .052 * big, .046 * big, 7, 4, HEART, .75, 0, 0);
-                for (int k = 0; k < 6; k++) Leaf(x + Math.Cos(k * 1.047 + i) * .02, y - .005, z + Math.Sin(k * 1.047 + i) * .02, k * 1.047 + i, .085 * big, .046 * big, .055 * big, .35, CABBAGE, .06);
+                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .02 * (Own(i, 1) - .5), y = r.Y + .036, big = .90 + .22 * Own(i, 2), at = i * 1.3; double[] pale = { .62, .80, .44 }; Ball(x, y + .034 * big, z, .047 * big, .045 * big, 9, 5, HEART, .72, .05, at);
+                for (int k = 0; k < 6; k++) { double w = at + k * 1.047; Broad(x + Math.Cos(w) * .018, y - .006, z + Math.Sin(w) * .018, w, .098 * big, .050 * big, .052 * big, .12, CABBAGE, pale, i * 6 + k); }
+                for (int k = 0; k < 4; k++) { double w = at + .5 + k * 1.571; Broad(x + Math.Cos(w) * .026 * big, y, z + Math.Sin(w) * .026 * big, w, .046 * big, .042 * big, .082 * big, .55, HEART, pale, i * 6 + k + 3); }
             }
         }
 
@@ -89,19 +109,46 @@ namespace TerraMir.Core
             const int N = 12;
             for (int i = 0; i < N; i++)
             {
-                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .03 * (Own(i, 7) - .5), y = r.Y + .036; Ball(x, y + .004, z, .021, .020, 6, 3, CARROT, .8, 0, 0);
-                for (int k = 0; k < 6; k++) { double turn = k * 1.047 + Own(i, 8) * 3; Leaf(x, y + .014, z, turn, .055 + .03 * Own(i, k + 9), .014, .095 + .03 * Own(k, i), .25, FERN, .55, 2); }
+                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .03 * (Own(i, 7) - .5), y = r.Y + .036; Ball(x, y + .004, z, .0215, .021, 9, 4, CARROT, .8, .05, i);
+                // feathery tops: a stem with leaflets on both sides, smaller towards its tip
+                for (int k = 0; k < 7; k++)
+                {
+                    double turn = k * .898 + Own(i, 8) * 3, cos = Math.Cos(turn), sin = Math.Sin(turn), l = .055 + .03 * Own(i, k + 9), up = .085 + .035 * Own(k, i), light = .85 + .3 * Own(i * 5, k); double[] On(double t) => new[] { x + cos * l * t, y + .012 + up * Math.Sin(t * 1.95), z + sin * l * t }; double[] a = On(0), b = On(1);
+                    Both(Corner(a[0] - sin * .0032, a[1], a[2] + cos * .0032, 0, 1, 0, FERN, .7 * light), Corner(a[0] + sin * .0032, a[1], a[2] - cos * .0032, 0, 1, 0, FERN, .7 * light), Corner(b[0], b[1], b[2], 0, 1, 0, FERN, 1.2 * light, .55));
+                    for (int e = 0; e < 4; e++) foreach (int s in new[] { -1, 1 }) { double t = .34 + .17 * e, w = .026 - .0045 * e; var p = On(t); var n = On(t + .13); Both(Corner(p[0], p[1], p[2], cos * .2, 1, sin * .2, FERN, .85 * light, .5 * t), Corner(n[0], n[1], n[2], cos * .2, 1, sin * .2, FERN, 1.05 * light, .5 * t), Corner(p[0] + cos * .012 - sin * w * s, p[1] + .010, p[2] + sin * .012 + cos * w * s, -sin * s * .4, 1, cos * s * .4, FERN, 1.35 * light, .55 * t)); }
+                }
             }
         }
 
+        // ribbed fruit on a vine that creeps along the ridge, with lobed leaves and a few yellow flowers
         void Pumpkins(Row r)
         {
-            const int N = 5;
+            const int N = 5, V = 14; double[] flower = { .98, .62, .04 }; double[] Vine(double t) => new[] { r.X - r.Long / 2 + r.Long * t, r.Y + .046 + .006 * Math.Sin(t * 40), r.Z + .058 * Math.Sin(t * Math.PI * N + .6) }; int last = -1;
+            for (int i = 0; i <= V; i++) { var p = Vine((double)i / V); int a = Corner(p[0], p[1], p[2] - .0048, 0, .6, -1, VINE, .7), b = Corner(p[0], p[1] + .0065, p[2], 0, 1, 0, VINE, 1.1), c = Corner(p[0], p[1], p[2] + .0048, 0, .6, 1, VINE, .7); if (last >= 0) { One(last, last + 1, a); One(last + 1, b, a); One(last + 1, last + 2, b); One(last + 2, c, b); } last = a; }
             for (int i = 0; i < N; i++)
             {
-                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .03 * (Own(i, 11) - .5), y = r.Y + .035, big = .82 + .3 * Own(i, 12); Ball(x, y + .046 * big, z, .076 * big, .056 * big, 12, 5, PUMPKIN, .72, .11, i); double t = y + .095 * big; int a = Corner(x - .008, t - .012, z, 0, 1, .5, STEM), b = Corner(x + .008, t - .012, z, 0, 1, .5, STEM), c = Corner(x + .012, t + .026, z + .006, 0, 1, .5, STEM, 1.3); Both(a, b, c);
-                for (int k = 0; k < 4; k++) { double turn = k * 1.57 + .6 + Own(i, k) * .6, d = .075 * big; Leaf(x + Math.Cos(turn) * d * .7, y, z + Math.Sin(turn) * d * .7, turn, .085, .042, .062, .5, VINE, .22); }
+                double x = r.X - r.Long / 2 + r.Long * (i + .5) / N, z = r.Z + .03 * (Own(i, 11) - .5), y = r.Y + .035, big = .84 + .28 * Own(i, 12), turn = Own(i, 13) * 6.28; Ribbed(x, y + .048 * big, z, .080 * big, .058 * big, turn);
+                // the stem: a bent stick with a wider foot
+                { double[] c = { x, y + .094 * big, z }; int from = -1; for (int k = 0; k < 4; k++) { double t = k / 3.0, w = .0145 * (1 - .55 * t) + (k == 0 ? .006 : 0); int f = Pos.Count / 3; for (int e = 0; e < 5; e++) { double a = e * 1.2566; Corner(c[0] + Math.Cos(turn) * .022 * t * t + Math.Cos(a) * w, c[1] - .010 + .040 * t, c[2] + Math.Sin(turn) * .022 * t * t + Math.Sin(a) * w, Math.Cos(a), .25, Math.Sin(a), STEM, .75 + .45 * t); } if (from >= 0) for (int e = 0; e < 5; e++) { int n = (e + 1) % 5; One(from + e, from + n, f + e); One(from + n, f + n, f + e); } from = f; } int top = Corner(c[0] + Math.Cos(turn) * .022, c[1] + .031, c[2] + Math.Sin(turn) * .022, 0, 1, 0, STEM, 1.5); for (int e = 0; e < 5; e++) One(top, from + e, from + (e + 1) % 5); }
+                for (int k = 0; k < 4; k++) { double w = k * 1.57 + .6 + Own(i, k) * .6, d = .098 * big; Lobed(x + Math.Cos(w) * d, y + .030 + .022 * Own(i, k + 20), z + Math.Sin(w) * d * .82, w, .044 + .010 * Own(i, k + 30)); }
+                if (i % 2 == 1) { double fx = x + r.Long / N / 2, fz = r.Z + .045, fy = y + .034; int o = Corner(fx, fy - .004, fz, 0, 1, .2, flower, .75, .1); for (int k = 0; k < 5; k++) { double a = k * 1.2566, b = a + .50, c = a - .50; Both(o, Corner(fx + Math.Cos(b) * .020, fy + .010, fz + Math.Sin(b) * .020, 0, 1, .2, flower, 1, .1), Corner(fx + Math.Cos(a) * .036, fy + .013, fz + Math.Sin(a) * .036, 0, 1, .2, flower, 1.1, .1)); Both(o, Corner(fx + Math.Cos(a) * .036, fy + .013, fz + Math.Sin(a) * .036, 0, 1, .2, flower, 1.1, .1), Corner(fx + Math.Cos(c) * .020, fy + .010, fz + Math.Sin(c) * .020, 0, 1, .2, flower, 1, .1)); } }
             }
+        }
+        // a leaf of five lobes, flat over the ground, paler along its ribs
+        void Lobed(double x, double y, double z, double turn, double size)
+        {
+            int o = Corner(x, y - .006, z, 0, 1, 0, VINE, 1.45, .15), first = Pos.Count / 3; const int RIM = 10; for (int k = 0; k <= RIM; k++) { double a = turn - 2.5 + 5.0 * k / RIM, l = size * (k % 2 == 1 ? 1 : .66) * (1 - .10 * Math.Abs(k - 5) / 5.0); Corner(x + Math.Cos(a) * l, y + (k % 2 == 1 ? -.004 : .007), z + Math.Sin(a) * l, Math.Cos(a) * .3, 1, Math.Sin(a) * .3, VINE, k % 2 == 1 ? 1.15 : .72, .22); }
+            for (int k = 0; k < RIM; k++) One(o, first + k, first + k + 1);
+        }
+        // a pumpkin: ten round ribs, a dimple where the stem comes out
+        void Ribbed(double x0, double y0, double z0, double r, double high, double turn)
+        {
+            const int RIBS = 9, EACH = 3, SIDES = RIBS * EACH, RINGS = 8; int first = Pos.Count / 3; for (int j = 0; j <= RINGS; j++) for (int i = 0; i < SIDES; i++)
+                {
+                    double b = Math.PI * (j == 0 ? .02 : (double)j / RINGS), a = turn + Math.PI * 2 * i / SIDES, u = (i % EACH) / (double)EACH, deep = 1 - (i % EACH == 0 ? .135 : 0), ring = Math.Pow(Math.Sin(b), .86), y = Math.Cos(b), dip = j == 0 ? .70 : j == 1 ? .97 : 1, side = i % EACH == 1 ? -.35 : i % EACH == 2 ? .35 : 0;
+                    Corner(x0 + Math.Cos(a) * ring * r * deep, y0 + y * high * dip, z0 + Math.Sin(a) * ring * r * deep, Math.Cos(a) * ring - Math.Sin(a) * side, y + 1e-6, Math.Sin(a) * ring + Math.Cos(a) * side, PUMPKIN, (.66 + .46 * (y * .5 + .5)) * (i % EACH == 0 ? .52 : 1) * (j == 0 ? .7 : 1));
+                }
+            for (int j = 0; j < RINGS; j++) for (int i = 0; i < SIDES; i++) { int a = first + j * SIDES + i, b = first + j * SIDES + (i + 1) % SIDES; One(a, b, a + SIDES); if (j < RINGS - 1) One(b, b + SIDES, a + SIDES); } int top = Corner(x0, y0 + high * .66, z0, 0, 1, 0, PUMPKIN, .45); for (int i = 0; i < SIDES; i++) One(top, first + i, first + (i + 1) % SIDES);
         }
 
         // a flattened ball; ribs: how deep the furrows are between its sides
