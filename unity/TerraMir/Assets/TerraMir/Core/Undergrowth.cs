@@ -82,17 +82,19 @@ namespace TerraMir.Core
             }
         }
 
-        static readonly Sculpt[] models = new Sculpt[(TORCH - FERN + 1) * MODELS];
+        static readonly Sculpt[] models = new Sculpt[(TORCH - FERN + 1) * MODELS]; static readonly Barks.Coat[] cards = new Barks.Coat[(TORCH - FERN + 1) * MODELS];
+        // step U1016: which corners of a model lie where in the picture of the leaves (Core/Fronds)
+        public static Barks.Coat Cards(int kind, int which) => Model(kind, which) == null ? null : cards[(kind - FERN) * MODELS + ((which % MODELS) + MODELS) % MODELS];
         // one of the models of a kind (null for any other kind), made once
         public static Sculpt Model(int kind, int which)
         {
-            if (kind < FERN || kind > TORCH) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
+            if (kind < FERN || kind > TORCH) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>()); var on = cards[at] = new Barks.Coat();
             switch (kind)
             {
-                case FERN: Fern(m, which); break;
-                case MONSTERA: Monstera(m, which); break;
-                case CALADIUM: Caladium(m, which); break;
-                case HELICONIA: Heliconia(m, which); break;
+                case FERN: Fern(m, on, which); break;
+                case MONSTERA: Monstera(m, on, which); break;
+                case CALADIUM: Caladium(m, on, which); break;
+                case HELICONIA: Heliconia(m, on, which); break;
                 case AGAVE: Agave(m, which); break;
                 case PEAR: Pear(m, which); break;
                 case BARREL: Barrel(m, which); break;
@@ -101,7 +103,7 @@ namespace TerraMir.Core
                 case HOUSELEEK: Houseleek(m, which); break;
                 case COWBERRY: Cowberry(m, which); break;
                 case DOGWOOD: Dogwood(m, which); break;
-                case TORCH: Torch(m, which); break;
+                case TORCH: Torch(m, on, which); break;
                 default: Oats(m, which); break;
             }
             return models[at] = m;
@@ -128,73 +130,59 @@ namespace TerraMir.Core
             }
         }
 
-        // step U968: a large leaf that is seen from near: a pale rib, and on each side strips from vein to vein that slant to its point, each light at one vein and darker at the next; here and there its rim is torn.
-        // slit: between the strips it is cut from the rim halfway to the rib, so wide a part of a strip, and its foot is a heart's. It leaves the root as Leaf does
-        static void Broad(Sculpt m, double w, double from, double reach, double rise, double length, double up, double droop, Func<double, double> wide, double[] foot, double[] tip, double light, double fold, int seed, double slit = 0)
+        // step U1016: a leaf that is a card with a picture on it (Core/Fronds). Its stalk leaves the root the way w and goes so far out and up; the blade goes on so far, first as steep as `up`, bent down by `droop` at its end, half: half its
+        // width; behind: how much of its length lies behind the end of the stalk; fold: how much its sides stand up (or hang) beside the rib
+        static void Card(Sculpt m, Barks.Coat cards, int kind, double w, double from, double reach, double rise, double length, double half, double up, double droop, int rows, double[] foot, double[] tip, double light, double fold, double behind = 0)
         {
-            const int FINE = 24, STRIPS = 7; const double IN = .42; double co = Math.Cos(w), si = Math.Sin(w); var us = new double[FINE + 1]; var ys = new double[FINE + 1]; us[0] = from + reach; ys[0] = rise;
-            for (int k = 1; k <= FINE; k++) { double a = up - droop * (k - .5) / FINE; us[k] = us[k - 1] + Math.Cos(a) * length / FINE; ys[k] = ys[k - 1] + Math.Sin(a) * length / FINE; }
-            // the point so far along the leaf and so far (-1 to 1) to its rim, and how it lies there
-            double[] At(double t, double s, double over = 0)
+            double co = Math.Cos(w), si = Math.Sin(w), step = length / rows, u = from + reach - Math.Cos(up) * length * behind, y = rise - Math.Sin(up) * length * behind; int was = -1;
+            for (int k = 0; k <= rows; k++)
             {
-                double e = Math.Min(FINE - 1e-6, t * FINE), a = up - droop * t, nu = -Math.Sin(a), ny = Math.Cos(a); int k = Math.Max(0, (int)e); if (ny < 0) { nu = -nu; ny = -ny; } double h = wide(t) * s, lift = Math.Abs(h) * fold + over, u = us[k] + (us[k + 1] - us[k]) * (e - k) + nu * lift, y = ys[k] + (ys[k + 1] - ys[k]) * (e - k) + ny * lift;
-                return C(co * u - si * h, y, si * u + co * h);
+                double t = (double)k / rows, a = up - droop * Math.Max(0, t - behind), nu = -Math.Sin(a), ny = Math.Cos(a), lift = half * fold; if (ny < 0) { nu = -nu; ny = -ny; } var col = Mix(foot, tip, t); int first = m.Count;
+                for (int s = 1; s >= -1; s--) { int at = m.Corner(C(co * (u + nu * lift * Math.Abs(s)) - si * half * s, y + ny * lift * Math.Abs(s), si * (u + nu * lift * Math.Abs(s)) + co * half * s), C(co * nu + si * s * fold * 1.6, ny + .30, si * nu - co * s * fold * 1.6), col, light); Fronds.At(kind, s, t, out double pu, out double pv); cards.Add(at, pu, pv); }
+                if (was >= 0) { m.Face(was, was + 1, first); m.Face(was + 1, first + 1, first); m.Face(was + 1, was + 2, first + 1); m.Face(was + 2, first + 2, first + 1); } was = first; double next = up - droop * Math.Max(0, t + .5 / rows - behind); u += Math.Cos(next) * step; y += Math.Sin(next) * step;
             }
-            double[] Lies(double t, double s) { double a = up - droop * t, nu = -Math.Sin(a), ny = Math.Cos(a); if (ny < 0) { nu = -nu; ny = -ny; } return C(co * nu + si * s * fold * 1.6, ny + .25, si * nu - co * s * fold * 1.6); }
-            var stem = C(foot[0] * 1.5, foot[1] * 1.35, foot[2] * 1.3); m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach * .45), rise * .55, si * (from + reach * .45)), At(0, 0) }, new[] { .011, .009, .006 }, stem, t => light * (.75 + .25 * t), 4);
-            double Rim(double t) => t + .34 * t * (1 - t);
-            for (int side = -1; side <= 1; side += 2) for (int k = 0; k < STRIPS; k++)
+        }
+        // the stalk of a large leaf, to where its blade begins
+        static void Stem(Sculpt m, double w, double from, double reach, double rise, double[] c, double light, double thick = 1)
+        {
+            double co = Math.Cos(w), si = Math.Sin(w); m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach * .45), rise * .55, si * (from + reach * .45)), C(co * (from + reach), rise, si * (from + reach)) }, new[] { .011 * thick, .009 * thick, .006 * thick }, c, t => light * (.75 + .25 * t), 4);
+        }
+
+        static void Fern(Sculpt m, Barks.Coat cards, int which)
+        {
+            int n = 9 + which; for (int k = 0; k < n; k++)
             {
-                double t0 = (double)k / STRIPS, t1 = (k + 1.0) / STRIPS, r0 = Rim(t0), r1 = Rim(t1), torn = slit == 0 && k > 1 && k < STRIPS - 1 && Sculpt.Dice(k + side * 3, seed) < .24 ? .74 : 1; double[] near = Mix(foot, tip, t0 * .8), far = Mix(foot, tip, .25 + .75 * t1); bool cut = slit > 0 && k > 0 && k < STRIPS - 1; if (cut) { double gap = (r1 - r0) * slit; r0 += gap * .4; r1 -= gap * .6; }
-                int a = m.Corner(At(t0, 0), Lies(t0, side * .4), near, light * 1.04), b = m.Corner(At(r0, side), Lies(r0, side), far, light * 1.20), c = m.Corner(At(r1, side * torn), Lies(r1, side), far, light * .90), d = m.Corner(At(t1, 0), Lies(t1, side * .4), near, light * .74); if (slit > 0 && k == 0) { int q = m.Corner(At(-.14, side * .52), Lies(0, side), near, light * 1.10); m.Face(a, q, b); }
-                if (!cut) { m.Face(a, b, c); m.Face(a, c, d); continue; }
-                double p0 = t0 + (r0 - t0) * IN, p1 = t1 + (r1 - t1) * IN; int e = m.Corner(At(p0, side * IN), Lies(p0, side * .7), far, light * 1.10), f = m.Corner(At(p1, side * IN), Lies(p1, side * .7), far, light * .80); m.Face(a, e, f); m.Face(a, f, d); m.Face(e, b, c); m.Face(e, c, f);
-            }
-            var pale = C(.42, .56, .17); int was = -1; for (int k = 0; k <= 4; k++)
-            {
-                double t = .92 * k / 4, half = .0062 * (1 - .8 * t); double[] p = At(t, 0, .004), n = Lies(t, 0); int l = m.Corner(C(p[0] - si * half, p[1], p[2] + co * half), n, pale, light * 1.05), r = m.Corner(C(p[0] + si * half, p[1], p[2] - co * half), n, pale, light * .95); if (was >= 0) { m.Face(was, was + 1, l); m.Face(was + 1, r, l); } was = l;
+                double own = Sculpt.Dice(k, which + 3), young = k >= n - 3 ? 1 : 0, w = 2.4 * k + which, size = 1 - .10 * own;
+                Card(m, cards, Fronds.FERN, w, 0, .010, .005, (.36 - .08 * young) * size, .088 * size, 1.06 + .26 * young, 1.75 - .6 * young, 4, C(.050, .22, .030), C(.17, .47, .075), 1.02 + .30 * own, -.22);
             }
         }
 
-        static void Fern(Sculpt m, int which)
+        static void Monstera(Sculpt m, Barks.Coat cards, int which)
         {
-            int n = 7 + which; for (int k = 0; k < n; k++)
+            var c = C(.030, .19, .042); int n = 6 + which; for (int k = 0; k < n; k++)
             {
-                double own = Sculpt.Dice(k, which + 3), young = k >= n - 3 ? 1 : 0, w = 2.4 * k + which, light = .84 + .30 * own, size = 1 - .10 * own; int at = 0;
-                Leaf(m, w, .012, .02, .03, (.31 - .07 * young) * size, 1.02 + .28 * young, 1.75 - .6 * young, t => { double h = .056 * size * Math.Min(1, t * 5) * (1.02 - t); return at++ % 2 == 0 && t < .99 ? h * .42 : h; }, 8, C(.045, .20, .030), C(.22, .56, .09), .10, light, -.25, .006);
+                double own = Sculpt.Dice(k, which + 11), inner = (double)k / n, w = 2.4 * k + which * 1.7, size = .92 + .2 * own, light = 1.0 + .3 * own, reach = .10 - .05 * inner, rise = .11 + .14 * inner; Stem(m, w, .01, reach, rise, C(.045, .22, .05), light);
+                Card(m, cards, Fronds.MONSTERA, w, .01, reach, rise, .245 * size, .112 * size, .50, 1.55 - .3 * inner, 3, c, C(.060, .32, .050), light, .16, Fronds.LOBES);
             }
         }
 
-        static void Monstera(Sculpt m, int which)
+        static void Caladium(Sculpt m, Barks.Coat cards, int which)
         {
-            int n = 6 + which; for (int k = 0; k < n; k++)
-            {
-                double own = Sculpt.Dice(k, which + 11), inner = (double)k / n, w = 2.4 * k + which * 1.7, size = .92 + .2 * own;
-                Broad(m, w, .01, .10 - .05 * inner, .11 + .14 * inner, .21 * size, .50, 1.35 - .3 * inner, t => .098 * size * Math.Sqrt(Math.Max(0, 1 - Math.Pow(Math.Abs(t * 1.35 - .35), 2.2))), C(.022, .16, .036), C(.070, .36, .050), .88 + .3 * own, .16, which * 7 + k, .42);
-            }
-        }
-
-        static void Caladium(Sculpt m, int which)
-        {
-            double[] pink = which == 0 ? C(.80, .16, .27) : which == 1 ? C(.86, .60, .58) : C(.66, .05, .13), green = C(.05, .25, .06); int n = 11;
+            double[] pink = which == 0 ? C(.86, .22, .36) : which == 1 ? C(.90, .68, .64) : C(.72, .09, .24), green = C(.05, .25, .06); int n = 11;
             for (int k = 0; k < n; k++)
             {
-                double own = Sculpt.Dice(k, which + 23), inner = (double)k / n, w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), reach = .135 - .11 * inner, rise = .055 + .15 * inner, size = .062 + .020 * own, dip = .95 - .45 * inner, light = .88 + .24 * own;
-                double[] Put(double a, double far) { double r = Heart(a) * size * far, u = Math.Cos(a) * r, v = Math.Sin(a) * r, y = rise - Math.Sin(dip) * u - .25 * far * far * size * Math.Abs(Math.Sin(a)); u = reach + Math.Cos(dip) * u; return C(co * u - si * v, y, si * u + co * v); }
-                var up = C(co * Math.Sin(dip), Math.Cos(dip) + .3, si * Math.Sin(dip)); int a0 = m.Corner(C(co * .01 - si * .005, -.01, si * .01 + co * .005), up, green, .7), b0 = m.Corner(C(co * .01 + si * .005, -.01, si * .01 - co * .005), up, green, .7), e0 = m.Corner(C(co * reach, rise, si * reach), up, pink, .8); m.Face(a0, b0, e0);
-                const int RIM = 10; int mid = m.Corner(Put(0, 0), up, pink, light * 1.05), ring = m.Count; foreach (double far in new[] { .62, 1.0 }) for (int s = 0; s < RIM; s++) m.Corner(Put(2 * Math.PI * s / RIM, far), up, far < .9 ? Mix(pink, green, .35) : green, light * (far < .9 ? 1 : 1.12));
-                for (int s = 0; s < RIM; s++) { int a = ring + s, b = ring + (s + 1) % RIM; m.Face(mid, b, a); m.Face(a, b, a + RIM); m.Face(b, b + RIM, a + RIM); }
+                double own = Sculpt.Dice(k, which + 23), inner = (double)k / n, w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), reach = .135 - .11 * inner, rise = .055 + .15 * inner, size = .066 + .020 * own, dip = .85 - .45 * inner, light = .98 + .24 * own; var up = C(co * Math.Sin(dip), Math.Cos(dip) + .3, si * Math.Sin(dip));
+                int a0 = m.Corner(C(co * .01 - si * .005, -.01, si * .01 + co * .005), up, green, .7), b0 = m.Corner(C(co * .01 + si * .005, -.01, si * .01 - co * .005), up, green, .7), e0 = m.Corner(C(co * reach, rise, si * reach), up, pink, .8); m.Face(a0, b0, e0);
+                Card(m, cards, Fronds.HEART, w, 0, reach, rise, 2.12 * size, .82 * size, -dip + .25, .75, 3, pink, pink, light, .14, Fronds.STALK);
             }
         }
-        // the outline of a heart round the place where its stalk holds it: the point before, the notch behind
-        static double Heart(double a) { double back = Math.Abs(Math.Atan2(Math.Sin(a), Math.Cos(a))) / Math.PI; return back < .2 ? 1.50 - 3.6 * back : back < .72 ? .78 - .30 * (back - .2) + .34 * (back - .45) * (back > .45 ? 1 : 0) : .716 - 1.55 * (back - .72); }
 
-        static void Heliconia(Sculpt m, int which)
+        static void Heliconia(Sculpt m, Barks.Coat cards, int which)
         {
             int n = 5 + which % 2; for (int k = 0; k < n; k++)
             {
-                double own = Sculpt.Dice(k, which + 31), w = 2.4 * k + which * 1.1, size = .88 + .24 * own;
-                Broad(m, w, .012, .035, .10 + .05 * own, .30 * size, 1.25, 1.05 + .5 * own, t => .064 * size * Math.Pow(Math.Max(0, Math.Sin(Math.PI * Math.Min(1, .08 + .92 * t))), .6), C(.035, .20, .030), C(.15, .46, .055), .90 + .26 * own, .24, which * 7 + k);
+                double own = Sculpt.Dice(k, which + 31), w = 2.4 * k + which * 1.1, size = .88 + .24 * own, light = 1.0 + .26 * own; Stem(m, w, .012, .035, .10 + .05 * own, C(.06, .27, .045), light);
+                Card(m, cards, Fronds.LONG, w, .012, .035, .10 + .05 * own, .32 * size, .072 * size, 1.25, 1.05 + .5 * own, 4, C(.045, .23, .034), C(.12, .40, .052), light, .24);
             }
             for (int k = 0; k < 1 + which % 2; k++)      // the bracts, one on this side and one on that, the lowest the largest
             {
@@ -271,10 +259,10 @@ namespace TerraMir.Core
         }
 
         // the torch ginger: long leaves in a fan, and over them on bare stalks the flowers, each a cone of waxy bracts in rings, the outer ones bent down
-        static void Torch(Sculpt m, int which)
+        static void Torch(Sculpt m, Barks.Coat cards, int which)
         {
             var foot = C(.035, .150, .030); var tip = C(.120, .400, .060); var deep = which == 1 ? C(.82, .16, .22) : which == 2 ? C(.86, .42, .44) : C(.74, .045, .20); var pale = which == 1 ? C(.96, .60, .50) : which == 2 ? C(.96, .90, .80) : C(.93, .38, .52); var stem = C(.10, .26, .05);
-            for (int k = 0; k < 7; k++) { double own = Sculpt.Dice(k, which + 131); Leaf(m, 2.4 * k + which, .012, .022, .045 + .030 * own, .200 + .050 * own, 1.25 - .35 * own, 1.15, t => .031 * Math.Pow(Math.Sin(Math.PI * Math.Min(1, .10 + .90 * t)), .8), 4, foot, tip, .28, .82 + .30 * own, .22, .007); }
+            for (int k = 0; k < 7; k++) { double own = Sculpt.Dice(k, which + 131); double light = 1.0 + .30 * own; Stem(m, 2.4 * k + which, .012, .022, .045 + .030 * own, foot, light, .6); Card(m, cards, Fronds.LONG, 2.4 * k + which, .012, .022, .045 + .030 * own, .215 + .050 * own, .036, 1.25 - .35 * own, 1.15, 4, foot, tip, light, .22); }
             for (int f = 0; f < 3; f++)
             {
                 double own = Sculpt.Dice(f, which + 141), w = 2.2 * f + which * 1.3, co = Math.Cos(w), si = Math.Sin(w), lean = .030 + .045 * own, h = f == 0 ? .345 : .235 + .070 * own, size = f == 0 ? 1.1 : .86 + .2 * own, x = co * (.012 + lean), z = si * (.012 + lean), light = .90 + .16 * own;

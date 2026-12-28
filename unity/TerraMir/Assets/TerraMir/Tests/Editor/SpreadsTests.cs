@@ -42,7 +42,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheShaderUsesTheSameNumbers()
         {
-            string s = File.ReadAllText(Path.Combine(Application.dataPath, "TerraMir/Resources/TerraMir/Shaders/Lawn.shader")); StringAssert.Contains("_SpreadAt[" + Spreads.MOST + "], _SpreadBy[" + Spreads.MOST + "]", s); StringAssert.Contains("k < " + Spreads.MOST, s); StringAssert.Contains("smoothstep(.92, 1.12", s); Assert.AreEqual((.92, 1.12), (Spreads.INNER, Spreads.OUTER));
+            string s = File.ReadAllText(Path.Combine(Application.dataPath, "TerraMir/Resources/TerraMir/Shaders/Lawn.cginc")); StringAssert.Contains("_SpreadAt[" + Spreads.MOST + "], _SpreadBy[" + Spreads.MOST + "]", s); StringAssert.Contains("k < " + Spreads.MOST, s); StringAssert.Contains("smoothstep(.92, 1.12", s); Assert.AreEqual((.92, 1.12), (Spreads.INNER, Spreads.OUTER));
         }
     }
 }

@@ -14,10 +14,10 @@ namespace TerraMir
         const int CHECKS = 6;                          // patches looked at in a frame
 
         public LandView View;
-        sealed class Patch { public Mesh Mesh; public Bounds Box; public bool Made, Near; public float Grown = GROWS, Calm; public readonly int[] Now = new int[Lawn.SIDE * Lawn.SIDE], Drawn = new int[Lawn.SIDE * Lawn.SIDE]; }
+        sealed class Patch { public Mesh Mesh; public Bounds Box; public bool Made, Near, Leafy; public float Grown = GROWS, Calm; public readonly int[] Now = new int[Lawn.SIDE * Lawn.SIDE], Drawn = new int[Lawn.SIDE * Lawn.SIDE]; }
         Lawn lawn; Patch[] patches; Material mat; MaterialPropertyBlock growing; int next;
         readonly List<Lawn.Sprig> sprigs = new List<Lawn.Sprig>();
-        readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>(); readonly List<Color> col = new List<Color>(); readonly List<Vector4> root = new List<Vector4>(); readonly List<int> tri = new List<int>();
+        readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>(); readonly List<Color> col = new List<Color>(); readonly List<Vector4> root = new List<Vector4>(); readonly List<int> tri = new List<int>(); readonly List<Vector4> card = new List<Vector4>(); Material leafy; bool carded;      // step U1016: a patch with the leaves of the jungle in it is drawn with their picture
         static readonly int SpreadsId = Shader.PropertyToID("_Spreads"), SpreadAtId = Shader.PropertyToID("_SpreadAt"), SpreadById = Shader.PropertyToID("_SpreadBy"); readonly Vector4[] spreadAt = new Vector4[Spreads.MOST], spreadBy = new Vector4[Spreads.MOST]; Spreads spreads;      // step U899
         static readonly int PartsId = Shader.PropertyToID("_Parts"), PartAtId = Shader.PropertyToID("_PartAt"), PartById = Shader.PropertyToID("_PartBy"); readonly Vector4[] partAt = new Vector4[Parting.MOST], partBy = new Vector4[Parting.MOST]; Parting parting;      // step U1012
         static readonly int GrowId = Shader.PropertyToID("_Grow"), NearId = Shader.PropertyToID("_Near");
@@ -25,7 +25,7 @@ namespace TerraMir
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
+            mat = new Material(shader); var with = Shader.Find("TerraMir/LawnLeaves"); leafy = new Material(with != null ? with : shader); leafy.SetTexture("_Fronds", Picture()); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -35,14 +35,14 @@ namespace TerraMir
         void LateUpdate()
         {
             foreach (var m in gone) Destroy(m); gone.Clear();
-            var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; mat.SetVector(NearId, new Vector4(far * .62f, far, 0, 0)); Lie(eye, far, dt); Patch first = null; int which = -1;
+            var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; var near = new Vector4(far * .62f, far, 0, 0); mat.SetVector(NearId, near); leafy.SetVector(NearId, near); Lie(eye, far, dt); Patch first = null; int which = -1;
             for (int k = 0; k < patches.Length; k++)
             {
                 var p = patches[k]; float d = p.Box.SqrDistance(eye); p.Near = d < far * far; if (!p.Near) continue;
                 if (d < nearest && (!p.Made || p.Calm > 0 && now >= p.Calm)) { nearest = d; first = p; which = k; }
                 if (p.Mesh == null) continue;
                 if (p.Grown < GROWS) { p.Grown += dt; float g = Mathf.Clamp01(p.Grown / GROWS); growing.SetFloat(GrowId, g * (2 - g)); }
-                Draws.One(p.Mesh, Matrix4x4.identity, mat, 0, null, 0, p.Grown < GROWS ? growing : null, ShadowCastingMode.Off, true);
+                Draws.One(p.Mesh, Matrix4x4.identity, p.Leafy ? leafy : mat, 0, null, 0, p.Grown < GROWS ? growing : null, ShadowCastingMode.Off, true);
             }
             if (first != null) { bool fresh = !first.Made; if (fresh) lawn.State(which, first.Now); first.Calm = 0; Make(first, which, true, fresh); }
             for (int k = 0, n = 0; k < patches.Length && n < CHECKS; k++)      // what has changed since
@@ -68,12 +68,12 @@ namespace TerraMir
         // all: also the cells that have changed since the mesh was made (they grow up), else these are left bare
         void Make(Patch p, int which, bool all, bool fresh)
         {
-            p.Made = true; lawn.Fill(which, sprigs); pos.Clear(); nor.Clear(); col.Clear(); root.Clear(); tri.Clear(); bool grows = false;
+            p.Made = true; lawn.Fill(which, sprigs); pos.Clear(); nor.Clear(); col.Clear(); root.Clear(); tri.Clear(); card.Clear(); carded = false; bool grows = false;
             foreach (var s in sprigs) { bool same = fresh || p.Now[s.Cell] == p.Drawn[s.Cell]; if (!same && !all) continue; grows |= !same; Plant(s, same ? 0 : 2); }
             for (int k = 0; k < p.Now.Length; k++) if (all) p.Drawn[k] = p.Now[k]; else if (p.Drawn[k] != p.Now[k]) p.Drawn[k] = -1;
             Drop(p); if (pos.Count == 0) return;
             p.Mesh = new Mesh { name = "Meadow grass" };
-            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); Slim.Down(p.Mesh); p.Mesh.UploadMeshData(true); if (grows) p.Grown = 0;
+            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Leafy = carded; if (carded) { while (card.Count < pos.Count) card.Add(default); p.Mesh.SetUVs(1, card); } p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); Slim.Down(p.Mesh); p.Mesh.UploadMeshData(true); if (grows) p.Grown = 0;
         }
 
         // step U864: a mesh only the graphics chip keeps is not written again but made anew. The old one may have been given to be drawn in this frame, and would be missing in it if it went at once
@@ -110,21 +110,28 @@ namespace TerraMir
         }
 
         // step U783: what lies on sand and snow (Core/Strewn), and step U956: what grows in the warm lands (Core/Undergrowth). A model is turned round for the engine once (step U956): there are thousands of its corners in a patch of jungle
-        sealed class Cast { public Vector3[] Pos, Nor; public Color[] Col; public int[] Tri; } static readonly Dictionary<int, Cast> casts = new Dictionary<int, Cast>();
+        sealed class Cast { public Vector3[] Pos, Nor; public Color[] Col; public int[] Tri; public Vector4[] Card; } static readonly Dictionary<int, Cast> casts = new Dictionary<int, Cast>();
         static Cast Of(int kind, int which)
         {
             int key = kind * 8 + which % Strewn.MODELS; if (casts.TryGetValue(key, out var a)) return a; bool own = kind >= Undergrowth.FERN; var m = own ? Undergrowth.Model(kind, which) : Strewn.Model(kind, which); int n = m.Count; var p = m.Pos; var g = m.Nor; var c = m.Col;
             a = new Cast { Pos = new Vector3[n], Nor = new Vector3[n], Col = new Color[n], Tri = m.Tri.ToArray() }; for (int k = 0; k < a.Tri.Length; k += 3) { int q = a.Tri[k + 1]; a.Tri[k + 1] = a.Tri[k + 2]; a.Tri[k + 2] = q; }
             for (int k = 0, q = 0; k < n; k++, q += 3) { a.Pos[k] = new Vector3((float)p[q], (float)p[q + 1], -(float)p[q + 2]); a.Nor[k] = new Vector3((float)g[q], (float)g[q + 1], -(float)g[q + 2]); a.Col[k] = new Color((float)c[q], (float)c[q + 1], (float)c[q + 2], (float)(own ? Undergrowth.Sway(kind, p[q + 1]) : Strewn.Sway(kind, p[q + 1]))); }
+            if (own && Undergrowth.Cards(kind, which) is Barks.Coat on && on.At.Count > 0) { a.Card = new Vector4[n]; for (int k = 0; k < on.At.Count; k++) a.Card[on.At[k]] = new Vector4((float)on.U[k], (float)on.V[k], Fronds.CARD, 0); }
             return casts[key] = a;
         }
         void Lay(Lawn.Sprig s, float young)
         {
             var m = Of(s.Kind, (int)(s.Turn * 9)); Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float turn = (float)s.Turn, co = Mathf.Cos(turn), si = Mathf.Sin(turn), size = (float)s.Size, light = .93f + .14f * Mathf.Repeat(turn * 5.3f, 1), ash = (float)s.Ash; int t = pos.Count; var here = new Vector4(at.x, at.y, at.z, young + (s.Kind >= Undergrowth.FERN ? 1.25f : 1));
             for (int k = 0; k < m.Pos.Length; k++) { var p = m.Pos[k]; var g = m.Nor[k]; var c = m.Col[k]; pos.Add(new Vector3(at.x + (p.x * co + p.z * si) * size, at.y + p.y * size, at.z + (p.z * co - p.x * si) * size)); nor.Add(new Vector3(g.x * co + g.z * si, g.y, g.z * co - g.x * si)); if (ash > 0) c = Color.Lerp(c, new Color(c.r * .30f + .02f, c.g * .24f + .012f, c.b * .22f + .012f, c.a), ash); col.Add(new Color(c.r * light, c.g * light, c.b * light, c.a)); root.Add(here); }
-            foreach (int k in m.Tri) tri.Add(t + k);
+            foreach (int k in m.Tri) tri.Add(t + k); if (m.Card == null) return; carded = true; while (card.Count < t) card.Add(default); card.AddRange(m.Card);
+        }
+        static Texture2D picture;
+        static Texture2D Picture()
+        {
+            if (picture != null) return picture; var from = Fronds.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
+            picture = new Texture2D(Fronds.WIDE * Fronds.KINDS, Fronds.HIGH, TextureFormat.RGBA32, true, true) { name = "Fronds", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true); return picture;
         }
 
-        void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); Shader.SetGlobalFloat(PartsId, 0); } if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
+        void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); Shader.SetGlobalFloat(PartsId, 0); } if (mat != null) Destroy(mat); if (leafy != null) Destroy(leafy); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
     }
 }

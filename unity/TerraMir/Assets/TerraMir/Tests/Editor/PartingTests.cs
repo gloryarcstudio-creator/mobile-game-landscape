@@ -52,7 +52,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheShaderUsesTheSameNumbers()
         {
-            string s = File.ReadAllText(Path.Combine(Application.dataPath, "TerraMir/Resources/TerraMir/Shaders/Lawn.shader")); string N(double v) => v.ToString("0.00", CultureInfo.InvariantCulture).TrimStart('0');
+            string s = File.ReadAllText(Path.Combine(Application.dataPath, "TerraMir/Resources/TerraMir/Shaders/Lawn.cginc")); string N(double v) => v.ToString("0.00", CultureInfo.InvariantCulture).TrimStart('0');
             StringAssert.Contains("_PartAt[" + Parting.MOST + "], _PartBy[" + Parting.MOST + "]", s); StringAssert.Contains("q < " + Parting.MOST, s); StringAssert.Contains("_PartBy[q].y + " + N(Parting.SOFT), s); StringAssert.Contains("1 - " + N(Parting.LOW) + " * low", s); StringAssert.Contains("aside * (" + N(Parting.AWAY), s); StringAssert.Contains(N(Parting.ASIDE) + " * big", s);
         }
     }
