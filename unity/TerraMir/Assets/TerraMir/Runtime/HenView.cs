@@ -2360,10 +2360,11 @@ namespace TerraMir
             var dw = View.Dew;
             if (dw == null || dewBeadMesh == null || dewGlintMesh == null || dewBeadMat == null || dewGlintMat == null) return;
             dw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            Vector3 lens = View.Land.ArtRevision >= 455 && Camera.main != null ? Camera.main.transform.position : Vector3.up * 1e4f;      // step U1013: beside one on a walk the beads were as large as marbles
             for (int k = 0; k < dw.NBead; k++)
             {
-                var o = dw.BeadAt[k];
-                dewBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
+                var o = dw.BeadAt[k]; var at = LandView.ToWorld(o[0], o[1], o[2]);
+                dewBM[k] = Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * ((float)o[3] * Fine(at, 8, .30f)));
             }
             if (dw.NBead > 0) Draws.Instanced(dewBeadMesh, 0, dewBeadMat, dewBM, dw.NBead, null, ShadowCastingMode.Off, false);
             if (dw.NGlint == 0 || Camera.main == null) return;
@@ -2371,9 +2372,10 @@ namespace TerraMir
             for (int k = 0; k < dw.NGlint; k++)
             {
                 var o = dw.GlintAt[k];
-                dewGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), face * Quaternion.AngleAxis((float)o[3] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[4]);
+                var at = LandView.ToWorld(o[0], o[1], o[2]); dewGM[k] = Matrix4x4.TRS(at, face * Quaternion.AngleAxis((float)o[3] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * ((float)o[4] * Fine(at, 6, .45f)));
             }
             Draws.Instanced(dewGlintMesh, 0, dewGlintMat, dewGM, dw.NGlint, null, ShadowCastingMode.Off, false);
+            float Fine(Vector3 at, float whole, float least) => Mathf.Clamp((at - lens).magnitude / whole, least, 1);
         }
 
         // updateGoldfinch247's drawing (gfD, YXZ; z mirrored: turns about y and x the other way, about z as it is): the thistle's
@@ -3460,7 +3462,7 @@ namespace TerraMir
         }
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
-        FieldView fields;
+        FieldView fields; readonly DownView down = new DownView();
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -3472,10 +3474,10 @@ namespace TerraMir
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }
-                    if (p.N == 1) { var m = ThreeM(p.M[0]); if (p.Unlit < 0 || !Lost(m)) Draws.One(mesh, m, SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
+                    if (p.N == 1 && !Downs.Is(p.Mesh)) { var m = ThreeM(p.M[0]); if (p.Unlit < 0 || !Lost(m)) Draws.One(mesh, m, SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
                     int n = 0;
                     for (int k = 0; k < p.N && n < sceneM.Length; k++) { sceneM[n] = ThreeM(p.M[k]); if (p.Unlit < 0 || !Lost(sceneM[n])) n++; }      // step U1005: the strings of the balloons
-                    if (n == 0) continue;
+                    if (n == 0 || Downs.Is(p.Mesh) && View.Land.ArtRevision >= 455 && down.Draw(p.Mesh, sceneM, n)) continue;      // step U1013
                     Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
                 Draws.Alien = false; foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself

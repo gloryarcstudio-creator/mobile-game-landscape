@@ -120,7 +120,7 @@ Shader "TerraMir/Land"
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
    ground=lerp(ground,sand,shore);
    // Step U983: a field of flowers (Core/Glades) from too far for single ones: small dabs of their colour on the turf, the more of them the farther it is. Whole dabs, never a tint: red over green is brown
-   float field=smoothstep(.10,.60,inland.g+inland.b)*(1.-shore)*(1.-face)*(1.-rock)*(1.-snow), tuft=noise452(uv*6.3)*.62+noise452(uv*14.+9.)*.38, few=lerp(.86,.47,smoothstep(18.,40.,distance(_WorldSpaceCameraPos,p))*field);
+   float field=smoothstep(.10,.60,inland.g+inland.b)*(1.-shore)*(1.-face)*(1.-rock)*(1.-snow), tuft=noise452(uv*6.3)*.62+noise452(uv*14.+9.)*.38, away=distance(_WorldSpaceCameraPos,p), few=lerp(.86,.47,smoothstep(18.,40.,away)*field)+.3*(1.-smoothstep(4.,9.,away));      // beside them (a walk) none: a dab is a blot there
    float3 petals=lerp((float3(.74,.040,.028)*inland.g+float3(.10,.17,.66)*inland.b)/max(inland.g+inland.b,.01),float3(.86,.20,.36),smoothstep(.3,.7,jungle));      // the torch ginger of the jungle (step U1011)
    ground=lerp(ground,petals*(.7+.5*tuft),smoothstep(few,few+.07,tuft)*step(.001,field)*.92);
    // Step U985: where the golden grass stands the ground is darker and warmer, in streaks, so that the fields are seen from afar as well
