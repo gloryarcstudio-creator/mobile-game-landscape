@@ -11,7 +11,7 @@ namespace TerraMir.Core
         public const double MAST = .96, TOP = 1.60; const double SAG = .27, WIDE = .188, LONG = .275;
         static double[] C(params double[] c) => c;
         static readonly double[] CREAM = { .92, .85, .68 }, GOLD = { .92, .62, .10 }, ROPE = { .74, .56, .28 }, LOG = { .26, .13, .055 }, RED = { .74, .10, .05 }, BRASS = { .74, .46, .10 }, TEAL = { .02, .36, .34 };
-        static readonly double[][] CLOTH = { C(.88, .34, .04), C(.16, .30, .58), C(.05, .34, .12), C(.62, .07, .08), C(.02, .42, .46), C(.30, .54, .72), C(.42, .06, .26), C(.90, .40, .30) };      // land 1 … 8
+        static readonly double[][] CLOTH = { C(.88, .34, .04), C(.16, .30, .58), C(.05, .34, .12), C(.30, .11, .44), C(.02, .42, .46), C(.30, .54, .72), C(.42, .06, .26), C(.90, .40, .30) };      // land 1 … 8
 
         static double Rope(double x) => TOP - .055 - SAG * (1 - x / MAST * x / MAST);
         static double Spot(int k) => -.80 + 1.60 * k / 7;
@@ -47,7 +47,7 @@ namespace TerraMir.Core
                 case 0: Rays(CREAM, 0, 0, .062, .62, 10, 0); break;                                                                             // the sun
                 case 1: Fan(CREAM, -.012, -.010, -.066, -.042, -.014, .056, .030, -.042); Fan(C(.70, .80, .92), .034, -.018, .000, -.042, .036, .022, .068, -.042); break;      // two peaks
                 case 2: for (int i = 0; i < 3; i++) Fan(CREAM, 0, .036 - i * .034, -.028 - i * .010, .008 - i * .034, 0, .066 - i * .034, .028 + i * .010, .008 - i * .034); Fan(CREAM, 0, -.068, -.008, -.058, .008, -.058, .008, -.080, -.008, -.080); break;      // a fir
-                case 3: Rays(GOLD, 0, 0, .066, .42, 5, 0); break;                                                                                // the star
+                case 3: Rays(CREAM, 0, 0, .068, .40, 8, 0); Rays(GOLD, 0, 0, .034, .55, 8, 0); break;                                                                                // the star; step U1039: a compass of eight points, for one of five on red looked like the flag of a country
                 case 4: for (int i = 0; i < 3; i++) { var at = new double[18]; for (int e = 0; e < 9; e++) { at[e * 2] = -.060 + .015 * e; at[e * 2 + 1] = .036 - .036 * i + .010 * Math.Sin(e * 1.45 + i); } Strip(CREAM, .0075, at); } break;      // the brook
                 case 5: Strip(CREAM, .010, -.068, -.004, -.050, .026, -.026, .030, 0, .000, .026, .030, .050, .026, .068, -.004); Fan(CREAM, 0, -.012, -.010, .002, .010, .002, .006, -.030, -.006, -.030); break;      // a bird
                 case 6: Fan(CREAM, 0, -.030, -.060, -.056, -.020, .010, .020, .010, .060, -.056); Fan(GOLD, 0, .032, -.014, .014, -.016, .040, -.004, .034, .002, .066, .012, .038, .014, .014); break;      // the volcano

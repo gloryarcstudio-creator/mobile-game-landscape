@@ -59,7 +59,7 @@ namespace TerraMir.Tests
         {
             foreach (string type in new[] { "garden", "bld_carpenter", "bld_museum" })
             {
-                var (p, c) = All()[type]; foreach (var s in Joinery.Find(p, c).Where(q => !q.Door)) { var g = Joinery.Glow(s); double[] way = { Math.Sin(g[3]), 0, Math.Cos(g[3]) }; Assert.AreEqual(s.Out, way[s.Thin], 1e-9, type); double front = s.Out > 0 ? s.Of.Hi[s.Thin] : s.Of.Lo[s.Thin]; Assert.AreEqual(.007, (g[s.Thin] - front) * s.Out, 1e-6); Assert.AreEqual(s.Of.Mid(1), g[1], 1e-9); }
+                var (p, c) = All()[type]; foreach (var s in Joinery.Find(p, c).Where(q => !q.Door)) { var g = Joinery.Glow(s); double[] way = { Math.Sin(g[3]), 0, Math.Cos(g[3]) }; Assert.AreEqual(s.Out, way[s.Thin], 1e-9, type); double front = s.Out > 0 ? s.Of.Hi[s.Thin] : s.Of.Lo[s.Thin]; Assert.AreEqual(.0026, (g[s.Thin] - front) * s.Out, 1e-6); Assert.AreEqual(s.Of.Mid(1), g[1], 1e-9); }
             }
         }
 

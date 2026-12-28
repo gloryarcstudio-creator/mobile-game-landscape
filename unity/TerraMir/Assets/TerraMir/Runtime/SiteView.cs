@@ -86,7 +86,7 @@ namespace TerraMir
                 foreach (var m in meshes.Values) if (!painted.Contains(m)) raw.Add(m);
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && (Fittings.Own(kv.Key) || Backs.Is(kv.Key))) raw.Add(kv.Value);
-                if (art.Meshes.TryGetValue("hall", out var hall)) Reglaze(hall, "bld_hall");      // drawn from the first moment (BuildingView)
+                if (art.Meshes.TryGetValue("hall", out var hall)) { Veil(hall); Reglaze(hall, "bld_hall"); }      // drawn from the first moment (BuildingView)
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
@@ -99,7 +99,7 @@ namespace TerraMir
         bool Model(string name, out Mesh m)
         {
             if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { if (painted.Contains(m)) { Restock(m, name); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
+            if (raw.Remove(m)) { if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
             return true;
         }
         Mesh Model(string name) => Model(name, out var m) ? m : null;
@@ -176,6 +176,15 @@ namespace TerraMir
             float rise = (float)Festivities.Rise(type); if (rise > 0) for (int k = 0; k < at.Count; k++) at[k] += new Vector3(0, rise, 0);      // step U789
             m.Clear(); if (at.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
+        // step U1039 (Core/Joinery): curtains in the windows of the island's own houses; an alpha of .6 lets some of the evening's light through them, .1 (the gleam) nearly all; glass itself has 0
+        static void Veil(Mesh m)
+        {
+            var p = Soup(m, out var glass, out _); var lit = new List<float>(); for (int t = 0; t < glass.Length; t++) if (glass[t]) for (int q = 0; q < 9; q++) lit.Add(p[t * 9 + q]); if (lit.Count == 0) return; var b = new Bushes(); var s = new Sculpt(b.Pos, b.Nor, b.Col, b.Tri); int seed = 0; foreach (var pane in OwnHouse.Glass(lit.ToArray())) if (Joinery.Glazed(pane)) Joinery.Veil(s, pane, seed++); if (b.Tri.Count == 0) return;
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); if (uv.Count != v.Count) return; var tri = new List<int>(m.triangles); int first = v.Count;
+            for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], b.Col[k + 2] > b.Col[k] * 2 ? .1f : .6f)); uv.Add(Vector2.zero); }
+            for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
+            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+        }
         // step U880 (Core/Backs): windows on the walls that have none
         void Reglaze(Mesh m, string name)
         {
@@ -197,7 +206,7 @@ namespace TerraMir
         static float[] Soup(Mesh m, out bool[] glass, out int[] corner)
         {
             var v = m.vertices; var c = m.colors; var t = m.triangles; var p = new float[t.Length * 3]; glass = new bool[t.Length / 3]; corner = new int[t.Length];
-            for (int k = 0; k < t.Length; k++) { int a = corner[k] = t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; if (k % 3 == 0) glass[k / 3] = c[a].a < .5f; }
+            for (int k = 0; k < t.Length; k++) { int a = corner[k] = t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; if (k % 3 == 0) glass[k / 3] = c[a].a < .05f; }
             return p;
         }
 
@@ -328,7 +337,7 @@ namespace TerraMir
         {
             if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
             var w = Walls(b); if (w == null) return null; var c = m.colors; var t = m.triangles; var glass = new List<float>();
-            for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .5f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
+            for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .05f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
             return own[m] = new OwnHouse(m.name, w, glass.ToArray());
         }
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)

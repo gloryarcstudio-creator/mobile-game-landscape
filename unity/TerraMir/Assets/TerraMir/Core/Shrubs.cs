@@ -55,14 +55,17 @@ namespace TerraMir.Core
         }
 
         // an open flower that looks along d
-        internal static void Bloom(Sculpt m, double[] at, double[] d, double size, int petals, double[] c, double[] throat, double cup, double turn)
+        public static void Bloom(Sculpt m, double[] at, double[] d, double size, int petals, double[] c, double[] throat, double cup, double turn)
         {
             var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(d, side); double[] Out(double w, double far, double high) => C(at[0] + (side[0] * Math.Cos(w) + up[0] * Math.Sin(w)) * far + d[0] * high, at[1] + (side[1] * Math.Cos(w) + up[1] * Math.Sin(w)) * far + d[1] * high, at[2] + (side[2] * Math.Cos(w) + up[2] * Math.Sin(w)) * far + d[2] * high);
             for (int k = 0; k < petals; k++)
             {
                 double w = turn + 2 * Math.PI * k / petals, half = 2.6 / petals; var g = Sculpt.Unit(C(d[0] * 1.2 + side[0] * -Math.Cos(w) * cup, d[1] * 1.2 + side[1] * -Math.Cos(w) * cup + .4, d[2] * 1.2 + side[2] * -Math.Cos(w) * cup)); double light = .92 + .12 * (k & 1);
-                int a = m.Corner(at, g, throat, light), l = m.Corner(Out(w - half * .5, size * .72, size * cup * .5), g, c, light), r = m.Corner(Out(w + half * .5, size * .72, size * cup * .5), g, c, light), tl = m.Corner(Out(w, size, size * cup * .8), g, c, light * 1.08); m.Face(a, l, tl); m.Face(a, tl, r);
+                // step U1039: a petal with round shoulders in place of a kite, and a heart in the middle
+                double near = Math.Min(.62, half * .88), far = Math.Min(.50, half * .70); int a = m.Corner(at, g, throat, light * .8), l = m.Corner(Out(w - near, size * .52, size * cup * .30), g, c, light * .92), r = m.Corner(Out(w + near, size * .52, size * cup * .30), g, c, light * .92), tl = m.Corner(Out(w - far, size * .88, size * cup * .66), g, c, light * 1.04), tr = m.Corner(Out(w + far, size * .88, size * cup * .66), g, c, light * 1.04), end = m.Corner(Out(w, size, size * cup * .74), g, c, light * 1.12);
+                m.Face(a, l, r); m.Face(l, tl, r); m.Face(r, tl, tr); m.Face(tl, end, tr);
             }
+            int top = m.Corner(Out(0, 0, size * (.20 + .14 * cup)), d, throat, 1.15); const int ROUND = 5; for (int k = 0; k < ROUND; k++) { double w = turn + 2 * Math.PI * k / ROUND; m.Corner(Out(w, size * .24, size * (.05 + .10 * cup)), Sculpt.Unit(C(d[0] + side[0] * Math.Cos(w) + up[0] * Math.Sin(w), d[1] + side[1] * Math.Cos(w) + up[1] * Math.Sin(w), d[2] + side[2] * Math.Cos(w) + up[2] * Math.Sin(w))), throat, .82); } for (int k = 0; k < ROUND; k++) m.Face(top, top + 1 + k, top + 1 + (k + 1) % ROUND);
         }
 
         // an ear of small flowers around a stalk's end

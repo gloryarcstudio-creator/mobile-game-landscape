@@ -52,6 +52,13 @@ namespace TerraMir.Core
             }
         }
 
+        // ---- the round of stones the merry-go-round turns on (step U1039): its floor begins at .044
+        internal static void StoneRound(Sculpt m)
+        {
+            const int N = 20; for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, r = .4400, s = Math.Sin(w), c = Math.Cos(w); Posed(m, C(s * r, .0150, c * r), C(0, 1, 0), C(s, 0, c), q => Beam(q, C(0, 0, 0), C(.0660, .0250 + .0030 * Sculpt.Dice(k, 2231), .0400), Lit(FIELDSTONES[(k * 3 + k / 4) % 4], .95 + .25 * Sculpt.Dice(k, 2232)), 2233 + k, 1, .8)); }
+            Turn(m, new[,] { { 0, .0300 }, { .4100, .0300 } }, 24, (k, w) => Lit(FIELDSTONE, .5));
+        }
+
         // ---- the giant strides
         internal static void StridePole(Sculpt m)
         {

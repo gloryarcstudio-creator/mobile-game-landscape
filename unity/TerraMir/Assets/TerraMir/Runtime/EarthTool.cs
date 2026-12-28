@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1038";
+        public const string Cycle = "U1039";
 
         public LandView View;
         public CameraRig Rig;
