@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         [Test]
         public void EveryHazeIsAMeshOfTheGame()
         {
-            var known = new HashSet<string>(BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Select(b => b.Type));
+            var known = new HashSet<string>(BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Select(b => b.Type).Concat(BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/tablemesh").bytes).Select(b => b.Type)));      // the samovar's steam (step U1036)
             Assert.AreEqual("", string.Join(" ", Hazes.THICK.Keys.Where(k => !known.Contains(k))));
             foreach (var t in Hazes.THICK.Values) Assert.That(t, Is.InRange(.3, 1.0));
         }

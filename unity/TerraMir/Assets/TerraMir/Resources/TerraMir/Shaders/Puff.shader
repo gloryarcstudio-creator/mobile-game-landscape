@@ -37,7 +37,8 @@ Shader "TerraMir/Puff"
                 float own = length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22));
                 o.uv = float3(v.uv * 2 - 1, own);
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.color = UNITY_ACCESS_INSTANCED_PROP(Props, _Color); o.color.a *= smoothstep(.5, 2.2, -UnityObjectToViewPos(float4(0, 0, 0, 1)).z);      // step U912: nor does smoke
+                o.color = UNITY_ACCESS_INSTANCED_PROP(Props, _Color); float wide = length(float3(unity_ObjectToWorld._m00, unity_ObjectToWorld._m10, unity_ObjectToWorld._m20));
+                o.color.a *= smoothstep(min(.5, wide * 1.5), min(2.2, wide * 5), -UnityObjectToViewPos(float4(0, 0, 0, 1)).z);      // step U912: nor does smoke; step U1036: a small puff may come nearer
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }

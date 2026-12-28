@@ -13,11 +13,11 @@ namespace TerraMir
         public LandView View;
 
         Mesh umb, cone;
-        readonly Mesh[] scoop = new Mesh[3];
+        readonly Mesh[] scoop = new Mesh[3], made = new Mesh[3];
         Material mat;
         readonly Matrix4x4[] umbM = new Matrix4x4[60], coneM = new Matrix4x4[IceCream.MAX_CONES];
         readonly Matrix4x4[][] scoopM = { new Matrix4x4[IceCream.MAX_CONES], new Matrix4x4[IceCream.MAX_CONES], new Matrix4x4[IceCream.MAX_CONES] };
-        readonly int[] sn = new int[3];
+        readonly int[] sn = new int[3]; DecorView wares; bool told;
 
         void Start()
         {
@@ -80,10 +80,17 @@ namespace TerraMir
                     int s = (h.Cone - 1) % 3;
                     scoopM[s][sn[s]++] = m;
                 }
-            if (n > 0) Draws.Instanced(umb, 0, mat, umbM, n, null, ShadowCastingMode.On, true);
-            if (k > 0) Draws.Instanced(cone, 0, mat, coneM, k, null, ShadowCastingMode.Off, true);
+            // step U1036: an umbrella with a scalloped edge, cones of waffle (Core/Teatime); the notebook knows them by the page's names
+            Mesh top = umb, waffle = cone; var balls = scoop; Material with = mat;
+            if (Handwork.On(View.Land) && (wares ??= View.GetComponent<DecorView>()) != null && wares.Moving("creamtop", out var shade, out var paint) && wares.Moving("creamcone", out var horn, out _) && wares.Moving("creamscoop0", out var pink, out _) && wares.Moving("creamscoop1", out var pale, out _) && wares.Moving("creamscoop2", out var dark, out _))
+            {
+                if (!told) { told = true; shade.name = umb.name; horn.name = cone.name; pink.name = scoop[0].name; pale.name = scoop[1].name; dark.name = scoop[2].name; made[0] = pink; made[1] = pale; made[2] = dark; }
+                top = shade; waffle = horn; balls = made; with = paint;
+            }
+            if (n > 0) Draws.Instanced(top, 0, with, umbM, n, null, ShadowCastingMode.On, true);
+            if (k > 0) Draws.Instanced(waffle, 0, with, coneM, k, null, ShadowCastingMode.Off, true);
             for (int s = 0; s < 3; s++)
-                if (sn[s] > 0) Draws.Instanced(scoop[s], 0, mat, scoopM[s], sn[s], null, ShadowCastingMode.Off, true);
+                if (sn[s] > 0) Draws.Instanced(balls[s], 0, with, scoopM[s], sn[s], null, ShadowCastingMode.Off, true);
         }
     }
 }

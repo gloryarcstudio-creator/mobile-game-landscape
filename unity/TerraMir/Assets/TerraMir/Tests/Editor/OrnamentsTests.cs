@@ -58,7 +58,7 @@ namespace TerraMir.Tests
         [TestCase("dec_51")] [TestCase("dec_72")] [TestCase("tube")] [TestCase("rs_wnd_bell")] [TestCase("rockhorse")]
         public void TheNewStandsWhereTheOldStood(string type)
         {
-            var (p, _) = Of(type); var (rest, pos, nor, tri) = Made(type); Assert.Greater(p.Length / 3, rest.Count, type); Assert.Greater(tri.Count, 0, type); Assert.Less(tri.Count / 3, 5200, type);
+            var (p, _) = Of(type); var (rest, pos, nor, tri) = Made(type); Assert.Greater(p.Length / 3, rest.Count, type); Assert.Greater(tri.Count, 0, type); Assert.Less(tri.Count / 3, type == "dec_72" ? 10500 : 5200, type);      // step U1036: the whole tea table
             for (int d = 0; d < 3; d++)
             {
                 double lo = double.MaxValue, hi = double.MinValue, a = double.MaxValue, b = double.MinValue;

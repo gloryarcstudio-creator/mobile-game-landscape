@@ -1693,7 +1693,7 @@ namespace TerraMir.Core
                 if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Swing) SwingFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t);
                 else if (f.Rest && f.Chk) f.RotX = ChkLean != null ? ChkLean(f, t) : .06;
                 else if (f.Rest && f.Tele) f.RotX = .3;
-                else if (f.Rest && f.Tea) f.RotX = Tables.TeaLean(t, f.Ph);
+                else if (f.Rest && f.Tea) f.RotX = Handwork.On(land) ? Handwork.Leaning(t, f.Ph) : Tables.TeaLean(t, f.Ph);
                 else if (f.Rest && f.Rack) RackFolk?.Invoke(f, dt);
                 else if (f.Rest && f.Potter) PotFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Spin) SpinFolk?.Invoke(f, dt, t);

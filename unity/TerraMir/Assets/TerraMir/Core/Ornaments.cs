@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_32", "dec_53", "dec_94", "bathpane", "stiltpole0", "stiltpole1", "stiltpole2", "stiltstep", "fishrod", "fishline", "fishfloat", "dec_62", "bare_62", "dec_63", "bare_63", "dec_77", "bare_77", "dec_92", "bare_92", "checkerw", "checkerb", "skittlewood", "batwood", "ropering0", "ropering1", "ropering2", "ropering3", "ropering4", "dec_54", "bare_54", "dec_67", "bare_67", "dec_80", "bare_80", "dec_91", "bare_91", "chopaxe", "choplog", "chophalf", "grindwheel", "grindtreadle", "grindrod", "spyglass", "scopeyoke", "yewbow", "fletched", "dec_64", "bare_64", "dec_71", "bare_71", "dec_73", "bare_73", "dec_76", "bare_76", "wellsweep", "wellrope", "barrelwater", "rackfish", "rackloop", "chimetube", "dec_69", "bare_69", "dec_74", "bare_74", "dec_79", "bare_79", "spinwheel", "spinyarn", "spinthread", "loombeater", "loomshuttle", "loomstrip", "loomroll0", "loomroll1", "loomroll2", "loomroll3", "benchplane", "shavingcurl", "dec_59", "bare_59", "dec_60", "bare_60", "dec_68", "potdisc", "potclay", "potjug0", "potjug1", "potjug2", "potjug3", "potjug4", "potjug5", "ovenloaf", "breadpeel", "ovenglow", "forgecoals", "forgehammer", "horseshoe", "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_46", "dec_70", "bare_70", "bare_72", "dec_75", "bare_75", "creamtop", "creamcone", "creamscoop0", "creamscoop1", "creamscoop2", "teacup", "dec_32", "dec_53", "dec_94", "bathpane", "stiltpole0", "stiltpole1", "stiltpole2", "stiltstep", "fishrod", "fishline", "fishfloat", "dec_62", "bare_62", "dec_63", "bare_63", "dec_77", "bare_77", "dec_92", "bare_92", "checkerw", "checkerb", "skittlewood", "batwood", "ropering0", "ropering1", "ropering2", "ropering3", "ropering4", "dec_54", "bare_54", "dec_67", "bare_67", "dec_80", "bare_80", "dec_91", "bare_91", "chopaxe", "choplog", "chophalf", "grindwheel", "grindtreadle", "grindrod", "spyglass", "scopeyoke", "yewbow", "fletched", "dec_64", "bare_64", "dec_71", "bare_71", "dec_73", "bare_73", "dec_76", "bare_76", "wellsweep", "wellrope", "barrelwater", "rackfish", "rackloop", "chimetube", "dec_69", "bare_69", "dec_74", "bare_74", "dec_79", "bare_79", "spinwheel", "spinyarn", "spinthread", "loombeater", "loomshuttle", "loomstrip", "loomroll0", "loomroll1", "loomroll2", "loomroll3", "benchplane", "shavingcurl", "dec_59", "bare_59", "dec_60", "bare_60", "dec_68", "potdisc", "potclay", "potjug0", "potjug1", "potjug2", "potjug3", "potjug4", "potjug5", "ovenloaf", "breadpeel", "ovenglow", "forgecoals", "forgehammer", "horseshoe", "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -126,10 +126,17 @@ namespace TerraMir.Core
                 case "dec_23": Put(m, s => Fittings.Scarecrow(s, 0, 0), C(0, 0, 0), .8667); break;
                 case "dec_26": Bath(m); break;
                 case "dec_45": Meal(m); break;
-                case "dec_72": Samovar(m, C(0, .273, -.05)); break;
+                case "dec_72": case "bare_72": Herds.TeaTrim(m, type == "dec_72"); break;                 // step U1036
+                case "teacup": Herds.Teacup(m); break;
+                case "dec_75": case "bare_75": Herds.CreamTrim(m, type == "dec_75"); break;
+                case "creamtop": Herds.Creamtop(m); break;
+                case "creamcone": Herds.Creamcone(m); break;
+                case "creamscoop0": case "creamscoop1": case "creamscoop2": Herds.Creamscoop(m, type[10] - '0'); break;
+                case "dec_70": case "bare_70": Herds.BellTrim(m, type == "dec_70"); break;
+                case "dec_46": Herds.PinTrim(m); break;
                 case "dec_93": Herds.CabbageTools(m); break;
                 case "tube": Tube(m); break;
-                case "rs_wnd_bell": Bell(m); break;
+                case "rs_wnd_bell": Herds.Ringer(m); break;
                 case "rockhorse": Horse(m); break;
             }
             return rest.Count < p.Count / 3 || p.Count == 0;
@@ -171,7 +178,7 @@ namespace TerraMir.Core
                 case "dec_59": case "bare_59": case "dec_60": case "bare_60": case "dec_68": return true;      // step U1030
                 case "dec_57": case "bare_57": return true;                                                // step U1029
                 case "dec_58": case "bare_58": return q.Faces == 20 || q.Col[2] > .75 && q.Col[0] < .6 || q.Half(1) < .0065 && q.Col[0] < .1;                                    // its panes, which only the picture of the catalogue has: they hid what grows in there
-                case "dec_72": return q.Mid(1) > .28 && Math.Abs(q.Mid(2) + .05) < .09 && (q.Faces == 32 || q.Faces == 112 || q.Faces == 12 && q.Mid(1) < .45);
+                case "dec_72": case "bare_72": case "dec_75": case "bare_75": case "dec_70": case "bare_70": case "dec_46": return true;      // step U1036
                 case "dec_87": case "bare_87": return q.Hi[1] < .05 && q.Half(0) > .5;                       // step U913: the trodden round is laid on the ground (Core/Trodden)
                 case "dec_93": return !(q.Faces == 12 && q.Hi[1] < .075);                                 // step U910: the trough's feet and the stool stay
                 case "tube": case "rs_wnd_bell": return true;
@@ -315,25 +322,10 @@ namespace TerraMir.Core
             foreach (int s in new[] { -1, 0, 1 }) { double h = Math.Sqrt(.066 * .066 - s * s * .036 * .036); m.Stick(new[] { C(-.17 - h, .4165, s * .036), C(-.17 + h, .4165, s * .036) }, new[] { .0065, .0065 }, C(.80, .48, .17), t => 1.05, 5); m.Stick(new[] { C(-.17 + s * .036, .4185, -h), C(-.17 + s * .036, .4185, h) }, new[] { .0065, .0065 }, C(.80, .48, .17), t => .95, 5); }
         }
 
-        static void Samovar(Sculpt m, double[] at)
-        {
-            double y = at[1]; double[] Up(params double[] rim) { for (int k = 1; k < rim.Length; k += 2) rim[k] += y; return rim; } double x = at[0], z = at[2];
-            Lathe(m, x, z, Up(.050, 0, .050, .010, .040, .016, .024, .026, .024, .036, .045, .052, .064, .085, .070, .125, .066, .160, .050, .178, .050, .186, .058, .190, .058, .197, .040, .203, .028, .215), BRASS, 16, .5);
-            Lathe(m, x, z, Up(.0705, .112, .0720, .118, .0705, .124), C(.90, .64, .22), 16, .5);
-            m.Stick(new[] { C(x, y + .072, z + .055), C(x, y + .068, z + .085), C(x, y + .052, z + .092) }, new[] { .008, .007, .006 }, BRASS, t => 1.15, 6); m.Stick(new[] { C(x, y + .076, z + .080), C(x, y + .098, z + .080) }, new[] { .004, .004 }, BRASS, t => 1.2, 5); m.Stick(new[] { C(x - .016, y + .100, z + .080), C(x + .016, y + .100, z + .080) }, new[] { .005, .005 }, DARK, t => 1, 5);
-            foreach (int s in new[] { -1, 1 }) { m.Stick(new[] { C(x + s * .062, y + .165, z), C(x + s * .090, y + .165, z), C(x + s * .097, y + .140, z), C(x + s * .090, y + .115, z), C(x + s * .066, y + .112, z) }, new[] { .0055, .0055, .0055, .0055, .0055 }, BRASS, t => 1.1, 5); m.Stick(new[] { C(x + s * .097, y + .155, z), C(x + s * .097, y + .125, z) }, new[] { .008, .008 }, DARK, t => 1.2, 6); }
-        }
-
         // the telescope's tube along z, eyepiece behind, where the page has its three drums
         static void Tube(Sculpt m)
         {
             void Ring(double u, double r) => Fittings.Drum(m, C(0, 0, u), C(0, 0, 1), .012, r, r, C(.95, .72, .28), 16); Fittings.Drum(m, C(0, 0, -.16), C(0, 0, 1), .035, .017, .013, C(.02, .02, .02), 10); Fittings.Drum(m, C(0, 0, -.13), C(0, 0, 1), .12, .024, .024, C(.95, .72, .28), 14); Fittings.Drum(m, C(0, 0, -.03), C(0, 0, 1), .15, .033, .033, BRASS, 16); Fittings.Drum(m, C(0, 0, .10), C(0, 0, 1), .195, .041, .041, BRASS, 16, C(.16, .30, .36)); Ring(-.034, .037); Ring(.096, .045); Ring(.286, .046); Lathe(m, 0, 0, C(.010, -.055, .012, -.03), DARK, 8);
-        }
-
-        static void Bell(Sculpt m)
-        {
-            Fittings.Drum(m, C(0, -.045, 0), C(0, 1, 0), .045, .014, .012, C(.25, .14, .03), 8); Lathe(m, 0, 0, C(.110, -.212, .114, -.204, .106, -.190, .088, -.170, .074, -.130, .068, -.085, .060, -.050, .038, -.028, .012, -.020), BRASS, 18, .5); Lathe(m, 0, 0, C(.0905, -.168, .0925, -.162, .0875, -.156), C(.95, .72, .28), 18, .4); Lathe(m, 0, 0, C(.0715, -.100, .0725, -.094, .0685, -.088), C(.95, .72, .28), 18, .4); Lathe(m, 0, 0, C(.060, -.06, .066, -.12, .098, -.200, .110, -.212), C(.16, .09, .03), 16);
-            Fittings.Ball(m, C(0, -.196, 0), .021, C(.10, .07, .02), 8, 5); Bar(m, C(0, -.05, 0), C(0, -.19, 0), .005, C(.10, .07, .02), 4); Bar(m, C(0, -.010, 0), C(0, -.010, .18), .007, C(.14, .07, .03), 6); Bar(m, C(0, -.010, .18), C(0, -.43, .18), .0045, CUT, 5); Fittings.Ball(m, C(0, -.435, .18), .010, C(.62, .10, .05), 7, 4);
         }
 
         // a wooden horse between its rockers, along z; it stood there in boxes

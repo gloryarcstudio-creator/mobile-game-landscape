@@ -35,6 +35,26 @@ namespace TerraMir
             puffMat.SetVector("_Color", new Vector4(1, 1, 1, .5f));   // white at half opacity (linear white is 1)
         }
 
+        // step U1036: two cups on every tea table; whoever drinks lifts one of them (Core/Handwork.Cup)
+        readonly Matrix4x4[] cupM = new Matrix4x4[96];
+        void Cups()
+        {
+            if ((wares ??= View.GetComponent<DecorView>()) == null || !wares.Moving("teacup", out var cup, out var with)) return;
+            int n = 0; var folk = View.Folk;
+            foreach (int c in folk.CellsOf(Folk.T_SAMOVAR))
+            {
+                if (View.Lands.Hidden(c) || c == View.Decor.Lifted) continue;
+                View.Decor.Pose(c, out double x, out double y, out double z, out double rot); var stand = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up), Vector3.one);
+                for (int side = 0; side < 2 && n < cupM.Length; side++)
+                {
+                    int own = side; var f = folk.People.Find(o => o.Rest && o.Tea && o.RestC == c && o.Teas == own);
+                    cupM[n++] = f != null && Handwork.Sip(Time.time, f.Ph) > 0 ? FolkView.InHand(f, Handwork.Cup(View.Decor, f, Time.time))
+                        : stand * Matrix4x4.TRS(new Vector3((float)(side == 1 ? Teatime.CUP_X : -Teatime.CUP_X), (float)Teatime.CLOTH + .0032f, -(float)Teatime.CUP_Z), Quaternion.AngleAxis(side == 1 ? 0 : 180, Vector3.up), Vector3.one);
+                }
+            }
+            if (n > 0) Draws.Instanced(cup, 0, with, cupM, n, null, ShadowCastingMode.Off, true);
+        }
+
         void LateUpdate()
         {
             var folk = View.Folk; var tb = View.Tables;
@@ -63,6 +83,7 @@ namespace TerraMir
             if (nw > 0) Draws.Instanced(pale, 0, wood, whiteM, nw, null, ShadowCastingMode.Off, false);
             if (nd > 0) Draws.Instanced(brown, 0, wood, darkM, nd, null, ShadowCastingMode.Off, false);
 
+            if (Handwork.On(View.Land)) Cups();
             int k = 0;
             foreach (var p in tb.Puffs)
             {

@@ -40,7 +40,7 @@ namespace TerraMir.Core
                 case "dec_61": Tent(m); break;
                 case "rs_wnd_stem": Stalk(m); break;
                 case "rs_wnd_head": Sunflower(m); break;
-                case "rs_wnd_pin": Pinwheel(m); break;
+                case "rs_wnd_pin": Herds.Whirligig(m); break;                                               // step U1036
                 case "rs_wnd_vane": Cock(m); break;
                 case "cartop": MerryGoRound(m); break;
             }
@@ -327,13 +327,6 @@ namespace TerraMir.Core
         }
 
         // ---- wind
-        static void Pinwheel(Sculpt m)
-        {
-            // four corners of one sheet of paper, each bent over to the pin
-            double[][] tint = { C(.75, .09, .05), C(.92, .62, .08), C(.08, .26, .60), C(.15, .52, .10) }; for (int k = 0; k < 4; k++) { double w0 = Math.PI / 2 * (1 + k) + .22, co = Math.Cos(w0), si = Math.Sin(w0); var c = tint[k]; var pale = Mix(c, C(1, 1, 1), .45); Sheet(m, 6, 5, (u, v) => { double a = -v * 1.05, len = .182 * u * (1 - .30 * v), x = Math.Cos(a) * len, y = Math.Sin(a) * len, curl = Math.Sin(Math.PI / 2 * v); x *= 1 - .30 * curl * u; return C(co * x - si * y, si * x + co * y, .004 + .052 * curl * Math.Sin(Math.PI * Math.Min(1, u * .85)) ); }, (u, v) => Mix(c, pale, v * v * .8), .80); }
-            Fittings.Drum(m, C(0, 0, .004), C(0, 0, 1), .034, .008, .008, C(.80, .78, .72), 8); Fittings.Ball(m, C(0, 0, .042), .016, C(.95, .93, .88), 9, 5);
-        }
-
         static void Cock(Sculpt m)
         {
             // gilded, beak toward the arrow's head; the arrow's feathers behind

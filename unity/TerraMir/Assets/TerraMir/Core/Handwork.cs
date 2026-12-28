@@ -25,6 +25,16 @@ namespace TerraMir.Core
             }
         }
 
+        // step U1036: how far whoever drinks tea has lifted the cup, 0..1, at the pace of Tables.TeaLean; the cup itself, on the table or at the mouth
+        public static double Sip(double t, double ph) { double p = t * .16 + ph * .3; p -= Math.Floor(p); double up = Math.Max(0, Math.Min(1, (p - .68) / .12)), down = Math.Max(0, Math.Min(1, (1 - p) / .09)); return up * up * (3 - 2 * up) * down * down * (3 - 2 * down); }
+        public static double Leaning(double t, double ph) => .04 - .17 * Sip(t, ph);
+        public static Held Cup(Decor decor, Folk.Person f, double t)
+        {
+            double e = Sip(t, f.Ph), s = f.Teas == 1 ? 1 : -1, near = 1 - e; At a = Spot(decor, f, f.RestC, s * Teatime.CUP_X, Teatime.CLOTH + .0032, Teatime.CUP_Z), b = new At(s * .010, MOUTH_Y, MOUTH_Z);
+            return new Held(a.X * near + b.X * e, a.Y * near + b.Y * e, a.Z * near + b.Z * e, -f.RotX * near - .62 * e, Math.PI / 2 - s * 1.15 * e);
+        }
+        public const double MOUTH_Y = .290, MOUTH_Z = .112;
+
         // the tools, each as its model lies: the handles of the hammer, the axe, the brush, the blade and the peel run from 0 along z
         public static Held Hammer(Folk.Person f, double t) { double a = Smithy.HamAngle(f, t), up = (.1 - a) / 1.05; return new Held(-.080, .345 + .045 * up, .090 - .030 * up, a, .20); }
         public static Held Tongs => new Held(.070, .298, .100, -.07, -.337);
@@ -109,7 +119,7 @@ namespace TerraMir.Core
                 double p = -.3, yaw = 0; if (Pastimes.TelA.TryGetValue(c, out var a)) { p = a[0]; yaw = a[1]; } var q = new Held(0, 0, 0, p); At r = q.Of(-.036, -.012, -.070), l = q.Of(.036, -.014, -.020); double s = Math.Sin(yaw), k = Math.Cos(yaw);
                 right = Spot(f, c, r.X * k + r.Z * s, .37 + r.Y, -r.X * s + r.Z * k); left = Spot(f, c, l.X * k + l.Z * s, .37 + l.Y, -l.X * s + l.Z * k);
             }
-            else if (f.Tea) { bool far = f.Teas == 1; At cup = Spot(f, c, far ? .158 : -.158, .287, .070), edge = Spot(f, c, far ? .172 : -.172, .276, -.070); right = far ? edge : cup; left = far ? cup : edge; }
+            else if (f.Tea) { bool far = f.Teas == 1; At cup = Cup(decor, f, t).Of(.0340, .0170, 0), edge = Spot(f, c, far ? .172 : -.172, .276, -.070); right = far ? edge : cup; left = far ? cup : edge; }      // step U1036: the hand holds the cup by its ear
             else if (f.Chk && Tables != null && Tables.Moves(c, f.Chs, out double px, out double py, out double pz)) { bool far = f.Chs == 1; At piece = Spot(f, c, px, py + .016, pz), rest = Spot(f, c, far ? .150 : -.150, .256, far ? .075 : -.075); right = piece; left = rest; }      // step U1035: the hand goes with the piece
             else if (f.Chk) { double x = f.Chs == 1 ? .150 : -.150, s = f.Chs == 1 ? -1 : 1, on = Math.Max(0, Math.Min(1, (f.RotX - .10) / .12)); right = Spot(f, c, x * (1 - .55 * on), .258 + .012 * on, s * .070 * (1 - .4 * on)); left = Spot(f, c, x, .256, -s * .075); }
             else if (f.Rack && Racks != null && Racks.S.TryGetValue(c, out var R))      // the fish that was hung last, for a while
@@ -128,7 +138,8 @@ namespace TerraMir.Core
         }
 
         // a point of the decoration c as it lies for the resident f, who may lean and sway
-        At Spot(Folk.Person f, int c, double lx, double ly, double lz)
+        At Spot(Folk.Person f, int c, double lx, double ly, double lz) => Spot(decor, f, c, lx, ly, lz);
+        static At Spot(Decor decor, Folk.Person f, int c, double lx, double ly, double lz)
         {
             decor.Local(c, lx, ly, lz, out double x, out double y, out double z); Folk.Drawn(f, out double gx, out double gy, out double gz); x -= gx; y -= gy; z -= gz;
             double s = Math.Sin(f.Rot), k = Math.Cos(f.Rot), u = x * k - z * s, w = x * s + z * k; s = Math.Sin(f.RotX); k = Math.Cos(f.RotX); double v = y * k + w * s; w = -y * s + w * k; s = Math.Sin(f.RotZ); k = Math.Cos(f.RotZ); return new At(u * k + v * s, -u * s + v * k, w);
