@@ -19,6 +19,7 @@ namespace TerraMir
         public LandView View;
         readonly List<(BuildingMesh b, GameObject go, int site)> shown = new List<(BuildingMesh, GameObject, int)>();   // site: its number in Sites.List, -1 for the harbour
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
+        readonly Dictionary<GameObject, System.Action> late = new Dictionary<GameObject, System.Action>(); bool begun;      // ruins that have not been seen yet
         GameObject boat, crates, boards; float boatScale = 1;
         readonly GameObject[] fishers = new GameObject[2]; readonly float[] fisherScale = { 1, 1 };
 
@@ -48,7 +49,11 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                if (clad != null)
+                {
+                    void Shape() { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (Tumbledown.Has(b) && Snowcaps.Lies(View.Land, b.I, b.J)) { var white = SiteView.Whitened(own, .04, true, null, (float)b.Matrix[13]); if (white != own) { go.GetComponent<MeshFilter>().sharedMesh = white; Destroy(own); } } if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                    if (Tumbledown.Has(b)) late[go] = Shape; else Shape();      // step U1059: a ruin takes shape when it is first seen, the way SiteView does it with a restored place
+                }
                 if (fisher >= 0 && clad != null) Dressed(go, fisher, mat);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
@@ -233,13 +238,16 @@ namespace TerraMir
         void UpdateVisible()
         {
             var bay = View.Folk != null ? View.Folk.Bay : null;
-            var list = View.Sites != null ? View.Sites.List : null;
+            var list = View.Sites != null ? View.Sites.List : null; bool busy = false;
             foreach (var (b, go, site) in shown)
             {
                 bool on = go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
                 if (on && b.Ruin && list != null && site >= 0 && site < list.Count && !list[site].Ruin) on = false;   // restored: SiteView draws it
+                System.Action shape = null; if (on && late.TryGetValue(go, out shape) && busy) on = false;
+                if (on && shape != null) { late.Remove(go); shape(); busy = begun; }      // all that is seen at the start, then one in a frame
                 if (go.activeSelf != on) go.SetActive(on);
             }
+            begun = true;
         }
 
         // updateBayBoat(): the boat at its place, bobbing (y WATER + .04 + sin(2t)·.025) and rolling (sin(1.3t)·.028)

@@ -8,17 +8,20 @@ namespace TerraMir.Core
 {
     public static class Tumbledown
     {
-        public static readonly string[] TYPES = { "mill", "light", "garden", "obs", "tower", "pavil", "oldq" };
+        public static readonly string[] TYPES = { "mill", "light", "garden", "obs", "tower", "pavil", "oldq", "fort", "manor", "lodge" };
         public static bool Has(BuildingMesh b) => b.Ruin && Array.IndexOf(TYPES, b.Type) >= 0;
 
+        // what stays the page's: the bushes, the pavilion's floor and the fort's, the manor's path with its round bed and its two trees
+        static bool Stays(string type, Sculpt.Part q) => q.Faces == 80 || type == "pavil" && q.Faces == 32 || type == "fort" && q.Faces == 12 && q.Half(0) > 1.9 || type == "manor" && (q.Faces == 56 || q.Faces == 24 && Math.Abs(q.Mid(0)) > 1.5 || q.Faces == 12 && q.Half(2) > .9);
         // as Fishhouses.Strip: made in its own space and set down where the page's ruin stands
         public static bool Strip(BuildingMesh b, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            if (!Has(b)) return false; var m = new Sculpt(pos, nor, col, tri); int from = m.Count; foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (q.Faces == 80 || b.Type == "pavil" && q.Faces == 32) rest.AddRange(q.At);
+            if (!Has(b)) return false; var m = new Sculpt(pos, nor, col, tri); int from = m.Count; foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (Stays(b.Type, q)) rest.AddRange(q.At);
             switch (b.Type)
             {
                 case "mill": Herds.Fallenmill(m); break; case "light": Herds.Fallenlight(m); break; case "garden": Herds.Fallencottage(m); break; case "obs": Herds.Fallendome(m); break;
                 case "tower": Herds.Fallentower(m); break; case "pavil": Herds.Fallenpavilion(m); break; case "oldq": Herds.Fallenquarry(m); break;
+                case "fort": Herds.Fallenfort(m); break; case "manor": Herds.Fallenmanor(m); break; case "lodge": Herds.Fallenlodge(m); break;
             }
             var t = b.Matrix; double size = Math.Sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]); for (int k = from; k < m.Count; k++)
             {
