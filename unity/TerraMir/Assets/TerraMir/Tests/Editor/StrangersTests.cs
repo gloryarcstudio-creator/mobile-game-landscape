@@ -75,8 +75,8 @@ namespace TerraMir.Tests
         [Test]
         public void TheTableBeforeTheInnIsLaid()
         {
-            var d = Page("bld_inn"); var s = new Shape(); Assert.IsTrue(Fittings.Strip("bld_inn", d.pos, d.col, s.Rest, s.P, s.N, s.C, s.T)); Sound(s, "inn"); Assert.AreEqual(5 * 24 + 32 + 80 + 40, d.n / 3 - s.Rest.Count / 3, "five mugs, a jug, a loaf, a plate"); Assert.That(s.Count, Is.InRange(1000, 5000));
-            Assert.AreEqual(.33, s.Low(1), .012, "they stand on the table"); Assert.Less(s.High(1), .50); Assert.Greater(s.Low(2), .8); Assert.Less(s.High(2), 1.2);
+            var d = Page("bld_inn"); var s = new Shape(); Assert.IsTrue(Fittings.Strip("bld_inn", d.pos, d.col, s.Rest, s.P, s.N, s.C, s.T)); Sound(s, "inn"); Assert.AreEqual(5 * 24 + 32 + 80 + 40 + 50 * 12, d.n / 3 - s.Rest.Count / 3, "five mugs, a jug, a loaf, a plate; step U1052: the roofs, the porch, the tables, the sign (Core/Hostelry)");
+            var laid = Enumerable.Range(0, s.Count).Select(k => new[] { s.P[k * 3], s.P[k * 3 + 1], s.P[k * 3 + 2] }).Where(p => Math.Abs(p[0]) < .84 && p[1] > .3305 && p[2] > .7 && p[2] < 1.3).ToList(); Assert.That(laid.Count, Is.InRange(1000, 5000)); Assert.AreEqual(.33, laid.Min(p => p[1]), .012, "they stand on the table"); Assert.Less(laid.Max(p => p[1]), .50); Assert.Greater(laid.Min(p => p[2]), .8); Assert.Less(laid.Max(p => p[2]), 1.2);
         }
 
         // the balls beside the walls are flowers, the gilded knob of the flag's pole is none

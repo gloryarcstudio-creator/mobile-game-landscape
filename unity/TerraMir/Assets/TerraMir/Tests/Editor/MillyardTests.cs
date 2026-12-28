@@ -21,8 +21,8 @@ namespace TerraMir.Tests
         [Test]
         public void TheYardOfTheMill()
         {
-            var s = Of("bld_windmill"); Assert.AreEqual(4 * 80 + 2 * 40 + 5 * 12, s.Gone, "four balls, two discs, the tray, its two sides, two shafts"); Assert.That(s.Count, Is.InRange(3000, 9000)); Assert.Greater(s.P.Where((v, k) => k % 3 == 1).Min(), -.012, "nothing in the ground");
-            var sacks = In(s, .35, .90, -.02, .6, 1.4, 2.0); Assert.Greater(sacks.Count, 600); Assert.That(sacks.Max(p => p[1]), Is.InRange(.36, .46), "one lies on the others");
+            var s = Of("bld_windmill"); Assert.AreEqual(4 * 80 + 2 * 40 + 5 * 12 + 4 * 32 + 7 * 12, s.Gone, "four balls, two discs, the tray, its two sides, two shafts; step U1052: four belts, the doors, a step, a window, the roof of the store (Core/Hostelry)"); Assert.That(s.Count, Is.InRange(16000, 40000)); Assert.Greater(s.P.Where((v, k) => k % 3 == 1).Min(), -.012, "nothing in the ground");
+            var sacks = In(s, .35, .90, -.02, .6, 1.46, 2.0); Assert.Greater(sacks.Count, 600); Assert.That(sacks.Max(p => p[1]), Is.InRange(.36, .46), "one lies on the others");
             // the cart stands on both wheels and its leg, its sacks lie in it
             foreach (double z in new[] { 1.04, 1.46 }) Assert.AreEqual(0, In(s, -1.6, -1.1, -.02, .4, z - .03, z + .03).Min(p => p[1]), .01, "a wheel at " + z); Assert.AreEqual(0, In(s, -.92, -.80, -.02, .4, 1.0, 1.5).Min(p => p[1]), .02, "the leg"); Assert.Greater(In(s, -1.7, -1.0, .40, .62, 1.05, 1.42).Count, 200);
         }

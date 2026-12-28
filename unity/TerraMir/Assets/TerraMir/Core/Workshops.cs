@@ -10,7 +10,7 @@ namespace TerraMir.Core
     public static class Workshops
     {
         // the colours of the roofs laid anew: those of the page (sRGB)
-        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 }, { "museum", 0x5F7F8F }, { "nhall", Herds.HALLTILE }, { "stable", Herds.STABLETILE } };      // steps U1040, U1041, U1042 (Core/Landmarks)
+        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 }, { "museum", 0x5F7F8F }, { "nhall", Herds.HALLTILE }, { "stable", Herds.STABLETILE }, { "inn", Herds.INNTILE }, { "windmill", Herds.MILLTILE } };      // steps U1040, U1041, U1042 (Core/Landmarks)
         // mesh: the name of the model, with or without what stands before it; −1: its roof is the page's
         public static int Roof(string mesh) { string s = mesh.Substring(mesh.LastIndexOf(' ') + 1); return s.StartsWith("bld_", StringComparison.Ordinal) && ROOFS.TryGetValue(s.Substring(4).TrimEnd('2'), out int c) ? c : -1; }
         // a colour in a shade, linear; the shade is that of the colour as painted, so that a brush finds the colour under it again
@@ -22,7 +22,7 @@ namespace TerraMir.Core
         // a roof of two slopes: its ridge runs along u, v is the way across it. Wide: half the house; Over, End: how far it reaches over the walls and over the gables
         sealed class Roofing
         {
-            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top, Far, Low, Bend = .38; public int Rgb;      // Bend: how much it flares at the eaves; Far, Low: the slope on the +v side, where it is longer than the other: how far it reaches, how low
+            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top, Far, Low, Bend = .38; public int Rgb; public bool Inner;      // Bend: how much it flares at the eaves; Far, Low: the slope on the +v side, where it is longer than the other: how far it reaches, how low; Inner: its first end is hidden in another roof
             public double Reach(int side) => side > 0 && Far > 0 ? Far : Wide + Over; double Foot(int side) => side > 0 && Far > 0 ? Low : Eave; double Rise(int side, double t) => (Top - Foot(side)) / Reach(side) * (1 - Bend + 2 * Bend * t); public double From => U0 - End; public double To => U1 + End;
             public double[] P(double u, double y, double v) => AlongX ? C(u, y, Mid + v) : C(Mid + v, y, u);
             public double[] Way(double u, double y, double v) => AlongX ? C(u, y, v) : C(v, y, u);
@@ -48,7 +48,7 @@ namespace TerraMir.Core
             // the ridge: round tiles, each over the end of the next
             int caps = Math.Max(5, (int)Math.Round((r.To - r.From) / .105)); for (int k = 0; k < caps; k++) { double a = r.From + (r.To - r.From) * k / caps, b = r.From + (r.To - r.From) * (k + 1) / caps + (k == caps - 1 ? 0 : .010); m.Stick(new[] { r.P(a, r.Top + .0020, 0), r.P(b, r.Top + .0020, 0) }, new[] { .0225, .0275 }, Workshops.Tint(r.Rgb, .84 + .20 * Sculpt.Dice(k, seed + 7)), t => 1, 8); }
             // the boards along the gables and under the eaves, a finial at each end of the ridge
-            foreach (double end in new[] { r.From, r.To })
+            foreach (double end in r.Inner ? new[] { r.To } : new[] { r.From, r.To })
             {
                 double way = end == r.From ? -1 : 1; foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 4; k++) Slat(m, r.On(s, end, k / 4.0 - (k == 0 ? .012 : .010), -.0110), r.On(s, end, (k + 1) / 4.0, -.0110), r.Way(way, 0, 0), .0270, .0105, trim, seed + 20 + k);
                 var top = r.P(end + way * .002, 0, 0); m.Stick(new[] { C(top[0], r.Top - .075, top[2]), C(top[0], r.Top + .040, top[2]), C(top[0], r.Top + .078, top[2]), C(top[0], r.Top + .104, top[2]) }, new[] { .0135, .0120, .0080, .0025 }, trim, t => 1.05, 7); Orb(m, C(top[0], r.Top + .046, top[2]), .0190, .0170, .0190, y => Lit(trim, 1.15), 9, 6);
