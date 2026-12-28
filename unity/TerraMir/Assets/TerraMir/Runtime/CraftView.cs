@@ -59,7 +59,7 @@ namespace TerraMir
         static Quaternion Turn(double rot) => Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up);
 
         void Strung(Mesh line, Material with, Vector3 a, Vector3 b) => Draws.One(line, Matrix4x4.TRS((a + b) * .5f, Quaternion.LookRotation(b - a), new Vector3(1, 1, (b - a).magnitude)), with, gameObject.layer);
-        DecorView wares; bool told, spun; static readonly string[] POT = Enumerable.Range(0, Herds.POTS).Select(g => "potjug" + g).ToArray(); readonly Matrix4x4[][] pots = Enumerable.Range(0, Herds.POTS).Select(g => new Matrix4x4[40]).ToArray(); readonly int[] potN = new int[Herds.POTS];
+        DecorView wares; bool told, spun; Material yarnMat; static readonly string[] POT = Enumerable.Range(0, Herds.POTS).Select(g => "potjug" + g).ToArray(); readonly Matrix4x4[][] pots = Enumerable.Range(0, Herds.POTS).Select(g => new Matrix4x4[40]).ToArray(); readonly int[] potN = new int[Herds.POTS];
         void LateUpdate()
         {
             var folk = View.Folk; var cr = View.Crafts; var decor = View.Decor;
@@ -101,7 +101,7 @@ namespace TerraMir
             for (int g = 0; g < potN.Length; g++) if (potN[g] > 0 && wares.Moving(POT[g], out var pot, out var fired)) Draws.Instanced(pot, 0, fired, pots[g], potN[g], null, ShadowCastingMode.On, true);
             if (d > 0) { jugProps.Clear(); jugProps.SetVectorArray(ColorId, jugC); Draws.Instanced(jug, 0, tintMat, jugM, d, jugProps, ShadowCastingMode.On, true); }
 
-            int n = 0, m = 0; Mesh round = null, wound = null, line = null; made = wares != null && wares.Moving("spinwheel", out round, out wood) && wares.Moving("spinyarn", out wound, out _) && wares.Moving("spinthread", out line, out _); if (made && !spun) { spun = true; round.name = wheel.name; wound.name = yarn.name; }      // step U1031: Core/Distaff
+            int n = 0, m = 0; Mesh round = null, wound = null, line = null; made = wares != null && wares.Moving("spinwheel", out round, out wood) && wares.Moving("spinyarn", out wound, out _) && wares.Moving("spinthread", out line, out _); if (made && !spun) { spun = true; yarnMat = new Material(Shader.Find("TerraMir/SmoothTint")) { enableInstancing = true }; round.name = wheel.name; wound.name = yarn.name; }      // step U1031: Core/Distaff
             foreach (int c in folk.CellsOf(Folk.T_SPIN))
             {
                 if (View.Lands.Hidden(c) || !cr.SpinS.TryGetValue(c, out var S)) continue;
@@ -127,7 +127,7 @@ namespace TerraMir
                         Strung(line, wood, from, hand); Strung(line, wood, hand, LandView.ToWorld(x, y, z));
                     }
             if (n > 0) Draws.Instanced(made ? round : wheel, 0, made ? wood : mat, wheelM, n, null, ShadowCastingMode.On, true);
-            if (m > 0) { yarnProps.Clear(); yarnProps.SetVectorArray(ColorId, yarnC); Draws.Instanced(made ? wound : yarn, 0, tintMat2, yarnM, m, yarnProps, ShadowCastingMode.On, true); }
+            if (m > 0) { yarnProps.Clear(); yarnProps.SetVectorArray(ColorId, yarnC); Draws.Instanced(made ? wound : yarn, 0, made ? yarnMat : tintMat2, yarnM, m, yarnProps, ShadowCastingMode.On, true); }
         }
     }
 }

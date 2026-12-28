@@ -41,6 +41,7 @@ namespace TerraMir
         static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
         static Quaternion AboutZ(double a) => Quaternion.AngleAxis((float)(a * Mathf.Rad2Deg), Vector3.forward);  // three.js rotation.z
 
+        DecorView wares; bool told;
         void LateUpdate()
         {
             var folk = View.Folk; var sw = View.Sweep; var decor = View.Decor;
@@ -62,10 +63,11 @@ namespace TerraMir
                 decor.Local(c, 0, ty, tz, out x, out y, out z);
                 ropeM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot) * AboutZ(Sweep.RopeSway(t, c, wind)), Vector3.one);
             }
+            if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh beam = null, line = null; Material wood = null; bool made = wares != null && wares.Moving("wellsweep", out beam, out wood) && wares.Moving("wellrope", out line, out _); if (made && !told) { told = true; beam.name = pole.name; line.name = rope.name; }      // step U1032: Core/Wellyard
             if (n > 0)
             {
-                Draws.Instanced(pole, 0, mat, poleM, n, null, ShadowCastingMode.On, true);
-                Draws.Instanced(rope, 0, mat, ropeM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(made ? beam : pole, 0, made ? wood : mat, poleM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(made ? line : rope, 0, made ? wood : mat, ropeM, n, null, ShadowCastingMode.On, true);
             }
 
             var face = Cam != null ? Cam.transform.rotation : Quaternion.identity;

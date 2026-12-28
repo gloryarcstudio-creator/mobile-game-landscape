@@ -55,12 +55,13 @@ namespace TerraMir
         static Quaternion Turn(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.up);        // three.js rotation.y
         static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
 
+        DecorView wares;
         void LateUpdate()
         {
             var folk = View.Folk; var rb = View.RainBarrel; var decor = View.Decor;
             if (folk == null || rb == null || decor == null) return;
             rb.Update(Mathf.Min(Time.deltaTime, .1f));
-            int n = 0, w = 0;
+            int n = 0, w = 0; if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh pool = null, tin = null; Material wood = null; bool made = wares != null && wares.Moving("barrelwater", out pool, out wood) && wares.Moving("gardencan", out tin, out _);      // step U1032: Core/Wellyard, and the can of the greenhouse
             foreach (int c in folk.CellsOf(Folk.T_BARREL))
             {
                 if (n >= discM.Length) break;
@@ -70,9 +71,10 @@ namespace TerraMir
                 discM[n++] = W * Matrix4x4.Translate(new Vector3(0, (float)RainBarrel.SurfaceY(B.Lv), 0));
                 Folk.Person F = null;
                 foreach (var f in folk.People) if (f.Rest && f.Water && f.RestC == c) { F = f; break; }
-                canM[w++] = F != null && Handwork.On(View.Land) ? FolkView.InHand(F, Handwork.WateringCan(F)) : F != null ? FolkView.Body(F) * Matrix4x4.TRS(new Vector3(.11f, .2f, -.12f), AboutX(F.Pour ? .75 : 0), Vector3.one)
+                canM[w++] = F != null && Handwork.On(View.Land) ? (made ? FolkView.InHand(F, Handwork.WateringCan(F)) * Matrix4x4.Translate(new Vector3(0, .047f, 0)) : FolkView.InHand(F, Handwork.WateringCan(F))) : F != null ? FolkView.Body(F) * Matrix4x4.TRS(new Vector3(.11f, .2f, -.12f), AboutX(F.Pour ? .75 : 0), Vector3.one)
                                       : W * Matrix4x4.TRS(new Vector3(.25f, 0, -.16f), Turn(.6), Vector3.one);
             }
+            if (made) { if (n > 0) Draws.Instanced(pool, 0, wood, discM, n, null, ShadowCastingMode.Off, true); if (w > 0) Draws.Instanced(tin, 0, wood, canM, w, null, ShadowCastingMode.On, true); return; }
             if (n > 0) Draws.Instanced(disc, 0, discMat, discM, n, discProps, ShadowCastingMode.Off, true);
             if (w > 0) Draws.Instanced(can, 0, canMat, canM, w, null, ShadowCastingMode.On, true);
         }

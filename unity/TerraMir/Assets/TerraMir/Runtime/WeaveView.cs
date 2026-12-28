@@ -74,7 +74,7 @@ namespace TerraMir
             return Matrix4x4.TRS(LandView.ToWorld(wx, wy, wz), Turn(rot) * q, s);
         }
 
-        DecorView wares; bool told; Vector4[][] rugs; readonly Matrix4x4[][] rugM = { new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60] }; readonly int[] rugN = new int[4];
+        DecorView wares; bool told; Material weft; Vector4[][] rugs; readonly Matrix4x4[][] rugM = { new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60] }; readonly int[] rugN = new int[4];
         void LateUpdate()
         {
             var folk = View.Folk; var wv = View.Weaving; var decor = View.Decor;
@@ -82,7 +82,7 @@ namespace TerraMir
             wv.Update(Mathf.Min(Time.deltaTime, .05f));
 
             int nb = 0, ns = 0, nr = 0; System.Array.Clear(rugN, 0, rugN.Length); if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh reed = null, boat = null, woven = null; Material wood = null; bool made = wares != null && wares.Moving("loombeater", out reed, out wood) && wares.Moving("loomshuttle", out boat, out _) && wares.Moving("loomstrip", out woven, out _);      // step U1031: Core/Distaff
-            if (made && !told) { told = true; reed.name = beater.name; boat.name = shuttle.name; woven.name = strip.name; }      // the notebook knows them by the page's names
+            if (made && !told) { told = true; weft = new Material(Shader.Find("TerraMir/SmoothTint")) { enableInstancing = true }; reed.name = beater.name; boat.name = shuttle.name; woven.name = strip.name; }      // the notebook knows them by the page's names
             foreach (int c in folk.CellsOf(Folk.T_LOOM))
             {
                 if (View.Lands.Hidden(c) || nb >= beatM.Length || !wv.LoomS.TryGetValue(c, out var S)) continue;
@@ -115,7 +115,7 @@ namespace TerraMir
                 Draws.Instanced(made ? reed : beater, 0, made ? wood : mat, beatM, nb, null, ShadowCastingMode.On, true);
                 Draws.Instanced(made ? boat : shuttle, 0, made ? wood : mat, shutM, nb, null, ShadowCastingMode.Off, true);
             }
-            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(made ? woven : strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
+            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(made ? woven : strip, 0, made ? weft : stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
             for (int q = 0; q < rugN.Length; q++) if (rugN[q] > 0 && wares.Moving("loomroll" + q, out var rug, out var dyed)) Draws.Instanced(rug, 0, dyed, rugM[q], rugN[q], null, ShadowCastingMode.On, true);
             if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Draws.Instanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
 

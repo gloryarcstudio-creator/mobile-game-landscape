@@ -47,6 +47,7 @@ namespace TerraMir
 
         static Quaternion Turn(double rot) => Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up);
 
+        DecorView wares; bool told; Material scaly;
         void LateUpdate()
         {
             var folk = View.Folk; var fr = View.FishRacks; var decor = View.Decor;
@@ -54,7 +55,8 @@ namespace TerraMir
             double t = Time.time;
             fr.Update(Mathf.Min(Time.deltaTime, .05f));
 
-            int n = 0;
+            int n = 0; if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh caught = null, loop = null, pipe = null; Material wood = null; bool made = wares != null && wares.Moving("rackfish", out caught, out _) && wares.Moving("rackloop", out loop, out wood) && wares.Moving("chimetube", out pipe, out _);      // step U1032: Core/Wellyard
+            if (made && !told) { told = true; scaly = new Material(Shader.Find("TerraMir/SmoothTint")) { enableInstancing = true }; caught.name = fish.name; loop.name = line.name; pipe.name = tube.name; }      // the notebook knows them by the page's names
             foreach (int c in folk.CellsOf(Folk.T_RACK))
             {
                 if (View.Lands.Hidden(c) || !fr.S.TryGetValue(c, out var R)) continue;
@@ -71,8 +73,8 @@ namespace TerraMir
             if (n > 0)
             {
                 props.Clear(); props.SetVectorArray(ColorId, fishC);
-                Draws.Instanced(fish, 0, fishMat, fishM, n, props, ShadowCastingMode.On, true);
-                Draws.Instanced(line, 0, mat, fishM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(made ? caught : fish, 0, made ? scaly : fishMat, fishM, n, props, ShadowCastingMode.On, true);
+                Draws.Instanced(made ? loop : line, 0, made ? wood : mat, fishM, n, null, ShadowCastingMode.On, true);
             }
 
             int m = 0;
@@ -90,7 +92,7 @@ namespace TerraMir
                     tubeM[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, new Vector3(1, (float)P[3], 1));
                 }
             }
-            if (m > 0) Draws.Instanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(made ? pipe : tube, 0, made ? wood : mat, tubeM, m, null, ShadowCastingMode.On, true);
         }
     }
 }
