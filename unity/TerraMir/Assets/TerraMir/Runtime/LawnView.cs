@@ -10,6 +10,7 @@ namespace TerraMir
     public sealed class LawnView : MonoBehaviour
     {
         const float GROWS = 1.1f, SETTLES = .6f;       // seconds: until it has grown, until the ground is taken to be at rest
+        const float PARTS = 26;                        // how far from the camera tall plants give way
         const int CHECKS = 6;                          // patches looked at in a frame
 
         public LandView View;
@@ -18,12 +19,13 @@ namespace TerraMir
         readonly List<Lawn.Sprig> sprigs = new List<Lawn.Sprig>();
         readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>(); readonly List<Color> col = new List<Color>(); readonly List<Vector4> root = new List<Vector4>(); readonly List<int> tri = new List<int>();
         static readonly int SpreadsId = Shader.PropertyToID("_Spreads"), SpreadAtId = Shader.PropertyToID("_SpreadAt"), SpreadById = Shader.PropertyToID("_SpreadBy"); readonly Vector4[] spreadAt = new Vector4[Spreads.MOST], spreadBy = new Vector4[Spreads.MOST]; Spreads spreads;      // step U899
+        static readonly int PartsId = Shader.PropertyToID("_Parts"), PartAtId = Shader.PropertyToID("_PartAt"), PartById = Shader.PropertyToID("_PartBy"); readonly Vector4[] partAt = new Vector4[Parting.MOST], partBy = new Vector4[Parting.MOST]; Parting parting;      // step U1012
         static readonly int GrowId = Shader.PropertyToID("_Grow"), NearId = Shader.PropertyToID("_Near");
 
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
+            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -53,8 +55,12 @@ namespace TerraMir
         // step U899: no blade comes up through a cloth or a ploughed strip
         System.Action<int, Spreads.Place> lie;
         void Lie(int k, Spreads.Place p) { spreadAt[k] = new Vector4((float)p.X, -(float)p.Z, (float)p.Cos, -(float)p.Sin); spreadBy[k] = new Vector4((float)p.Long, (float)p.Wide, p.Round ? 1 : 0, (float)p.Part); }
+        // step U1012: the tall plants give way to whoever is among them
+        System.Action<int, Spreads.Place> part;
+        void Part(int k, Spreads.Place p) { partAt[k] = new Vector4((float)p.X, -(float)p.Z, (float)p.Cos, -(float)p.Sin); partBy[k] = new Vector4((float)p.Long, (float)p.Wide, 0, (float)p.Part); }
         void Lie(Vector3 eye, float far, float dt)
         {
+            int m = parting.Step(eye.x, -eye.z, Mathf.Min(far, PARTS), dt, part); Shader.SetGlobalFloat(PartsId, m); if (m > 0) { Shader.SetGlobalVectorArray(PartAtId, partAt); Shader.SetGlobalVectorArray(PartById, partBy); }
             spreads.Step(dt); int n = spreads.Nearest(eye.x, -eye.z, far, lie);
             Shader.SetGlobalFloat(SpreadsId, n); if (n == 0) return; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
         }
@@ -119,6 +125,6 @@ namespace TerraMir
             foreach (int k in m.Tri) tri.Add(t + k);
         }
 
-        void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); } if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
+        void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); Shader.SetGlobalFloat(PartsId, 0); } if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
     }
 }
