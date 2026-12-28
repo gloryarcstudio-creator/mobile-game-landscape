@@ -82,7 +82,7 @@ namespace TerraMir.Core
         {
             foreach (int s in new[] { -1, 1 }) { var at = new double[6][]; for (int k = 0; k < 6; k++) at[k] = Lean(s * .1420, k / 5.0 * 1.04); m.Stick(at, new[] { .0125, .0110, .0130, .0110, .0125, .0100 }, SEAT, t => .92 + .14 * t, 8); var top = Lean(s * .1420, 1.075); Orb(m, top, .0165, .0165, .0165, y => Lit(SEAT, 1.0 + .2 * y), 10, 6); }
             for (int k = 0; k < 5; k++) { double x = -.0960 + .0480 * k; m.Stick(new[] { Lean(x, .10), Lean(x, .30), Lean(x, .52), Lean(x, .74), Lean(x, .90) }, new[] { .0055, .0068, .0088, .0068, .0055 }, SEAT, t => 1.02 + .16 * t, 6); }
-            void Rail(double u0, double u1, double arch) => Plate(m, 14, 4, (s, t) => { double x = -.1420 + .2840 * s; return Lean(x, u0 + (u1 - u0) * t + arch * t * Math.Sin(Math.PI * s)); }, (s, t) => .0095, (s, t, up) => Lit(SEAT, .96 + .16 * t + .06 * Math.Sin(s * 23 + t * 5)));
+            void Rail(double u0, double u1, double arch) { int from = m.Count; Plate(m, 14, 4, (s, t) => { double x = -.1420 + .2840 * s; return Lean(x, u0 + (u1 - u0) * t + arch * t * Math.Sin(Math.PI * s)); }, (s, t) => .0095, (s, t, up) => Lit(SEAT, .96 + .16 * t + .06 * Math.Sin(s * 23 + t * 5))); Planks.Board(m, from, C(1, 0, 0), C(0, 1, 0), Lean(0, (u0 + u1 + arch) / 2), u0 * 9); }
             Rail(.0550, .1150, 0); Rail(.8600, .9850, .0900);
             Ornaments.Put(m, q => Pillow(q, C(.1370, .0230, .1290), REDCLOTH, Lit(GILDING, .95)), C(0, .2830, .0080), 1);
             foreach (double x in new[] { -.050, .050 }) foreach (double z in new[] { -.042, .058 }) Orb(m, C(x, .3050, z), .0062, .0040, .0062, y => GILDING, 8, 4);

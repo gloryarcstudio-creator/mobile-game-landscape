@@ -42,6 +42,7 @@ namespace TerraMir.Core
                 if (k > 0) for (int s = 0; s < sides; s++) { int a = from + (k - 1) * sides + s, b = from + (k - 1) * sides + (s + 1) % sides; Face(a, b, a + sides); Face(b, b + sides, a + sides); }
             }
             for (int e = 0; e < 2; e++) { int k = e == 0 ? 0 : n - 1; var d = Unit(Less(at[k], at[e == 0 ? 1 : n - 2])); int tip = Corner(new[] { at[k][0] + d[0] * wide[k] * .8, at[k][1] + d[1] * wide[k] * .8, at[k][2] + d[2] * wide[k] * .8 }, d, col, light(e)); for (int s = 0; s < sides; s++) Face(from + k * sides + s, from + k * sides + (s + 1) % sides, tip); }
+            Planks.Stick(this, from, at, wide, col, sides);      // step U1023
         }
 
         public static double[] Less(double[] a, double[] b) => new[] { a[0] - b[0], a[1] - b[1], a[2] - b[2] };

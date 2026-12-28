@@ -43,7 +43,7 @@ namespace TerraMir.Core
         // a squared piece of wood: h its half measures, its edges worn light, the grain along its longest side in so many strips
         static void Beam(Sculpt m, double[] o, double[] h, double[] c, int seed, int grain = 2, double wear = .30)
         {
-            double b = wear * Math.Min(h[0], Math.Min(h[1], h[2])); int l = h[0] >= h[1] && h[0] >= h[2] ? 0 : h[1] >= h[2] ? 1 : 2; double[] P(int i, double a, int j, double d, int k, double e) { var p = new double[3]; p[i] = a; p[j] = d; p[k] = e; return Plus(o, p, 1); } double[] N(int i, double a, int j, double d, int k, double e) { var p = new double[3]; p[i] = a; p[j] = d; p[k] = e; return p; }
+            int start = m.Count; double b = wear * Math.Min(h[0], Math.Min(h[1], h[2])); int l = h[0] >= h[1] && h[0] >= h[2] ? 0 : h[1] >= h[2] ? 1 : 2; double[] P(int i, double a, int j, double d, int k, double e) { var p = new double[3]; p[i] = a; p[j] = d; p[k] = e; return Plus(o, p, 1); } double[] N(int i, double a, int j, double d, int k, double e) { var p = new double[3]; p[i] = a; p[j] = d; p[k] = e; return p; }
             for (int i = 0; i < 3; i++) foreach (int s in new[] { -1, 1 })
                 {
                     int j = (i + 1) % 3, k = (i + 2) % 3; if (k == l) (j, k) = (k, j); int strips = i == l ? 1 : grain; double hj = h[j] - b, hk = h[k] - b;     // j runs along the grain
@@ -54,6 +54,7 @@ namespace TerraMir.Core
                         int j = (i + 1) % 3, k = (i + 2) % 3; double hi = h[i] - b; int f = m.Count; var n = N(i, 0, j, s, k, t); m.Corner(P(i, -hi, j, h[j] * s, k, (h[k] - b) * t), n, c, 1.32); m.Corner(P(i, hi, j, h[j] * s, k, (h[k] - b) * t), n, c, 1.32); m.Corner(P(i, hi, j, (h[j] - b) * s, k, h[k] * t), n, c, 1.32); m.Corner(P(i, -hi, j, (h[j] - b) * s, k, h[k] * t), n, c, 1.32); m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3);
                     }
             foreach (int s in new[] { -1, 1 }) foreach (int t in new[] { -1, 1 }) foreach (int u in new[] { -1, 1 }) { int f = m.Count; var n = C(s, t, u); m.Corner(Plus(o, C(h[0] * s, (h[1] - b) * t, (h[2] - b) * u), 1), n, c, 1.32); m.Corner(Plus(o, C((h[0] - b) * s, h[1] * t, (h[2] - b) * u), 1), n, c, 1.32); m.Corner(Plus(o, C((h[0] - b) * s, (h[1] - b) * t, h[2] * u), 1), n, c, 1.32); m.Face(f, f + 1, f + 2); }
+            if (grain > 1) Planks.Beam(m, start, o, h, c, seed + o[0] * 7 + o[1] * 13 + o[2] * 29);      // step U1023: 1: no wood
         }
 
         // a rope or a plait along these points: two strands wound round each other, so many half turns

@@ -1,0 +1,59 @@
+// Step U1023: the grain of the wood that is shaped by hand. The page's boards wear a picture of planks (Core/Cladding), but what had been made anew in their place, beams, posts, rails and shelves, was plain
+// brown. Whoever shapes a building or a decoration listens for its beams and sticks, as Core/Leafage does for its leaves: those the colour of wood learn where they lie on that picture, along the grain and
+// within one of its planks. What is painted, forged, woven or carved keeps its plain skin, and so do the things that are drawn with other shaders, for nobody listens there.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static class Planks
+    {
+        sealed class Piece { public List<double> Of; public int At; public double U, V, Shift, Plank; }      // a corner: along the grain and across it in cells, from the middle of its plank
+        [ThreadStatic] static List<Piece> heard;
+        public static void Listen() => heard = new List<Piece>();
+        static void Hear(Sculpt m, int at, double u, double v, double seed) => heard.Add(new Piece { Of = m.Pos, At = at, U = u, V = v, Shift = Sculpt.Dice(seed, 7), Plank = Cladding.PLANKS[(int)(Sculpt.Dice(seed, 3) * 2.999)] });
+
+        // brown, not red paint, rope or sand; c: linear
+        public static bool Wood(double[] c, double least = .27)
+        {
+            double r = Evening.ToSrgb(c[0]), g = Evening.ToSrgb(c[1]), b = Evening.ToSrgb(c[2]), v = Math.Max(r, Math.Max(g, b)), d = v - Math.Min(r, Math.Min(g, b)); if (v < .12 || d <= 0 || r < v) return false; double h = 60 * (g - b) / d; return h >= 4 && h <= 46 && d / v > least && v < (h < 18 ? .7 : .92);
+        }
+
+        // a beam (Herds.Beam) at o, h its half measures: its corners from this one on; the grain runs along its longest side
+        internal static void Beam(Sculpt m, int from, double[] o, double[] h, double[] c, double seed)
+        {
+            if (heard == null || !Wood(c)) return; int l = h[0] >= h[1] && h[0] >= h[2] ? 0 : h[1] >= h[2] ? 1 : 2; for (int k = from; k < m.Count; k++)
+            {
+                double N(int i) => Math.Abs(m.Nor[k * 3 + i]); int n = N(0) >= N(1) && N(0) >= N(2) ? 0 : N(1) >= N(2) ? 1 : 2, along = n == l ? (l + 1) % 3 : l, across = 3 - n - along; Hear(m, k, m.Pos[k * 3 + along] - o[along], m.Pos[k * 3 + across] - o[across], seed);
+            }
+        }
+        // a stick of rings of so many corners, how far along it each ring is; its two tips come last
+        internal static void Stick(Sculpt m, int from, IList<double[]> at, IList<double> wide, double[] c, int sides)
+        {
+            if (heard == null || wide[0] < .006 || !Wood(c, .44)) return; double far = 0, seed = at[0][0] * 31 + at[0][1] * 17 + at[0][2] * 53; int n = at.Count; for (int k = 0; k < n; k++)
+            {
+                if (k > 0) { var d = Sculpt.Less(at[k], at[k - 1]); far += Math.Sqrt(Rounding.Dot(d, d)); } for (int s = 0; s < sides; s++) Hear(m, from + k * sides + s, far, wide[k] * 1.5 * Math.Cos(2 * Math.PI * s / sides), seed);
+            }
+            Hear(m, from + n * sides, -wide[0] * .8, 0, seed); Hear(m, from + n * sides + 1, far + wide[n - 1] * .8, 0, seed);
+        }
+        // any other board: its corners from this one on; the grain runs along this way, that one is across it
+        internal static void Board(Sculpt m, int from, double[] along, double[] across, double[] middle, double seed)
+        {
+            if (heard == null) return; for (int k = from; k < m.Count; k++) { var p = new[] { m.Pos[k * 3] - middle[0], m.Pos[k * 3 + 1] - middle[1], m.Pos[k * 3 + 2] - middle[2] }; Hear(m, k, Rounding.Dot(p, along), Rounding.Dot(p, across), seed); }
+        }
+        // what was drawn by itself first is laid into the whole (Ornaments.Put): its corners have other numbers there, and another size
+        internal static void Moved(Sculpt own, Sculpt into, int from, double size)
+        {
+            if (heard == null) return; for (int k = 0; k < heard.Count; k++) { var q = heard[k]; if (!ReferenceEquals(q.Of, own.Pos)) continue; q.Of = into.Pos; q.At += from; q.U *= size; q.V *= size; }
+        }
+
+        // the corners heard since Listen that belong to this model, and where they lie on the picture. fine: how much smaller the thing is than a building
+        const double HALF = .098;                                         // of a plank on the picture, in tiles
+        public static Barks.Coat Grain(List<double> pos, double fine)
+        {
+            var all = heard; heard = null; if (all == null) return null; double size = Cladding.STUFF[Cladding.BOARDS].Size * fine; var widest = new Dictionary<double, double>(); var coat = new Barks.Coat();
+            foreach (var q in all) if (ReferenceEquals(q.Of, pos)) { double key = q.Shift * 8 + q.Plank; widest[key] = Math.Max(widest.TryGetValue(key, out double w) ? w : 0, Math.Abs(q.V)); }
+            foreach (var q in all) if (ReferenceEquals(q.Of, pos)) coat.Add(q.At, q.U / size + q.Shift + 8, 8 + q.Plank + q.V * Math.Min(1 / size, HALF / Math.Max(1e-6, widest[q.Shift * 8 + q.Plank]))); return coat.At.Count == 0 ? null : coat;
+        }
+    }
+}

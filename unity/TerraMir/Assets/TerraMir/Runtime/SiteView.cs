@@ -133,7 +133,7 @@ namespace TerraMir
 
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
-        internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat, Veins; }
+        internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat, Veins, Grain; }
         // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
         internal static void Straighten(Mesh m)
         {
@@ -156,7 +156,7 @@ namespace TerraMir
         internal static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); bool some = strip(m.name.Substring(m.name.LastIndexOf(' ') + 1), p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; rest.Sort();      // step U1021: the leaves
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Planks.Listen(); string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); bool some = strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, type.StartsWith("dec_") || type.StartsWith("bare_") ? .5 : 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; rest.Sort();      // step U1021: the leaves
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
             m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
         }
@@ -211,8 +211,8 @@ namespace TerraMir
             if (b == null) return; string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = v.Count == 0 ? new List<Vector2>() : new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on);   // a tree's crown may be nothing but leaves
             var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], 0)); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (sway == null ? 0 : (float)sway(type, b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])))); }
-            void Wear(Barks.Coat coat, bool leaf) { if (coat != null) for (int k = 0; k < coat.At.Count; k++) { int at = first + coat.At[k], what = leaf ? coat.Pale[k] ? Cladding.LEAVES : Cladding.LEAF : coat.Pale[k] ? Cladding.BIRCH : Cladding.BARK; var q = Cladding.STUFF[what]; uv[at] = new Vector2((float)coat.U[k], (float)coat.V[k]); on[at] = new Vector4(q.Col, q.Row, what, on[at].w); var paint = col[at]; paint.a = (float)q.Strength; col[at] = paint; } }
-            Wear(b.Coat, false); Wear(b.Veins, true);   // steps U1007, U1021
+            void Wear(Barks.Coat coat, int stuff, int pale) { if (coat != null) for (int k = 0; k < coat.At.Count; k++) { int at = first + coat.At[k], what = coat.Pale[k] ? pale : stuff; var q = Cladding.STUFF[what]; uv[at] = new Vector2((float)coat.U[k], (float)coat.V[k]); on[at] = new Vector4(q.Col, q.Row, what, on[at].w); var paint = col[at]; paint.a = (float)q.Strength; col[at] = paint; } }
+            Wear(b.Grain, Cladding.BOARDS, Cladding.BOARDS); Wear(b.Coat, Cladding.BARK, Cladding.BIRCH); Wear(b.Veins, Cladding.LEAF, Cladding.LEAVES);   // steps U1023, U1007, U1021
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }      // the space is mirrored
             m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
