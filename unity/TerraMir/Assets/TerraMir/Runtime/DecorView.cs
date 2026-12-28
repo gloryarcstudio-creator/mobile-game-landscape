@@ -89,7 +89,7 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             SiteView.Straighten(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip);
             var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m);   // step U728: round after that
-            SiteView.Leaf(m, bushes); SiteView.Leaf(m, made);
+            SiteView.Leaf(m, bushes); SiteView.Leaf(m, made, Dooryard.Sway);
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>

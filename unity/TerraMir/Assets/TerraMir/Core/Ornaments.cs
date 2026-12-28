@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -42,6 +42,10 @@ namespace TerraMir.Core
                 case "swingboard": Herds.SwingBoard(m); break;
                 case "sawplank": Herds.SeesawPlank(m); break;
                 case "swingboat": Herds.SwingBoat(m); break;
+                case "dec_34": Herds.Washing(m); break;                                                        // step U1026
+                case "dec_36": Herds.Pennants(m); break;
+                case "dec_38": Herds.KennelTrim(m); break;
+                case "dec_41": Herds.FeederTrim(m); break;
                 case "dec_13": Well(m); break;
                 case "dec_15": Fountain(m); break;
                 case "dec_17": Fisherman(m); break;
@@ -70,6 +74,9 @@ namespace TerraMir.Core
                 case "dec_81": return q.Lo[1] > .53 && q.Half(1) < .16 && (q.Half(0) > .45 && q.Half(2) > .45 || Math.Abs(q.Mid(0)) < .03 && Math.Abs(q.Mid(2)) < .03);        // the roof, its tip and the lantern
                 case "dec_88": case "bare_88": return q.Hi[1] < .02 && q.Half(0) > .03 && q.Lo[2] > -.09 || q.Faces == 20 || q.Lo[0] > .37 || q.Lo[1] > .21 && q.Hi[2] < -.22 && q.Hi[1] < .31 && q.Half(0) > .002 && q.Half(0) < .11 && Math.Abs(q.Mid(0)) < .24;     // the rug, the sun, the lamp, the books
                 case "dec_22": case "bare_22": case "dec_47": case "dec_83": case "bare_83": return true;           // step U1024
+                case "dec_34": case "dec_36": return true;                                                // step U1026
+                case "dec_38": return q.Half(0) < .07;                                                    // the dark square of its door, the bowl
+                case "dec_41": return q.Half(1) < .008;                                                   // the seeds
                 case "dec_12": return true;                                                               // step U1023
                 case "dec_27": return q.Faces != 48;                                                      // its frame stays
                 case "dec_28": return q.Hi[2] > .40;                                                      // the red boards; ladder and platform stay
