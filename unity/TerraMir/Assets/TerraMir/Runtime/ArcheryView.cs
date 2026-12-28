@@ -14,7 +14,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh bow, str, arrow;
-        Material mat;
+        Material mat; DecorView wares; bool told;
         readonly Matrix4x4[] bowM = new Matrix4x4[60], strM = new Matrix4x4[120], arrM = new Matrix4x4[160];
 
         void Start()
@@ -43,13 +43,17 @@ namespace TerraMir
             if (folk == null || ar == null || decor == null) return;
             ar.Update(Mathf.Min(Time.deltaTime, .05f));
 
+            // step U1033: Core/Toolyard's bow and arrows
+            bool held = Handwork.On(View.Land); if (held && wares == null) wares = View.GetComponent<DecorView>(); Mesh yew = null, shaft = null; Material wood = null; bool made = held && wares != null && wares.Moving("yewbow", out yew, out wood) && wares.Moving("fletched", out shaft, out _);
+            if (made && !told) { told = true; yew.name = bow.name; shaft.name = arrow.name; }      // the notebook knows them by the page's names
+
             int nb = 0, ns = 0, na = 0;
             foreach (int c in folk.CellsOf(Folk.T_ARCHERY))
             {
                 if (View.Lands.Hidden(c) || !ar.ArcS.TryGetValue(c, out var S)) continue;
                 decor.Pose(c, out _, out _, out _, out double rot);
                 var f = S.Shooter; double d = 0; Matrix4x4 B;
-                if (f != null && Handwork.On(View.Land)) { B = FolkView.InHand(f, Handwork.Bow(f)); d = f.Aw ? f.Ad : 0; }      // step U1027
+                if (f != null && held) { B = FolkView.InHand(f, Handwork.Bow(f)); d = f.Aw ? f.Ad : 0; }      // step U1027
                 else if (f != null && f.Aw) { B = FolkView.Body(f) * Matrix4x4.Translate(new Vector3(-.04f, .3f, -.06f)); d = f.Ad; }   // BOW_T
                 else if (f != null) B = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(-.11f, .2f, -.05f), AboutX(.95), Vector3.one);   // BOW_LOW
                 else
@@ -75,10 +79,10 @@ namespace TerraMir
             }
             if (nb > 0)
             {
-                Draws.Instanced(bow, 0, mat, bowM, nb, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(made ? yew : bow, 0, made ? wood : mat, bowM, nb, null, ShadowCastingMode.Off, true);
                 Draws.Instanced(str, 0, mat, strM, ns, null, ShadowCastingMode.Off, true);
             }
-            if (na > 0) Draws.Instanced(arrow, 0, mat, arrM, na, null, ShadowCastingMode.Off, true);
+            if (na > 0) Draws.Instanced(made ? shaft : arrow, 0, made ? wood : mat, arrM, na, null, ShadowCastingMode.Off, true);
         }
     }
 }

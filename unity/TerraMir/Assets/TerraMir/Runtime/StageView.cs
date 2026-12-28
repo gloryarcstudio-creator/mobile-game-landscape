@@ -14,7 +14,7 @@ namespace TerraMir
 
         Mesh bal, lamp;
         Material mat, lampMat;
-        readonly Matrix4x4[] balM = new Matrix4x4[60], lampM = new Matrix4x4[60];
+        readonly Matrix4x4[] balM = new Matrix4x4[60], lampM = new Matrix4x4[120];
 
         void Start()
         {
@@ -74,6 +74,12 @@ namespace TerraMir
             if (Gazebo.Lit(EveningView.Eve))
                 foreach (int c in folk.CellsOf(Folk.T_GAZEBO))
                     if (!View.Lands.Hidden(c) && m < lampM.Length) lampM[m++] = Base(decor, c) * Matrix4x4.Translate(new Vector3(0, (float)Gazebo.LAMP_Y, 0));
+            // step U1033: those of the storyteller, of the greenhouse and beside the telescope
+            if (View.Land.ArtRevision >= 455 && Nooks.Lit(EveningView.Eve) > .3)
+            {
+                void Glow(int kind, double x, double y, double z, double size) { foreach (int c in folk.CellsOf(kind)) if (!View.Lands.Hidden(c) && m < lampM.Length) lampM[m++] = Base(decor, c) * Matrix4x4.TRS(new Vector3((float)x, (float)y, -(float)z), Quaternion.identity, Vector3.one * (float)(size / Herds.GAZEBO_LAMP)); }
+                Glow(Folk.T_STORY, Herds.STORY_X, Herds.STORY_Y, Herds.STORY_Z, Herds.STORY_LAMP); Glow(Folk.T_TELESCOPE, Toolyard.LAMP_X, Toolyard.LAMP_Y, Toolyard.LAMP_Z, Toolyard.LAMP); foreach (int s in new[] { -1, 1 }) Glow(Folk.T_GREENHOUSE, s * Herds.LANTERN_X, Herds.LANTERN_Y, 0, Herds.LANTERN);
+            }
             if (m > 0) Draws.Instanced(lamp, 0, lampMat, lampM, m, null, ShadowCastingMode.Off, false);
         }
     }

@@ -13,7 +13,8 @@ namespace TerraMir
         public LandView View;
 
         Mesh axe, stuck, tube;
-        Material mat; public Mesh Tube => tube;
+        Material mat; public Mesh Tube => tube; DecorView wares; bool told;
+        readonly Matrix4x4[] billetM = new Matrix4x4[12], halfM = new Matrix4x4[24], yokeM = new Matrix4x4[60];
         readonly Matrix4x4[] axeM = new Matrix4x4[12], stuckM = new Matrix4x4[60], tubeM = new Matrix4x4[60];
 
         void Start()
@@ -42,23 +43,41 @@ namespace TerraMir
             pt.UpdateChops(t);
             pt.UpdateTelescopes(Mathf.Min(Time.deltaTime, .05f), t, EveningView.Eve);
 
-            int n = 0;
+            // step U1033: Core/Toolyard's axe, billet and telescope
+            bool held = Handwork.On(View.Land); if (held && wares == null) wares = View.GetComponent<DecorView>(); Mesh hatchet = null, billet = null, half = null, glass = null, yoke = null; Material wood = null;
+            bool made = held && wares != null && wares.Moving("chopaxe", out hatchet, out wood) && wares.Moving("choplog", out billet, out _) && wares.Moving("chophalf", out half, out _) && wares.Moving("spyglass", out glass, out _) && wares.Moving("scopeyoke", out yoke, out _);
+            if (made && !told) { told = true; hatchet.name = axe.name; glass.name = tube.name; }      // the notebook knows them by the page's names
+
+            int n = 0, whole = 0, split = 0;
             foreach (var f in folk.People)
             {
                 if (!f.Rest || !f.Chop || f.RestC < 0 || n >= axeM.Length) continue;
-                double ang = Pastimes.Swing(Pastimes.ChopV(t, f.Ct));
+                double v = Pastimes.ChopV(t, f.Ct), ang = Pastimes.Swing(v);
+                if (made)
+                {
+                    decor.Pose(f.RestC, out double x, out double y, out double z, out double rot); var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one); float k = (float)Toolyard.Billet(v);
+                    if (k > .01f) billetM[whole++] = at * Matrix4x4.TRS(new Vector3(0, (float)(Toolyard.BLOCK + Toolyard.LOG_HIGH / 2 * k), -(float)Toolyard.LOG_Z), Quaternion.identity, new Vector3(k, k, k));
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        Toolyard.Half(v, s, out double hx, out double hy, out double turn, out double big); if (big < .01) continue;
+                        halfM[split++] = at * Matrix4x4.TRS(new Vector3((float)hx, (float)hy, -(float)Toolyard.LOG_Z), Quaternion.AngleAxis((float)(turn * Mathf.Rad2Deg), Vector3.forward) * Quaternion.AngleAxis(s < 0 ? 180 : 0, Vector3.up), new Vector3((float)big, (float)big, (float)big));
+                    }
+                }
                 axeM[n++] = Handwork.On(View.Land) ? FolkView.InHand(f, Handwork.Axe(f, t)) : FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .3f, -.05f), Quaternion.AngleAxis(-(float)(ang * Mathf.Rad2Deg), Vector3.right), Vector3.one);
             }
-            if (n > 0) Draws.Instanced(axe, 0, mat, axeM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(made ? hatchet : axe, 0, made ? wood : mat, axeM, n, null, ShadowCastingMode.On, true);
+            if (whole > 0) Draws.Instanced(billet, 0, wood, billetM, whole, null, ShadowCastingMode.On, true); if (split > 0) Draws.Instanced(half, 0, wood, halfM, split, null, ShadowCastingMode.On, true);
 
             int a = 0;
             foreach (int c in folk.CellsOf(Folk.T_CHOP))
             {
                 if (View.Lands.Hidden(c) || pt.Busy(c) || a >= stuckM.Length) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
-                stuckM[a++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
+                stuckM[a] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
+                if (made) stuckM[a] *= Matrix4x4.TRS(new Vector3((float)Herds.STUCK[0], (float)Herds.STUCK[1], -(float)Herds.STUCK[2]), Quaternion.AngleAxis(-(float)(Herds.STUCK[3] * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis(180, Vector3.forward), Vector3.one);
+                a++;
             }
-            if (a > 0) Draws.Instanced(stuck, 0, mat, stuckM, a, null, ShadowCastingMode.On, true);
+            if (a > 0) Draws.Instanced(made ? hatchet : stuck, 0, made ? wood : mat, stuckM, a, null, ShadowCastingMode.On, true);
 
             int m = 0;
             foreach (int c in folk.CellsOf(Folk.T_TELESCOPE))
@@ -68,9 +87,11 @@ namespace TerraMir
                 double p = -.3, yw = 0;
                 if (pt.TelA.TryGetValue(c, out var ta)) { p = ta[0]; yw = ta[1]; }
                 var hinge = Matrix4x4.TRS(new Vector3(0, .37f, 0), Turn(yw) * Quaternion.AngleAxis(-(float)(p * Mathf.Rad2Deg), Vector3.right), Vector3.one);
-                tubeM[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one) * hinge;
+                var stand = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one); yokeM[m] = stand * Matrix4x4.TRS(new Vector3(0, .37f, 0), Turn(yw), Vector3.one);
+                tubeM[m++] = stand * hinge;
             }
-            if (m > 0) Draws.Instanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(made ? glass : tube, 0, made ? wood : mat, tubeM, m, null, ShadowCastingMode.On, true);
+            if (m > 0 && made) Draws.Instanced(yoke, 0, wood, yokeM, m, null, ShadowCastingMode.On, true);
         }
     }
 }

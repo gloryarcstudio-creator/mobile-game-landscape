@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_64", "bare_64", "dec_71", "bare_71", "dec_73", "bare_73", "dec_76", "bare_76", "wellsweep", "wellrope", "barrelwater", "rackfish", "rackloop", "chimetube", "dec_69", "bare_69", "dec_74", "bare_74", "dec_79", "bare_79", "spinwheel", "spinyarn", "spinthread", "loombeater", "loomshuttle", "loomstrip", "loomroll0", "loomroll1", "loomroll2", "loomroll3", "benchplane", "shavingcurl", "dec_59", "bare_59", "dec_60", "bare_60", "dec_68", "potdisc", "potclay", "potjug0", "potjug1", "potjug2", "potjug3", "potjug4", "potjug5", "ovenloaf", "breadpeel", "ovenglow", "forgecoals", "forgehammer", "horseshoe", "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_54", "bare_54", "dec_67", "bare_67", "dec_80", "bare_80", "dec_91", "bare_91", "chopaxe", "choplog", "chophalf", "grindwheel", "grindtreadle", "grindrod", "spyglass", "scopeyoke", "yewbow", "fletched", "dec_64", "bare_64", "dec_71", "bare_71", "dec_73", "bare_73", "dec_76", "bare_76", "wellsweep", "wellrope", "barrelwater", "rackfish", "rackloop", "chimetube", "dec_69", "bare_69", "dec_74", "bare_74", "dec_79", "bare_79", "spinwheel", "spinyarn", "spinthread", "loombeater", "loomshuttle", "loomstrip", "loomroll0", "loomroll1", "loomroll2", "loomroll3", "benchplane", "shavingcurl", "dec_59", "bare_59", "dec_60", "bare_60", "dec_68", "potdisc", "potclay", "potjug0", "potjug1", "potjug2", "potjug3", "potjug4", "potjug5", "ovenloaf", "breadpeel", "ovenglow", "forgecoals", "forgehammer", "horseshoe", "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -49,6 +49,20 @@ namespace TerraMir.Core
                 case "dec_64": case "bare_64": Herds.ChimeTrim(m, type == "dec_64"); break;              // step U1032
                 case "dec_71": case "bare_71": Herds.RainTrim(m); break;
                 case "dec_73": case "bare_73": Herds.RackTrim(m, type == "dec_73"); break;
+                case "dec_54": case "bare_54": Herds.ChopTrim(m, type == "dec_54"); break;                // step U1033
+                case "dec_67": case "bare_67": Herds.ScopeTrim(m, type == "dec_67"); break;
+                case "dec_80": case "bare_80": Herds.ButtsTrim(m, type == "dec_80"); break;
+                case "dec_91": case "bare_91": Herds.GrindTrim(m, type == "dec_91"); break;
+                case "chopaxe": Herds.Chopaxe(m); break;
+                case "choplog": Herds.Choplog(m); break;
+                case "chophalf": Herds.Chophalf(m); break;
+                case "grindwheel": Herds.Grindwheel(m); break;
+                case "grindtreadle": Herds.Grindtreadle(m); break;
+                case "grindrod": Herds.Grindrod(m); break;
+                case "spyglass": Herds.Spyglass(m); break;
+                case "scopeyoke": Herds.Scopeyoke(m); break;
+                case "yewbow": Herds.Yewbow(m); break;
+                case "fletched": Herds.Fletched(m); break;
                 case "dec_76": case "bare_76": Herds.WellTrim(m, type == "dec_76"); break;
                 case "wellsweep": Herds.Wellsweep(m); break;
                 case "wellrope": Herds.Wellrope(m); break;
@@ -131,6 +145,7 @@ namespace TerraMir.Core
                 case "dec_26": return true;
                 case "dec_45": return q.Faces == 72 || q.Faces == 40 || q.Faces == 12 && q.Mid(0) > .2 && q.Half(1) < .01;
                 case "dec_51": return q.Faces != 48;
+                case "dec_54": case "bare_54": case "dec_67": case "bare_67": case "dec_80": case "bare_80": case "dec_91": case "bare_91": return true;      // step U1033
                 case "dec_64": case "bare_64": case "dec_71": case "bare_71": case "dec_73": case "bare_73": case "dec_76": case "bare_76": return true;      // step U1032
                 case "dec_69": case "bare_69": case "dec_74": case "bare_74": case "dec_79": case "bare_79": return true;      // step U1031
                 case "dec_59": case "bare_59": case "dec_60": case "bare_60": case "dec_68": return true;      // step U1030

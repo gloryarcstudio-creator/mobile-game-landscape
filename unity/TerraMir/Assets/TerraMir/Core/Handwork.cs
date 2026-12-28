@@ -28,7 +28,7 @@ namespace TerraMir.Core
         // the tools, each as its model lies: the handles of the hammer, the axe, the brush, the blade and the peel run from 0 along z
         public static Held Hammer(Folk.Person f, double t) { double a = Smithy.HamAngle(f, t), up = (.1 - a) / 1.05; return new Held(-.080, .345 + .045 * up, .090 - .030 * up, a, .20); }
         public static Held Tongs => new Held(.070, .298, .100, -.07, -.337);
-        public static Held Blade(Folk.Person f) => f.GrOn ? new Held(-.130, .278, .076, .15, .65) : new Held(-.120, .290, .056, -.25, .50);
+        public static Held Blade(Folk.Person f) => f.GrOn ? new Held(-.300, .2180, .0770, .44, Math.PI / 2) : new Held(-.270, .262, .120, -.35, 1.30);      // step U1033: the handle along the axle, the edge on the stone
         public static Held Axe(Folk.Person f, double t) { double up = (.5 - Pastimes.Swing(Pastimes.ChopV(t, f.Ct))) / 2.1; return new Held(0, .255 + .120 * up, .070 + .040 * up, .15 - 2.0 * up, 0, Math.PI); }
         public static Held Brush(Folk.Person f, double t) => new Held(-.060 + .045 * Math.Sin(t * 1.3 + f.Ph), .410 + .035 * Math.Sin(t * .7 + f.Ph * 2), .112, Easel.BrushA(t, f.Ph));
         public static readonly Held Palette = new Held(.105, .272, .105, .18, -.35);
@@ -71,7 +71,7 @@ namespace TerraMir.Core
         {
             right = left = null; int c = f.RestC; if (!f.Rest || c < 0) return false;
             if (f.Smith) { right = Hammer(f, t).Of(0, 0, .025); left = Tongs.Of(.012, 0, .010); }
-            else if (f.Grind) { var q = Blade(f); right = q.Of(0, 0, .020); left = q.Of(0, 0, .130); }
+            else if (f.Grind) { var q = Blade(f); right = q.Of(0, 0, .190); left = q.Of(0, -.020, .325); }
             else if (f.Chop) { var q = Axe(f, t); right = q.Of(0, 0, .120); left = q.Of(0, 0, .040); }
             else if (f.Paint) { right = Brush(f, t).Of(0, 0, .030); left = Palette.Of(.020, -.010, -.030); }
             else if (f.Gh) right = Can(f, t).Of(0, .070, -.010);

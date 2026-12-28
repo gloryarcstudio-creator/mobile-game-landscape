@@ -10,7 +10,12 @@ namespace TerraMir.Tests
     // Step U1027: the residents at their crafts hold what they work with (Core/Handwork)
     public class HandworkTests
     {
-        static BuildingMesh Part(string file, string type) => BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes).First(q => q.Type == type);
+        // file null: one of the models made in Core (step U1033)
+        static BuildingMesh Part(string file, string type) => file == null ? Made(type) : BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes).First(q => q.Type == type);
+        static BuildingMesh Made(string type)
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Ornaments.Strip(type, new float[0], new float[0], new List<int>(), p, n, c, t)); float[] All(List<double> from) => t.SelectMany(k => new[] { (float)from[k * 3], (float)from[k * 3 + 1], (float)from[k * 3 + 2] }).ToArray(); return new BuildingMesh { Type = type, Pos = All(p), Col = All(c) };
+        }
         static double Reach(Grips.At p, bool right) { double x = p.X - (right ? -Grips.ARM_X : Grips.ARM_X), y = p.Y - Grips.ARM_Y; return Math.Sqrt(x * x + y * y + p.Z * p.Z); }
         // a point of the resident's space in the tool's
         static double[] In(Handwork.Held q, Grips.At p)
@@ -26,9 +31,10 @@ namespace TerraMir.Tests
         {
             TestCaseData One(string name, string file, string type, int hands, Action<Folk.Person> what, Func<Folk.Person, double, Handwork.Held> at) => new TestCaseData(file, type, hands, what, at).SetName("In the hands: " + name);
             yield return One("hammer", "smithmesh", "hammer", 1, f => f.Smith = true, Handwork.Hammer);
-            yield return One("blade on the stone", "smithmesh", "blade", 2, f => f.Grind = f.GrOn = true, (f, t) => Handwork.Blade(f));
-            yield return One("blade looked at", "smithmesh", "blade", 2, f => f.Grind = true, (f, t) => Handwork.Blade(f));
+            yield return One("blade on the stone", null, "chopaxe", 2, f => f.Grind = f.GrOn = true, (f, t) => Handwork.Blade(f));
+            yield return One("blade looked at", null, "chopaxe", 2, f => f.Grind = true, (f, t) => Handwork.Blade(f));
             yield return One("axe", "pastimemesh", "axe", 2, f => f.Chop = true, Handwork.Axe);
+            yield return One("the new axe", null, "chopaxe", 2, f => f.Chop = true, Handwork.Axe);
             yield return One("brush", "studiomesh", "brush", 1, f => f.Paint = true, Handwork.Brush);
             yield return One("can", "studiomesh", "can", 1, f => f.Gh = true, Handwork.Can);
             yield return One("watering can", "barrelmesh", "wcan", 1, f => f.Water = true, (f, t) => Handwork.WateringCan(f));

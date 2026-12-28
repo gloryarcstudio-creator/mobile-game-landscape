@@ -1502,7 +1502,7 @@ namespace TerraMir.Core
                 }
                 else
                 {
-                    BanLocal(c, 0, -.29, out f.X, out f.Z); f.Rot = a; f.SitY = .17; f.Grind = true; f.GrDone = false; f.GrSp = 0; f.Wait = 12 + R() * 6; f.Rest = true;
+                    BanLocal(c, 0, Handwork.On(land) ? Toolyard.SEAT_Z : -.29, out f.X, out f.Z); f.Rot = a; f.SitY = .17; f.Grind = true; f.GrDone = false; f.GrSp = 0; f.Wait = 12 + R() * 6; f.Rest = true;
                 }
                 return;
             }

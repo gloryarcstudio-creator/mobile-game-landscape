@@ -100,7 +100,7 @@ namespace TerraMir.Core
             if (on && (f.GrSp -= dt) <= 0)
             {
                 f.GrSp = .09;
-                decor.Local(c, 0, .3, -.1, out double x, out double y, out double z);
+                bool held = Handwork.On(lands.Land); decor.Local(c, 0, held ? Toolyard.TouchY : .3, held ? Toolyard.TouchZ : -.1, out double x, out double y, out double z);
                 decor.Pose(c, out _, out _, out _, out double r);
                 for (int k = 0; k < 3 && Sparks.Count < SPK; k++)
                 {

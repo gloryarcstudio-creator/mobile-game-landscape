@@ -18,7 +18,7 @@ namespace TerraMir
         Mesh hammer, shoe, forge, stone, blade, spark; DecorView wares; bool told;
         Material mat, shoeMat, glowMat, sparkMat;
         Vector4 hot, cold;
-        readonly Matrix4x4[] glowM = new Matrix4x4[60], hamM = new Matrix4x4[12], stoneM = new Matrix4x4[60], bladeM = new Matrix4x4[12], sparkM = new Matrix4x4[Smithy.SPK];
+        readonly Matrix4x4[] glowM = new Matrix4x4[60], hamM = new Matrix4x4[12], stoneM = new Matrix4x4[60], pedalM = new Matrix4x4[60], rodM = new Matrix4x4[60], bladeM = new Matrix4x4[12], sparkM = new Matrix4x4[Smithy.SPK];
         readonly Vector4[] glowC = new Vector4[60], sparkC = new Vector4[Smithy.SPK];
         MaterialPropertyBlock glowProps, sparkProps, shoeProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -99,18 +99,26 @@ namespace TerraMir
             }
             if (n > 0) Draws.Instanced(made ? mallet : hammer, 0, made ? forged : mat, hamM, n, null, ShadowCastingMode.On, true);
 
+            Mesh wheel = null, pedal = null, rod = null, axe = null; Material wood = null; bool turned = held && wares != null && wares.Moving("grindwheel", out wheel, out wood) && wares.Moving("grindtreadle", out pedal, out _) && wares.Moving("grindrod", out rod, out _) && wares.Moving("chopaxe", out axe, out _);      // step U1033: Core/Toolyard
+            if (turned && wheel.name != stone.name) wheel.name = stone.name;      // the notebook knows it by the page's name
             foreach (int c in folk.CellsOf(Folk.T_GRIND))
             {
                 if (View.Lands.Hidden(c) || s >= stoneM.Length || !sm.GrS.TryGetValue(c, out var S)) continue;
                 decor.Pose(c, out _, out _, out _, out double rot);
                 decor.Local(c, 0, .33, .08, out double x, out double y, out double z);
+                if (turned)
+                {
+                    Toolyard.Treadle(S.A, out double tilt, out double fy, out double fz, out double py, out double pz); decor.Pose(c, out double ox, out double oy, out double oz, out _); var at = Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Turn(rot), Vector3.one); Vector3 foot = new Vector3((float)Toolyard.PEDAL_X, (float)fy, -(float)fz), up = new Vector3(0, (float)(py - fy), -(float)(pz - fz));
+                    pedalM[s] = at * Matrix4x4.TRS(new Vector3((float)Toolyard.PEDAL_X, (float)Toolyard.PIVOT_Y, -(float)Toolyard.PIVOT_Z), AboutX(-tilt), Vector3.one); rodM[s] = at * Matrix4x4.TRS(foot, Quaternion.AngleAxis(Mathf.Atan2(up.z, up.y) * Mathf.Rad2Deg, Vector3.right), new Vector3(1, up.magnitude / (float)Toolyard.ROD, 1));
+                }
                 stoneM[s++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot) * AboutX(-S.A), Vector3.one);
                 var P = sm.Grinder(c);
                 if (P != null && b < bladeM.Length)
                     bladeM[b++] = held ? FolkView.InHand(P, Handwork.Blade(P)) : FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.03f, .27f, -.12f), AboutX(P.GrOn ? .35 : -.2), Vector3.one);
             }
-            if (s > 0) Draws.Instanced(stone, 0, mat, stoneM, s, null, ShadowCastingMode.On, true);
-            if (b > 0) Draws.Instanced(blade, 0, mat, bladeM, b, null, ShadowCastingMode.Off, true);
+            if (s > 0) Draws.Instanced(turned ? wheel : stone, 0, turned ? wood : mat, stoneM, s, null, ShadowCastingMode.On, true);
+            if (s > 0 && turned) { Draws.Instanced(pedal, 0, wood, pedalM, s, null, ShadowCastingMode.On, true); Draws.Instanced(rod, 0, wood, rodM, s, null, ShadowCastingMode.Off, true); }
+            if (b > 0) Draws.Instanced(turned ? axe : blade, 0, turned ? wood : mat, bladeM, b, null, ShadowCastingMode.Off, true);
 
             var face = Cam != null ? Cam.transform.rotation : Quaternion.identity;
             int q = 0;

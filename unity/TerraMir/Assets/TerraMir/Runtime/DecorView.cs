@@ -154,7 +154,7 @@ namespace TerraMir
             else if (t == WindDecor.T_BELL) { Bare(Part("rs_wnd_bell") != null); Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0); }
             else if (t == Rides.T_HORSE) { var rides = View.GetComponent<RidesView>(); if (Bare(rides != null && rides.Horse != null)) Put(rides.Horse, 0, 0, 0); }
             else if (t == Pens.T_GOAT) { var pens = View.GetComponent<PenView>(); if (Bare(pens != null && pens.Goat != null)) { Put(pens.Goat, .3f, 0, 0); Put(pens.Head, .3f, .2f, -.1f, 0, 1, 1, -28.6f); } }
-            else if (t == Folk.T_TELESCOPE) { var tube = View.GetComponent<PastimeView>(); if (Bare(tube != null && tube.Tube != null)) Put(tube.Tube, 0, .37f, 0, 0, 1, 1, 28.6f); }
+            else if (t == Folk.T_TELESCOPE) { var tube = View.GetComponent<PastimeView>(); if (Bare(tube != null && tube.Tube != null)) { Mesh yoke = null; bool made = Moving("spyglass", out var glass, out _) && Moving("scopeyoke", out yoke, out _); if (made) Put(yoke, 0, .37f, 0); Put(made ? glass : tube.Tube, 0, .37f, 0, 0, 1, 1, 28.6f); } }
             else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
             else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
             else if (t == Kids.T_SEESAW && play != null) Put(Moving("sawplank", out var plank, out _) ? plank : play.Beam, 0, .22f, 0);

@@ -19,6 +19,7 @@ namespace TerraMir.Core
         {
             if (type == "dec_34") { double under = Rope(x) - .0100 - y; return under > 0 && y > .20 && Math.Abs(x) < .3560 && Math.Abs(z) < .1500 ? Math.Min(1, under / .26) * .85 : 0; }
             if (type == "dec_36") { double at = Math.Abs(x), under = at < .3780 ? Bunting(x) - .0060 - y : z > .0190 ? STRING - .0100 - y : 0; return under > 0 && y > .40 ? Math.Min(1, under / .13) * .60 : 0; }
+            if (type.EndsWith("_80")) return x > .0060 && y > .7800 && z < -.4000 ? Math.Min(1, x / .1350) * .55 : 0;      // step U1033: the pennant over the target
             if (type.EndsWith("_64")) return Math.Abs(x - .1700) < .0300 && y > .2600 && y < .5480 ? (.5480 - y) / .2900 * .22 : 0;      // step U1032: the sail under the chimes
             return 0;
         }
