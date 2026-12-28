@@ -15,6 +15,8 @@ namespace TerraMir.Core
 
         // of the island's own houses: by the tile of their picture (VillageSurfaces: eight across, four down)
         public static Stuff Tile(int col, int row) => row == 0 ? col == 0 ? Stuff.Wall : col == 6 || col == 2 ? Stuff.Roof : col == 5 ? Stuff.Cloth : Stuff.Other : row == 3 && col == 0 ? Stuff.Plain : Stuff.Other;
+        // the same by a place in the picture; a face without one lies in its lowest corner, which is plain (step U1061: tiles and boards laid on later)
+        public static Stuff At(double u, double v) => Tile(Math.Max(0, Math.Min(7, (int)(u * 8))), Math.Max(0, Math.Min(3, (int)((1 - v) * 4))));
         // of the others: by what they are faced with (Core/Cladding)
         public static Stuff Faced(int what) => what == Cladding.TILES || what == Cladding.THATCH ? Stuff.Roof : what == Cladding.BOARDS || what == Cladding.SIDING || what == Cladding.PLASTER || what == Cladding.PAINTED ? Stuff.Wall : what == Cladding.LEAVES ? Stuff.Other : Stuff.Plain;
 

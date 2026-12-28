@@ -36,7 +36,7 @@ namespace TerraMir
             for (int t = 0; t < stuff.Length; t++)
             {
                 int a = tri[t * 3], d = tri[t * 3 + 1], e = tri[t * 3 + 2]; area[t] = Vector3.Cross(v[d] - v[a], v[e] - v[a]).magnitude * .5; var mid = own ? (uv[a] + uv[d] + uv[e]) / 3 : default;
-                stuff[t] = own ? Paintwork.Tile((int)(mid.x * 8), (int)((1 - mid.y) * 4)) : Paintwork.Faced(Mathf.RoundToInt(on[a].z));
+                stuff[t] = own ? Paintwork.At(mid.x, mid.y) : Paintwork.Faced(Mathf.RoundToInt(on[a].z));
             }
             int laid = Workshops.Roof(mesh.name); return plans[mesh] = Paintwork.Of(rgb, tri, stuff, area, own || laid >= 0, laid);      // step U1040: roofs laid tile by tile
         }

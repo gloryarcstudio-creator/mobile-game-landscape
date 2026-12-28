@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public static class Coarse
     {
         public const int WORTH = 240;                                       // a model with fewer triangles stays as it is
-        public static readonly double[] CELLS = { 120, 80, 54, 36, 24, 16, 10 };            // so many cubes lie along the model in its copies
+        public static readonly double[] CELLS = { 180, 120, 80, 54, 36, 24, 16, 10 };            // so many cubes lie along the model in its copies
         public const double POINTS = 2.2;                                   // a cube is never larger than this in the picture
         public const double GAIN = .75;                                     // a copy is kept when it has fewer triangles than this share of the finer one
 

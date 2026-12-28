@@ -96,10 +96,11 @@ namespace TerraMir
 
         // step U863: a model gets its boards, bushes, windows and round edges when it is first asked for: a new settlement shows a handful of the hundred
         readonly HashSet<Mesh> raw = new HashSet<Mesh>();
+        readonly Dictionary<Mesh, (float[] Walls, float[] Glass)> plain = new Dictionary<Mesh, (float[], float[])>();      // step U1061 (Core/Cottages): the houses as the scenes measure them, before their tiles and boards
         bool Model(string name, out Mesh m)
         {
             if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
+            if (raw.Remove(m)) { if (Cottages.Is(name) && painted.Contains(m)) { Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
             return true;
         }
         Mesh Model(string name) => Model(name, out var m) ? m : null;
@@ -319,7 +320,7 @@ namespace TerraMir
         {
             string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (walls.TryGetValue(n, out var w)) return w;
             if (!Model(n, out var m) || !m.isReadable) return null;
-            return walls[n] = Corners(m);
+            return walls[n] = plain.TryGetValue(m, out var was) ? was.Walls : Corners(m);
         }
         // the corners of a mesh, three for each triangle
         internal static float[] Corners(Mesh m)
@@ -336,9 +337,12 @@ namespace TerraMir
         public OwnHouse Own(Building b)
         {
             if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
-            var w = Walls(b); if (w == null) return null; var c = m.colors; var t = m.triangles; var glass = new List<float>();
-            for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .05f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
-            return own[m] = new OwnHouse(m.name, w, glass.ToArray());
+            var w = Walls(b); if (w == null) return null; return own[m] = new OwnHouse(m.name, w, plain.TryGetValue(m, out var was) ? was.Glass : Panes(m));
+        }
+        // three corners for each triangle of glass
+        static float[] Panes(Mesh m)
+        {
+            var w = Corners(m); var c = m.colors; var t = m.triangles; var glass = new List<float>(); for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .05f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]); return glass.ToArray();
         }
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
         public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look).StartsWith("bld_house");

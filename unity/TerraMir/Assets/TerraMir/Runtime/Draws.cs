@@ -183,7 +183,7 @@ namespace TerraMir
             return (float)eye.Large(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(Mathf.Max(a, Mathf.Max(b, c)))) * Screen.height;
         }
         // these places, each with the copy of the mesh that is fine enough for it (Runtime/Distant); without props only
-        const int GROUPS = 8, WORTH = 800;                      // the model and its copies; so many triangles must be saved to be worth a call of their own
+        static readonly int GROUPS = Coarse.CELLS.Length + 1; const int WORTH = 800;                      // the model and its copies; so many triangles must be saved to be worth a call of their own
         static readonly Matrix4x4[][] shelf = new Matrix4x4[GROUPS][]; static readonly int[] held = new int[GROUPS];
         static void Sorted(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, in Vector3 mid, float round, ShadowCastingMode cast, bool receive)
         {
