@@ -11,6 +11,22 @@ namespace TerraMir.Core
         static readonly double[] HOT = { 1, .78, .30 }, WARM = { 1, .42, .06 }, TIP = { .84, .11, .02 };
         static double[] Paint(double t) { double[] a = t < .45 ? HOT : WARM, b = t < .45 ? WARM : TIP; double k = t < .45 ? t / .45 : (t - .45) / .55; var q = new double[3]; for (int i = 0; i < 3; i++) q[i] = a[i] + (b[i] - a[i]) * k; return q; }
 
+        // step U1028: the coals under the flames, dark above and glowing between them; as wide as the hearth of a pit
+        public const double HEARTH = .125;
+        public static bool Coals(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var m = new Sculpt(pos, nor, col, tri); const int MANY = 26; double[] ash = { .100, .034, .022 }, red = { .560, .060, .010 }, gold = { 1, .430, .070 };
+            for (int k = 0; k < MANY; k++)
+            {
+                double way = k * 2.39996, far = HEARTH * Math.Sqrt((k + .4) / MANY), size = .0150 + .0100 * TerraMath.Hash(k, 11), hot = 1 - .55 * far / HEARTH, x = Math.Cos(way) * far, z = Math.Sin(way) * far, y = .0140 + .0180 * (1 - far / HEARTH) + .0040 * TerraMath.Hash(k, 5); int from = m.Count;
+                double[] Glow(double up) { double q = Math.Max(0, Math.Min(1, (.35 - up) * 1.1 + .55 * TerraMath.Hash(m.Count, k) - .15)) * hot; var c = new double[3]; for (int i = 0; i < 3; i++) c[i] = q < .5 ? ash[i] + (red[i] - ash[i]) * q * 2 : red[i] + (gold[i] - red[i]) * (q * 2 - 1); return c; }
+                void Put(double a, double b, double c) { double wide = size * (.86 + .28 * TerraMath.Hash(m.Count * 3, k)); m.Corner(new[] { x + a * wide, y + b * wide * .72, z + c * wide }, new[] { a, b, c }, Glow(b)); }
+                Put(0, 1, 0); for (int s = 0; s < 5; s++) { double w = 2 * Math.PI * s / 5 + way; Put(Math.Cos(w), .10 - .25 * (s % 2), Math.Sin(w)); } Put(0, -1, 0);
+                for (int s = 0; s < 5; s++) { int a = from + 1 + s, b = from + 1 + (s + 1) % 5; m.Face(from, a, b); m.Face(from + 6, a, b); }
+            }
+            return true;
+        }
+
         public static bool Make(List<double> pos, List<double> nor, List<double> col, List<int> tri) { Light(new Sculpt(pos, nor, col, tri), 0, 0, 0, 1); return true; }
         // the fire over (x, z), y is where its own nought is, size 1 as in a pit
         public static void Light(Sculpt m, double x, double y, double z, double size)

@@ -64,6 +64,11 @@ namespace TerraMir
             }
             if (n > 0) Draws.Instanced(bal, 0, mat, balM, n, null, ShadowCastingMode.On, true);
 
+            double foot = View.Land.ArtRevision >= 455 ? Nooks.Lit(EveningView.Eve) : 0;      // step U1028: the candles of the footlights
+            if (foot > 0 && Draws.Flames != null)
+                foreach (int c in folk.CellsOf(Folk.T_STAGE))
+                    for (int k = 0; k < Nooks.FOOTLIGHTS && !View.Lands.Hidden(c); k++) { decor.Local(c, Nooks.FootX(k), Nooks.FOOT_Y, Nooks.FOOT_Z, out double x, out double y, out double z); Draws.Flames.Burn(LandView.ToWorld(x, y, z), .030f, .052f * (float)foot); }
+
             // updateGazebos: the lantern
             int m = 0;
             if (Gazebo.Lit(EveningView.Eve))

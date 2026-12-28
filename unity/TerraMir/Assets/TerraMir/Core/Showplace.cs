@@ -93,7 +93,7 @@ namespace TerraMir.Core
             foreach (int s in new[] { 1, -1 }) SunFace(m, C(0, .5300, RODZ + s * .0125), C(0, 0, s)); foreach (int s in new[] { 1, -1 }) foreach (int e in new[] { -1, 1 }) foreach (double y in new[] { .7000, .2900 }) Starlet(m, C(e * .2700, y, RODZ + s * .0115), C(0, 0, s), .0300, BRAID);
             for (int k = 0; k < 4; k++)
             {
-                double x = -.3300 + .2200 * k; Posed(m, C(x, .1120, -.0480), C(0, 1, 0), null, q => { Turn(q, new[,] { { .0160, 0 }, { .0185, .0040 }, { .0185, .0040 }, { 0, .0040 } }, 12, (a, w) => C(.58, .40, .14)); Turn(q, new[,] { { .0060, .0040 }, { .0060, .0200 }, { .0040, .0215 }, { 0, .0205 } }, 9, (a, w) => C(.93, .89, .76)); });
+                double x = Nooks.FootX(k); Posed(m, C(x, .1120, Nooks.FOOT_Z), C(0, 1, 0), null, q => { Turn(q, new[,] { { .0160, 0 }, { .0185, .0040 }, { .0185, .0040 }, { 0, .0040 } }, 12, (a, w) => C(.58, .40, .14)); Turn(q, new[,] { { .0060, .0040 }, { .0060, .0200 }, { .0040, .0215 }, { 0, .0205 } }, 9, (a, w) => C(.93, .89, .76)); });
                 Plate(m, 9, 4, (s, t) => { double a = Math.PI * (s - .5) * .98; return C(x + .0200 * Math.Sin(a), .1150 + .0340 * t * (1 - .18 * Math.Abs(Math.Sin(a)) + .05 * Math.Cos(9 * a)), -.0480 + .0200 * Math.Cos(a)); }, (s, t) => .0014, (s, t, up) => Lit(C(.80, .56, .20), .92 + .2 * Math.Cos(s * 9 * Math.PI)));
             }
         }

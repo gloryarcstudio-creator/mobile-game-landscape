@@ -39,6 +39,12 @@ namespace TerraMir
         {
             if (n >= MOST || high < .01f) return; Aim(); if (Camera.main == null) return; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, high, 1 + (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19)));
         }
+        // step U1028: a fire over a heap of logs, so wide and high: the logs and the stones that lie before its middle hide its foot, a smaller flame burns this side of it
+        public void Heap(Vector3 foot, float wide, float high)
+        {
+            if (n + 1 >= MOST || high < .01f) return; Aim(); if (Camera.main == null) return; int own = 1 + (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19);
+            at[n++] = Matrix4x4.TRS(foot, turn, new Vector3(wide, high, own)); at[n++] = Matrix4x4.TRS(foot - on * wide * .24f + turn * Vector3.right * wide * .05f, turn, new Vector3(wide * .66f, high * .60f, own + 23));
+        }
         void Aim() { if (frame == Time.frameCount) return; var cam = Camera.main; if (cam == null) return; frame = Time.frameCount; turn = cam.transform.rotation; up = turn * Vector3.up; on = turn * Vector3.forward; }
 
         void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Ripples != null) Draws.Ripples.Draw(); if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); Draws.Rest(); }

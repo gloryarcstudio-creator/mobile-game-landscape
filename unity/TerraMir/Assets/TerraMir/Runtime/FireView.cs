@@ -14,8 +14,8 @@ namespace TerraMir
         public LandView View;
         public Camera Cam;
 
-        const int FPG_N = 60, FPS_N = 240;
-        Mesh flame, blaze, accordion, glow, spark;
+        const int FPG_N = 60, FPS_N = 240; const float HEAP = .42f, HEAP_UP = .45f;      // how wide and high the flame of a pit is
+        Mesh flame, blaze, coals, accordion, glow, spark; readonly Matrix4x4[] coalM = new Matrix4x4[FPG_N];
         Material flameMat, accMat, glowMat, sparkMat;
         readonly Matrix4x4[] flameM = new Matrix4x4[FPG_N], glowM = new Matrix4x4[FPG_N], sparkM = new Matrix4x4[FPS_N], accM = new Matrix4x4[FirePits.MAX_PLAYERS];
         readonly Vector4[] glowC = new Vector4[FPG_N], sparkC = new Vector4[FPS_N];
@@ -102,7 +102,7 @@ namespace TerraMir
                     s++;
                 }
             }
-            if (blaze != null) Draws.Seen(flame, flameM, n);      // step U901: since U841 the notebook's «Костёр» could not be noted: the page's flame was no longer drawn
+            if (blaze != null || Draws.Flames != null && land.ArtRevision >= 455) Draws.Seen(flame, flameM, n);      // step U901: since U841 the notebook's «Костёр» could not be noted: the page's flame was no longer drawn
             var old = View.Sites?.Campaign?.Places;      // step U841: the bowl of the settlers' circle and the basket of the beacon
             for (int k = 0; old != null && k < Mysteries.LIST.Length && n < FPG_N; k++)
             {
@@ -120,8 +120,21 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                if (blaze == null && land.ArtRevision >= 455) blaze = HeadlandArt.Shape("Blaze", QualitySettings.activeColorSpace == ColorSpace.Gamma, Blaze.Make);      // step U841: one flame for all fires
-                Draws.Instanced(blaze != null ? blaze : flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
+                if (Draws.Flames != null && land.ArtRevision >= 455)      // step U1028: living flames in place of the tongues of step U841
+                {
+                    if (coals == null) coals = HeadlandArt.Shape("Coals", QualitySettings.activeColorSpace == ColorSpace.Gamma, Blaze.Coals);
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector3 foot = flameM[k].GetColumn(3); float size = ((Vector3)flameM[k].GetColumn(0)).magnitude; coalM[k] = Matrix4x4.TRS(foot, Quaternion.identity, Vector3.one * size);
+                        Draws.Flames.Heap(foot + Vector3.up * ((float)Blaze.LOW * size), HEAP * size, HEAP_UP * size);
+                    }
+                    Draws.Instanced(coals, 0, flameMat, coalM, n, null, ShadowCastingMode.Off, false);
+                }
+                else
+                {
+                    if (blaze == null && land.ArtRevision >= 455) blaze = HeadlandArt.Shape("Blaze", QualitySettings.activeColorSpace == ColorSpace.Gamma, Blaze.Make);      // step U841: one flame for all fires
+                    Draws.Instanced(blaze != null ? blaze : flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
+                }
                 glowProps.SetVectorArray(ColorId, glowC);
                 Draws.Instanced(glow, 0, glowMat, glowM, n, glowProps, ShadowCastingMode.Off, false);
             }

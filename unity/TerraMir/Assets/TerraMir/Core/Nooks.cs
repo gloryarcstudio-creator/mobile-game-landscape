@@ -149,13 +149,17 @@ namespace TerraMir.Core
     // the lanterns of the gazebos and the storytellers' benches, whose light falls on whoever sits there (Runtime/LamplightView)
     public static class Nooks
     {
+        public static double Lit(double eve) => Math.Max(0, Math.Min(1, (eve - .45) / .15));
         // x, y, z and how strongly it burns (0..1): from the moment the page lights them, brighter as the evening comes on
         public static void Lamps(LandShape land, Decor decor, Folk folk, Func<int, bool> hidden, double eve, List<double[]> into)
         {
-            into.Clear(); double on = Math.Max(0, Math.Min(1, (eve - .45) / .15)); if (on <= 0 || land.ArtRevision < 455) return;
+            into.Clear(); double on = Lit(eve); if (on <= 0 || land.ArtRevision < 455) return;
             foreach (int c in folk.CellsOf(Folk.T_GAZEBO)) if (!hidden(c)) { decor.Local(c, 0, Gazebo.LAMP_Y, 0, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }
             foreach (int c in folk.CellsOf(Folk.T_STORY)) if (!hidden(c)) { decor.Local(c, Herds.STORY_X, Herds.STORY_Y, Herds.STORY_Z, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }
+            foreach (int c in folk.CellsOf(Folk.T_STAGE)) if (!hidden(c)) { decor.Local(c, 0, .260, -.040, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }      // step U1028: the footlights
         }
+        // step U1028: the candles before the stage, in its own space; their flames are drawn by Runtime/StageView
+        public const int FOOTLIGHTS = 4; public const double FOOT_Y = .1320, FOOT_Z = -.0480; public static double FootX(int k) => -.3300 + .2200 * k;
         // the glass of such a lantern when it is lit, over the painted one, round its own middle: corners, their light and the faces
         public static void Glass(double size, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
