@@ -34,14 +34,16 @@ namespace TerraMir.Tests
         [TestCase("bld_museum", (80 + 20 + 9 * 12 + 4 * 32 + 132 + 24 - 12) * 3)]      // step U1042: all but its walls, platform, door and windows
         [TestCase("garden", (12 + 4 * 12 + 80 + 2 * 20) * 3)]
         [TestCase("bld_carpenter", (19 - 3) * 12 * 3)]
-        [TestCase("obs", 2 * 12 * 3)]                    // step U785
+        [TestCase("obs", (210 + 32 + 5 * 12) * 3)]                    // steps U785, U1044: its walls, the ring on them, the door and the lamp stay
+        [TestCase("pavil", (12 + 24 + 48 + 6 * 24) * 3)]
+        [TestCase("oldq", 12 * 12 * 3)]
         [TestCase("bld_quarry", 5 * 12 * 3)]
         [TestCase("bld_quarry2", 5 * 12 * 3)]
         [TestCase("lodge", 12 * 80 * 3)]
         public void TheOldPartsGiveWayToTheNew(string type, int gone)
         {
             var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri), type);
-            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, Workshops.Roof(type) >= 0 || new[] { "garden", "tower", "mill", "light" }.Contains(type) ? 17500 : type.StartsWith("bld_quarry") ? 8300 : type == "lodge" ? 3300 : type == "bld_shipyard" ? 12000 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
+            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, Workshops.Roof(type) >= 0 || new[] { "garden", "tower", "mill", "light", "obs", "pavil", "oldq" }.Contains(type) ? 17500 : type.StartsWith("bld_quarry") ? 8300 : type == "lodge" ? 3300 : type == "bld_shipyard" ? 12000 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
             foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3); foreach (double v in pos) Assert.IsFalse(double.IsNaN(v)); foreach (double v in col) Assert.IsTrue(v >= 0 && v <= 1);
             for (int k = 0; k < pos.Count; k += 3) { if (type == "wm_sails" || type == "blades") { Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 1] * pos[k + 1]), type == "blades" ? 1.05 : 1.45); Assert.Less(Math.Abs(pos[k + 2]), .18); continue; } double most = type == "bld_shipyard" || type == "lodge" ? 2 : 1.05; Assert.IsTrue(Math.Abs(pos[k]) < most && Math.Abs(pos[k + 2]) < most, type + " stays on its place"); Assert.Greater(pos[k + 1], -.05, type); }
         }

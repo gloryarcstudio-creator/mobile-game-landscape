@@ -10,10 +10,10 @@ namespace TerraMir.Core
         static readonly double[][] HEWNSTONES = { new[] { .640, .590, .480 }, new[] { .560, .515, .420 }, new[] { .700, .640, .520 }, new[] { .600, .540, .430 } };
 
         // a column: a round foot on a square one, a shaft with twelve grooves that swells a little, a cushion and a square slab under the beam
-        static void Fluted(Sculpt m, double x, double z, double y0, double y1, double r, double[] c, int seed)
+        static void Fluted(Sculpt m, double x, double z, double y0, double y1, double r, double[] c, int seed, int sides = 24)
         {
             Beam(m, C(x, y0 + .011, z), C(r * 1.42, .0110, r * 1.42), c, seed, 1, .3); Beam(m, C(x, y1 - .013, z), C(r * 1.48, .0130, r * 1.48), c, seed + 1, 1, .3); double h = y1 - y0;
-            Ornaments.Put(m, q => Turn(q, new[,] { { r * 1.18, .022 }, { r * 1.32, .031 }, { r * 1.18, .041 }, { r * 1.02, .046 }, { r, .056 }, { r * 1.03, h * .34 }, { r * .97, h * .64 }, { r * .84, h - .076 }, { r * .84, h - .066 }, { r * .96, h - .061 }, { r * .96, h - .055 }, { r * .90, h - .052 }, { r * 1.30, h - .026 } }, 24, (k, w) => Lit(c, k >= 4 && k <= 7 ? (Math.Round(w * 24 / 6.2832) % 2 == 0 ? 1.04 : .74) : k < 4 ? .98 : 1.05), (k, w) => k >= 4 && k <= 7 && Math.Round(w * 24 / 6.2832) % 2 != 0 ? .90 : 1), C(x, y0, z), 1);
+            Ornaments.Put(m, q => Turn(q, new[,] { { r * 1.18, .022 }, { r * 1.32, .031 }, { r * 1.18, .041 }, { r * 1.02, .046 }, { r, .056 }, { r * 1.03, h * .34 }, { r * .97, h * .64 }, { r * .84, h - .076 }, { r * .84, h - .066 }, { r * .96, h - .061 }, { r * .96, h - .055 }, { r * .90, h - .052 }, { r * 1.30, h - .026 } }, sides, (k, w) => Lit(c, k >= 4 && k <= 7 ? (Math.Round(w * sides / 6.2832) % 2 == 0 ? 1.04 : .74) : k < 4 ? .98 : 1.05), (k, w) => k >= 4 && k <= 7 && Math.Round(w * sides / 6.2832) % 2 != 0 ? .90 : 1), C(x, y0, z), 1);
         }
 
         // an ammonite standing on a wall that looks along z: a ribbed coil that grows as it winds

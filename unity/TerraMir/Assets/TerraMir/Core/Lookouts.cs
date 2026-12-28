@@ -8,19 +8,6 @@ namespace TerraMir.Core
     {
         const int SEASHINGLE = 0x5E958C; static readonly double[] SAILWHITE = { .80, .74, .62 }, RINGRED = { .66, .085, .050 };
 
-        // a roof of four slopes that meet in one point: half = from the middle to the eaves, bend = how much it flares there
-        static void Hipped(Sculpt m, double[] mid, double half, double y0, double y1, double bend, int rows, double tile, int rgb, double[] trim, int seed)
-        {
-            double Way(double t) => y0 + (y1 - y0) * ((1 - bend) * t + bend * t * t); double[] Out(int s) => C(Math.Round(Math.Sin(s * Math.PI / 2)), 0, Math.Round(Math.Cos(s * Math.PI / 2)));
-            double[] On(int s, double u, double t, double h) { var o = Out(s); double k = Math.Max(0, Math.Min(1, t)), dy = (y1 - y0) * (1 - bend + 2 * bend * k), l = Math.Sqrt(dy * dy + half * half), d = half * (1 - t) + dy / l * h; return C(mid[0] + o[0] * d + o[2] * u, Way(t) + half / l * h, mid[2] + o[2] * d - o[0] * u); }
-            for (int s = 0; s < 4; s++)
-            {
-                const int CUT = 6; for (int k = 0; k < CUT; k++) { double a = (double)k / CUT, b = (k + 1.0) / CUT; var n = Sculpt.Less(On(s, 0, a, 1), On(s, 0, a, 0)); foreach (int side in new[] { 1, -1 }) { var g = C(n[0] * side, n[1] * side, n[2] * side); double h = side > 0 ? 0 : -.0140; var c = side > 0 ? Workshops.Tint(rgb, .46) : PINEWOOD; int f = m.Corner(On(s, -half * (1 - a), a, h), g, c, side > 0 ? 1 : .8); m.Corner(On(s, half * (1 - a), a, h), g, c, side > 0 ? 1 : .8); m.Corner(On(s, -half * (1 - b), b, h), g, c, side > 0 ? 1 : .8); m.Corner(On(s, half * (1 - b), b, h), g, c, side > 0 ? 1 : .8); m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2); } }
-                for (int r = 0; r < rows; r++) { double w = half * (1 - (r + .4) / rows); int n = Math.Max(1, (int)Math.Round(2 * w / tile)); if (n % 2 != r % 2) n++; int row = r, side = s; Tiles(m, (u, t, h) => On(side, u / w * half * (1 - Math.Min(1, (row + t) / rows)), (row + t) / rows, h), -w, w, 1, n, rgb, Laid.Shake, seed + r * 17 + s * 211); }
-                Slat(m, On(s, -half, .012, -.010), On(s, half, .012, -.010), Out(s), .0150, .0110, trim, seed + 900 + s); var hip = new double[7][]; for (int k = 0; k <= 6; k++) { double t = k / 6.0; hip[k] = On(s, half * (1 - t), t, .0100); } m.Stick(hip, new[] { .0200, .0195, .0190, .0185, .0180, .0175, .0170 }, Workshops.Tint(rgb, .80), t => .95, 6);
-            }
-        }
-
         // the watchtower but for its footing of stone, the ladder and the flag
         internal static bool Watchtower(Sculpt m, Sculpt.Part q)
         {
@@ -45,7 +32,7 @@ namespace TerraMir.Core
                 Slat(m, Side(s, -.585, 2.2360, .5200), Side(s, .585, 2.2360, .5200), Face(s), .0260, .0240, OAKEN, 5780 + s); foreach (int a in new[] { -1, 1 }) Slat(m, Side(s, a * .505, 2.0700, .5200), Side(s, a * .330, 2.2200, .5200), Face(s), .0130, .0120, OAKEN, 5790 + s * 2 + a);
             }
             for (int k = 0; k < 8; k++) Beam(m, C(0, 2.2650, -.4550 + .1300 * k), C(.5150, .0050, .0630), Lit(PINEWOOD, .80 + .2 * Sculpt.Dice(k, 5799)), 5800 + k, 2, .4); Beam(m, C(0, 2.2480, .3000), C(.5200, .0150, .0180), OAKEN, 5809, 2, .3);
-            Hipped(m, C(0, 0, 0), .705, 2.245, 2.760, .20, 8, .105, SEASHINGLE, OAKEN, 5820); Turn(m, new[,] { { .0560, 2.7200 }, { .0580, 2.7350 }, { .0300, 2.7600 }, { .0220, 2.7750 }, { .0330, 2.7950 }, { .0330, 2.8100 }, { .0150, 2.8300 }, { .0130, 2.8400 } }, 12, (k, w) => OAKEN); m.Stick(new[] { C(0, 2.820, 0), C(0, 3.200, 0) }, new[] { .0125, .0100 }, SAILWHITE, t => 1, 7); Orb(m, C(0, 3.210, 0), .0210, .0210, .0210, y => LEAFGOLD, 10, 7);
+            Tented(m, C(0, 0, 0), 4, 0, .705, 2.245, 2.760, .20, 8, .105, SEASHINGLE, OAKEN, 5820); Turn(m, new[,] { { .0560, 2.7200 }, { .0580, 2.7350 }, { .0300, 2.7600 }, { .0220, 2.7750 }, { .0330, 2.7950 }, { .0330, 2.8100 }, { .0150, 2.8300 }, { .0130, 2.8400 } }, 12, (k, w) => OAKEN); m.Stick(new[] { C(0, 2.820, 0), C(0, 3.200, 0) }, new[] { .0125, .0100 }, SAILWHITE, t => 1, 7); Orb(m, C(0, 3.210, 0), .0210, .0210, .0210, y => LEAFGOLD, 10, 7);
             // a spyglass on the rail that looks far out, a bell under the eaves
             { double[] a = C(-.215, 2.010, .415), b = C(-.295, 2.060, .715), d = Sculpt.Less(b, a); double[] L(double t) => Plus(a, d, t); m.Stick(new[] { C(-.255, 1.935, .525), C(-.250, 2.020, .545) }, new[] { .0140, .0090 }, WROUGHT, t => 1.2, 7); Orb(m, C(-.250, 2.022, .545), .0200, .0200, .0200, y => LEAFGOLD, 9, 6); m.Stick(new[] { L(0), L(.04), L(.045), L(.36), L(.365), L(.40), L(.405), L(.70), L(.705), L(.74), L(.745), L(.96), L(.965), L(1.03) }, new[] { .0240, .0240, .0170, .0170, .0250, .0250, .0215, .0215, .0300, .0300, .0265, .0265, .0350, .0350 }, LEAFGOLD, t => t > .40 && t < .70 ? .62 : 1.05, 12); }
             Ornaments.Put(m, e => { Turn(e, new[,] { { .0480, .0040 }, { .0620, 0 }, { .0600, .0140 }, { .0450, .0380 }, { .0380, .0760 }, { .0230, .0960 }, { 0, .1000 } }, 16, (k, w) => Lit(LEAFGOLD, k == 3 ? .9 : 1.05)); Orb(e, C(0, -.0020, 0), .0140, .0140, .0140, y => WROUGHT, 8, 5); e.Stick(new[] { C(0, .095, 0), C(0, .125, 0) }, new[] { .0080, .0080 }, WROUGHT, t => 1.2, 6); e.Stick(new[] { C(0, 0, 0), C(-.010, -.080, .004), C(.004, -.170, 0) }, new[] { .0036, .0036, .0060 }, HEMPEN, t => 1, 5); }, C(.5200, 2.0900, 0), 1.05);

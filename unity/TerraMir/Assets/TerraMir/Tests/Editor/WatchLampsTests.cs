@@ -20,7 +20,7 @@ namespace TerraMir.Tests
             return Quayside.Find(at, kind); double Srgb(int v, int i) => Evening.ToSrgb(col[v * 3 + i]);
         }
 
-        [TestCase("explorer", 1)] [TestCase("tower", 1)] [TestCase("birdst", 2)]
+        [TestCase("explorer", 1)] [TestCase("tower", 1)] [TestCase("birdst", 2)] [TestCase("pavil", 1)]
         public void TheirLanternsBurn(string type, int many)
         {
             Assert.AreEqual(Herds.GLOWS, Quayside.Lamp(type)); Assert.AreEqual(Herds.GLOWS, Quayside.Lamp("bld_" + type));
@@ -28,6 +28,7 @@ namespace TerraMir.Tests
             var pos = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(name, p, c, new List<int>(), pos, new List<double>(), col, tri)); var lit = Lit(pos, col, tri); Assert.AreEqual(many, lit.Count);
             foreach (var l in lit) { Assert.That(l.Size, Is.InRange(.03, .08)); Assert.That(l.Y, Is.InRange(.2, 2.5)); }
             if (type == "tower") { Assert.That(lit[0].Y, Is.InRange(1.95, 2.25), "under its roof, over the rail"); Assert.Less(TerraMath.JsHypot(lit[0].X, lit[0].Z), .5); }
+            if (type == "pavil") { Assert.That(lit[0].Y, Is.InRange(.62, .86), "over the table, under the eaves"); Assert.Less(TerraMath.JsHypot(lit[0].X, lit[0].Z), .01); }
             if (type == "birdst") Assert.IsTrue(lit.Any(l => l.Y < .5 && Math.Abs(l.X - .76) < .02 && Math.Abs(l.Z - .18) < .02), "on the table");
         }
 
