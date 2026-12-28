@@ -83,6 +83,23 @@ namespace TerraMir.Tests
             Begin(Hedge(1.65)); Go(4, 0); Assert.Less(s.Pitch, .6, "over the hedge all round there would be a way"); Assert.Greater(s.Dist, 1.2); Begin(Hedge(.5)); Go(4, 0); Assert.Greater(s.Pitch, .8, "but not right behind the head");
         }
 
+        // step U1017: trunks and tables close by on every side: the camera comes nearer, the sky stays in the picture
+        [Test]
+        public void ATrunkOnTheWayIsNoReasonToClimb()
+        {
+            Func<double, double, double, double, double, double, double, double> among = (px, py, pz, ux, uy, uz, far) => py < 3 && uy < Math.Sin(1.1) ? Math.Min(far, .8) : far;
+            Begin(among); double most = 0; Go(4, 0, () => most = Math.Max(most, s.Pitch)); Assert.Less(most, .75);
+        }
+
+        // step U1017: when a child has gone home the walk goes on with whoever is near
+        [Test]
+        public void WhoeverIsNearTakesTheirPlace()
+        {
+            Folk.Person far = new Folk.Person { X = 9, Z = 0 }, near = new Folk.Person { X = 3, Z = 0 }, swims = new Folk.Person { X = 1, Z = 0, Swim = true }, lies = new Folk.Person { X = 1, Z = 1, Ham = true }; var all = new[] { far, swims, near, lies };
+            Assert.AreSame(near, Stroll.Near(all, 0, 0, 2)); Assert.AreSame(far, Stroll.Near(all, 0, 0, 2, 30, near), "not the one who has left"); Assert.IsNull(Stroll.Near(all, 0, 0, 2, 2), "nobody is so near");
+            far.State = "walk"; far.Path = new System.Collections.Generic.List<int> { 1, 2, 3, 4, 5 }; Assert.AreSame(near, Stroll.Near(all, 0, 0, 2)); Assert.AreSame(far, Stroll.Near(all, 0, 0, 8), "one on the way counts as nearer"); far.Pi = 3; Assert.AreSame(near, Stroll.Near(all, 0, 0, 8), "who has almost arrived does not");
+        }
+
         [Test]
         public void MoreThanTheHeadIsSeen()
         {

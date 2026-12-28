@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
@@ -63,7 +64,8 @@ namespace TerraMir.Core
             return best;
         }
         // step U974: from high above neither the way ahead is seen nor the sky, only roofs: that is worth more trouble than to look over a hedge
-        const double STEEP = .45, LOFTY = 2.2; static double High(double up) => 1.4 * Math.Abs(up) + LOFTY * Math.Max(0, up - STEEP);
+        // step U1017: a tree's trunk or a table on the way round was still enough for it: the camera goes a little nearer to them instead
+        const double STEEP = .45, LOFTY = 4; static double High(double up) => 1.4 * Math.Abs(up) + LOFTY * Math.Max(0, up - STEEP);
         double Cost(double yaw, double pitch) { double miss = Math.Max(0, wantDist - Way(yaw, pitch)) / wantDist; return 2 * miss + (miss > .6 ? 1 : 0); }
 
         // more than the head should be seen, not only over a ridge or a flower bed; and the eye itself is not among the grass
@@ -96,6 +98,14 @@ namespace TerraMir.Core
                 if (cost < least) { least = cost; goalYaw = a; goalPitch = p; }
             }
         }
+
+        // step U1017: who of the residents is nearest to a place, no farther than so far; one who is on the way somewhere counts as so much nearer. Not those who swim or lie in a hammock
+        public static Folk.Person Near(IEnumerable<Folk.Person> people, double x, double z, double way, double far = 1e9, Folk.Person but = null)
+        {
+            Folk.Person best = null; double least = 1e9; foreach (var f in people) { if (f == but || f.Swim || f.Ham) continue; double off = TerraMath.JsHypot(f.X - x, f.Z - z); if (off > far) continue; if (OnTheWay(f)) off -= way; if (off < least) { least = off; best = f; } }
+            return best;
+        }
+        public static bool OnTheWay(Folk.Person f) => f.State == "walk" && f.Path != null && f.Path.Count - f.Pi > 3;
 
         // where the eye is and what it looks at: a little over the head, so that the way ahead is seen and not only a back; from high up at the head itself
         public void Pose(double[] eye, double[] at)

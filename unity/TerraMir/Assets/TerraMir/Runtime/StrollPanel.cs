@@ -58,10 +58,8 @@ namespace TerraMir
         // from the menu: with somebody close to the middle of the picture, better with one who is on the way
         void StrollNear()
         {
-            Folk.Person best = null; double least = 1e9; foreach (var f in View.Folk.People) { if (f.Swim || f.Ham) continue; double x = f.X - Rig.tx, z = f.Z - Rig.tz, far = System.Math.Sqrt(x * x + z * z) - (OnTheWay(f) ? 8 : 0); if (far < least) { least = far; best = f; } }
-            BeginStroll(best, null);
+            BeginStroll(Stroll.Near(View.Folk.People, Rig.tx, Rig.tz, 8), null);
         }
-        static bool OnTheWay(Folk.Person f) => f.State == "walk" && f.Path != null && f.Path.Count - f.Pi > 3;
         void HushStroll() { selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
 
         // back to the usual view over the same place, with the card of the companion
@@ -71,7 +69,7 @@ namespace TerraMir
         void NextStroll()
         {
             var all = View.Folk.People; int n = all.Count, at = walker != null ? all.IndexOf(walker) : -1; if (n == 0) return;
-            for (int pass = 0; pass < 2; pass++) for (int k = 1; k <= n; k++) { var f = all[(at + k) % n]; if (f != walker && !f.Swim && !f.Ham && (pass == 1 || OnTheWay(f))) { BeginStroll(f, null); return; } }
+            for (int pass = 0; pass < 2; pass++) for (int k = 1; k <= n; k++) { var f = all[(at + k) % n]; if (f != walker && !f.Swim && !f.Ham && (pass == 1 || Stroll.OnTheWay(f))) { BeginStroll(f, null); return; } }
         }
 
         void DrawStroll(float u, float left, float right, float top, float bottom)
@@ -80,7 +78,13 @@ namespace TerraMir
             var t = View.Touch; bool lays = Event.current.type == EventType.Layout; if (beast != null && (t == null || t.K < 0)) { if (lays) EndStroll(); return; }
             if (beast != null && t.Lost && !seeking && lays) { parted = View.Notebook.List[t.K].n; NextBeast(); }
             bool gone = beast != null ? false : walker != null ? View.Folk.People.IndexOf(walker) < 0 : walkerKid == null || walkerKid.B == null || !walkerKid.Ok || ResidentCard.Inside(walkerKid);
-            if (Event.current.type == EventType.Layout && gone) { if (walkerKid != null) { walkerKid = null; Toast("Ребёнок ушёл домой", false, 2.5f); } EndStroll(); return; } if (gone) return;
+            if (lays && gone)
+            {
+                // step U1017: nor does a child who has gone home: whoever is near takes their place
+                var near = Stroll.Near(View.Folk.People, Rig.Walk.X, Rig.Walk.Z, 2, 30, walker); string bye = walkerKid != null ? Doings.NameOf(walkerKid) + ": пора домой" : null;
+                if (near != null) { if (bye != null) Toast(bye + ". Рядом: " + Folk.Name(View.Folk.People.IndexOf(near)), false, 3.5f); BeginStroll(near, null); } else { if (bye != null) Toast(bye, false, 2.5f); walkerKid = null; EndStroll(); return; }
+            }
+            else if (gone) return;
             if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndStroll(); return; }
             float s = 44 * u, w = 178 * u; if (Key(new Rect(right - w, bottom - s, w, s), "next", beast != null ? "Кто ещё рядом" : "Другой житель")) { if (beast != null) NextBeast(); else NextStroll(); return; }
             if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), beast != null ? "people" : "paw", "", false, true, false, beast != null ? "К жителям" : "К животным")) { if (beast != null) StrollNear(); else NextBeast(); return; }

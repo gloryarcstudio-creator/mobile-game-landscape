@@ -168,7 +168,7 @@ namespace TerraMir.Core
 
         static void Caladium(Sculpt m, Barks.Coat cards, int which)
         {
-            double[] pink = which == 0 ? C(.86, .22, .36) : which == 1 ? C(.90, .68, .64) : C(.72, .09, .24), green = C(.05, .25, .06); int n = 11;
+            double[] pink = which == 0 ? C(.70, .19, .29) : which == 1 ? C(.82, .62, .58) : C(.58, .08, .18), green = C(.05, .25, .06); int n = 11;
             for (int k = 0; k < n; k++)
             {
                 double own = Sculpt.Dice(k, which + 23), inner = (double)k / n, w = 2.4 * k + which, co = Math.Cos(w), si = Math.Sin(w), reach = .135 - .11 * inner, rise = .055 + .15 * inner, size = .066 + .020 * own, dip = .85 - .45 * inner, light = .98 + .24 * own; var up = C(co * Math.Sin(dip), Math.Cos(dip) + .3, si * Math.Sin(dip));
