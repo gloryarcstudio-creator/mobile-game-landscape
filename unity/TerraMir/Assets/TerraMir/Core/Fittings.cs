@@ -65,11 +65,11 @@ namespace TerraMir.Core
                 case "windmill": return Herds.Millyard(m, q);      // step U994 (Core/Millyard)
                 case "boats": return Herds.Station(m, q);          // step U992 (Core/Boathouse)
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
-                case "weaver":                                                                              // step U780 (Core/Wares)
+                case "weaver": if (Herds.WeaverHouse(m, q)) return true;                                     // step U1040 (Core/Workshops); step U780 (Core/Wares)
                     if (q.Faces == 32) { Wares.Yarn(m, q); return true; }
                     if (q.Faces != 12 || q.Half(1) < .1) return false; if (q.Half(2) < .011) { Wares.Cloth(m, q); return true; } if (At(.675, .32, -.1)) { Wares.Loom(m, q); return true; } return false;
                 case "tools": if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
-                case "carpenter": if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
+                case "carpenter": if (Herds.JoinersShop(m, q)) return true; if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
                 case "museum": if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
                 case "quarry": return Stoneyard.Instead(m, q);                                             // step U785
                 case "lodge":                                                                              // the green balls in the ranger's bed
@@ -90,9 +90,9 @@ namespace TerraMir.Core
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
                     return q.Faces == 18 && At(.6, .93, -.5);
                 case "light": if (q.Faces == 176) Lamp(m); return false;
-                case "bakery":
+                case "bakery": if (Herds.Bakehouse(m, q)) { if (q.Half(1) > .3 && q.Half(0) < .09) Cap(m, q); return true; }      // step U1040
                     if (q.Faces == 20 && Math.Abs(q.Mid(1) - .37) < .02) { Wares.Loaf(m, q); return true; }           // step U780
-                    if (q.Faces == 12 && At(.68, .17, .68)) { Arch(m, .68, .10, .665); return false; }
+                    if (q.Faces == 12 && At(.68, .17, .68)) { Arch(m, .68, .10, .700); return Herds.Ovenmouth(m); }      // step U1040
                     if (q.Faces == 12 && Math.Abs(q.Half(1) - .36) < .01 && At(.68, .58, .22)) Cap(m, q); return false;
             }
             return false;

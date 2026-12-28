@@ -37,9 +37,9 @@ namespace TerraMir.Core
         }
 
         // rgb: three numbers a corner, as painted (sRGB, 0..1); stuff and area: of every triangle; shades: the model has darker shades of its colours
-        public static Plan Of(IReadOnlyList<float> rgb, IReadOnlyList<int> tri, IReadOnlyList<Stuff> stuff, IReadOnlyList<double> area, bool shades)
+        public static Plan Of(IReadOnlyList<float> rgb, IReadOnlyList<int> tri, IReadOnlyList<Stuff> stuff, IReadOnlyList<double> area, bool shades, int roof = -1)
         {
-            var plan = new Plan { Part = new byte[rgb.Count / 3], Shade = new float[rgb.Count / 3] }; plan.Wall = Most(Stuff.Wall); plan.Roof = Most(Stuff.Roof); if (plan.Roof < 0) { plan.Roof = Most(Stuff.Cloth); plan.Trim = plan.Roof >= 0; } if (plan.Roof == plan.Wall) plan.Roof = -1;
+            var plan = new Plan { Part = new byte[rgb.Count / 3], Shade = new float[rgb.Count / 3] }; plan.Wall = Most(Stuff.Wall); plan.Roof = roof >= 0 ? roof : Most(Stuff.Roof); if (plan.Roof < 0) { plan.Roof = Most(Stuff.Cloth); plan.Trim = plan.Roof >= 0; } if (plan.Roof == plan.Wall) plan.Roof = -1;
             for (int t = 0; t * 3 + 2 < tri.Count; t++)
             {
                 if (stuff[t] == Stuff.Other) continue;

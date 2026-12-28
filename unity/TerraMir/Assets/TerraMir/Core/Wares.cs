@@ -44,7 +44,7 @@ namespace TerraMir.Core
         public const double BAR = .615, LINE = .6; // the bar's upper side and how far in front it is
         internal static void Cloth(Sculpt m, Sculpt.Part q)
         {
-            double x = q.Mid(0), w = q.Half(0) * 1.02, low = q.Lo[1]; double[] c = C(q.Col[0], q.Col[1], q.Col[2]); bool pale = c[0] > .8 && c[2] > .5; double[] band = pale ? C(.66, .12, .07) : C(.90, .82, .64);
+            double x = q.Mid(0), w = q.Half(0) * 1.02, low = q.Lo[1]; double[] c = C(q.Col[0], q.Col[1], q.Col[2]); bool pale = c[0] > .8 && c[2] > .5; if (!pale) c = c[0] > c[2] ? C(.86, .30, .16) : C(.03, .36, .38); double[] band = pale ? C(.90, .55, .10) : C(.90, .82, .64);      // step U1040: coral, cream and teal; red, white and blue looked like a flag
             Trinkets.Sheet(m, 7, 6, (u, v) => { double t = u * u * .4 + u * .6; return C(x + (v * 2 - 1) * w * (1 - .05 * t), BAR + (low - BAR) * u, LINE + (u < .08 ? .012 : .028) + (.004 + .020 * t) * Math.Sin(v * 12 + x * 9) + .012 * t); }, (u, v) => u > .80 && u < .92 ? band : c, .74);
             Trinkets.Sheet(m, 2, 3, (u, v) => C(x + (v * 2 - 1) * w, BAR - .10 * u + (u < .1 ? .002 : 0), LINE - (u < .1 ? 0 : .026) - .004 * Math.Sin(v * 9)), (u, v) => c, .74);
             for (int k = 0; k < 6; k++) { double v = (k + .5) / 6, f = x + (v * 2 - 1) * w * .95, z = LINE + .040 + .024 * Math.Sin(v * 12 + x * 9); m.Stick(new[] { C(f, low + .004, z), C(f + .002, low - .024, z + .003) }, new[] { .0045, .002 }, band, t => .95, 3); }
@@ -54,7 +54,7 @@ namespace TerraMir.Core
         internal static void Loom(Sculpt m, Sculpt.Part q)
         {
             double x = q.Mid(0), z = q.Mid(2), w = q.Half(0), lo = q.Lo[1], hi = q.Hi[1] + .03, done = lo + (hi - lo) * .62; double[] lilac = C(q.Col[0], q.Col[1], q.Col[2]), violet = C(.34, .20, .58), cream = C(.92, .86, .72);
-            Trinkets.Sheet(m, 14, 15, (u, v) => C(x - (v * 2 - 1) * w, lo + (done - lo) * u, z + .004 * Math.Sin((1 - v) * 9 + u * 3)), (u, v) => { double r = Math.Round(u * 14), k = Math.Abs(Math.Round(v * 15) % 5 - 2.5) + Math.Abs(r - 7); return r == 2 || r == 12 ? violet : k < 1.4 ? cream : k < 3 ? C(.72, .14, .10) : r < 1 || r > 13 ? cream : lilac; }, 1, 1); Trinkets.Sheet(m, 1, 4, (u, v) => C(x + (v * 2 - 1) * w, lo + (done - lo) * u, z - .003 + .004 * Math.Sin(v * 9 + u * 3)), (u, v) => lilac, .7);
+            Trinkets.Sheet(m, 14, 15, (u, v) => C(x - (v * 2 - 1) * w, lo + (done - lo) * u, z + .004 * Math.Sin((1 - v) * 9 + u * 3)), (u, v) => { double r = Math.Round(u * 14), k = Math.Abs(Math.Round(v * 15) % 5 - 2.5) + Math.Abs(r - 7); return r == 2 || r == 12 ? violet : k < 1.4 ? cream : k < 3 ? C(.88, .36, .20) : r < 1 || r > 13 ? cream : lilac; }, 1, 1); Trinkets.Sheet(m, 1, 4, (u, v) => C(x + (v * 2 - 1) * w, lo + (done - lo) * u, z - .003 + .004 * Math.Sin(v * 9 + u * 3)), (u, v) => lilac, .7);
             for (int k = 0; k < 9; k++) { double f = x + (k / 8.0 * 2 - 1) * w * .96; m.Stick(new[] { C(f, done - .004, z), C(f, hi, z) }, new[] { .0028, .0028 }, cream, t => 1, 3); } Ornaments.Bar(m, C(x - w * 1.12, lo, z), C(x + w * 1.12, lo, z), .016, WOOD, 7); m.Stick(new[] { C(x - .06, done + .012, z + .014), C(x, done + .012, z + .020), C(x + .06, done + .012, z + .014) }, new[] { .002, .012, .002 }, C(.66, .42, .18), t => 1.1, 6);
         }
 
