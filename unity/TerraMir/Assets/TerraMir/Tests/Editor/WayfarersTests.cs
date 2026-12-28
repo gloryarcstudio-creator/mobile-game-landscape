@@ -10,7 +10,7 @@ namespace TerraMir.Tests
 {
     public class WayfarersTests
     {
-        [TestCase("bk_fig", 7000)] [TestCase("bk_arm", 400)] [TestCase("bk_glove", 400)] [TestCase("bk_smoker", 1600)] [TestCase("bk_frame", 1600)] [TestCase("bk_roof", 1200)] [TestCase("or_fig", 7000)] [TestCase("or_arm", 400)]
+        [TestCase("bk_fig", 7000)] [TestCase("bk_arm", 400)] [TestCase("bk_glove", 400)] [TestCase("bk_smoker", 1600)] [TestCase("bk_frame", 1600)] [TestCase("bk_roof", 1600)] [TestCase("or_fig", 7000)] [TestCase("or_arm", 400)]
         [TestCase("or_hand", 400)] [TestCase("or_tel", 1600)] [TestCase("plt_man", 7500)] [TestCase("plt_pole", 900)] [TestCase("plt_raft", 3700)] [TestCase("rgt_rower", 7000)] [TestCase("rs_ri_rider", 10000)] [TestCase("rs_bh_horse", 9000)]
         [TestCase("rs_pg_horse", 5200)] [TestCase("rs_bh_leg", 900)] [TestCase("bzr_pies", 12700)] [TestCase("bzr_toys", 11000)] [TestCase("bzr_honey", 12500)] [TestCase("bl_balloon", 18500)] [TestCase("lv_can", 1800)] [TestCase("grb_stump", 3700)]
         [TestCase("grb_rack", 900)] [TestCase("grb_mush", 500)] [TestCase("rs_kup_head", 3600)] [TestCase("gmk_cloth", 3600)]

@@ -68,7 +68,7 @@ namespace TerraMir.Core
                 case "inn": return Herds.InnTable(m, q) || Herds.Innhouse(m, q);           // steps U991 (Core/Strangers), U1052 (Core/Hostelry)
                 case "windmill": return Herds.Millyard(m, q) || Herds.Smockmill(m, q);      // steps U994 (Core/Millyard), U1052 (Core/Hostelry)
                 case "wm_cap": return Herds.Millcap(m, q);
-                case "boats": return Herds.Station(m, q);          // step U992 (Core/Boathouse)
+                case "boats": return Herds.Station(m, q) || Herds.Boatshed(m, q);          // steps U992 (Core/Boathouse), U1054 (Core/Boatsheds)
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
                 case "weaver": if (Herds.WeaverHouse(m, q)) return true;                                     // step U1040 (Core/Workshops); step U780 (Core/Wares)
                     if (q.Faces == 32) { Wares.Yarn(m, q); return true; }
@@ -91,7 +91,7 @@ namespace TerraMir.Core
                 case "teahouse": return Pleasures.Tea(m, q);
                 case "feastgrove": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Grove(m, q);      // step U789
                 case "dyefair": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Fair(m, q);
-                case "apiary": if (!Courtyard.Slab(q)) return false; Courtyard.Lawn(m, q.Col); return true;
+                case "apiary": if (!Courtyard.Slab(q)) return Herds.Beeyard(m, q); Courtyard.Lawn(m, q.Col); return true;      // step U1054 (Core/Beeyard)
                 case "sawmill": if (Herds.Sawhouse(m, q)) return true; if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }

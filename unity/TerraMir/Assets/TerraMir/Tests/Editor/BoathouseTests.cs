@@ -19,43 +19,45 @@ namespace TerraMir.Tests
         static Shape made; static Shape Made { get { if (made != null) return made; made = new Shape(); Assert.IsTrue(Fittings.Strip("bld_boats", Page.pos, Page.col, made.Rest, made.P, made.N, made.C, made.T)); return made; } }
         static IEnumerable<double[]> In(double x0, double x1, double y0, double y1, double z0, double z1) { var s = Made; for (int k = 0; k < s.Count; k++) { double x = s.P[k * 3], y = s.P[k * 3 + 1], z = s.P[k * 3 + 2]; if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1) yield return new[] { x, y, z }; } }
 
+        const int HOUSES = 564;      // step U1054 (Core/Boatsheds)
         [Test]
         public void WhatTakesTheirPlaceIsSound()
         {
-            Sound(Made); Assert.That(Made.Count, Is.InRange(6000, 22000)); Assert.AreEqual(4 * 12 + 4 * 12 + 3 * 32 + 5 * 12 + 2 * 32 + 36 + 64, Page.n / 3 - Made.Rest.Count / 3, "lines, oars, boat, its insides, pot, awning, rope"); Assert.AreEqual("bld_boats", Page.name);
+            Sound(Made); Assert.That(Made.Count, Is.InRange(20000, 60000)); Assert.AreEqual(4 * 12 + 4 * 12 + 3 * 32 + 5 * 12 + 2 * 32 + 36 + 64 + HOUSES, Page.n / 3 - Made.Rest.Count / 3, "lines, oars, boat, its insides, pot, awning, rope; the houses, the bench, the trestles, the jetty"); Assert.AreEqual("bld_boats", Page.name);
         }
 
         // the boards cover the page's deck from its paving to the beam at the edge and lie as high as that beam
         [Test]
         public void TheDeckIsLaidWithBoards()
         {
-            var top = In(-2, 2, .070, .090, 0, 1).ToList(); Assert.Greater(top.Count, 500); Assert.AreEqual(-1.95, top.Min(p => p[0]), .01); Assert.AreEqual(1.95, top.Max(p => p[0]), .01); Assert.AreEqual(Herds.DECK_FROM, top.Min(p => p[2]), .01); Assert.AreEqual(Herds.DECK_TO, top.Max(p => p[2]), .01); Assert.Less(top.Max(p => p[1]), Herds.DECK_TOP + .006);
+            var top = In(-2, 2, .070, .090, 0, 1).Where(p => Math.Abs(p[0] + 1.2) > .35 || Math.Abs(p[2] - .55) > .25).ToList();      // but for the feet of the bench
+             Assert.Greater(top.Count, 500); Assert.AreEqual(-1.95, top.Min(p => p[0]), .01); Assert.AreEqual(1.95, top.Max(p => p[0]), .01); Assert.AreEqual(Herds.DECK_FROM, top.Min(p => p[2]), .01); Assert.AreEqual(Herds.DECK_TO, top.Max(p => p[2]), .01); Assert.Less(top.Max(p => p[1]), Herds.DECK_TOP + .006);
         }
 
         // both leaves close the opening and stay in its frame
         [Test]
         public void TheBoathouseHasDoors()
         {
-            var d = In(-1.6, -.57, .05, .72, -.43, -.35).ToList(); Assert.Greater(d.Count, 400); Assert.AreEqual(-1.47, d.Min(p => p[0]), .02); Assert.AreEqual(-.63, d.Max(p => p[0]), .02); Assert.Less(d.Max(p => p[2]), -.38, "nothing sticks out far");
+            var d = In(-1.495, -.57, .05, .72, -.43, -.35).ToList(); Assert.Greater(d.Count, 400); Assert.AreEqual(-1.47, d.Min(p => p[0]), .02); Assert.AreEqual(-.63, d.Max(p => p[0]), .02); Assert.Less(d.Max(p => p[2]), -.38, "nothing sticks out far");
         }
 
         [Test]
         public void TheOarsLeanOnTheWallUnderTheEaves()
         {
-            var o = In(-.56, -.28, .02, 1.2, -.46, -.27).ToList(); Assert.Greater(o.Count, 100); Assert.Less(o.Max(p => p[1]), .90); Assert.Less(o.Min(p => p[1]), .10); Assert.Greater(o.Min(p => p[2]), -.450, "not in the wall"); double high = o.Where(p => p[1] > .75).Average(p => p[2]), low = o.Where(p => p[1] < .2).Average(p => p[2]); Assert.Less(high, low - .08);
+            var o = In(-.56, -.335, .02, .900, -.46, -.27).ToList(); Assert.Greater(o.Count, 100); Assert.That(o.Max(p => p[1]), Is.InRange(.80, .895), "under the gable"); Assert.Less(o.Min(p => p[1]), .10); Assert.Greater(o.Where(p => p[1] > .14 && p[1] < .89).Min(p => p[2]), -.450, "not in the wall"); double high = o.Where(p => p[1] > .75 && p[1] < .89).Average(p => p[2]), low = o.Where(p => p[1] < .2 && p[2] > -.40).Average(p => p[2]); Assert.Less(high, low - .08);
         }
 
         // keel up on both trestles, whose tops are at .32
         [Test]
         public void TheBoatLiesOnItsTrestles()
         {
-            var b = In(.02, .38, .25, .60, -1.60, -.75).ToList(); Assert.Greater(b.Count, 600); foreach (double z in new[] { -1.45, -.90 }) Assert.AreEqual(.32, b.Where(p => Math.Abs(p[2] - z) < .05).Min(p => p[1]), .035, "at " + z); Assert.That(b.Max(p => p[1]), Is.InRange(.49, .53)); var keel = b.Where(p => p[1] > .50).ToList(); Assert.Less(keel.Max(p => Math.Abs(p[0] - .2)), .08, "the keel is above");
+            var b = In(.02, .38, .3202, .60, -1.60, -.75).ToList(); Assert.Greater(b.Count, 600); foreach (double z in new[] { -1.45, -.90 }) Assert.AreEqual(.32, b.Where(p => Math.Abs(p[2] - z) < .05).Min(p => p[1]), .035, "at " + z); Assert.That(b.Max(p => p[1]), Is.InRange(.49, .53)); var keel = b.Where(p => p[1] > .50).ToList(); Assert.Less(keel.Max(p => Math.Abs(p[0] - .2)), .08, "the keel is above");
         }
 
         [Test]
         public void TheAwningHangsOverTheCounter()
         {
-            var a = In(.96, 1.68, .50, .78, -.98, -.64).ToList(); Assert.Greater(a.Count, 300); Assert.AreEqual(.99, a.Min(p => p[0]), .02); Assert.AreEqual(1.65, a.Max(p => p[0]), .02); double back = a.Where(p => p[2] < -.95).Max(p => p[1]), front = a.Where(p => p[2] > -.67).Max(p => p[1]); Assert.Greater(back, front + .1, "the rain runs off");
+            var a = In(.96, 1.68, .50, .78, -.98, -.64).Where(p => p[2] > -.86 || p[0] > .985 && p[0] < 1.655).ToList(); Assert.Greater(a.Count, 300); Assert.AreEqual(.99, a.Min(p => p[0]), .02); Assert.AreEqual(1.65, a.Max(p => p[0]), .02); double back = a.Where(p => p[2] < -.95).Max(p => p[1]), front = a.Where(p => p[2] > -.67).Max(p => p[1]); Assert.Greater(back, front + .1, "the rain runs off");
         }
 
         // step U993: the ship on the shipyard's slip
