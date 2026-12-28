@@ -75,7 +75,7 @@ namespace TerraMir.Core
             for (int u = 0; u < U; u++) for (int k = 0; k < S; k++) { int a = from + u * S + k, b = from + u * S + (k + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); }
         }
         // leaves that climb from a to b on a stone; g: the way out of it
-        static void Ivy(Sculpt m, double[] a, double[] b, double[] g, double wide, int n, double seed)
+        internal static void Ivy(Sculpt m, double[] a, double[] b, double[] g, double wide, int n, double seed)
         {
             var side = Sculpt.Unit(Rounding.Cross(Sculpt.Less(b, a), g)); for (int k = 0; k < n; k++) { double t = Sculpt.Dice(k, seed), s = (Sculpt.Dice(k, seed + 1) - .5) * wide * (1.1 - .7 * t), w = Sculpt.Dice(k, seed + 2) * 6.283; var o = C(a[0] + (b[0] - a[0]) * t + side[0] * s + g[0] * .012, a[1] + (b[1] - a[1]) * t + .014 * Math.Sin(s * 40), a[2] + (b[2] - a[2]) * t + side[2] * s + g[2] * .012); Crowns.Blade(m, o, Sculpt.Unit(C(side[0] * Math.Cos(w) + g[0] * .35, Math.Sin(w) * .8 - .3, side[2] * Math.Cos(w) + g[2] * .35)), g, .052 + .026 * Sculpt.Dice(k, seed + 3), IVY, .75 + .55 * Sculpt.Dice(k, seed + 4)); }
         }

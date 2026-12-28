@@ -10,7 +10,7 @@ namespace TerraMir.Core
     public static class Workshops
     {
         // the colours of the roofs laid anew: those of the page (sRGB)
-        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 } };      // the last two: step U1041
+        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 }, { "museum", 0x5F7F8F } };      // steps U1040, U1041, U1042 (Core/Landmarks)
         // mesh: the name of the model, with or without what stands before it; −1: its roof is the page's
         public static int Roof(string mesh) { string s = mesh.Substring(mesh.LastIndexOf(' ') + 1); return s.StartsWith("bld_", StringComparison.Ordinal) && ROOFS.TryGetValue(s.Substring(4).TrimEnd('2'), out int c) ? c : -1; }
         // a colour in a shade, linear; the shade is that of the colour as painted, so that a brush finds the colour under it again
@@ -22,11 +22,11 @@ namespace TerraMir.Core
         // a roof of two slopes: its ridge runs along u, v is the way across it. Wide: half the house; Over, End: how far it reaches over the walls and over the gables
         sealed class Roofing
         {
-            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top, Far, Low; public int Rgb;      // Far, Low: the slope on the +v side, where it is longer than the other: how far it reaches, how low
-            public double Reach(int side) => side > 0 && Far > 0 ? Far : Wide + Over; double Foot(int side) => side > 0 && Far > 0 ? Low : Eave; double Rise(int side, double t) => (Top - Foot(side)) / Reach(side) * (.62 + .76 * t); public double From => U0 - End; public double To => U1 + End;
+            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top, Far, Low, Bend = .38; public int Rgb;      // Bend: how much it flares at the eaves; Far, Low: the slope on the +v side, where it is longer than the other: how far it reaches, how low
+            public double Reach(int side) => side > 0 && Far > 0 ? Far : Wide + Over; double Foot(int side) => side > 0 && Far > 0 ? Low : Eave; double Rise(int side, double t) => (Top - Foot(side)) / Reach(side) * (1 - Bend + 2 * Bend * t); public double From => U0 - End; public double To => U1 + End;
             public double[] P(double u, double y, double v) => AlongX ? C(u, y, Mid + v) : C(Mid + v, y, u);
             public double[] Way(double u, double y, double v) => AlongX ? C(u, y, v) : C(v, y, u);
-            public double Y(double v) { int s = v > 0 ? 1 : -1; double t = 1 - Math.Min(1, Math.Abs(v) / Reach(s)); return Foot(s) + (Top - Foot(s)) * (.62 * t + .38 * t * t); }
+            public double Y(double v) { int s = v > 0 ? 1 : -1; double t = 1 - Math.Min(1, Math.Abs(v) / Reach(s)); return Foot(s) + (Top - Foot(s)) * ((1 - Bend) * t + Bend * t * t); }
             // on the slope of one side (−1, 1): t from the eave to the ridge, h over it
             public double[] On(int side, double u, double t, double h) { double k = Rise(side, t), l = Math.Sqrt(1 + k * k), v = Reach(side) * (1 - t); return P(u, Y(side * v) + h / l, side * (v + h * k / l)); }
             public double[] Up(int side, double t) { double k = Rise(side, t); return Sculpt.Unit(Way(0, 1, side * k)); }

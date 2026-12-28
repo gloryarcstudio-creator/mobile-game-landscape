@@ -21,7 +21,7 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || HutWindows.Is(key) || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
@@ -70,7 +70,7 @@ namespace TerraMir.Core
                     if (q.Faces != 12 || q.Half(1) < .1) return false; if (q.Half(2) < .011) { Wares.Cloth(m, q); return true; } if (At(.675, .32, -.1)) { Wares.Loom(m, q); return true; } return false;
                 case "tools": if (q.Faces == 12 && At(.35, .24, .6) || !Herds.Toolshop(m, q)) { } else return true; if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
                 case "carpenter": if (Herds.JoinersShop(m, q)) return true; if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
-                case "museum": if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
+                case "museum": if (Herds.Gallery(m, q)) return true; if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
                 case "quarry": return Stoneyard.Instead(m, q);                                             // step U785
                 case "lodge":                                                                              // the green balls in the ranger's bed
                     if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
@@ -90,6 +90,7 @@ namespace TerraMir.Core
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
                     return q.Faces == 18 && At(.6, .93, -.5);
                 case "light": if (q.Faces == 176) Lamp(m); return false;
+                case "garden": return Herds.Gardenhouse(m, q);      // step U1042 (Core/Landmarks)
                 case "bakery": if (Herds.Bakehouse(m, q)) { if (q.Half(1) > .3 && q.Half(0) < .09) Cap(m, q); return true; }      // step U1040
                     if (q.Faces == 20 && Math.Abs(q.Mid(1) - .37) < .02) { Wares.Loaf(m, q); return true; }           // step U780
                     if (q.Faces == 12 && At(.68, .17, .68)) { Arch(m, .68, .10, .700); return Herds.Ovenmouth(m); }      // step U1040
