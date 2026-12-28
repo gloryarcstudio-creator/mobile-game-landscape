@@ -18,7 +18,8 @@ namespace TerraMir.Tests
 
         // how many corners give way: a telescope and three legs, a board, a saw, a head and a hat; the lighthouse and the bakery only get more
         [TestCase("bld_explorer", (32 + 3 * 12 + 12 + 9) * 3)]
-        [TestCase("tower", 2 * 12 * 3)]
+        [TestCase("tower", (2 + 15) * 12 * 3)]      // step U1043: all but the footing and the door
+        [TestCase("mill", 0)]
         [TestCase("wm_sails", 1248)]
         [TestCase("blades", 180)]
         [TestCase("bld_shipyard", (2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28) * 3)]      // the flag; from step U993 the ship, the casks, the rope; U998 the logs
@@ -40,7 +41,7 @@ namespace TerraMir.Tests
         public void TheOldPartsGiveWayToTheNew(string type, int gone)
         {
             var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri), type);
-            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, Workshops.Roof(type) >= 0 || type == "garden" ? 17500 : type.StartsWith("bld_quarry") ? 8300 : type == "lodge" ? 3300 : type == "bld_shipyard" ? 12000 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
+            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, Workshops.Roof(type) >= 0 || new[] { "garden", "tower", "mill", "light" }.Contains(type) ? 17500 : type.StartsWith("bld_quarry") ? 8300 : type == "lodge" ? 3300 : type == "bld_shipyard" ? 12000 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
             foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3); foreach (double v in pos) Assert.IsFalse(double.IsNaN(v)); foreach (double v in col) Assert.IsTrue(v >= 0 && v <= 1);
             for (int k = 0; k < pos.Count; k += 3) { if (type == "wm_sails" || type == "blades") { Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 1] * pos[k + 1]), type == "blades" ? 1.05 : 1.45); Assert.Less(Math.Abs(pos[k + 2]), .18); continue; } double most = type == "bld_shipyard" || type == "lodge" ? 2 : 1.05; Assert.IsTrue(Math.Abs(pos[k]) < most && Math.Abs(pos[k + 2]) < most, type + " stays on its place"); Assert.Greater(pos[k + 1], -.05, type); }
         }
@@ -63,8 +64,8 @@ namespace TerraMir.Tests
         [Test]
         public void TheLadderStandsOnTheGroundAndReachesThePlatform()
         {
-            var (p, c) = Of("tower"); var pos = new List<double>(); var none = new List<double>(); Fittings.Strip("tower", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Select(k => pos[k * 3 + 1]).ToArray(); Assert.AreEqual(0, y.Min(), .05); Assert.Greater(y.Max(), 1.7);
-            Assert.IsTrue(Enumerable.Range(0, pos.Count / 3).All(k => pos[k * 3] > .12 || y[k] > 1.95), "beside the door; over it are the lantern of step U1010 and the flag");
+            var (p, c) = Of("tower"); var pos = new List<double>(); var none = new List<double>(); Fittings.Strip("tower", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Where(k => pos[k * 3 + 2] > .58 && pos[k * 3] > .16 && pos[k * 3] < .45 && pos[k * 3 + 1] < 1.95).Select(k => pos[k * 3 + 1]).ToArray(); Assert.AreEqual(0, y.Min(), .05); Assert.That(y.Max(), Is.InRange(1.7, 1.94)); Assert.Greater(y.Length, 150);
+            Assert.IsFalse(Enumerable.Range(0, pos.Count / 3).Any(k => Math.Abs(pos[k * 3]) < .11 && pos[k * 3 + 2] > .56 && pos[k * 3 + 1] > .06 && pos[k * 3 + 1] < .42), "the way to the door is free");
         }
 
         // step U777

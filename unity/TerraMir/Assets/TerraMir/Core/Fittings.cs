@@ -56,10 +56,10 @@ namespace TerraMir.Core
                     if (q.Faces == 32 && At(.62, .529, .455)) { Telescope(m); return true; }
                     if (q.Faces == 12 && At(.81, 1.36, -.5)) { Flag(m, FLAGS[1]); return true; } if (q.Faces == 12 && At(.05, .335, .62)) { Chart(m); return false; } if (q.Faces == 9 && At(-.3, .25, .383)) { Doorway(m); return true; }
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs
-                case "tower": Herds.Watching(m, type, q); if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
+                case "tower": Herds.Watching(m, type, q); if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return Herds.Watchtower(m, q);      // step U1043 (Core/Lookouts)
                 case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return Herds.Slipway(m, q); if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;      // step U993 (Core/Boathouse): the ship on its slip
                 case "fort": if (q.Faces == 12 && At(.38, 2.82, -.75)) { if (q.Half(1) > .05) Flag(m, FLAGS[3]); return true; } return Garrison.Instead(m, q);      // step U794
-                case "mill": if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
+                case "mill": if (q.Faces == 30) Herds.Millstead(m); if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
                 case "stable": return Herds.StableYard(m, q);      // step U990 (Core/Teamster)
                 case "inn": return Herds.InnTable(m, q);           // step U991 (Core/Strangers)
                 case "windmill": return Herds.Millyard(m, q);      // step U994 (Core/Millyard)
@@ -89,7 +89,7 @@ namespace TerraMir.Core
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
                     return q.Faces == 18 && At(.6, .93, -.5);
-                case "light": if (q.Faces == 176) Lamp(m); return false;
+                case "light": if (q.Faces == 176) { Lamp(m); Herds.Beaconry(m); } return false;
                 case "garden": return Herds.Gardenhouse(m, q);      // step U1042 (Core/Landmarks)
                 case "bakery": if (Herds.Bakehouse(m, q)) { if (q.Half(1) > .3 && q.Half(0) < .09) Cap(m, q); return true; }      // step U1040
                     if (q.Faces == 20 && Math.Abs(q.Mid(1) - .37) < .02) { Wares.Loaf(m, q); return true; }           // step U780
