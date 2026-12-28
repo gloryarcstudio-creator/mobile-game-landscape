@@ -61,8 +61,8 @@ namespace TerraMir.Core
                 Crown.N = First.N = Rest.N = 0; double[] red = Ripe(), large = M4.Mul(M4.T(0, MID * (1 - LADEN), 0), M4.S(LADEN, LADEN, LADEN));
                 foreach (int c in folk.CellsOf(T_APPLE))
                 {
-                    if (lands.Hidden(c)) continue; double[] at = Stand(c), fruit = M4.Mul(at, large); double v = Of(c);
-                    Crown.Add(at); if (v < .5) First.Add(fruit, red); if (v < 1) Rest.Add(fruit, red);
+                    if (lands.Hidden(c)) continue; double[] at = Stand(c), fruit = land.ArtRevision >= 455 ? at : M4.Mul(at, large); double v = Of(c);
+                    if (land.ArtRevision < 455) Crown.Add(at); if (v < .5) First.Add(fruit, red); if (v < 1) Rest.Add(fruit, red);
                 }
             }
             Ladder.N = Basket.N = Apples.N = 0;

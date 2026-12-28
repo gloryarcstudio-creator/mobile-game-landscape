@@ -41,10 +41,10 @@ namespace TerraMir
             if (rares != null) all.AddRange(BuildingMesh.Read(rares.bytes)); else Debug.LogError("TerraMir: Resources/TerraMir/raremesh.bytes is missing");   // step U697: what the trade ship sells
             foreach (var b in all)
             {
-                if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
+                if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u) && !(u == AppleTrees.T_APPLE && View.Land.ArtRevision >= 455)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
                 if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
-                if (Ornaments.Still(t, out int still) || t == Folk.T_SWING && View.Land.ArtRevision >= 455 && (still = SWING_STILL) > 0 || t == Folk.T_SAMOVAR && View.Land.ArtRevision >= 455 && (still = b.Pos.Length / 3) > 0)      // U1036: TableView draws its cups
+                if (Ornaments.Still(t, out int still) || t == Folk.T_SWING && View.Land.ArtRevision >= 455 && (still = SWING_STILL) > 0 || t == Folk.T_SAMOVAR && View.Land.ArtRevision >= 455 && (still = b.Pos.Length / 3) > 0 || t == AppleTrees.T_APPLE && View.Land.ArtRevision >= 455 && (still = Fruitwood.STILL) > 0)      // U1036: TableView draws its cups
                     { var on = new List<int>(still); for (int k = 0; k < still; k++) on.Add(k); bare[t] = BuildingView.ToMesh(BuildingView.Part(b, on, "bare_" + t), gamma); }   // step U778: its moving parts were drawn twice
             }
             foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;

@@ -88,8 +88,8 @@ namespace TerraMir.Core
         internal static void StageCloth(Sculpt m)
         {
             Ornaments.Bar(m, C(-.4300, RODY, RODZ), C(.4300, RODY, RODZ), .0090, C(.30, .155, .060), 9); foreach (int s in new[] { -1, 1 }) Orb(m, C(s * .4400, RODY, RODZ), .0170, .0170, .0170, y => BRAID, 11, 7);
-            for (int k = 0; k < 9; k++) { double x = -.3750 + .7500 * k / 8; Posed(m, C(x, RODY, RODZ), C(1, 0, 0), null, q => Turn(q, new[,] { { .0125, -.0030 }, { .0150, 0 }, { .0125, .0030 }, { .0100, 0 }, { .0125, -.0030 } }, 12, (a, w) => BRAID)); }
-            Hung(m, C(-.3850, RODY - .0140, RODZ), C(.3850, RODY - .0140, RODZ), .1240, 9, .0068, .3, (s, t, lit) => { double e = Math.Min(s, 1 - s) * .770, u = t * .7040, v = .7040 - u; double q = Math.Min(e, Math.Min(u, v)); return q > .0220 && q < .0480 || v < .0160 ? Lit(BRAID, lit) : Lit(CLOTHRED, lit * 1.08); });
+            for (int k = 0; k < 9; k++) { double x = -.3750 + .7500 * k / 8; Posed(m, C(x, RODY, RODZ), C(1, 0, 0), null, q => Turn(q, new[,] { { .0125, -.0030 }, { .0150, 0 }, { .0125, .0030 }, { .0100, 0 }, { .0125, -.0030 } }, 8, (a, w) => BRAID)); }
+            Hung(m, C(-.3850, RODY - .0140, RODZ), C(.3850, RODY - .0140, RODZ), .1240, 9, .0068, .3, (s, t, lit) => { double e = Math.Min(s, 1 - s) * .770, u = t * .7040, v = .7040 - u; double q = Math.Min(e, Math.Min(u, v)); return q > .0220 && q < .0480 || v < .0160 ? Lit(BRAID, lit) : Lit(CURTAINTEAL, lit * 1.08); });
             foreach (int s in new[] { 1, -1 }) SunFace(m, C(0, .5300, RODZ + s * .0125), C(0, 0, s)); foreach (int s in new[] { 1, -1 }) foreach (int e in new[] { -1, 1 }) foreach (double y in new[] { .7000, .2900 }) Starlet(m, C(e * .2700, y, RODZ + s * .0115), C(0, 0, s), .0300, BRAID);
             for (int k = 0; k < 4; k++)
             {

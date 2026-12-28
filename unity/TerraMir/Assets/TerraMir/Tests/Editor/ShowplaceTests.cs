@@ -40,8 +40,8 @@ namespace TerraMir.Tests
         {
             foreach (string type in new[] { "dec_85", "bare_85" })
             {
-                var s = Of(type); Assert.AreEqual((3 * 12 + 56 + 48) * 3, s.From.Length / 3 - s.Rest.Count, type); Assert.Less(s.T.Count / 3, 9000, type); Assert.Greater(s.P.Where((v, k) => k % 3 == 2).Min(), -.50, type); var hem = In(s, -.39, .39, .10, .20, -.49, -.45); Assert.Greater(hem.Min(p => p[1]), .1115, "it ends over the boards");
-                int front = 0, back = 0; for (int k = 0; k < s.Count; k++) if (s.C[k * 3] > .9 && s.P[k * 3 + 1] > .4 && s.P[k * 3 + 1] < .66) { if (s.P[k * 3 + 2] > -.462) front++; else if (s.P[k * 3 + 2] < -.478) back++; } Assert.Greater(front, 40, "the sun to those who watch"); Assert.AreEqual(front, back, "and to those behind");
+                var s = Of(type); Assert.AreEqual(type == "dec_85" ? 9 * 12 * 3 + 20 * 3 : 0, s.Rest.Count, "only the balalaika of the catalogue's picture"); Assert.Less(s.T.Count / 3, 16200, type); Assert.Greater(s.P.Where((v, k) => k % 3 == 2).Min(), -.50, type); var hem = In(s, -.39, .39, .10, .20, -.49, -.4630); Assert.Greater(hem.Min(p => p[1]), .1115, "it ends over the boards");
+                int front = 0, back = 0; for (int k = 0; k < s.Count; k++) if (s.C[k * 3] > .9 && Math.Abs(s.P[k * 3]) < .35 && s.P[k * 3 + 1] > .4 && s.P[k * 3 + 1] < .66) { if (s.P[k * 3 + 2] > -.462) front++; else if (s.P[k * 3 + 2] < -.478) back++; } Assert.Greater(front, 40, "the sun to those who watch"); Assert.AreEqual(front, back, "and to those behind");
             }
         }
 
@@ -50,7 +50,7 @@ namespace TerraMir.Tests
         [TestCase("bare_85", 85)]
         public void TheClothCanBeDyed(string type, int kind)
         {
-            var s = Of(type); int red = 0, dyed = 0; double G(double v) => v <= .0031308 ? v * 12.92 : 1.055 * Math.Pow(v, 1 / 2.4) - .055; for (int k = 0; k < s.Count; k++) if (s.C[k * 3] > .3 && s.C[k * 3 + 1] < .08 && s.C[k * 3 + 2] < .12) { red++; float r = (float)G(s.C[k * 3]), g = (float)G(s.C[k * 3 + 1]), b = (float)G(s.C[k * 3 + 2]); if (Dyes.New(kind, 3, ref r, ref g, ref b)) dyed++; }
+            var s = Of(type); int red = 0, dyed = 0; double G(double v) => v <= .0031308 ? v * 12.92 : 1.055 * Math.Pow(v, 1 / 2.4) - .055; for (int k = 0; k < s.Count; k++) if (kind == 85 ? s.C[k * 3] < .05 && s.C[k * 3 + 1] > .15 && s.C[k * 3 + 2] > s.C[k * 3 + 1] : s.C[k * 3] > .3 && s.C[k * 3 + 1] < .08 && s.C[k * 3 + 2] < .12) { red++; float r = (float)G(s.C[k * 3]), g = (float)G(s.C[k * 3 + 1]), b = (float)G(s.C[k * 3 + 2]); if (Dyes.New(kind, 3, ref r, ref g, ref b)) dyed++; }
             Assert.Greater(red, 700); Assert.Greater(dyed, red * .95);
         }
 

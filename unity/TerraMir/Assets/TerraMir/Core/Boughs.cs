@@ -84,13 +84,21 @@ namespace TerraMir.Core
         static readonly double[] GOLD = { .84, .56, .075 }, BLUSH = { .70, .10, .035 };
         public static bool Fruit(Sculpt.Part f, List<Sculpt.Part> balls) => (f.Faces == 20 || f.Faces == 80) && Most(f) < .05 && Math.Min(f.Half(0), f.Half(1)) > .7 * Most(f) && !(f.Col[1] > f.Col[0]) && balls.Exists(q => Off(q, f) is > .6 and < 1.9);
         static double Off(Sculpt.Part q, Sculpt.Part f) { double s = 0; for (int i = 0; i < 3; i++) { double d = (f.Mid(i) - q.Mid(i)) / q.Half(i); s += d * d; } return Math.Sqrt(s); }
-        public static void Hang(Sculpt m, Sculpt.Part f, List<Sculpt.Part> balls)
+        // where a line from o along d goes into the boughs and out of them
+        static List<(double from, double to)> Cuts(List<Sculpt.Part> balls, double[] o, double[] d)
         {
-            int near = 0; for (int k = 1; k < balls.Count; k++) if (Off(balls[k], f) < Off(balls[near], f)) near = k; var q = balls[near]; var o = C(q.Mid(0), q.Mid(1), q.Mid(2)); var d = Sculpt.Unit(C(f.Mid(0) - o[0], f.Mid(1) - o[1], f.Mid(2) - o[2])); double r = Most(f), end = 0;
             var cuts = new List<(double from, double to)>(); for (int k = 0; k < balls.Count; k++) foreach (var b in Parted(balls[k], k + 3))
             {
                 double aa = 0, ab = 0, bb = -1; for (int i = 0; i < 3; i++) { double u = d[i] / b[i + 3], v = (o[i] - b[i]) / b[i + 3]; aa += u * u; ab += u * v; bb += v * v; } double root = ab * ab - aa * bb; if (root <= 0) continue; root = Math.Sqrt(root); if ((-ab + root) / aa > 0) cuts.Add(((-ab - root) / aa, (-ab + root) / aa));
             }
+            return cuts;
+        }
+        // step U1038: how far from o the crown ends that way
+        public static double Rim(List<Sculpt.Part> balls, double[] o, double[] d) { double end = 0; foreach (var c in Cuts(balls, o, d)) end = Math.Max(end, c.to); return end; }
+        public static void Hang(Sculpt m, Sculpt.Part f, List<Sculpt.Part> balls)
+        {
+            int near = 0; for (int k = 1; k < balls.Count; k++) if (Off(balls[k], f) < Off(balls[near], f)) near = k; var q = balls[near]; var o = C(q.Mid(0), q.Mid(1), q.Mid(2)); var d = Sculpt.Unit(C(f.Mid(0) - o[0], f.Mid(1) - o[1], f.Mid(2) - o[2])); double r = Most(f), end = 0;
+            var cuts = Cuts(balls, o, d);
             cuts.Sort((x, y) => x.from.CompareTo(y.from)); foreach (var c in cuts) if (c.from <= end + .06) end = Math.Max(end, c.to);
             var at = C(o[0] + d[0] * end, o[1] + d[1] * end - r * .4, o[2] + d[2] * end); bool apple = r > .03; bool pale = f.Col[1] > .7 * f.Col[0]; var skin = pale ? GOLD : f.Col; const int AROUND = 8, UP = 6; int first = m.Count;
             for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++)

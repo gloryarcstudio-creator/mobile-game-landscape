@@ -28,7 +28,8 @@ namespace TerraMir.Tests
             var models = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/decormesh").bytes).Concat(BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/raremesh").bytes)).ToDictionary(b => b.Type, b => b); Assert.AreEqual(20, Dyes.KINDS.Count, "as «Что нового» says");
             foreach (var kv in Dyes.KINDS)
             {
-                Assert.IsTrue(decor.ByT.ContainsKey(kv.Key)); string name = decor.ByT[kv.Key].name; var m = models["dec_" + kv.Key]; int n = m.Col.Length / 3, goes = 0; double near = 1e9;
+                Assert.IsTrue(decor.ByT.ContainsKey(kv.Key)); string name = decor.ByT[kv.Key].name; var m = models["dec_" + kv.Key]; if (kv.Key == 85) { var c = new List<double>(); Ornaments.Strip(m.Type, m.Pos, m.Col, new List<int>(), new List<double>(), new List<double>(), c, new List<int>()); m = new BuildingMesh { Type = m.Type, Col = c.Select(v => (float)v).ToArray() }; }      // step U1038: its curtain is no longer the page's
+                int n = m.Col.Length / 3, goes = 0; double near = 1e9;
                 for (int k = 0; k < n; k++)
                 {
                     float r = Srgb(m.Col[k * 3]), g = Srgb(m.Col[k * 3 + 1]), b = Srgb(m.Col[k * 3 + 2]), x = r, y = g, z = b; int was = (int)Math.Round(r * 255) << 16 | (int)Math.Round(g * 255) << 8 | (int)Math.Round(b * 255);

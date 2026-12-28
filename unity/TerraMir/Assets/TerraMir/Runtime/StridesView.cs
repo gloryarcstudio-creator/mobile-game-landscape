@@ -13,7 +13,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh cap, rope, stilt, rounds; Material earth; int objSeen = -1, groundSeen = -1, liftedSeen = -1; readonly List<int> trodden = new List<int>();
-        Material mat; DecorView wares; readonly Matrix4x4[][] poles = new Matrix4x4[Stiltwalk.KINDS][]; readonly int[] poleN = new int[Stiltwalk.KINDS];   // step U1034
+        Material mat; DecorView wares; bool told; readonly Matrix4x4[][] poles = new Matrix4x4[Stiltwalk.KINDS][]; readonly int[] poleN = new int[Stiltwalk.KINDS];   // step U1034
         readonly Matrix4x4[] capM = new Matrix4x4[60], ropeM = new Matrix4x4[240], stiltM = new Matrix4x4[96];
 
         void Start()
@@ -63,6 +63,8 @@ namespace TerraMir
             var folk = View.Folk; var kids = View.Kids; var st = View.Strides;
             if (folk == null || kids == null || st == null) return; Rounds();
             int n = 0, nr = 0;
+            // step U1038: the painted cap and the ropes with handles (Core/Stagecraft), under the page's names for the notebook
+            Mesh roof = null, cord = null; Material wood = null; bool made = View.Land.ArtRevision >= 455 && (wares ??= View.GetComponent<DecorView>()) != null && wares.Moving("stridecap", out roof, out wood) && wares.Moving("striderope", out cord, out wood); if (made && !told) { told = true; roof.name = cap.name; cord.name = rope.name; }
             foreach (int c in folk.CellsOf(Strides.T_GIANT))
             {
                 if (n >= capM.Length) break;
@@ -74,11 +76,13 @@ namespace TerraMir
                     Kids.Kid h = null;
                     foreach (var o in kids.List) if (o.St == "play" && o.Pk == Strides.T_GIANT && o.Play == c && o.Slot == q) { h = o; break; }
                     st.Rope(c, q, h, out double x0, out double y0, out double z0, out double x1, out double y1, out double z1);
-                    ropeM[nr++] = Seg(x0, y0, z0, x1, y1, z1);
+                    if (!made) { ropeM[nr++] = Seg(x0, y0, z0, x1, y1, z1); continue; }
+                    if (h != null) Stiltwalk.World(h, Stagecraft.Handle, out x1, out y1, out z1);      // to the handle in the child's hands, which lies across its way
+                    var from = LandView.ToWorld(x0, y0, z0); var way = LandView.ToWorld(x1, y1, z1) - from; float l = Mathf.Max(way.magnitude, 1e-4f); ropeM[nr++] = Matrix4x4.TRS(from, Quaternion.FromToRotation(Vector3.up, way / l) * Turn(h != null ? h.Rot : st.GiantAt(c).Ang), new Vector3(1, l, 1));
                 }
             }
-            if (n > 0) Draws.Instanced(cap, 0, mat, capM, n, null, ShadowCastingMode.On, true);
-            if (nr > 0) Draws.Instanced(rope, 0, mat, ropeM, nr, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(made ? roof : cap, 0, made ? wood : mat, capM, n, null, ShadowCastingMode.On, true);
+            if (nr > 0) Draws.Instanced(made ? cord : rope, 0, made ? wood : mat, ropeM, nr, null, ShadowCastingMode.On, true);
             if (Held(kids)) return;
             int ns = 0;
             foreach (var h in kids.List)

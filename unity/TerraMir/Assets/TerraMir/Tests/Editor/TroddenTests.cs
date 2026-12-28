@@ -43,7 +43,7 @@ namespace TerraMir.Tests
         public void TheFlatRingOfTheModelIsGone(string type)
         {
             var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/decormesh").bytes).First(m => m.Type == type); var rest = new List<int>(); var made = new List<double>(); Assert.IsTrue(Ornaments.Strip(type, b.Pos, b.Col, rest, made, new List<double>(), new List<double>(), new List<int>())); Assert.Less(rest.Count, b.Pos.Length / 3);
-            if (type == "dec_87") { Assert.IsEmpty(made); Assert.Greater(rest.Count, b.Pos.Length / 3 / 4); } else Assert.IsEmpty(rest);      // step U1034: the stand with the stilts is made anew (Core/Bathhouse)
+            Assert.IsEmpty(rest); Assert.Greater(made.Count, 0);      // step U1034: the stand with the stilts is made anew (Core/Bathhouse), step U1038: the giant strides too (Core/Stagecraft)
             Assert.IsFalse(rest.Any(k => b.Pos[k * 3 + 1] < .05 && Math.Sqrt(b.Pos[k * 3] * b.Pos[k * 3] + b.Pos[k * 3 + 2] * b.Pos[k * 3 + 2]) > .5), "nothing of it is left on the ground so far out");
             for (int k = 0; k < made.Count; k += 3) Assert.IsFalse(made[k + 1] < .05 && Math.Sqrt(made[k] * made[k] + made[k + 2] * made[k + 2]) > .5, "and nothing new");
         }
