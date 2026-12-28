@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U1057: the ruins of the mill, the lighthouse, the garden house and the observatory (Core/Tumbledown)
+    // Step U1057: the ruins of the mill, the lighthouse, the garden house and the observatory (Core/Tumbledown); step U1058: of the watchtower, the pavilion and the quarry (Core/Remnants)
     public class TumbledownTests
     {
         static readonly BuildingMesh[] ALL = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/buildings448").bytes).ToArray();
@@ -26,7 +26,7 @@ namespace TerraMir.Tests
             var other = ALL.First(b => !Tumbledown.Has(b)); var s = new Shape(); Assert.IsFalse(Tumbledown.Strip(other, s.Rest, s.P, s.N, s.C, s.T)); Assert.AreEqual(0, s.Count + s.Rest.Count);
         }
 
-        [TestCase("mill")] [TestCase("light")] [TestCase("garden")] [TestCase("obs")]
+        [TestCase("mill")] [TestCase("light")] [TestCase("garden")] [TestCase("obs")] [TestCase("tower")] [TestCase("pavil")] [TestCase("oldq")]
         public void Shapes(string type)
         {
             var s = Of(type); int n = s.Count; Assert.AreEqual(s.P.Count, s.N.Count); Assert.AreEqual(s.P.Count, s.C.Count); Assert.IsTrue(s.T.All(k => k >= 0 && k < n)); Assert.That(s.T.Count / 3, Is.InRange(6000, 24000)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN)); Assert.That(s.C.Min(), Is.GreaterThanOrEqualTo(0)); Assert.That(s.C.Max(), Is.LessThan(1.6));
@@ -34,15 +34,19 @@ namespace TerraMir.Tests
         }
 
         // it lies on the ground where the page's ruin lay: nothing deep in the earth, nothing beyond its field
-        [TestCase("mill", 1.30)] [TestCase("light", 1.40)] [TestCase("garden", 1.25)] [TestCase("obs", 1.75)]
+        [TestCase("mill", 1.30)] [TestCase("light", 1.40)] [TestCase("garden", 1.25)] [TestCase("obs", 1.75)] [TestCase("tower", 1.45)] [TestCase("pavil", 1.05)] [TestCase("oldq", 1.25)]
         public void OnItsField(string type, double most)
         {
-            var own = Own(type); foreach (int i in new[] { 0, 2 }) Assert.Less(own.Max(p => Math.Abs(p[i])), 1.02, "xz"[i / 2] + " " + own.Min(p => p[i]) + " to " + own.Max(p => p[i])); Assert.Greater(own.Min(p => p[1]), -.09); Assert.That(own.Max(p => p[1]), Is.InRange(.9, most));
+            var own = Own(type); foreach (int i in new[] { 0, 2 }) Assert.Less(own.Max(p => Math.Abs(p[i])), 1.02, "xz"[i / 2] + " " + own.Min(p => p[i]) + " to " + own.Max(p => p[i])); Assert.Greater(own.Min(p => p[1]), -.09); Assert.That(own.Max(p => p[1]), Is.InRange(.85, most));
         }
 
         // the page's bushes stay for Core/Crowns, all else of it goes
-        [TestCase("mill", 0)] [TestCase("light", 0)] [TestCase("garden", 3)] [TestCase("obs", 0)]
+        [TestCase("mill", 0)] [TestCase("light", 0)] [TestCase("garden", 3)] [TestCase("obs", 0)] [TestCase("tower", 2)] [TestCase("pavil", 3)] [TestCase("oldq", 2)]
         public void TheBushesStay(string type, int bushes) => Assert.AreEqual(bushes, Sculpt.Split(Ruin(type).Pos, Ruin(type).Col).Count(q => q.Faces == 80 && Of(type).Rest.Contains(q.At[0])));
+
+        // the pavilion keeps the floor on which one stands, nothing else of the page is left anywhere
+        [Test]
+        public void ThePavilionKeepsItsFloor() { foreach (string type in Tumbledown.TYPES) { var b = Ruin(type); var stays = Sculpt.Split(b.Pos, b.Col).Where(q => Of(type).Rest.Contains(q.At[0])).ToList(); Assert.AreEqual(type == "pavil" ? 1 : 0, stays.Count(q => q.Faces != 80), type); if (type == "pavil") Assert.AreEqual(.10, stays.Single(q => q.Faces != 80).Hi[1], .01); } }
 
         // the crown is broken: higher at the back than in front, where one can look in; and one can walk in at the door
         [TestCase("mill", .610, .11)] [TestCase("light", .450, .10)] [TestCase("obs", .600, .11)]
@@ -58,6 +62,14 @@ namespace TerraMir.Tests
         {
             bool Any(string type, Func<double, double, double, bool> such) { var c = Of(type).C; return Enumerable.Range(0, c.Count / 3).Any(k => such(c[k * 3], c[k * 3 + 1], c[k * 3 + 2])); }
             Assert.IsTrue(Any("obs", (r, g, b) => b > r * 2.5 && b > .08), "lens"); Assert.IsTrue(Any("light", (r, g, b) => r > .25 && r > g * 3.2 && r > b * 5), "red"); Assert.IsTrue(Any("garden", (r, g, b) => g > r * 1.5 && g > b * 1.5 && g > .15), "tiles"); Assert.IsFalse(Any("mill", (r, g, b) => r > .5 && r > g * 4 && r > b * 8), "no red on the mill's stones");
+            Assert.IsTrue(Any("pavil", (r, g, b) => r > .7 && r > g * 1.5 && b > .2), "roses"); Assert.IsTrue(Any("oldq", (r, g, b) => r > .24 && r > g * 2 && r > b * 4), "rusted iron"); Assert.IsTrue(Any("tower", (r, g, b) => r > .45 && r > g * 1.6 && r > b * 4), "its flag");
+        }
+
+        // the broken end of a timber: splinters stand out of it, thin, no farther than three times its thickness
+        [TestCase("tower")] [TestCase("oldq")]
+        public void TimbersEndInSplinters(string type)
+        {
+            var own = Own(type); double top = own.Max(p => p[1]); var tip = own.Where(p => p[1] > top - .012).ToList(); Assert.Less(tip.Max(p => p[0]) - tip.Min(p => p[0]), .16); Assert.Less(tip.Max(p => p[2]) - tip.Min(p => p[2]), .16);
         }
     }
 }

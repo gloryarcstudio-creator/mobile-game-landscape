@@ -1,6 +1,6 @@
 // Step U1057: the ruins a new settlement finds: the mill on the hill, the lighthouse, the house in the old garden and the observatory. They were rings of square blocks and walls of plain boxes.
 // Each is now what is left of the building that will stand there again: rough stones in bond with a broken crown, moss and ivy, snapped beams, and one thing by which it is known, a torn sail and a
-// millstone, a fallen lantern, a telescope in the grass. The page's bushes stay (Core/Crowns makes them leafy). Looks only: where they stand and what they cost is reckoned elsewhere.
+// millstone, a fallen lantern, a telescope in the grass. The page's bushes and the pavilion's floor stay (Core/Crowns makes them leafy). Looks only: where they stand and what they cost is reckoned elsewhere.
 using System;
 using System.Collections.Generic;
 
@@ -8,14 +8,18 @@ namespace TerraMir.Core
 {
     public static class Tumbledown
     {
-        public static readonly string[] TYPES = { "mill", "light", "garden", "obs" };
+        public static readonly string[] TYPES = { "mill", "light", "garden", "obs", "tower", "pavil", "oldq" };
         public static bool Has(BuildingMesh b) => b.Ruin && Array.IndexOf(TYPES, b.Type) >= 0;
 
         // as Fishhouses.Strip: made in its own space and set down where the page's ruin stands
         public static bool Strip(BuildingMesh b, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            if (!Has(b)) return false; var m = new Sculpt(pos, nor, col, tri); int from = m.Count; foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (q.Faces == 80) rest.AddRange(q.At);
-            switch (b.Type) { case "mill": Herds.Fallenmill(m); break; case "light": Herds.Fallenlight(m); break; case "garden": Herds.Fallencottage(m); break; case "obs": Herds.Fallendome(m); break; }
+            if (!Has(b)) return false; var m = new Sculpt(pos, nor, col, tri); int from = m.Count; foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (q.Faces == 80 || b.Type == "pavil" && q.Faces == 32) rest.AddRange(q.At);
+            switch (b.Type)
+            {
+                case "mill": Herds.Fallenmill(m); break; case "light": Herds.Fallenlight(m); break; case "garden": Herds.Fallencottage(m); break; case "obs": Herds.Fallendome(m); break;
+                case "tower": Herds.Fallentower(m); break; case "pavil": Herds.Fallenpavilion(m); break; case "oldq": Herds.Fallenquarry(m); break;
+            }
             var t = b.Matrix; double size = Math.Sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]); for (int k = from; k < m.Count; k++)
             {
                 double x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], u = nor[k * 3], v = nor[k * 3 + 1], w = nor[k * 3 + 2]; for (int i = 0; i < 3; i++) { pos[k * 3 + i] = t[i] * x + t[4 + i] * y + t[8 + i] * z + t[12 + i]; nor[k * 3 + i] = (t[i] * u + t[4 + i] * v + t[8 + i] * w) / size; }
