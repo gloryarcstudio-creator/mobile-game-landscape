@@ -75,6 +75,12 @@ namespace TerraMir.Core
             return any ? r : null;
         }
 
+        // step U1049: no snow on what burns: takes it off everything round this place, up to so far from it
+        public static void Melt(float[] pos, float[] on, double[] fire, double near)
+        {
+            for (int v = 0; v < on.Length; v++) { double x = pos[v * 3] - fire[0], z = pos[v * 3 + 2] - fire[2]; if (x * x + z * z < near * near && pos[v * 3 + 1] > fire[1] - .13) on[v] = NONE; }
+        }
+
         // up: how far a place is over the plane of a face; is it over the face itself?
         static bool Over(float[] pos, int[] tri, int t, double x, double y, double z, out double up)
         {

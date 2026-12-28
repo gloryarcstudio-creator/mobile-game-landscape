@@ -44,10 +44,10 @@ namespace TerraMir.Tests
             int lamp = Quayside.Lamp(type); Assert.AreNotEqual(0, lamp); Assert.AreEqual(lamp, Quayside.Lamp(type.Replace("bld_", ""))); var q = Of(type); var glass = Sculpt.Split(q.p, q.c).Where(s => Quayside.Near(lamp, Paint(s.Col[0]), Paint(s.Col[1]), Paint(s.Col[2]))).ToList(); Assert.AreEqual(1, glass.Count, type); Assert.Less(glass[0].Half(0), .08); Assert.Greater(glass[0].Mid(1), .4);
         }
         [Test]
-        public void TheOthersHaveNone() { foreach (string type in new[] { "bld_market", "bld_house_v0", "hall", "fort", "lodge", "bld_pier" }) Assert.AreEqual(0, Quayside.Lamp(type), type); }
+        public void TheOthersHaveNone() { foreach (string type in new[] { "bld_market", "bld_house_v0", "hall", "lodge", "bld_pier" }) Assert.AreEqual(0, Quayside.Lamp(type), type); }
 
         // the light of a slit stands just before the dark stone that is painted there
-        [TestCase("fort", "fort", 4)]
+        [TestCase("fort", "fort", 8)]
         [TestCase("windmill", "bld_windmill", 1)]
         public void ALightBehindEverySlit(string type, string model, int n)
         {

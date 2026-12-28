@@ -31,13 +31,15 @@ namespace TerraMir.Tests
         [Test]
         public void TheGatehouseIsDressed()
         {
-            var s = Of("fort"); var g = In(s, -.52, .52, .07, 1.12, 1.80, 2.0); Assert.Greater(g.Count, 900); Assert.Less(g.Max(p => p[2]), Herds.GATE_FACE + .045); Assert.AreEqual(Herds.GATE_HALF + .016, g.Max(p => p[0]), .010); Assert.AreEqual(-g.Max(p => p[0]), g.Min(p => p[0]), .004, "as wide to the left"); Assert.IsFalse(g.Any(p => Math.Abs(p[0]) < .20 && p[1] < .60), "the door");
+            var s = Of("fort"); var g = In(s, -.52, .52, .07, 1.12, 1.80, 2.0).Where(p => Math.Abs(Math.Abs(p[0]) - .315) > .045 || p[1] < .60 || p[1] > .82).ToList();      // without the two lanterns of step U1049
+            Assert.Greater(g.Count, 900); Assert.Less(g.Max(p => p[2]), Herds.GATE_FACE + .045); Assert.AreEqual(Herds.GATE_HALF + .016, g.Max(p => p[0]), .010); Assert.AreEqual(-g.Max(p => p[0]), g.Min(p => p[0]), .004, "as wide to the left"); Assert.IsFalse(g.Any(p => Math.Abs(p[0]) < .20 && p[1] < .60), "the door");
         }
 
         [Test]
         public void TheGreatTowerHasItsBanners()
         {
-            var s = Of("fort"); var b = In(s, -.86, .36, 1.0, 1.96, Herds.KEEP_FACE - .01, Herds.KEEP_FACE + .10); Assert.Greater(b.Count, 500); Assert.IsFalse(b.Any(p => p[0] > -.34 && p[0] < -.16), "the windows between them stay free"); Assert.That(b.Min(p => p[1]), Is.InRange(1.10, 1.25)); Assert.Greater(b.Where(p => p[1] < 1.85).Min(p => p[2]), Herds.KEEP_FACE, "they hang before the wall");
+            var s = Of("fort"); bool Cloth(int k) { double r = s.C[k * 3]; return r > .01 && r < .04 && Math.Abs(s.C[k * 3 + 1] / r - .190 / .026) < .05 && Math.Abs(s.C[k * 3 + 2] / r - .215 / .026) < .05; }      // the teal of the banners
+            var b = Enumerable.Range(0, s.Count).Where(Cloth).Select(k => new[] { s.P[k * 3], s.P[k * 3 + 1], s.P[k * 3 + 2] }).Where(p => p[0] > -.86 && p[0] < .36 && p[1] > 1.0 && p[1] < 1.96 && p[2] > Herds.KEEP_FACE - .01 && p[2] < Herds.KEEP_FACE + .10).ToList(); Assert.Greater(b.Count, 250); Assert.IsFalse(b.Any(p => p[0] > -.34 && p[0] < -.16), "the windows between them stay free"); Assert.That(b.Min(p => p[1]), Is.InRange(1.10, 1.25)); Assert.Greater(b.Where(p => p[1] < 1.85).Min(p => p[2]), Herds.KEEP_FACE, "they hang before the wall");
         }
     }
 }

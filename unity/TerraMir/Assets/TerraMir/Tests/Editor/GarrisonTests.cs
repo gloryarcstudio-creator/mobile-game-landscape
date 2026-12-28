@@ -21,8 +21,8 @@ namespace TerraMir.Tests
         [Test]
         public void TheBallAndTheDrumsAreGone()
         {
-            var (rest, made, p, c) = Fort(); var gone = Sculpt.Split(p, c).Where(q => !rest.Contains(q.At[0])).ToList(); Assert.AreEqual(6, gone.Count, "a ball, two casks, the cup and both bands of the flag"); Assert.AreEqual(p.Length / 3 - gone.Sum(q => q.At.Count), rest.Count);
-            foreach (var q in gone.Where(q => q.Mid(1) < 1)) { var by = Near(made, q.Mid(0), q.Mid(2), .30).Where(k => made.Pos[k * 3 + 1] < 1).ToList(); Assert.Greater(by.Count, 100); Assert.GreaterOrEqual(by.Min(k => made.Pos[k * 3 + 1]), .03, "it stands on the paving"); Assert.Less(by.Max(k => made.Pos[k * 3 + 1]), .65); }
+            var (rest, made, p, c) = Fort(); var gone = Sculpt.Split(p, c).Where(q => !rest.Contains(q.At[0])).ToList(); Assert.AreEqual(6 + 27 + 8 + 1 + 4 + 4 + 4 + 1, gone.Count, "a ball, two casks, the cup and both bands of the flag; since step U1049 the cubes on the walls and on the great tower with its slab, the dark boards of both kinds of windows, the well and the roof of the shed"); Assert.AreEqual(p.Length / 3 - gone.Sum(q => q.At.Count), rest.Count);
+            foreach (var q in gone.Where(q => q.Mid(1) < 1 && (q.Faces == 80 || q.Faces == 32))) { var by = Near(made, q.Mid(0), q.Mid(2), .30).Where(k => made.Pos[k * 3 + 1] < 1).ToList(); Assert.Greater(by.Count, 100); Assert.GreaterOrEqual(by.Min(k => made.Pos[k * 3 + 1]), .03, "it stands on the paving"); Assert.Less(by.Max(k => made.Pos[k * 3 + 1]), .65); }
         }
 
         [Test]
@@ -30,7 +30,7 @@ namespace TerraMir.Tests
         {
             foreach (string type in new[] { "fort", "mill" })
             {
-                var m = Fort(type).made; Assert.IsTrue(m.Pos.Concat(m.Nor).Concat(m.Col).All(v => !double.IsNaN(v) && !double.IsInfinity(v)), type); Assert.IsTrue(m.Col.All(v => v >= 0 && v <= 1), type); Assert.IsTrue(m.Tri.All(k => k >= 0 && k < m.Count), type); Assert.Less(m.Tri.Count / 3, type == "fort" ? 12500 : 9000, type);
+                var m = Fort(type).made; Assert.IsTrue(m.Pos.Concat(m.Nor).Concat(m.Col).All(v => !double.IsNaN(v) && !double.IsInfinity(v)), type); Assert.IsTrue(m.Col.All(v => v >= 0 && v <= 1), type); Assert.IsTrue(m.Tri.All(k => k >= 0 && k < m.Count), type); Assert.Less(m.Tri.Count / 3, type == "fort" ? 35000 : 9000, type);
                 for (int k = 0; k < m.Count; k++) Assert.AreEqual(1, Math.Sqrt(m.Nor[k * 3] * m.Nor[k * 3] + m.Nor[k * 3 + 1] * m.Nor[k * 3 + 1] + m.Nor[k * 3 + 2] * m.Nor[k * 3 + 2]), 1e-3, type);
             }
         }

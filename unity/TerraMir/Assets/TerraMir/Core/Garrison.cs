@@ -12,7 +12,8 @@ namespace TerraMir.Core
         // what comes in the place of this part of the fort; false: it stays (and may have got something on its top)
         internal static bool Instead(Sculpt m, Sculpt.Part q)
         {
-            double x = q.Mid(0), z = q.Mid(2), low = q.Lo[1]; if (q.Faces == 110) { Knob(m, x, q.Hi[1], z, LEAD, GILT); return false; }
+            double x = q.Mid(0), z = q.Mid(2), low = q.Lo[1]; bool built = Herds.Stronghold(m, q); if (built) return true;      // step U1049 (Core/Strongholds)
+            if (q.Faces == 110) { Knob(m, x, q.Hi[1], z, LEAD, GILT); return false; }
             if (q.Faces == 12 && Math.Abs(x) < .01 && Math.Abs(z - 1.68) < .01 && q.Half(0) < .6) { Herds.Gatehouse(m); return false; }      // step U994 (Core/Gatehouse)
             if (q.Faces == 12 && q.Half(1) > .9 && Math.Abs(x + .25) < .01) { Herds.KeepBanners(m); return false; }
             if (q.Faces == 80) { Ornaments.Put(m, Trinkets.Haystack, C(x, YARD, z), .80, .7); return true; }

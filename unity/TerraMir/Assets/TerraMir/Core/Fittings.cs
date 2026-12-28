@@ -286,7 +286,7 @@ namespace TerraMir.Core
         }
 
         // step U998: openings without glass behind which somebody has a light in the evening: the slits of the fort's keep and the little window of the windmill, as Joinery.Glow gives them
-        public static List<double[]> Slits(string type) => type == "fort" ? new List<double[]> { C(-.250, 1.350, .332, 0, .140, .240), C(-.250, 1.800, .332, 0, .140, .240), C(.377, 1.500, -.300, Math.PI / 2, .140, .240), C(-.877, 1.500, -.300, -Math.PI / 2, .140, .240) } : type == "windmill" ? new List<double[]> { C(-.300, 1.300, .225, 0, .160, .202) } : type == "obs" ? new List<double[]> { C(-.4715, .680, .4515, -Math.PI / 4, .136, .190), C(.4715, .680, .4515, Math.PI / 4, .136, .190) } : new List<double[]>();
+        public static List<double[]> Slits(string type) => type == "fort" ? new List<double[]> { C(-.250, 1.350, .332, 0, .140, .240), C(-.250, 1.800, .332, 0, .140, .240), C(.377, 1.500, -.300, Math.PI / 2, .140, .240), C(-.877, 1.500, -.300, -Math.PI / 2, .140, .240), C(-1.680, .950, 2.090, 0, .070, .160), C(1.680, .950, 2.090, 0, .070, .160), C(-1.680, .950, -2.090, Math.PI, .070, .160), C(1.680, .950, -2.090, Math.PI, .070, .160) } : type == "windmill" ? new List<double[]> { C(-.300, 1.300, .225, 0, .160, .202) } : type == "obs" ? new List<double[]> { C(-.4715, .680, .4515, -Math.PI / 4, .136, .190), C(.4715, .680, .4515, Math.PI / 4, .136, .190) } : new List<double[]>();
         // the eight lit panes of the lighthouse's lamp room, as Joinery.Glow gives them
         public static List<double[]> LampPanes() { var r = new List<double[]>(); for (int k = 0; k < 8; k++) { double w = 2 * Math.PI * k / 8; r.Add(C(Math.Sin(w) * .211, 1.925, Math.Cos(w) * .211, w, .162, .28)); } return r; }
 
