@@ -160,6 +160,11 @@ namespace TerraMir
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
             m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
         }
+        // step U1024: a model that is made of nothing else (Core/Ornaments): what moves on a decoration
+        internal static Mesh Make(string type)
+        {
+            var b = new Bushes(); Leafage.Listen(); Planks.Listen(); bool some = Ornaments.Strip(type, new float[0], new float[0], new List<int>(), b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, .5); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; var m = new Mesh { name = "Building " + type }; Leaf(m, b); return m;
+        }
         // step U777: the same for a building painted by hand, which keeps its corners and its place in the picture of the surfaces
         static void Restock(Mesh m, string type)
         {

@@ -34,6 +34,9 @@ namespace TerraMir.Core
             if (s == Stance.Swim) { double a = beat * .45 % (2 * Math.PI); ArmL = a; ArmR = a + Math.PI; LegL = .3 * Math.Sin(beat * 1.4); LegR = -LegL; Out = .1; }
         }
 
+        // step U1024: on the swing the legs go out on the way forward (1) and in on the way back (-1)
+        public void Kick(double way) { LegL += .26 * way - .10; LegR += .26 * way - .10; }
+
         // the scenes whose residents sit on something, and those that hold their arms up
         static readonly HashSet<string> SEATS = new HashSet<string> { "BenchTalk", "SpoonCarver", "Knitter", "FarmMilking" }, FLOOR = new HashSet<string> { "Picnic", "TreeReader", "FishSoup" }, ARMS_UP = new HashSet<string> { "MorningExercise", "KiteFest" };
         static readonly HashSet<string> BY_HAND = new HashSet<string> { "pick", "seek", "bake", "weave", "explore", "fish" };

@@ -21,6 +21,7 @@ namespace TerraMir
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat; bool clads;
         const int SLIDE = 28;                         // its red slope is no roof
+        const int SWING_STILL = 180;                  // step U1024: the corners of the swing without its board and ropes
         const double FINE = .5;                       // how much smaller their boards and stones are than a building's
         Mesh ring;
         int objSeen = -1, groundSeen = -1;
@@ -43,7 +44,7 @@ namespace TerraMir
                 if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
                 if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
-                if (Ornaments.Still(t, out int still)) { var on = new List<int>(still); for (int k = 0; k < still; k++) on.Add(k); bare[t] = BuildingView.ToMesh(BuildingView.Part(b, on, "bare_" + t), gamma); }   // step U778: its moving parts were drawn twice
+                if (Ornaments.Still(t, out int still) || t == Folk.T_SWING && View.Land.ArtRevision >= 455 && (still = SWING_STILL) > 0) { var on = new List<int>(still); for (int k = 0; k < still; k++) on.Add(k); bare[t] = BuildingView.ToMesh(BuildingView.Part(b, on, "bare_" + t), gamma); }   // step U778: its moving parts were drawn twice
             }
             foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
@@ -149,7 +150,7 @@ namespace TerraMir
             else if (t == Folk.T_TELESCOPE) { var tube = View.GetComponent<PastimeView>(); if (Bare(tube != null && tube.Tube != null)) Put(tube.Tube, 0, .37f, 0, 0, 1, 1, 28.6f); }
             else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
             else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
-            else if (t == Kids.T_SEESAW && play != null) Put(play.Beam, 0, .22f, 0);
+            else if (t == Kids.T_SEESAW && play != null) Put(Moving("sawplank", out var plank, out _) ? plank : play.Beam, 0, .22f, 0);
             var o = L.Count > 1 ? Join(L) : whole; if (o != whole || dye == 0) composed[id] = o; return o;
         }
 
@@ -165,7 +166,7 @@ namespace TerraMir
             }
             var o = new Mesh { name = "Decoration picture" }; o.SetVertices(v); o.SetNormals(n); o.SetColors(c); o.SetUVs(0, uv); o.SetUVs(1, on); o.triangles = t.ToArray(); o.RecalculateBounds(); return o;
         }
-        void OnDestroy() { pictures?.Destroy(); if (paint != null) Destroy(paint); foreach (var kv in composed) if (kv.Value != null && kv.Value.name == "Decoration picture") Destroy(kv.Value); }
+        void OnDestroy() { pictures?.Destroy(); foreach (var m in moving.Values) if (m != null) Destroy(m); if (paint != null) Destroy(paint); foreach (var kv in composed) if (kv.Value != null && kv.Value.name == "Decoration picture") Destroy(kv.Value); }
 
         void LateUpdate()
         {
@@ -173,7 +174,7 @@ namespace TerraMir
             if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen)
             { objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
             foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
-            Rockers();
+            Rockers(); Swings();
             Ghost();
         }
         SiteView houses;
@@ -208,6 +209,21 @@ namespace TerraMir
                 }
                 if (m > 0 && Of(Folk.T_ROCKER, dye) is Kind k) Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
             }
+        }
+
+        // step U1024: what moves on a decoration, made like the rest of it; false: the page's own is drawn
+        readonly Dictionary<string, Mesh> moving = new Dictionary<string, Mesh>();
+        public bool Moving(string name, out Mesh mesh, out Material with) { mesh = null; with = mat; if (!clads) return false; if (!moving.TryGetValue(name, out mesh)) moving[name] = mesh = SiteView.Make(name); return mesh != null; }
+        // the boards of the swings (Core/Swings), turned about their bar
+        void Swings()
+        {
+            int m = 0; var folk = View.Folk; if (!clads) return;
+            foreach (int c in folk.CellsOf(Folk.T_SWING))
+            {
+                if (m >= batch.Length || c == View.Decor.Lifted || View.Lands.Hidden(c)) continue; View.Decor.Pose(c, out double x, out double y, out double z, out double rot); double a = folk.SwingA.TryGetValue(c, out var s) ? s.Ang : 0; const float BAR = (float)Herds.SWING_BAR;
+                batch[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up), Vector3.one) * Matrix4x4.TRS(new Vector3(0, BAR, 0), Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right), Vector3.one) * Matrix4x4.Translate(new Vector3(0, -BAR, 0));
+            }
+            if (m > 0 && Moving("swingboard", out var mesh, out var with)) Draws.Instanced(mesh, 0, with, batch, m, null, ShadowCastingMode.On, true);
         }
 
         // dragShow: the decoration over the cell under the finger, .32 above the ground (or the water), and the ring

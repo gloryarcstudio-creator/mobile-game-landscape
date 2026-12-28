@@ -59,7 +59,8 @@ namespace TerraMir.Core
         // where the hands of f are in scene q: right, left: from the feet, turned as f is; null: that hand is free
         public static void Find(ResidentScene q, Folk.Person f, out At? right, out At? left)
         {
-            right = left = null; double dr = REACH, dl = REACH; if (q == null || q.St == "off") return;
+            right = left = null; if (f.Swing && f.Rest) { right = P(-Herds.SWING_ROPE, .3100, .0060); left = P(Herds.SWING_ROPE, .3100, .0060); return; }      // step U1024: on the ropes
+            double dr = REACH, dl = REACH; if (q == null || q.St == "off") return;
             Folk.Drawn(f, out double gx, out double gy, out double gz); var B = new Body { X = gx, Y = gy, Z = gz, Cr = Math.Cos(f.Rot), Sr = Math.Sin(f.Rot), Cx = Math.Cos(f.RotX), Sx = Math.Sin(f.RotX) };
             foreach (var p in q.Parts)
             {

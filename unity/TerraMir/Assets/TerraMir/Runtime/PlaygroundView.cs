@@ -10,7 +10,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh top, beam;
+        Mesh top, beam; DecorView looks;
         Material mat;
         internal Mesh Top => top; internal Mesh Beam => beam;   // for the catalogue's pictures (step U697)
         readonly Matrix4x4[] topM = new Matrix4x4[60], beamM = new Matrix4x4[60];
@@ -55,7 +55,9 @@ namespace TerraMir
                 double th = kids.SawTh.TryGetValue(c, out double v) ? v : 0;
                 beamM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .22, z), Turn(rot) * AboutZ(th), Vector3.one);
             }
-            if (n > 0) Draws.Instanced(beam, 0, mat, beamM, n, null, ShadowCastingMode.On, true);
+            if (n == 0) return; if (looks == null) looks = View.GetComponent<DecorView>();
+            Mesh plank = null; Material with = null; if (looks == null || !looks.Moving("sawplank", out plank, out with)) { plank = beam; with = mat; }      // step U1024
+            Draws.Instanced(plank, 0, with, beamM, n, null, ShadowCastingMode.On, true);
         }
     }
 }

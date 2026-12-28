@@ -8,7 +8,7 @@ namespace TerraMir.Core
     public static class Trodden
     {
         public const int ROUND = 72, ACROSS = 7; public const double HALF = .16, OVER = .012, STEEP = .5;      // points round it and across; from the middle to where nothing is left of it; over the ground; how steep the ground may be
-        public static double Radius(int type) => type == Strides.T_GIANT ? .55 : type == Strides.T_STILTS ? .62 : 0;
+        public static double Radius(int type) => type == Strides.T_GIANT ? .55 : type == Strides.T_STILTS ? .62 : type == Folk.T_SWING || type == Rides.T_SWINGBOAT ? .15 : 0;       // under a swing (step U1024) the grass is worn off
 
         // how much of it there is at a place of the picture, 0 to 1: c is the cell of the decoration
         public static double Holds(LandShape land, int c, double x, double z)
@@ -39,7 +39,8 @@ namespace TerraMir.Core
                 double a = k * 2 * Math.PI / ROUND, sin = Math.Sin(a), cos = Math.Cos(a);
                 for (int q = 0; q < ACROSS; q++)
                 {
-                    double off = 2.0 * q / (ACROSS - 1) - 1, x = cx + sin * (r + off * HALF), z = cz + cos * (r + off * HALF); pos.Add(x); pos.Add(land.Below(x, z) + OVER); pos.Add(z); there.Add((1 - off * off) * Holds(land, c, x, z));
+                    double off = 2.0 * q / (ACROSS - 1) - 1, far = r + off * HALF, fade = 1 - off * off; if (r <= HALF) { double f = (off + 1) / 2; far = (r + HALF) * f; fade = 1 - f * f; } double x = cx + sin * far, z = cz + cos * far;      // a patch is whole in its middle
+                    pos.Add(x); pos.Add(land.Below(x, z) + OVER); pos.Add(z); there.Add(fade * Holds(land, c, x, z));
                     if (q == ACROSS - 1) continue; int o = first + k * ACROSS + q, n = first + (k + 1) % ROUND * ACROSS + q; tri.Add(o); tri.Add(n); tri.Add(o + 1); tri.Add(o + 1); tri.Add(n); tri.Add(n + 1);
                 }
             }

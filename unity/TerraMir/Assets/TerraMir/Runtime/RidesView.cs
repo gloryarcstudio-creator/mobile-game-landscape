@@ -11,7 +11,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh horse, boat; public Mesh Horse => horse;
+        DecorView looks; Mesh horse, boat; public Mesh Horse => horse;
         Material mat;
         readonly Matrix4x4[] horseM = new Matrix4x4[60], boatM = new Matrix4x4[60];
 
@@ -59,7 +59,9 @@ namespace TerraMir
                 if (View.Lands.Hidden(c) || !rides.Boats.TryGetValue(c, out var s)) continue;
                 boatM[n++] = W58(decor, c) * Matrix4x4.TRS(new Vector3(0, .96f, 0), AboutX(s.Ang), Vector3.one);
             }
-            if (n > 0) Draws.Instanced(boat, 0, mat, boatM, n, null, ShadowCastingMode.On, true);
+            if (n == 0) return; if (looks == null) looks = View.GetComponent<DecorView>();
+            Mesh made = null; Material with = null; if (looks == null || !looks.Moving("swingboat", out made, out with)) { made = boat; with = mat; }      // step U1024
+            Draws.Instanced(made, 0, with, boatM, n, null, ShadowCastingMode.On, true);
         }
     }
 }

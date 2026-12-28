@@ -47,6 +47,7 @@ namespace TerraMir.Core
         {
             public double X, Z;          // position in cells
             public double OX, OZ;        // own small offset inside a cell, so people do not stand on one spot
+            public bool Swing;           // on the swing (step U1024, Core/Swings)
             public double DX, DZ, DY;    // drawn so far aside, for others stand there (step U691, Core/Elbows; the page: 0)
             public double Rot;           // facing: atan2(dx, dz), three.js rotation.y
             public double Wait, Ph;
@@ -242,7 +243,7 @@ namespace TerraMir.Core
         public Func<int, bool> AppleRipe;                // the apple tree on cell c has ripe apples to pick (step U654, Core/AppleTrees; null: none)
         public Action<Person, double, double> AppleFolk; // appFolk(f, dt, t)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART, RopeSwings.T_SWING, Postman.T_BOX, JamPot.T_JAM, AppleTrees.T_APPLE, CabbageTub.T_CABBAGE, SkiRack.T_SKIS, PumpkinPatch.T_PUMPKINS, T_FOUNTAIN, WindDecor.T_VANE, WindDecor.T_SUNFLOWERS, WindDecor.T_PINWHEEL, WindDecor.T_BELL };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART, RopeSwings.T_SWING, Postman.T_BOX, JamPot.T_JAM, AppleTrees.T_APPLE, CabbageTub.T_CABBAGE, SkiRack.T_SKIS, PumpkinPatch.T_PUMPKINS, T_FOUNTAIN, WindDecor.T_VANE, WindDecor.T_SUNFLOWERS, WindDecor.T_PINWHEEL, WindDecor.T_BELL, T_SWING };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -1565,6 +1566,7 @@ namespace TerraMir.Core
                 f.Fpit = true; f.Wait = EveNow() > .3 ? 18 + R() * 14 : 10 + R() * 8; f.Rest = true;
                 return;
             }
+            if (Swung(k)) { SitSwing(f, c, a); return; }      // step U1024
             if (k == T_SWING) { f.X = i + .5; f.Z = j + .5; f.Rot = a + Math.PI / 2; f.SitY = .12; f.Wait = 6 + R() * 8; f.Rest = true; return; }
             if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN)
             {
@@ -1598,7 +1600,7 @@ namespace TerraMir.Core
                 int n = (Resting.TryGetValue(f.RestC, out int m) ? m : 1) - 1;
                 if (n > 0) Resting[f.RestC] = n; else Resting.Remove(f.RestC);
             }
-            f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.RotX = 0;
+            f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.Swing = false; f.RotX = 0;
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
             f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false; f.Shd = false; f.Arch = false; f.Paint = false; f.Gh = false;
@@ -1647,7 +1649,7 @@ namespace TerraMir.Core
             Arrivals(dt);
             Grow(dt);
             Spread(dt);
-            Bay?.Update(dt);
+            Bay?.Update(dt); UpdateSwings(dt);
             foreach (var f in People)
             {
                 int c = CellOf(f);
@@ -1677,7 +1679,7 @@ namespace TerraMir.Core
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
-                if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t);
+                if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Swing) SwingFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t);
                 else if (f.Rest && f.Chk) f.RotX = ChkLean != null ? ChkLean(f, t) : .06;
                 else if (f.Rest && f.Tele) f.RotX = .3;
                 else if (f.Rest && f.Tea) f.RotX = Tables.TeaLean(t, f.Ph);
@@ -1711,7 +1713,7 @@ namespace TerraMir.Core
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 || f.Wd ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;
-                f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
+                f.Y = (f.Swing ? land.StandY(f.RestC % land.W + .5, f.RestC / land.W + .5) : land.StandY(f.X, f.Z)) + hop + f.SitY;
             }
             UpdateRockers(dt, t);   // after the residents, as the prototype's frame does
             if (Many) Elbows(dt);
