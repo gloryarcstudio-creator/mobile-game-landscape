@@ -86,7 +86,7 @@ namespace TerraMir
                 foreach (var m in meshes.Values) if (!painted.Contains(m)) raw.Add(m);
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && (Fittings.Own(kv.Key) || Backs.Is(kv.Key))) raw.Add(kv.Value);
-                if (art.Meshes.TryGetValue("hall", out var hall)) { Veil(hall); Reglaze(hall, "bld_hall"); }      // drawn from the first moment (BuildingView)
+                if (art.Meshes.TryGetValue("hall", out var hall)) { Reglaze(hall, "bld_hall"); Restock(hall, "bld_hall"); Veil(hall); }      // drawn from the first moment (BuildingView)
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
@@ -97,10 +97,11 @@ namespace TerraMir
         // step U863: a model gets its boards, bushes, windows and round edges when it is first asked for: a new settlement shows a handful of the hundred
         readonly HashSet<Mesh> raw = new HashSet<Mesh>();
         readonly Dictionary<Mesh, (float[] Walls, float[] Glass)> plain = new Dictionary<Mesh, (float[], float[])>();      // step U1061 (Core/Cottages): the houses as the scenes measure them, before their tiles and boards
+        const string LENDER = "bld_house_v1"; Mesh lender;      // step U1062: the house that lends its window (Core/Backs), as it was before its shutters were drawn anew
         bool Model(string name, out Mesh m)
         {
             if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { if (Cottages.Is(name) && painted.Contains(m)) { Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
+            if (raw.Remove(m)) { if (Cottages.Is(name) && painted.Contains(m)) { if (name == LENDER) lender = Copy(m, m.colors); Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
             return true;
         }
         Mesh Model(string name) => Model(name, out var m) ? m : null;
@@ -170,7 +171,7 @@ namespace TerraMir
         static void Restock(Mesh m, string type)
         {
             var v = m.vertices; var col = m.colors; var old = m.triangles; var p = new float[old.Length * 3]; var c = new float[old.Length * 3]; for (int k = 0; k < old.Length; k++) { int a = old[k]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; c[k * 3] = col[a].r; c[k * 3 + 1] = col[a].g; c[k * 3 + 2] = col[a].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); bool some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
             var at = new List<Vector3>(v); var nr = new List<Vector3>(m.normals); var paint = new List<Color>(col); var uv = new List<Vector2>(m.uv); int first = at.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { at.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); paint.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], Festivities.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) || HutWindows.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) ? 0 : 1)); uv.Add(Vector2.zero); }   // alpha 0: lit in the evening
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
@@ -190,7 +191,7 @@ namespace TerraMir
         void Reglaze(Mesh m, string name)
         {
             var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var tri = new List<int>(m.triangles); int n = tri.Count; if (uv.Count != v.Count) return; var p = Soup(m, out var glass, out var corner);
-            string from = Backs.Lender(name); var its = m; Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { if (!Model(from, out its) || !painted.Contains(its)) return; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
+            string from = Backs.Lender(name); var its = m; Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { if (!Model(from, out its) || !painted.Contains(its)) return; if (Cottages.Is(name) && from == LENDER && lender != null) its = lender; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
             foreach (var w in Backs.Find(p, glass, window, from != null))
             {
                 var at = new Dictionary<int, int>(); int first = tri.Count;
@@ -753,7 +754,7 @@ namespace TerraMir
 
         void OnDestroy()
         {
-            if (dock != null) Destroy(dock);
+            if (dock != null) Destroy(dock); if (lender != null) Destroy(lender);
             pictures?.Destroy(); Strip();
             foreach (var e in entire) if (e.Value != null && e.Value != e.Key) Destroy(e.Value);
             if (previewMat != null) Destroy(previewMat);

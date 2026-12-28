@@ -9,13 +9,13 @@ namespace TerraMir.Core
 {
     public static class Cottages
     {
-        public static bool Is(string key) => key != null && key.StartsWith("bld_house", StringComparison.Ordinal);
+        public static bool Is(string key) => key != null && key.StartsWith("bld_house", StringComparison.Ordinal) || Workplaces.Kind(key) != null;
 
         // a slope of a roof: its foot from A to B, its top from C to D (the same place where it ends in a point), the way up out of it
         public sealed class Slope { public double[] A, B, C, D, Up; public int Rgb; public bool Cloth; public double Wide => Far(A, B); public double Over => Far(C, D); public double Long { get { var m = Middle(A, B); return Far(m, Middle(C, D)); } } }
         internal static double Far(double[] a, double[] b) { var d = Sculpt.Less(b, a); return Math.Sqrt(Rounding.Dot(d, d)); }
         static double[] Middle(double[] a, double[] b) => new[] { (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 };
-        internal static int Rgb(double r, double g, double b) { int One(double c) => Math.Max(0, Math.Min(255, (int)Math.Round(Evening.ToSrgb(c) * 255))); return One(r) << 16 | One(g) << 8 | One(b); }
+        public static int Rgb(double r, double g, double b) { int One(double c) => Math.Max(0, Math.Min(255, (int)Math.Round(Evening.ToSrgb(c) * 255))); return One(r) << 16 | One(g) << 8 | One(b); }
 
         // the slopes among the faces of a part: those that lie in one plane, neither level nor upright
         public static List<Slope> Slopes(IReadOnlyList<float> p, IReadOnlyList<float> c, Sculpt.Part q)
@@ -35,8 +35,8 @@ namespace TerraMir.Core
 
         public static void Make(string key, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            double turn = Flues.Turn(key), cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[p.Count]; for (int k = 0; k + 2 < p.Count; k += 3) { own[k] = (float)(p[k] * cos - p[k + 2] * sin); own[k + 1] = p[k + 1]; own[k + 2] = (float)(p[k] * sin + p[k + 2] * cos); }
-            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, Sculpt.Split(own, c), flue, rest);
+            string kind = Workplaces.Kind(key); double turn = kind != null ? Workplaces.Turn(kind) : Flues.Turn(key), cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[p.Count]; for (int k = 0; k + 2 < p.Count; k += 3) { own[k] = (float)(p[k] * cos - p[k + 2] * sin); own[k + 1] = p[k + 1]; own[k + 2] = (float)(p[k] * sin + p[k + 2] * cos); }
+            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, Sculpt.Split(own, c), flue, rest, kind);
             for (int k = from; k + 2 < pos.Count; k += 3) foreach (var v in new[] { pos, nor }) { double x = v[k], z = v[k + 2]; v[k] = x * cos + z * sin; v[k + 2] = z * cos - x * sin; }
         }
     }
@@ -106,9 +106,10 @@ namespace TerraMir.Core
         }
 
         // a settler's house: p, c: its corners, turned to the axes; parts: its loose parts; what stays as it was goes into rest
-        internal static void Cottage(Sculpt m, IReadOnlyList<float> p, IReadOnlyList<float> c, List<Sculpt.Part> parts, double[] flue, List<int> rest)
+        internal static void Cottage(Sculpt m, IReadOnlyList<float> p, IReadOnlyList<float> c, List<Sculpt.Part> parts, double[] flue, List<int> rest, string trade = null)
         {
             var trim = Workshops.Tint(0xFFF2CF, 1); var walls = parts.FindAll(q => q.Faces == 12 && q.Half(0) > .15 && q.Half(2) > .15 && q.Half(1) > .10); double deck = .085; foreach (var q in parts) if (q.Faces == 12 && q.Half(0) > .6 && q.Half(2) > .6 && q.Half(1) > .03 && q.Hi[1] < .3) deck = q.Hi[1];
+            if (trade != null) { parts = new List<Sculpt.Part>(parts); Workplace(m, trade, parts, rest, deck, trim); }
             int Paint(Sculpt.Part q) => Cottages.Rgb(q.Col[0], q.Col[1], q.Col[2]); bool Is(double v, double like, double e = .0045) => Math.Abs(v - like) < e;
             // the way out of the wall that a flat part hangs on
             double[] Out(Sculpt.Part q) { double x = q.Mid(0), z = q.Mid(2), best = 1e9; double[] way = C(0, 0, 1); foreach (var w in walls) { if (q.Mid(1) < w.Lo[1] - .02 || q.Mid(1) > w.Hi[1] + .02) continue; bool alongX = x > w.Lo[0] - .02 && x < w.Hi[0] + .02, alongZ = z > w.Lo[2] - .02 && z < w.Hi[2] + .02; void Try(bool on, double off, double[] n) { off = Math.Abs(off); if (on && off < best) { best = off; way = n; } } Try(alongX, z - w.Hi[2], C(0, 0, 1)); Try(alongX, z - w.Lo[2], C(0, 0, -1)); Try(alongZ, x - w.Hi[0], C(1, 0, 0)); Try(alongZ, x - w.Lo[0], C(-1, 0, 0)); } return way; }
@@ -146,16 +147,16 @@ namespace TerraMir.Core
                     Beam(m, C(x, top - .011, z + .004), C(hx + .010, .0110, hz + .002), Lit(PORCHWOOD, 1.02), seed, 1, .3); Beam(m, C(x, y - .012, z - hz * .55), C(hx - .006, hy - .010, .0080), Lit(PORCHWOOD, .70), seed + 1, 1, .2); if (top > deck - .03) foreach (int s in new[] { -1, 1 }) Slat(m, C(x + s * hx, top - .040, z - hz + .01), C(x + s * hx, top - .040 - .140, z - hz + .01 + .160), C(s, 0, 0), .0300, .0090, Lit(PORCHWOOD, .80), seed + 3 + s); continue;
                 }
                 if (walls.Contains(q)) { rest.AddRange(q.At); foreach (int s in new[] { -1, 1 }) { double z0 = s > 0 ? q.Hi[2] : q.Lo[2], x0 = s > 0 ? q.Hi[0] : q.Lo[0]; Clapboards(m, C(q.Lo[0], 0, z0), C(q.Hi[0], 0, z0), C(0, 0, s), low + .035, top - .002, rgb, seed); Clapboards(m, C(x0, 0, q.Lo[2]), C(x0, 0, q.Hi[2]), C(s, 0, 0), low + .035, top - .002, rgb, seed); } continue; }
-                if (cream && Is(hx, hz, .002) && Is(hx, .0235, .002) && hy > .15) { columns.Add(q); Turned(m, x, z, low, top, .0235, trim, 9); if (head != null) { Knee(m, C(x - sx * .018, head.Lo[1], z), C(-sx, 0, 0), .085, trim); } continue; }
+                if (cream && Is(hx, hz, .002) && hx > .0190 && hx < .0260 && hy > .15 && low < deck + .08) { columns.Add(q); Turned(m, x, z, low, top, .0235, trim, 9); if (head != null) { Knee(m, C(x - sx * .018, head.Lo[1], z), C(-sx, 0, 0), .085, trim); } continue; }
                 if (q == head) { rest.AddRange(q.At); var a = C(q.Lo[0] + .04, low + .002, z + .006); var b = C(q.Hi[0] - .04, low + .002, z + .006); Scallops(m, a, b, C(0, 0, 1), 18, .026, trim); continue; }
                 if (teal && hx < .15 && hz < .15) { bool thin = hy < .01; if (thin) continue; if (Is(hx, hz, .002)) { posts.Add(q); Beam(m, C(x, y, z), C(hx * .86, hy, hz * .86), Workshops.Tint(rgb, 1), seed, 1, .25); continue; } var g = Out(q); Louvred(m, C(x, y, z), g, Math.Abs(g[0]) > .5 ? hz : hx, hy, rgb, seed); continue; }
                 if (teal && hy < .02 && low > deck && hx > .15 && hz < .03) { Beam(m, C(x, y, z), C(hx, .0110, .0125), Workshops.Tint(rgb, 1), seed, 1, .35); continue; }
-                if (cream && Is(hy, .015, .002) && hx > .17 && z > .5) { Beam(m, C(x, y, z), C(hx + .006, .0125, .0200), trim, seed, 1, .40); continue; }
+                if (cream && Is(hy, .015, .002) && hx > .15 && z > .5) { Beam(m, C(x, y, z), C(hx + .006, .0125, .0200), trim, seed, 1, .40); continue; }
                 if (cream && hx < .012 && Is(hy, .083, .003)) { Spindle(m, x, z, low, top, .0095, trim); continue; }
-                if (Is(hy, .140, .004) && Math.Min(hx, hz) < .018 && Math.Max(hx, hz) > .11 && Math.Max(hx, hz) < .16 && q.Col[0] > .8) { rest.AddRange(q.At); var g = Out(q); double wide = Math.Max(hx, hz); Hooded(m, C(x + g[0] * -.004, top + .010, z + g[2] * -.004), g, wide + .016, trim, seed); if (z < .1 || Math.Abs(g[2]) < .5) Beam(m, C(x + g[0] * .012, low - .006, z + g[2] * .012), Math.Abs(g[0]) > .5 ? C(.0260, .0085, wide + .012) : C(wide + .012, .0085, .0260), trim, seed + 1, 1, .3); continue; }
+                if (Is(hy, .140, .0055) && Math.Min(hx, hz) < .0185 && Math.Max(hx, hz) > .09 && Math.Max(hx, hz) < .16 && q.Col[0] > .8) { rest.AddRange(q.At); var g = Out(q); double wide = Math.Max(hx, hz); Hooded(m, C(x + g[0] * -.004, top + .010, z + g[2] * -.004), g, wide + .016, trim, seed); if (z < .1 || Math.Abs(g[2]) < .5) Beam(m, C(x + g[0] * .012, low - .006, z + g[2] * .012), Math.Abs(g[0]) > .5 ? C(.0260, .0085, wide + .012) : C(wide + .012, .0085, .0260), trim, seed + 1, 1, .3); continue; }
                 if (cream && Is(hy, .060, .003) && Is(hx, .060, .004) && hz < .014) { rest.AddRange(q.At); Louvred(m, C(x, y, z + hz + .004), C(0, 0, 1), hx * .80, hy * .80, shutter, seed); Hooded(m, C(x, top + .008, z - .004), C(0, 0, 1), hx + .010, trim, seed + 2); continue; }      // the hatch in the gable
-                if (Is(hy, .245, .006) && hx > .09 && hx < .13) { rest.AddRange(q.At); Hooded(m, C(x, top + .009, z - .004), C(0, 0, 1), hx + .018, trim, seed); Porchlamp(m, C(x + hx + .050, top - .045, z - .004)); continue; }
-                if (Is(hy, .239, .006) && hx > .08 && hx < .11) { Housedoor(m, C(x, y, z), hx, hy, seed); Beam(m, C(x, deck + .0040, z + .085), C(hx * .92, .0042, .0420), STRAWGOLD, seed + 30, 1, .3); continue; }
+                if ((Is(hy, .245, .006) || rgb == 0xF1D8AC && hy > .15) && hx > .09 && hx < .13) { rest.AddRange(q.At); Hooded(m, C(x, top + .009, z - .004), C(0, 0, 1), hx + .018, trim, seed); Porchlamp(m, C(x + hx + .050, top - .045, z - .004)); continue; }
+                if ((Is(hy, .239, .006) || rgb == 0x9A6948 && hy > .15) && hx > .075 && hx < .11) { Housedoor(m, C(x, y, z), hx, hy, seed); Beam(m, C(x, deck + .0040, z + .085), C(hx * .92, .0042, .0420), STRAWGOLD, seed + 30, 1, .3); continue; }
                 if (hx < .02 && hy < .02 && hz < .02 && q.Col[0] > .6 && q.Col[2] < .15) continue;      // the old knob
                 if (Is(hy, .025, .002) && hx > .14 && hx < .18 && hz < .05) { Bloombox(m, x, y, z, hx, hy, hz, seed); continue; }
                 // a flat roof: its parapet, its floor, the bower on it

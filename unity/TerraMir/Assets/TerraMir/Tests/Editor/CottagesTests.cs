@@ -13,19 +13,21 @@ namespace TerraMir.Tests
     public class CottagesTests
     {
         // a model as Runtime/HeadlandArt reads it, chimney included; three corners a triangle, colours linear; Made: what Core/Cottages puts in the place of the parts that do not stay
-        sealed class House { public string Key; public float[] P, C, Uv; public bool[] Glass; public List<int> Rest = new List<int>(), Tri = new List<int>(); public List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public float[] New; public int Faces => Tri.Count / 3; }
+        internal sealed class House { public string Key; public float[] P, C, Uv; public bool[] Glass; public List<int> Rest = new List<int>(), Tri = new List<int>(); public List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public float[] New; public int Faces => Tri.Count / 3; }
         static Dictionary<string, House> all;
-        static Dictionary<string, House> All()
+        static Dictionary<string, House> All() => all ??= Load(k => k.StartsWith("bld_house") ? k : null);
+        // named: what a model of the file is called in the game, or null: it is not wanted
+        internal static Dictionary<string, House> Load(Func<string, string> named)
         {
-            if (all != null) return all; var read = new Dictionary<string, House>(); using var rd = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("TerraMir/village455").bytes)); bool indexed = Encoding.ASCII.GetString(rd.ReadBytes(4)) == "V451"; int models = rd.ReadInt32();
+            var read = new Dictionary<string, House>(); using var rd = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("TerraMir/village455").bytes)); bool indexed = Encoding.ASCII.GetString(rd.ReadBytes(4)) == "V451"; int models = rd.ReadInt32();
             for (int k = 0; k < models; k++)
             {
-                string key = Encoding.UTF8.GetString(rd.ReadBytes(rd.ReadInt32())); int n = rd.ReadInt32(), m = indexed ? rd.ReadInt32() : n; var v = new float[n][]; for (int j = 0; j < n; j++) { v[j] = new float[11]; for (int q = 0; q < 11; q++) v[j][q] = rd.ReadSingle(); } var at = new int[m]; for (int j = 0; j < m; j++) at[j] = indexed ? rd.ReadUInt16() : j; if (!Cottages.Is(key)) continue;
+                string key = Encoding.UTF8.GetString(rd.ReadBytes(rd.ReadInt32())); int n = rd.ReadInt32(), m = indexed ? rd.ReadInt32() : n; var v = new float[n][]; for (int j = 0; j < n; j++) { v[j] = new float[11]; for (int q = 0; q < 11; q++) v[j][q] = rd.ReadSingle(); } var at = new int[m]; for (int j = 0; j < m; j++) at[j] = indexed ? rd.ReadUInt16() : j; key = named(key); if (key == null) continue;
                 var p = new List<float>(); var c = new List<float>(); var uv = new List<float>(); var glass = new List<bool>(); void Corner(double x, double y, double z, double r, double g, double b, double s, double t) { p.AddRange(new[] { (float)x, (float)y, (float)z }); foreach (double q in new[] { r, g, b }) c.Add((float)Evening.ToLinear(q)); uv.Add((float)s); uv.Add((float)t); }
-                foreach (int j in at) { var q = v[j]; if (p.Count % 9 == 0) glass.Add(Evening.Glass(q[8], q[9], q[10])); Corner(q[0], q[1], q[2], q[8], q[9], q[10], q[6], q[7]); } foreach (var f in Flues.Build(key)) foreach (int e in new[] { 0, 1, 2, 0, 2, 3 }) { if (p.Count % 9 == 0) glass.Add(false); Corner(f.P[e][0], f.P[e][1], f.P[e][2], f.C[0], f.C[1], f.C[2], f.Uv[e][0], f.Uv[e][1]); }
-                var h = new House { Key = key, P = p.ToArray(), C = c.ToArray(), Uv = uv.ToArray(), Glass = glass.ToArray() }; Assert.IsTrue(Fittings.Strip(key, h.P, h.C, h.Rest, h.Pos, h.Nor, h.Col, h.Tri)); h.New = h.Tri.SelectMany(i => new[] { (float)h.Pos[i * 3], (float)h.Pos[i * 3 + 1], (float)h.Pos[i * 3 + 2] }).ToArray(); read[key] = h;
+                foreach (int j in at) { var q = v[j]; if (p.Count % 9 == 0) glass.Add(Evening.Glass(q[8], q[9], q[10])); Corner(q[0], q[1], q[2], q[8], q[9], q[10], q[6], q[7]); } if (Flues.Has(key)) foreach (var f in Flues.Build(key)) foreach (int e in new[] { 0, 1, 2, 0, 2, 3 }) { if (p.Count % 9 == 0) glass.Add(false); Corner(f.P[e][0], f.P[e][1], f.P[e][2], f.C[0], f.C[1], f.C[2], f.Uv[e][0], f.Uv[e][1]); }
+                var h = new House { Key = key, P = p.ToArray(), C = c.ToArray(), Uv = uv.ToArray(), Glass = glass.ToArray() }; Cottages.Make(key, h.P, h.C, h.Rest, h.Pos, h.Nor, h.Col, h.Tri); h.New = h.Tri.SelectMany(i => new[] { (float)h.Pos[i * 3], (float)h.Pos[i * 3 + 1], (float)h.Pos[i * 3 + 2] }).ToArray(); read[key] = h;
             }
-            return all = read;
+            return read;
         }
         static IEnumerable<string> Keys() { foreach (string s in new[] { "", "_forest", "_stone", "_stilt" }) foreach (string l in s == "" ? new[] { "", "2" } : new[] { "1", "2" }) for (int v = 0; v < 3; v++) yield return "bld_house" + s + l + "_v" + v; }
 
@@ -47,9 +49,12 @@ namespace TerraMir.Tests
         [Test]
         public void TilesCoverTheRoofs()
         {
-            foreach (string key in Keys())
-            {
-                var h = All()[key]; int seen = 0, bare = 0; foreach (var q in Sculpt.Split(h.P, h.C)) foreach (var s in Cottages.Slopes(h.P, h.C, q))
+            foreach (string key in Keys()) { if (key.EndsWith("v2")) continue; int bare = Bare(All()[key], out int seen); Assert.Greater(seen, 170, key); Assert.Less(bare, seen * .04, key + ": " + bare + " of " + seen + " places without a tile"); }
+        }
+        // places on the slopes of its roofs, and how many of them have no tile over them
+        internal static int Bare(House h, out int seen)
+        {
+            seen = 0; int bare = 0; foreach (var q in Sculpt.Split(h.P, h.C)) foreach (var s in Cottages.Slopes(h.P, h.C, q))
                     {
                         if (s.Cloth || q.Mid(1) < .5 || s.Wide < .2 || q.Faces != 104 && q.Faces != 14 && q.Faces != 10) continue; for (int i = 1; i < 12; i++) for (int j = 1; j < 9; j++)
                             {
@@ -57,25 +62,25 @@ namespace TerraMir.Tests
                                 double far = SwallowNest.Ray(h.New, p[0], p[1], p[2], -s.Up[0], -s.Up[1], -s.Up[2], .60); seen++; if (far < 0 || far > .1995) bare++;
                             }
                     }
-                if (key.EndsWith("v2")) continue; Assert.Greater(seen, 170, key); Assert.Less(bare, seen * .04, key + ": " + bare + " of " + seen + " places without a tile");
-            }
+            return bare;
         }
 
         // a brush still finds the colours of the wall and the roof, and paints the tiles and the boards with them
         [Test]
         public void TheyCanBePainted()
         {
-            foreach (string key in Keys())
-            {
-                var h = All()[key]; var rgb = new List<float>(); var tri = new List<int>(); var stuff = new List<Paintwork.Stuff>(); var area = new List<double>(); void Face(Func<int, double[]> at, Func<int, double[]> c, Paintwork.Stuff what)
+            foreach (string key in Keys()) { var plan = Painted(All()[key], out int walls, out int roofs); Assert.GreaterOrEqual(plan.Wall, 0, key); Assert.GreaterOrEqual(plan.Roof, 0, key); Assert.AreEqual(key.EndsWith("v2"), plan.Trim, key); Assert.Greater(walls, 400, key + ": its boards"); Assert.Greater(roofs, key.EndsWith("v2") ? 600 : 6000, key + (key.EndsWith("v2") ? ": its shutters" : ": its tiles")); }
+        }
+        // what a brush would paint of its new parts
+        internal static Paintwork.Plan Painted(House h, out int walls, out int roofs)
+        {
+            var rgb = new List<float>(); var tri = new List<int>(); var stuff = new List<Paintwork.Stuff>(); var area = new List<double>(); void Face(Func<int, double[]> at, Func<int, double[]> c, Paintwork.Stuff what)
                 {
                     double[] p = at(0), q = at(1), r = at(2); double ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; area.Add(Math.Sqrt(x * x + y * y + z * z) / 2); stuff.Add(what); for (int k = 0; k < 3; k++) { tri.Add(rgb.Count / 3); foreach (double v in c(k)) rgb.Add((float)Evening.ToSrgb(v)); }
                 }
                 for (int t = 0; t < h.Rest.Count; t += 3) { int o = t; double[] V(float[] from, int k) => new double[] { from[h.Rest[o + k] * 3], from[h.Rest[o + k] * 3 + 1], from[h.Rest[o + k] * 3 + 2] }; double u = 0, v = 0; for (int k = 0; k < 3; k++) { u += h.Uv[h.Rest[o + k] * 2] / 3; v += h.Uv[h.Rest[o + k] * 2 + 1] / 3; } Face(k => V(h.P, k), k => V(h.C, k), Paintwork.At(u, v)); }
                 int first = rgb.Count / 3; for (int t = 0; t < h.Tri.Count; t += 3) { int o = t; double[] V(List<double> from, int k) => new[] { from[h.Tri[o + k] * 3], from[h.Tri[o + k] * 3 + 1], from[h.Tri[o + k] * 3 + 2] }; Face(k => V(h.Pos, k), k => V(h.Col, k), Paintwork.At(0, 0)); }
-                var plan = Paintwork.Of(rgb, tri, stuff, area, true); Assert.GreaterOrEqual(plan.Wall, 0, key); Assert.GreaterOrEqual(plan.Roof, 0, key); Assert.AreEqual(key.EndsWith("v2"), plan.Trim, key); int[] made = new int[3]; for (int k = first; k < rgb.Count / 3; k++) { if (Paintwork.New(plan, k, 1, 0, out _, out _, out _)) made[1]++; else if (Paintwork.New(plan, k, 0, 1, out _, out _, out _)) made[2]++; }
-                Assert.Greater(made[1], 400, key + ": its boards"); Assert.Greater(made[2], key.EndsWith("v2") ? 600 : 6000, key + (key.EndsWith("v2") ? ": its shutters" : ": its tiles"));
-            }
+                var plan = Paintwork.Of(rgb, tri, stuff, area, true); walls = roofs = 0; for (int k = first; k < rgb.Count / 3; k++) { if (Paintwork.New(plan, k, 1, 0, out _, out _, out _)) walls++; else if (Paintwork.New(plan, k, 0, 1, out _, out _, out _)) roofs++; } return plan;
         }
 
         // one can look out of every window, walk in at the door, and the smoke comes out of the chimney's pot
@@ -98,6 +103,66 @@ namespace TerraMir.Tests
             {
                 var h = All()[key]; int leaves = 0, cream = 0; double roof = h.P.Where((v, k) => k % 3 == 1).Max() - .45; for (int k = 0; k < h.Pos.Count; k += 3) if (h.Pos[k + 1] > roof) { double r = h.Col[k], g = h.Col[k + 1], b = h.Col[k + 2]; if (g > r * 1.3 && g > b * 1.6) leaves++; if (r > .75 && g > .6 && b > .35) cream++; } if (key.EndsWith("v2")) Assert.Greater(leaves, 200, key); else Assert.Greater(cream, 60, key);
             }
+        }
+    }
+
+    // Step U1062: the town hall, the store, the bank at the port and the houses of the lumberjacks, gatherers and fishers, on their models (village455.bytes)
+    public class WorkplacesTests
+    {
+        static readonly string[] KEYS = { "bld_hall", "bld_lumber", "bld_lumber2", "bld_gather", "bld_gather2", "bld_fisher", "bld_fisher2", "bld_store", "bld_store2", "bld_portbank" };
+        static Dictionary<string, CottagesTests.House> all; static CottagesTests.House Of(string key) => (all ??= CottagesTests.Load(k => k == "hall" ? "bld_hall" : Workplaces.Kind(k) != null ? k : null))[key];
+        // how many corners of its new parts have this colour (linear), within reach
+        static int Many(CottagesTests.House h, double r, double g, double b, double y0 = -9, double y1 = 9) { int n = 0; for (int k = 0; k < h.Pos.Count; k += 3) if (h.Pos[k + 1] >= y0 && h.Pos[k + 1] <= y1) { double s = h.Col[k + 1] / g; if (s > .5 && s < 1.4 && Math.Abs(h.Col[k] - r * s) < .012 && Math.Abs(h.Col[k + 2] - b * s) < .012) n++; } return n; }
+
+        [Test]
+        public void EveryWorkplace()
+        {
+            Assert.IsNull(Workplaces.Kind("hall")); Assert.IsNull(Workplaces.Kind("bld_market")); Assert.AreEqual("store", Workplaces.Kind("bld_store2")); foreach (string key in KEYS)
+            {
+                var h = Of(key); Assert.IsTrue(Cottages.Is(key), key); Assert.IsTrue(Fittings.Own(key), key); int n = h.Pos.Count / 3; Assert.AreEqual(h.Pos.Count, h.Nor.Count, key); Assert.AreEqual(h.Pos.Count, h.Col.Count, key); Assert.IsTrue(h.Tri.All(i => i >= 0 && i < n), key); Assert.IsFalse(h.Pos.Concat(h.Nor).Concat(h.Col).Any(double.IsNaN), key); Assert.That(h.Faces, Is.InRange(4000, 17500), key);
+                for (int i = 0; i < 3; i++) { double At(IEnumerable<float> p, bool top) { var q = p.Where((v, k) => k % 3 == i); return top ? q.Max() : q.Min(); } double over = i != 1 ? .06 : key == "bld_hall" ? .38 : .12; Assert.Greater(At(h.New, false), At(h.P, false) - .06, key + i); Assert.Less(At(h.New, true), At(h.P, true) + over, key + i); }
+                var stay = new HashSet<int>(h.Rest); for (int t = 0; t < h.Glass.Length; t++) if (h.Glass[t] && h.P[t * 9 + 1] < 1.15) for (int k = 0; k < 3; k++) Assert.IsTrue(stay.Contains(t * 3 + k), key + $": its glass at {h.P[t * 9]:0.00} {h.P[t * 9 + 1]:0.00} {h.P[t * 9 + 2]:0.00}, colour {Cottages.Rgb(h.C[t * 9], h.C[t * 9 + 1], h.C[t * 9 + 2]):x6}");
+            }
+        }
+
+        [Test]
+        public void TilesCoverTheirRoofs() { foreach (string key in KEYS) { int bare = CottagesTests.Bare(Of(key), out int seen); Assert.Greater(seen, 100, key); Assert.Less(bare, seen * .04, key + ": " + bare + " of " + seen + " places without a tile"); } }
+
+        [Test]
+        public void TheyCanBePainted()
+        {
+            foreach (string key in KEYS) { var plan = CottagesTests.Painted(Of(key), out int walls, out int roofs); Assert.GreaterOrEqual(plan.Wall, 0, key); Assert.GreaterOrEqual(plan.Roof, 0, key); Assert.IsFalse(plan.Trim, key); Assert.Greater(walls, 200, key + ": its boards"); Assert.Greater(roofs, 2000, key + ": its tiles"); }
+        }
+
+        // from the steps to the door nothing stands in the way (above the nets one ducks under)
+        [Test]
+        public void TheWayToTheDoorIsFree()
+        {
+            foreach (string key in KEYS)
+            {
+                if (key.Contains("store") || key.Contains("portbank")) continue; var h = Of(key); double turn = Workplaces.Turn(Workplaces.Kind(key)), cos = Math.Cos(turn), sin = Math.Sin(turn); double[] door = null; foreach (var q in Sculpt.Split(h.P, h.C)) if (q.Faces == 12 && Cottages.Rgb(q.Col[0], q.Col[1], q.Col[2]) == 0x9A6948) door = new[] { q.Mid(0) * cos - q.Mid(2) * sin, q.Lo[1], q.Mid(0) * sin + q.Mid(2) * cos }; Assert.IsNotNull(door, key);
+                foreach (double aside in new[] { -.05, 0, .05 }) foreach (double up in new[] { .06, .14, .22 }) { double x = door[0] + aside, z = .74; double free = z - door[2] - .05, far = SwallowNest.Ray(h.New, x * cos + z * sin, door[1] + up, z * cos - x * sin, -sin, 0, -cos, free); Assert.Less(far, 0, key + ": something in the way after " + far + " of " + free); }
+            }
+        }
+
+        // the clock looks to three sides, over the ridge of the hall's roof; the cock stands above the tower
+        [Test]
+        public void TheHallHasItsClock()
+        {
+            var h = Of("bld_hall"); double turn = Workplaces.Turn("hall"), cos = Math.Cos(turn), sin = Math.Sin(turn), x = .344, z = -.252; foreach (var g in new[] { (0.0, 1.0), (1.0, 0.0), (0.0, -1.0) }) foreach (double aside in new[] { -.05, .05 }) foreach (double up in new[] { -.08, .08 })
+                    {
+                        double px = x + g.Item1 * .7 + g.Item2 * aside, pz = z + g.Item2 * .7 + g.Item1 * aside, dx = -g.Item1, dz = -g.Item2, far = SwallowNest.Ray(h.New, px * cos + pz * sin, 1.385 + up, pz * cos - px * sin, dx * cos + dz * sin, 0, dz * cos - dx * sin, 1); Assert.AreEqual(.7 - .206 - .021, far, .012, g + " " + aside + " " + up);
+                    }
+            Assert.Greater(Many(h, .86, .55, .12, 2.05), 0, "the cock"); Assert.Greater(h.New.Where((v, k) => k % 3 == 1).Max(), 2.2);
+        }
+
+        // each has the things of its trade: apples and berries, split logs, a net with corks, crates, a coin on the bank's door
+        [Test]
+        public void EachHasItsTrade()
+        {
+            foreach (string key in new[] { "bld_fisher", "bld_fisher2" }) { Assert.Greater(Many(Of(key), .600, .500, .300), 500, key + ": the net"); Assert.Greater(Many(Of(key), .840, .240, .060), 100, key + ": its corks"); }
+            foreach (string key in new[] { "bld_gather", "bld_gather2" }) { int red = 0; var h = Of(key); for (int k = 0; k < h.Pos.Count; k += 3) if (h.Pos[k + 1] < .35 && h.Col[k] > .2 && h.Col[k + 1] < h.Col[k] * .35 && h.Col[k + 2] < h.Col[k] * .35) red++; Assert.Greater(red, 400, key + ": its fruit"); }
+            foreach (string key in new[] { "bld_lumber", "bld_lumber2" }) Assert.Greater(Many(Of(key), .680, .450, .210, 0, .34), 200, key + ": the ends of its logs"); Assert.Greater(Of("bld_store2").Faces, Of("bld_store").Faces - 3000);
         }
     }
 }
