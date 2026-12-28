@@ -53,7 +53,7 @@ namespace TerraMir
             rowMat = new Material(tinted) { enableInstancing = true };
             pal = new Vector4[Weaving.LOOM_PAL.Length][];
             for (int k = 0; k < pal.Length; k++) pal[k] = Lin(Weaving.LOOM_PAL[k]);
-            rowCol = Lin(Weaving.BSK_ROW_COL);
+            rowCol = Lin(Weaving.BSK_ROW_COL); rugs = new Vector4[Herds.RUGS.Length][]; for (int k = 0; k < rugs.Length; k++) rugs[k] = Lin(Herds.RUGS[k]);
         }
 
         static Vector4[] Lin(int[] hex)
@@ -74,13 +74,15 @@ namespace TerraMir
             return Matrix4x4.TRS(LandView.ToWorld(wx, wy, wz), Turn(rot) * q, s);
         }
 
+        DecorView wares; bool told; Vector4[][] rugs; readonly Matrix4x4[][] rugM = { new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60] }; readonly int[] rugN = new int[4];
         void LateUpdate()
         {
             var folk = View.Folk; var wv = View.Weaving; var decor = View.Decor;
             if (folk == null || wv == null || decor == null) return;
             wv.Update(Mathf.Min(Time.deltaTime, .05f));
 
-            int nb = 0, ns = 0, nr = 0;
+            int nb = 0, ns = 0, nr = 0; System.Array.Clear(rugN, 0, rugN.Length); if (Handwork.On(View.Land) && wares == null) wares = View.GetComponent<DecorView>(); Mesh reed = null, boat = null, woven = null; Material wood = null; bool made = wares != null && wares.Moving("loombeater", out reed, out wood) && wares.Moving("loomshuttle", out boat, out _) && wares.Moving("loomstrip", out woven, out _);      // step U1031: Core/Distaff
+            if (made && !told) { told = true; reed.name = beater.name; boat.name = shuttle.name; woven.name = strip.name; }      // the notebook knows them by the page's names
             foreach (int c in folk.CellsOf(Folk.T_LOOM))
             {
                 if (View.Lands.Hidden(c) || nb >= beatM.Length || !wv.LoomS.TryGetValue(c, out var S)) continue;
@@ -88,27 +90,33 @@ namespace TerraMir
                 double bz = Weaving.BeaterZ(S), sz = Weaving.ShuttleZ(S);
                 beatM[nb] = Put(decor, c, rot, 0, Weaving.LoomY(bz), bz, Quaternion.identity, Vector3.one);
                 shutM[nb++] = S.Held && S.Done <= 0 ? Put(decor, c, rot, S.Sh, Weaving.LoomY(sz) + .014, sz, Quaternion.identity, Vector3.one)
-                                                    : Put(decor, c, rot, .18, .457, .12, Quaternion.identity, Vector3.one);
+                                                    : Put(decor, c, rot, .18, made ? .442 : .457, .12, Quaternion.identity, Vector3.one);
                 double k0 = Weaving.RollK(S);
                 var sc = k0 > 0 ? new Vector3(1, (float)(1 + k0 * 2), (float)(1 - k0 * .9)) : Vector3.one;
+                double edge = Weaving.Edge(S); if (made && k0 > 0)      // step U1031: the rug is rolled up from its far edge
+                {
+                    if (rugN[S.Pal] < rugM[S.Pal].Length) { float s = Mathf.Sqrt(.10f + .90f * (float)k0); rugM[S.Pal][rugN[S.Pal]++] = Put(decor, c, rot, 0, Weaving.LoomY(edge) + .008 + .033 * s, edge, Turn(System.Math.PI / 2), new Vector3(s, s, 1.19f)); } sc = Vector3.one;
+                }
                 for (int k = 0; k < S.N && ns < stripM.Length; k++)
                 {
+                    if (made && k0 > 0) { double at = Weaving.RowZ(k, 0); if (at < edge || at > Weaving.Hem(S)) continue; stripM[ns] = Put(decor, c, rot, 0, Weaving.LoomY(at) + .006, at, AboutX(.284), sc); stripC[ns++] = rugs[S.Pal][(k / 2) % 3]; continue; }
                     double z = Weaving.RowZ(k, k0);
                     stripM[ns] = Put(decor, c, rot, 0, Weaving.LoomY(z) + .006 + k0 * .02, z, AboutX(.284), sc);
-                    stripC[ns++] = pal[S.Pal][(k / 2) % 3];
+                    stripC[ns++] = made ? rugs[S.Pal][(k / 2) % 3] : pal[S.Pal][(k / 2) % 3];
                 }
                 for (int q = 0; q < S.Rolls.Count && nr < rollM.Length; q++)
                 {
-                    rollM[nr] = Put(decor, c, rot, .41, .035 + .066 * q, -.04 + .03 * q, Quaternion.identity, Vector3.one);
+                    rollM[nr] = Put(decor, c, rot, .41, .035 + .066 * q, -.04 + .03 * q, Quaternion.identity, Vector3.one); int own = S.Rolls[q].P; if (made && rugN[own] < rugM[own].Length) { rugM[own][rugN[own]++] = rollM[nr]; continue; }
                     rollC[nr++] = pal[S.Rolls[q].P][0];
                 }
             }
             if (nb > 0)
             {
-                Draws.Instanced(beater, 0, mat, beatM, nb, null, ShadowCastingMode.On, true);
-                Draws.Instanced(shuttle, 0, mat, shutM, nb, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(made ? reed : beater, 0, made ? wood : mat, beatM, nb, null, ShadowCastingMode.On, true);
+                Draws.Instanced(made ? boat : shuttle, 0, made ? wood : mat, shutM, nb, null, ShadowCastingMode.Off, true);
             }
-            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
+            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(made ? woven : strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
+            for (int q = 0; q < rugN.Length; q++) if (rugN[q] > 0 && wares.Moving("loomroll" + q, out var rug, out var dyed)) Draws.Instanced(rug, 0, dyed, rugM[q], rugN[q], null, ShadowCastingMode.On, true);
             if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Draws.Instanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
 
             int nk = 0, nw = 0, nd = 0, nrod = 0; for (int k = 0; k < fillN.Length; k++) fillN[k] = 0; double table = Handwork.On(View.Land) ? Handwork.STAND : 0;      // step U1027

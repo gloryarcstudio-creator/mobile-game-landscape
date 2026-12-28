@@ -93,6 +93,8 @@ namespace TerraMir.Core
         public static double BeaterZ(Loom S) => Fell(S) - .1 + .1 * S.Bt;
         public static double ShuttleZ(Loom S) => Fell(S) - .04;
         public static double RollK(Loom S) => S.Done > 0 ? Math.Min(1, (2.2 - S.Done) / 2) : 0;   // how far it is rolled up
+        // step U1031: while it is rolled up the rug is flat only between these two; they meet where the weaver's hands reach and the roll is not in the weaver's face
+        public const double ROLLED = .02; public static double Edge(Loom S) => Fell(S) + (ROLLED - Fell(S)) * RollK(S); public static double Hem(Loom S) => .12 + (ROLLED - .12) * RollK(S);
         public static double RowZ(int k, double roll) { double z0 = .12 - .0095 - k * .019; return .12 - (.12 - z0) * (1 - roll * .95); }
 
         // ---------- the basket ----------

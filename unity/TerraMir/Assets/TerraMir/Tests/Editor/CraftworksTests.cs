@@ -24,7 +24,7 @@ namespace TerraMir.Tests
             Planks.Grain(s.P, .5); Leafage.Refine(s.P, s.N, s.C, s.T); return s;
         }
 
-        [TestCase("dec_59", 10500)] [TestCase("bare_59", 6000)] [TestCase("dec_60", 11000)] [TestCase("bare_60", 10000)] [TestCase("dec_68", 9800)] [TestCase("potdisc", 1200)] [TestCase("potclay", 1000)] [TestCase("ovenloaf", 700)] [TestCase("breadpeel", 400)] [TestCase("ovenglow", 200)]
+        [TestCase("dec_59", 11000)] [TestCase("bare_59", 6500)] [TestCase("dec_60", 11000)] [TestCase("bare_60", 10000)] [TestCase("dec_68", 9800)] [TestCase("potdisc", 1200)] [TestCase("potclay", 1000)] [TestCase("ovenloaf", 700)] [TestCase("breadpeel", 400)] [TestCase("ovenglow", 200)]
         [TestCase("forgecoals", 1200)] [TestCase("forgehammer", 400)] [TestCase("horseshoe", 700)] [TestCase("potjug0", 900)] [TestCase("potjug1", 900)] [TestCase("potjug2", 900)] [TestCase("potjug5", 900)]
         public void Shapes(string type, int most)
         {

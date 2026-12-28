@@ -63,6 +63,9 @@ namespace TerraMir.Core
         public Workbench Bench; public Weaving Weaving; public Pastimes Pastimes; public Sweep Well; public Crafts Crafts; public FishRacks Racks; public Gorodki Gorodki;
         public Handwork(LandShape land, Decor decor) { this.land = land; this.decor = decor; }
 
+        // where the fingers lead the thread, in the spinning wheel's space
+        public static double[] Thread(Folk.Person f, double t) { double w = Math.Sin(t * 1.7 + f.Ph); return new[] { .040 - .020 * w, .325 + .020 * w, -.155 }; }
+
         // the hands of whoever is at a craft; false: that one holds nothing
         public bool Find(Folk.Person f, double t, out At? right, out At? left)
         {
@@ -86,10 +89,11 @@ namespace TerraMir.Core
             {
                 double g = Crafts.PotS.TryGetValue(c, out var q) ? Crafts.ClayG(q.P) : .25, y = .222 + .080 * g + .008 * Math.Sin(t * 2.1), w = .053 + .003 * Math.Sin(t * 3.3); right = Spot(f, c, -w, y, .055); left = Spot(f, c, w, y, .055);
             }
-            else if (f.Spin) { double w = Math.Sin(t * 1.7 + f.Ph); right = Spot(f, c, .040 - .020 * w, .325 + .020 * w, -.155); left = Spot(f, c, .092, .420 - .010 * w, -.108); }      // the thread between the wool and the spool
+            else if (f.Spin) { double w = Math.Sin(t * 1.7 + f.Ph); var p = Thread(f, t); right = Spot(f, c, p[0], p[1], p[2]); left = Spot(f, c, .092, .420 - .010 * w, -.108); }      // the thread between the wool and the spool
             else if (f.Loom && Weaving != null && Weaving.LoomS.TryGetValue(c, out var L))      // the reed in both hands, or the shuttle in the hand on its side and the other one on the beam
             {
                 double bz = Weaving.BeaterZ(L), sz = Weaving.ShuttleZ(L); bool pack = L.Bt > .02 || L.Done > 0;
+                if (L.Done > 0) { double edge = Weaving.Edge(L), y = Weaving.LoomY(edge) + .078; right = Spot(f, c, .100, y, edge); left = Spot(f, c, -.100, y, edge); return true; }      // step U1031: on the rug as it is rolled up
                 right = pack ? Spot(f, c, .100, Weaving.LoomY(bz) + .056, bz) : L.Sh > .04 ? Spot(f, c, L.Sh, Weaving.LoomY(sz) + .030, sz) : Spot(f, c, .150, .452, .128); left = pack ? Spot(f, c, -.100, Weaving.LoomY(bz) + .056, bz) : L.Sh < -.04 ? Spot(f, c, L.Sh, Weaving.LoomY(sz) + .030, sz) : Spot(f, c, -.150, .452, .128);
             }
             else if (f.Bask && Weaving != null && Weaving.BskS.TryGetValue(c, out var B))      // one hand leads the twig round, the other one holds the rim
