@@ -20,7 +20,7 @@ namespace TerraMir.Tests
             return Quayside.Find(at, kind); double Srgb(int v, int i) => Evening.ToSrgb(col[v * 3 + i]);
         }
 
-        [TestCase("explorer", 1)] [TestCase("tower", 1)] [TestCase("birdst", 2)] [TestCase("pavil", 1)]
+        [TestCase("explorer", 1)] [TestCase("tower", 1)] [TestCase("birdst", 2)] [TestCase("pavil", 1)] [TestCase("lodge", 2)]
         public void TheirLanternsBurn(string type, int many)
         {
             Assert.AreEqual(Herds.GLOWS, Quayside.Lamp(type)); Assert.AreEqual(Herds.GLOWS, Quayside.Lamp("bld_" + type));

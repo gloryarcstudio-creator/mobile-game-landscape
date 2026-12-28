@@ -24,7 +24,7 @@ namespace TerraMir.Core
             if (q.Faces != 12) return; bool At(double x, double y, double z) => Math.Abs(q.Mid(0) - x) < .03 && Math.Abs(q.Mid(1) - y) < .03 && Math.Abs(q.Mid(2) - z) < .03;
             if (type == "tower" && At(0, 1.62, 0)) Ornaments.Put(m, WatchLamp, C(0, 2.2300, .3000), 2.60, .3);
             else if (type == "birdst" && At(.60, .32, .25)) Ornaments.Put(m, WatchLamp, C(.7600, .3400 + HANGS * 1.50, .1800), 1.50, .5);
-            else if (type == "birdst" && At(-1.05, 2.0, -.15)) Ornaments.Put(m, WatchLamp, C(-1.0500, 2.5000, -.1500), 1.90, .2);
+            else if (type == "birdst" && At(-1.05, 2.0, -.15)) { m.Stick(new[] { C(-.7200, 2.5500, .1800), C(-.7200, 2.6700, .1800) }, Even(2, .0045), WROUGHT, t => 1.3, 5); Ornaments.Put(m, WatchLamp, C(-.7200, 2.5600, .1800), 1.90, .2); }      // step U1051: at a corner; in the middle it hung before the watcher's eyes
         }
     }
 }

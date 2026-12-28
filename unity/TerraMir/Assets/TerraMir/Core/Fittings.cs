@@ -30,6 +30,7 @@ namespace TerraMir.Core
         {
             foreach (var f in FLAGS) if (type == f.Type || type == f.Type + "2") { double u = (x - f.X) / f.Long; if (u > .01 && u < 1.1 && Math.Abs(y - f.Y) < f.High && Math.Abs(z - f.Z) < .12) return 1.1 * u; }
             if (type == "bld_weaver" && Math.Abs(z - Wares.LINE) < .09 && x > .26 && x < .84 && y < Wares.BAR - .02) return .45 * (Wares.BAR - y) / .38;      // the cloths on their bar (step U780)
+            if (type == "birdst" && x > 1.69 && Math.Abs(z + .15) < .10 && y > 1.02 && y < 1.26) return .9 * (x - 1.69) / .30;      // the wind sock (step U1051)
             return 0;
         }
         // the flags: where each begins at its pole, the middle of its height, how long and how high it is, and the colours of its bands from the top
@@ -73,14 +74,14 @@ namespace TerraMir.Core
                 case "carpenter": if (Herds.JoinersShop(m, q)) return true; if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
                 case "museum": if (Herds.Gallery(m, q)) return true; if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
                 case "quarry": return Stoneyard.Instead(m, q);                                             // step U785
-                case "lodge":                                                                              // the green balls in the ranger's bed
-                    if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
+                case "lodge":                                                                              // the green balls in the ranger's bed; the house itself: Core/Rangers (step U1051)
+                    if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return Herds.Rangerhouse(m, q); Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } return Herds.Skydome(m, q);      // step U1044 (Core/Restorations)
                 case "pavil": return Herds.Pavilion(m, q); case "oldq": return Herds.Stonecrane(m, q);
                 case "manor": return Herds.Manorhouse(m, q);      // step U1047 (Core/Estates)
                 case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return Herds.Teremhouse(m, q);      // step U1048 (Core/Terem)       // step U787; the paving itself: Core/Masonry
                 case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
-                    if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return false;
+                    if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return Herds.Birdstation(m, q);
                     Pebble(m, C(q.Mid(0), .05 + q.Half(1) * .5, q.Mid(2)), q.Half(0), C(q.Col[0] * 1.25, q.Col[1] * 1.25, q.Col[2] * 1.25), q.Mid(0) * 7 + q.Mid(2) * 3); Courtyard.Tuft(m, q.Mid(0) - q.Half(0) * .9, .045, q.Mid(2) + q.Half(2) * .7, .10, 6, C(.30, .42, .09), q.Mid(0)); return true;
                 case "songcourt": if (Festivities.Floor(q)) Festivities.Frame(m); return Pleasures.Court(m, q);                                             // step U788
                 case "ringyard": if (Festivities.Floor(q)) Festivities.Frame(m); if (q.Faces == 12 && q.Half(1) < .016 && q.Half(0) > .6) { Festivities.Sand(m, q); return true; } return Pleasures.Rings(m, q);

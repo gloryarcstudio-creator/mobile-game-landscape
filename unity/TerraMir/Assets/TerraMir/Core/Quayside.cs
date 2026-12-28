@@ -28,7 +28,7 @@ namespace TerraMir.Core
                 case "obs": return 0xffd865;
                 case "inn": return 0xf2d27a;
                 case "shipyard": case "nhall": case "lumber2": case "gather2": case "sawmill2": case "quarry2": case "fisher2": case "store2": case "market2": return 0xffe9a8;
-                case "explorer": case "tower": case "birdst": case "pavil": case "manor": case "terem": case "fort": return Herds.GLOWS;                           // step U1010 (Core/WatchLamps)
+                case "explorer": case "tower": case "birdst": case "pavil": case "manor": case "terem": case "fort": case "lodge": return Herds.GLOWS;                           // step U1010 (Core/WatchLamps)
                 default: return 0;
             }
         }
