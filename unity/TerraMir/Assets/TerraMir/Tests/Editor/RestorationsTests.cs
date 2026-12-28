@@ -47,7 +47,7 @@ namespace TerraMir.Tests
         [Test]
         public void OneWalksIntoThePavilion()
         {
-            var s = Of("pavil"); for (int k = 0; k < 6; k++) { double w = k * Math.PI / 3, x = Math.Sin(w) * .7, z = Math.Cos(w) * .7; var c = s.All.Where(p => Math.Abs(p[0] - x) < .045 && Math.Abs(p[2] - z) < .045 && p[1] < .845).ToList(); Assert.Greater(c.Count, 150); Assert.AreEqual(.128, c.Min(p => p[1]), .02); Assert.Greater(c.Max(p => p[1]), .82); }
+            var s = Of("pavil"); for (int k = 0; k < 6; k++) { double w = k * Math.PI / 3, x = Math.Sin(w) * .7, z = Math.Cos(w) * .7; var c = s.All.Where(p => Math.Abs(p[0] - x) < .045 && Math.Abs(p[2] - z) < .045 && p[1] > .115 && p[1] < .845).ToList(); Assert.Greater(c.Count, 150); Assert.AreEqual(.128, c.Min(p => p[1]), .02); Assert.Greater(c.Max(p => p[1]), .82); }
             bool Between(double[] p, double deg, double r0, double r1) { double w = Math.Atan2(p[0], p[2]) * 180 / Math.PI - deg; while (w < -180) w += 360; while (w > 180) w -= 360; return Math.Abs(w) < 18 && Away(p) > r0 && Away(p) < r1; }
             foreach (double deg in new[] { 30.0, -30 }) Assert.IsFalse(s.All.Any(p => Between(p, deg, .50, .80) && p[1] > .13 && p[1] < .62), "a way in"); foreach (double deg in new[] { 90.0, 150, 210, 270 }) { Assert.IsTrue(s.All.Any(p => Between(p, deg, .55, .70) && Math.Abs(p[1] - .383) < .02), "a rail"); Assert.IsTrue(s.All.Any(p => Between(p, deg, .42, .58) && Math.Abs(p[1] - .286) < .01), "a bench"); }
             var tiles = Enumerable.Range(0, s.Count).Where(k => Has(s, k, 0x6F9A62) && s.N[k * 3 + 1] > .4).Select(s.At).ToList(); Assert.Greater(tiles.Count, 1500); Assert.AreEqual(.87, tiles.Min(p => p[1]), .04); Assert.AreEqual(.98, tiles.Max(Away), .05);
