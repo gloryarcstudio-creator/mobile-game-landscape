@@ -105,7 +105,7 @@ Shader "TerraMir/Foliage"
                 float3 n = float3(at, sqrt(1 - off)), sun = normalize(IN.leafPos + float3(0, 0, .001));
                 c *= lerp(.42, 1.12, smoothstep(-.7, .9, dot(n, sun))) * (1 - .30 * off * off);
                 c *= lerp(.38, 1, smoothstep(.10, .24, length((at - float2(.10, -.66)) * float2(1, 1.7))));
-                c += (float3(.85, .85, .85) - c) * .62 * smoothstep(.90, .975, dot(n, normalize(sun + float3(0, .1, 1))));
+                c += (float3(.85, .85, .85) - c) * (IN.sprig.z > 9.5 ? .34 : .62) * smoothstep(.90, .975, dot(n, normalize(sun + float3(0, .1, 1))));
                 o.Albedo = c; o.Alpha = 1; o.Gloss = 1; return;
             }
             // step U1015: a blossom or a leaf (Core/Corollas) or a sprig of leaves (Core/Sprigs): red its light, green the yellow throat

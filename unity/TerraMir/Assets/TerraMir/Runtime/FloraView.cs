@@ -72,14 +72,15 @@ namespace TerraMir
             {
                 if (kinds.ContainsKey(Palms.TREE)) Grove(foliage, gamma);
                 foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { foliage.SetTexture("_Needles", Needled()); Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
-                headland.Palms(Palm(2, false, gamma, Palms.NUTS), Palm(3, false, gamma, Palms.DATES), foliage);
+                if (!barked) headland.Palms(Palm(2, false, gamma, Palms.NUTS), Palm(3, false, gamma, Palms.DATES), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
                 foreach (string key in new[] { BerryBush.FULL, BerryBush.BARE }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low; if (grove != null) Berries(grove, low, gamma);
                 foreach (string key in LandBushes.Kinds) kinds[key] = new Kind { Mesh = ToMesh(LandBushes.Make(key, false), gamma), LowMesh = ToMesh(LandBushes.Make(key, true), gamma), Mat = low };     // steps U963, U1001
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); Stems(gamma); View.Land.Kerbs = new Kerbs(View.Land); if (hewn) Heaps(headland); }
             if (grove != null && View.Land.ArtRevision >= 455 && kinds.ContainsKey(Lianas.TREE)) Overgrow(grove, foliage, gamma);      // steps U959, U1002
-            if (View.Land.ArtRevision >= 455) foreach (var (key, k) in kinds) if (k.Mat == foliage && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(foliage); k.Mat.SetVector("_Crown", crown); k.Mat.SetFloat("_Shades", key.StartsWith(Lianas.TREE) ? 1 : .5f); }
+            if (View.Land.ArtRevision >= 455) foreach (var (key, k) in kinds) if ((k.Mat == foliage || palmy != null && k.Mat == palmy) && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(k.Mat); k.Mat.SetVector("_Crown", crown); k.Mat.SetFloat("_Shades", key.StartsWith(Lianas.TREE) ? 1 : .5f); }
+            if (barked && headland != null) foreach (var (key, seed, look) in new[] { ("palmFan", 2, Palms.NUTS), ("coastFan453", 3, Palms.DATES) }) if (kinds.TryGetValue(Palms.Key(look), out var k)) headland.Stand(key, Palm(seed, false, gamma, look), k.Mat);      // step U1020
             if (barked && grove != null && headland != null) foreach (var (key, tree) in new[] { ("coastOlive", "meadow"), ("coastCypress", "birch") }) foreach (var d in grove) if (d.name == tree && kinds.TryGetValue(tree, out var k)) headland.Stand(key, ToMesh(Worn(d, false), gamma), k.Mat);      // step U1006
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
         }
@@ -122,11 +123,12 @@ namespace TerraMir
             var all = new string[WildTrees.LOOKS]; for (int look = 0; look < all.Length; look++) all[look] = WildTrees.Key(look); looks[Lianas.TREE] = (all, Wild);
         }
         // step U1004: palms with nuts, with dates, with a skirt of dry fronds (Core/Palms)
+        Material palmy;
         void Grove(Material foliage, bool gamma)
         {
-            var all = new string[Palms.LOOKS]; for (int look = 0; look < all.Length; look++)
+            palmy = Palmy(foliage); var all = new string[Palms.LOOKS]; for (int look = 0; look < all.Length; look++)
             {
-                string key = all[look] = Palms.Key(look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); } kinds[key] = new Kind { Mesh = Palm(1, false, gamma, look), LowMesh = Palm(1, true, gamma, look), Mat = foliage };
+                string key = all[look] = Palms.Key(look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); } kinds[key] = new Kind { Mesh = Palm(1, false, gamma, look), LowMesh = Palm(1, true, gamma, look), Mat = palmy };
             }
             looks[Palms.TREE] = (all, c => Palms.Key(Palms.Look(c % View.Land.W, c / View.Land.W)));
         }
@@ -183,31 +185,32 @@ namespace TerraMir
         }
         // step U1006: the picture on their trunks (Core/Barks); barked: the trees wear it
         static Texture2D bark; static bool barked; static MeshData Worn(MeshData d, bool far) => !barked ? d : far ? Barks.Wear(d, true) : Sprigs.Crown(Barks.Wear(d, false));
-        static Texture2D Barked()
+        static Texture2D Barked() => bark != null ? bark : bark = Drawn("Bark", Barks.Picture(), Barks.WIDE, Barks.HIGH, TextureWrapMode.Repeat);
+        static Texture2D Drawn(string name, byte[] from, int wide, int high, TextureWrapMode wrap)
         {
-            if (bark != null) return bark; var from = Barks.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-            bark = new Texture2D(Barks.WIDE, Barks.HIGH, TextureFormat.RGBA32, true, true) { name = "Bark", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear }; bark.SetPixels32(px); bark.Apply(true, true); return bark;
+            var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
+            var r = new Texture2D(wide, high, TextureFormat.RGBA32, true, true) { name = name, wrapMode = wrap, filterMode = FilterMode.Trilinear }; r.SetPixels32(px); r.Apply(true, true); return r;
         }
         static Texture2D moss;                                      // step U1008: the picture on the beards of the jungle's old trees (Core/Mosses)
-        static Texture2D Mossy()
-        {
-            if (moss != null) return moss; var from = Mosses.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-            moss = new Texture2D(Mosses.WIDE, Mosses.HIGH, TextureFormat.RGBA32, true, true) { name = "Moss", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; moss.SetPixels32(px); moss.Apply(true, true); return moss;
-        }
+        static Texture2D Mossy() => moss != null ? moss : moss = Drawn("Moss", Mosses.Picture(), Mosses.WIDE, Mosses.HIGH, TextureWrapMode.Clamp);
         // step U1000: the picture on their boughs (Core/Needles)
         static Texture2D needles;
-        static Texture2D Needled()
+        static Texture2D Needled() => needles != null ? needles : needles = Drawn("Needles", Needles.Picture(), Needles.WIDE, Needles.HIGH, TextureWrapMode.Clamp);
+        // step U1020: a palm's frond and its wood (Core/Pinnate) in the places of a fir's bough and of the other trees' bark
+        static Texture2D frond, stem;
+        static Material Palmy(Material foliage)
         {
-            if (needles != null) return needles; var from = Needles.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-            needles = new Texture2D(Needles.WIDE, Needles.HIGH, TextureFormat.RGBA32, true, true) { name = "Needles", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; needles.SetPixels32(px); needles.Apply(true, true); return needles;
+            if (!barked) return foliage; if (frond == null) { frond = Drawn("Frond", Pinnate.Leaf(), Pinnate.WIDE, Pinnate.HIGH, TextureWrapMode.Clamp); stem = Drawn("Palm", Pinnate.Wood(), Pinnate.AROUND, Pinnate.UP, TextureWrapMode.Repeat); }
+            var m = new Material(foliage); m.SetTexture("_Needles", frond); m.SetTexture("_Bark", stem); return m;
         }
         static Mesh Shrub(string kind, bool gamma)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Shrubs.Make(kind, pos, nor, col, tri, twig); return Carded("Building " + kind, pos, nor, col, tri, twig, gamma);
         }
-        static Mesh Palm(int seed, bool far, bool gamma, int look)
+        Mesh Palm(int seed, bool far, bool gamma, int look)
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Palms.Make(seed, far, pos, nor, col, tri, look); return BuildingView.Made("palm" + seed + look + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = barked && !far ? new List<float>() : null; Palms.Make(seed, far, pos, nor, col, tri, look, twig); var m = BuildingView.Made("palm" + seed + look + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
+            if (twig != null) { var card = new List<Vector4>(); for (int k = 0; k + 2 < twig.Count; k += 3) card.Add(new Vector4(twig[k], twig[k + 1], twig[k + 2], 0)); m.SetUVs(1, card); } return m;
         }
 
         // step U526: the boulder as it is drawn, back in the prototype's space (z mirrored again, each triangle turned back to
