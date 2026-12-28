@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_57", "bare_57", "paintbrush", "paintpalette", "gardencan", "bare_58", "dec_84", "bare_84", "tongs", "dec_34", "dec_36", "dec_38", "dec_41", "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_87", "bare_87", "dec_90", "dec_93", "tube", "rs_wnd_bell", "rockhorse", "dec_78", "bare_78", "dec_85", "bare_85", "dec_50", "dec_81", "dec_88", "bare_88", "dec_12", "dec_27", "dec_28", "dec_22", "bare_22", "dec_47", "dec_83", "bare_83", "swingboard", "sawplank", "swingboat" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -44,6 +44,11 @@ namespace TerraMir.Core
                 case "swingboat": Herds.SwingBoat(m); break;
                 case "dec_84": case "bare_84": Herds.WithyTable(m); break;                                       // step U1027
                 case "tongs": Herds.SmithTongs(m); break;
+                case "dec_57": case "bare_57": Herds.EaselTrim(m, type == "dec_57"); break;               // step U1029
+                case "dec_58": case "bare_58": Herds.GreenhouseTrim(m); break;
+                case "paintbrush": Herds.Paintbrush(m); break;
+                case "paintpalette": Herds.Paintpalette(m); break;
+                case "gardencan": Herds.GardenCan(m); break;
                 case "dec_34": Herds.Washing(m); break;                                                        // step U1026
                 case "dec_36": Herds.Pennants(m); break;
                 case "dec_38": Herds.KennelTrim(m); break;
@@ -92,7 +97,8 @@ namespace TerraMir.Core
                 case "dec_26": return true;
                 case "dec_45": return q.Faces == 72 || q.Faces == 40 || q.Faces == 12 && q.Mid(0) > .2 && q.Half(1) < .01;
                 case "dec_51": return q.Faces != 48;
-                case "dec_58": return q.Col[2] > .75 && q.Col[0] < .6;                                    // its panes, which only the picture of the catalogue has: they hid what grows in there
+                case "dec_57": case "bare_57": return true;                                                // step U1029
+                case "dec_58": case "bare_58": return q.Faces == 20 || q.Col[2] > .75 && q.Col[0] < .6 || q.Half(1) < .0065 && q.Col[0] < .1;                                    // its panes, which only the picture of the catalogue has: they hid what grows in there
                 case "dec_72": return q.Mid(1) > .28 && Math.Abs(q.Mid(2) + .05) < .09 && (q.Faces == 32 || q.Faces == 112 || q.Faces == 12 && q.Mid(1) < .45);
                 case "dec_87": case "bare_87": case "dec_90": return q.Hi[1] < .05 && q.Half(0) > .5;                       // step U913: the trodden round is laid on the ground (Core/Trodden)
                 case "dec_93": return !(q.Faces == 12 && q.Hi[1] < .075);                                 // step U910: the trough's feet and the stool stay

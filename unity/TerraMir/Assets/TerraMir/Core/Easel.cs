@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public int PaintN;
         public Func<int, bool> NearCam;                  // nearCam(c)
         public Func<int> Season = () => -1;              // seasonNow: off in the prototype
+        public Func<int, int, int> Subject;              // step U1029: what is painted next on this cell's easel after that picture (Core/Canvases.Next); null: the page's four seasons and the evening
         public event Action<string, float> Toast;
         readonly Folk folk;
 
@@ -37,10 +38,10 @@ namespace TerraMir.Core
         // paintStart(c)
         public void PaintStart(int c)
         {
-            if (!PaintS.TryGetValue(c, out var q) || q.P >= 1) PaintS[c] = new Painting { K = Eve() > .55 ? 4 : Math.Max(0, Season()) };
+            if (!PaintS.TryGetValue(c, out var q) || q.P >= 1) PaintS[c] = new Painting { K = Subject != null ? Subject(c, q == null ? -1 : q.K) : Eve() > .55 ? 4 : Math.Max(0, Season()) };
         }
 
-        public static string Told(int k) => "У мольберта готова картина «" + PAINT_NAME[k] + "»";
+        public static string Told(int k) => "У мольберта готова картина «" + Canvases.NAME[k] + "»";
 
         // paintFolk(f, dt, t)
         public void PaintFolk(Folk.Person f, double dt, double t)

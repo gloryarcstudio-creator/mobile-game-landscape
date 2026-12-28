@@ -157,6 +157,7 @@ namespace TerraMir.Core
             foreach (int c in folk.CellsOf(Folk.T_GAZEBO)) if (!hidden(c)) { decor.Local(c, 0, Gazebo.LAMP_Y, 0, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }
             foreach (int c in folk.CellsOf(Folk.T_STORY)) if (!hidden(c)) { decor.Local(c, Herds.STORY_X, Herds.STORY_Y, Herds.STORY_Z, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }
             foreach (int c in folk.CellsOf(Folk.T_STAGE)) if (!hidden(c)) { decor.Local(c, 0, .260, -.040, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }      // step U1028: the footlights
+            foreach (int c in folk.CellsOf(Folk.T_GREENHOUSE)) if (!hidden(c)) foreach (int s in new[] { -1, 1 }) { decor.Local(c, s * Herds.LANTERN_X, Herds.LANTERN_Y, 0, out double x, out double y, out double z); into.Add(new[] { x, y, z, on }); }      // step U1029: the lanterns under its ridge
         }
         // step U1028: the candles before the stage, in its own space; their flames are drawn by Runtime/StageView
         public const int FOOTLIGHTS = 4; public const double FOOT_Y = .1320, FOOT_Z = -.0480; public static double FootX(int k) => -.3300 + .2200 * k;

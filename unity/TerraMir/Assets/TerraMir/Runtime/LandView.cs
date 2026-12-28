@@ -642,7 +642,7 @@ namespace TerraMir
             Sweep = new Sweep(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam, Drops = Drops };         // step U58
             RainBarrel = new RainBarrel(Folk, Land, Lands, Decor) { RainK = () => Weather.IsRain ? Weather.K : 0, NearBy = Tables.NearBy, NearCam = Tables.NearCam, Drops = Drops };   // step U81
             Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
-            Easel = new Easel(Folk) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Easel.Season = () => UnityEngine.Random.Range(0, 4);   // step U910: each picture of another season
+            Easel = new Easel(Folk) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Easel.Subject = (c, before) => Canvases.Next(Land, c, EveningView.Eve, before);   // step U1029
                                                                                                              // step U61
             Greenhouse = new Greenhouse(Folk);                                                               // step U61
             Gazebo = new Gazebo(Folk);                                                                       // step U62

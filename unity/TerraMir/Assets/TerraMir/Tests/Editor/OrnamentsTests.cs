@@ -70,6 +70,10 @@ namespace TerraMir.Tests
         }
 
         [Test]
-        public void ThePanesOfTheGreenhouseAreForThePictureOnly() { var (rest, pos, _, _) = Made("dec_58"); Assert.Greater(Of("dec_58").p.Length / 3, rest.Count); Assert.IsEmpty(pos); }
+        public void ThePanesOfTheGreenhouseAreForThePictureOnly() 
+        {
+            var (p, c) = Of("dec_58"); bool Pane(int k) => c[k * 3 + 2] > .75 && c[k * 3] < .6; Assert.Greater(Enumerable.Range(0, p.Length / 3).Count(Pane), 0, "the page's picture has them"); var (rest, pos, _, _) = Made("dec_58"); Assert.IsFalse(rest.Any(Pane));
+            Assert.IsNotEmpty(pos, "step U1029: what grows in there");
+        }
     }
 }

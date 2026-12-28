@@ -23,8 +23,9 @@ namespace TerraMir
         readonly Vector4[][] bandC = { new Vector4[60], new Vector4[60], new Vector4[60], new Vector4[60] };
         MaterialPropertyBlock[] bandProps;
         readonly Matrix4x4[] brushM = new Matrix4x4[12], palM = new Matrix4x4[12], glassM = new Matrix4x4[60], canM = new Matrix4x4[12], streamM = new Matrix4x4[12];
-        static readonly int ColorId = Shader.PropertyToID("_Color"), GlowId = Shader.PropertyToID("_Glow");
+        static readonly int ColorId = Shader.PropertyToID("_Color"), GlowId = Shader.PropertyToID("_Glow"), ClearId = Shader.PropertyToID("_Clear");
         readonly int[] n = new int[4];
+        CanvasView canvases; DecorView wares; bool begun; Material lampMat; Mesh lamp; readonly Matrix4x4[] lampM = new Matrix4x4[120];      // step U1029: real pictures; the glass one sees through
 
         // Unity native objects must be allocated on the main thread, not in field initializers.
         void Awake()
@@ -82,11 +83,12 @@ namespace TerraMir
             double t = Time.time;
 
             // updatePaintings
-            System.Array.Clear(n, 0, 4);
+            System.Array.Clear(n, 0, 4); if (View.Land.ArtRevision >= 455) { canvases ??= new CanvasView(); canvases.Begin(); } bool pictures = canvases != null && canvases.On;
             foreach (int c in folk.CellsOf(Folk.T_EASEL))
             {
+                if (pictures && !begun && !ea.PaintS.ContainsKey(c)) ea.PaintS[c] = new Easel.Painting { P = 1, K = Canvases.Next(View.Land, c, 0, -1) };      // step U1029: somebody has painted there before the game was opened
                 if (View.Lands.Hidden(c) || !ea.PaintS.TryGetValue(c, out var q)) continue;
-                var cv = CanvasAt(decor, c);
+                var cv = CanvasAt(decor, c); if (pictures) { canvases.Add(cv, q.K, q.P); continue; }
                 for (int k = 0; k < 4; k++)
                 {
                     if (n[k] >= 60) continue;
@@ -97,6 +99,7 @@ namespace TerraMir
                     bandC[k][n[k]++] = paintCol[q.K][k];
                 }
             }
+            begun = true; if (pictures) canvases.Draw();
             for (int k = 0; k < 4; k++)
                 if (n[k] > 0) { bandProps[k].Clear(); bandProps[k].SetVectorArray(ColorId, bandC[k]); Draws.Instanced(band[k], 0, bandMat[k], bandM[k], n[k], bandProps[k], ShadowCastingMode.Off, true); }
 
@@ -120,12 +123,11 @@ namespace TerraMir
                     if (pour > .45) streamM[s++] = Matrix4x4.TRS(cm.MultiplyPoint3x4(new Vector3(0, .06f, -.125f)), Quaternion.identity, new Vector3(1, (float)Greenhouse.Stream(pour), 1));
                 }
             }
-            if (p > 0)
+            if (held && wares == null) wares = View.GetComponent<DecorView>(); void Hold(string own, Mesh page, Matrix4x4[] at, int many)      // step U1029: a real brush, palette and watering can
             {
-                Draws.Instanced(brush, 0, mat, brushM, p, null, ShadowCastingMode.Off, true);
-                Draws.Instanced(palette, 0, mat, palM, p, null, ShadowCastingMode.Off, true);
+                if (many == 0) return; if (held && wares != null && wares.Moving(own, out var better, out var with)) Draws.Instanced(better, 0, with, at, many, null, ShadowCastingMode.On, true); else Draws.Instanced(page, 0, mat, at, many, null, ShadowCastingMode.Off, true);
             }
-            if (g > 0) Draws.Instanced(can, 0, mat, canM, g, null, ShadowCastingMode.Off, true);
+            Hold("paintbrush", brush, brushM, p); Hold("paintpalette", palette, palM, p); Hold("gardencan", can, canM, g);
             if (s > 0) Draws.Instanced(stream, 0, streamMat, streamM, s, null, ShadowCastingMode.Off, false);
 
             // the greenhouses' glass, glowing in the evening
@@ -134,9 +136,14 @@ namespace TerraMir
                 if (!View.Lands.Hidden(c) && gl < glassM.Length) glassM[gl++] = Base(decor, c);
             if (gl > 0)
             {
-                Greenhouse.Glow(EveningView.Eve, out double r, out double gg, out double bb);
+                Greenhouse.Glow(EveningView.Eve, out double r, out double gg, out double bb); if (View.Land.ArtRevision >= 455) glassMat.SetFloat(ClearId, 1);
                 glassMat.SetVector(GlowId, new Vector4((float)r, (float)gg, (float)bb, 0));
                 Draws.Instanced(glass, 0, glassMat, glassM, gl, null, ShadowCastingMode.Off, true);
+                if (View.Land.ArtRevision >= 455 && Nooks.Lit(EveningView.Eve) > 0)      // step U1029: the lanterns under the ridge
+                {
+                    var unlit = lampMat == null ? Shader.Find("TerraMir/Unlit") : null; if (unlit != null) { lampMat = new Material(unlit) { enableInstancing = true }; var l = Evening.Lin(0xffd98a); lampMat.SetVector(ColorId, new Vector4((float)l[0], (float)l[1], (float)l[2], 1)); lamp = BuildingView.Glass(Herds.LANTERN, QualitySettings.activeColorSpace == ColorSpace.Gamma); }
+                    if (lampMat != null) { for (int k = 0; k < 2 * gl; k++) lampM[k] = glassM[k / 2] * Matrix4x4.Translate(new Vector3((k % 2 * 2 - 1) * (float)Herds.LANTERN_X, (float)Herds.LANTERN_Y, 0)); Draws.Instanced(lamp, 0, lampMat, lampM, 2 * gl, null, ShadowCastingMode.Off, false); }
+                }
             }
         }
     }
