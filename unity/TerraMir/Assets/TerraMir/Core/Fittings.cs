@@ -87,11 +87,11 @@ namespace TerraMir.Core
                 case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
                     if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return Herds.Birdstation(m, q);
                     Pebble(m, C(q.Mid(0), .05 + q.Half(1) * .5, q.Mid(2)), q.Half(0), C(q.Col[0] * 1.25, q.Col[1] * 1.25, q.Col[2] * 1.25), q.Mid(0) * 7 + q.Mid(2) * 3); Courtyard.Tuft(m, q.Mid(0) - q.Half(0) * .9, .045, q.Mid(2) + q.Half(2) * .7, .10, 6, C(.30, .42, .09), q.Mid(0)); return true;
-                case "songcourt": if (Festivities.Floor(q)) Festivities.Frame(m); return Pleasures.Court(m, q);                                             // step U788
-                case "ringyard": if (Festivities.Floor(q)) Festivities.Frame(m); if (q.Faces == 12 && q.Half(1) < .016 && q.Half(0) > .6) { Festivities.Sand(m, q); return true; } return Pleasures.Rings(m, q);
+                case "songcourt": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } return Pleasures.Court(m, q) | Herds.Festivewood(m, q);                                             // step U788
+                case "ringyard": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } if (q.Faces == 12 && q.Half(1) < .016 && q.Half(0) > .6) { Festivities.Sand(m, q); return true; } return Pleasures.Rings(m, q);
                 case "teahouse": return Pleasures.Tea(m, q);
-                case "feastgrove": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Grove(m, q);      // step U789
-                case "dyefair": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Fair(m, q);
+                case "feastgrove": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } return Festivities.Grove(m, q) | Herds.Festivewood(m, q);      // step U789
+                case "dyefair": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } return Festivities.Fair(m, q) | Herds.Festivewood(m, q);
                 case "apiary": if (!Courtyard.Slab(q)) return Herds.Beeyard(m, q); Courtyard.Lawn(m, q.Col); return true;      // step U1054 (Core/Beeyard)
                 case "sawmill": if (Herds.Sawhouse(m, q)) return true; if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":

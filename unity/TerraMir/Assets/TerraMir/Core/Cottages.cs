@@ -35,8 +35,9 @@ namespace TerraMir.Core
 
         public static void Make(string key, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            string kind = Workplaces.Kind(key); double turn = kind != null ? Workplaces.Turn(kind) : Flues.Turn(key), cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[p.Count]; for (int k = 0; k + 2 < p.Count; k += 3) { own[k] = (float)(p[k] * cos - p[k + 2] * sin); own[k + 1] = p[k + 1]; own[k + 2] = (float)(p[k] * sin + p[k + 2] * cos); }
-            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, Sculpt.Split(own, c), flue, rest, kind);
+            string kind = Workplaces.Kind(key); List<int> first = null; if (kind != null && Workplaces.Dressed(kind)) { first = new List<int>(); if (Fittings.Strip(key, p, c, first, pos, nor, col, tri)) { first.Sort(); var p1 = new float[first.Count * 3]; var c1 = new float[p1.Length]; for (int k = 0; k < p1.Length; k++) { p1[k] = p[first[k / 3] * 3 + k % 3]; c1[k] = c[first[k / 3] * 3 + k % 3]; } p = p1; c = c1; } else first = null; }
+            double turn = kind != null ? Workplaces.Turn(kind) : Flues.Turn(key), cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[p.Count]; for (int k = 0; k + 2 < p.Count; k += 3) { own[k] = (float)(p[k] * cos - p[k + 2] * sin); own[k + 1] = p[k + 1]; own[k + 2] = (float)(p[k] * sin + p[k + 2] * cos); }
+            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var parts = Sculpt.Split(own, c); var stay = new List<int>(); var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, parts, flue, stay, kind); foreach (int k in stay) rest.Add(first == null ? k : first[k]);
             for (int k = from; k + 2 < pos.Count; k += 3) foreach (var v in new[] { pos, nor }) { double x = v[k], z = v[k + 2]; v[k] = x * cos + z * sin; v[k + 2] = z * cos - x * sin; }
         }
     }

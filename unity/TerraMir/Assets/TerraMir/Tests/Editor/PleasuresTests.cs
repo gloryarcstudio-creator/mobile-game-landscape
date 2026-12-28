@@ -23,18 +23,18 @@ namespace TerraMir.Tests
                     for (int m = 0; m < models; m++)
                     {
                         string key = Encoding.UTF8.GetString(rd.ReadBytes(rd.ReadInt32())); int n = rd.ReadInt32(), ni = indexed ? rd.ReadInt32() : n; var v = new float[n][]; for (int k = 0; k < n; k++) { v[k] = new float[11]; for (int i = 0; i < 11; i++) v[k][i] = rd.ReadSingle(); }
-                        var p = new List<float>(); var c = new List<float>(); for (int k = 0; k < ni; k++) { var q = v[indexed ? rd.ReadUInt16() : k]; for (int i = 0; i < 3; i++) { p.Add(q[i]); c.Add(q[8 + i]); } } if (Fittings.Own(key)) all[key] = (p.ToArray(), c.ToArray());
+                        var p = new List<float>(); var c = new List<float>(); for (int k = 0; k < ni; k++) { var q = v[indexed ? rd.ReadUInt16() : k]; for (int i = 0; i < 3; i++) { p.Add(q[i]); c.Add((float)Evening.ToLinear(q[8 + i])); } } if (Fittings.Own(key)) all[key] = (p.ToArray(), c.ToArray());
                     }
                 }
             }
             return all[want];
         }
 
-        // gone: the triangles of the old things; the boards, posts and awnings stay
-        [TestCase("bld_songcourt", 4 * 30, 6600)]
-        [TestCase("bld_songcourt2", 4 * 30 + 4 * 24 + 2, 10600)]
-        [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 12, 9200)]
-        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 12 + 4 * 24 + 2, 13200)]
+        // gone: the triangles of the old things, since U1063 also the floor, the stage and the benches; the posts and awnings stay
+        [TestCase("bld_songcourt", 4 * 30 + 8 * 12, 8400)]
+        [TestCase("bld_songcourt2", 4 * 30 + 8 * 12 + 4 * 24 + 2, 12000)]
+        [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 2 * 12, 9500)]
+        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 2 * 12 + 4 * 24 + 2, 13200)]
         [TestCase("bld_teahouse", 3 * 36 + 3 * 24 + 6 * 12, 7600)]
         [TestCase("bld_teahouse2", 3 * 36 + 2 * 24 + 6 * 12, 7600)]
         public void TheThingsAreMadeAnewWhereTheyStood(string type, int gone, int most)

@@ -8,9 +8,11 @@ namespace TerraMir.Core
     public static class Workplaces
     {
         // how each model is turned from the axes
-        static readonly Dictionary<string, double> TURNS = new Dictionary<string, double> { ["hall"] = -.1000, ["lumber"] = -.2793, ["gather"] = .3665, ["fisher"] = .0800, ["store"] = -.1300, ["portbank"] = .1500 };
+        static readonly Dictionary<string, double> TURNS = new Dictionary<string, double> { ["hall"] = -.1000, ["lumber"] = -.2793, ["gather"] = .3665, ["fisher"] = .0800, ["store"] = -.1300, ["portbank"] = .1500, ["market"] = -.0900, ["teahouse"] = -.0900 };
         // the kind of a model of village455.bytes (bld_lumber2: lumber), or null
         public static string Kind(string key) { if (key == null || !key.StartsWith("bld_", StringComparison.Ordinal)) return null; string k = key.Substring(4); if (k.EndsWith("2")) k = k.Substring(0, k.Length - 1); return TURNS.ContainsKey(k) ? k : null; }
+        // the market's goods and the tables of the tea house were drawn before (Core/Fittings): those parts go first
+        public static bool Dressed(string kind) => kind == "market" || kind == "teahouse";
         public static double Turn(string kind) => TURNS[kind];
         public static ICollection<string> Kinds => TURNS.Keys;
     }
@@ -26,7 +28,7 @@ namespace TerraMir.Core
         }
         static double[] Rounded(double x, double z, double rx, double rz, int n = 12) { var p = new double[n * 2]; for (int k = 0; k < n; k++) { double a = 2 * Math.PI * k / n; p[k * 2] = x + rx * Math.Cos(a); p[k * 2 + 1] = z + rz * Math.Sin(a); } return p; }
         // the sign of a trade, hung from wall toward +z
-        static void Tradesign(Sculpt m, double[] wall, string kind) => Hanging(m, wall, C(1, 0, 0), .175, .062, kind == "fisher" || kind == "portbank" ? LAGOON : SIGNCREAM, OAKEN, (b, y) =>
+        static void Tradesign(Sculpt m, double[] wall, string kind) => Hanging(m, wall, C(1, 0, 0), .175, .062, kind == "fisher" || kind == "portbank" || kind == "teahouse" ? LAGOON : SIGNCREAM, OAKEN, (b, y) =>
         {
             y += .0012; switch (kind)
             {
@@ -34,6 +36,8 @@ namespace TerraMir.Core
                 case "gather": Emblem(b, y, C(.760, .080, .050), Rounded(-.006, -.010, .029, .027)); Emblem(b, y + .0005, C(.930, .420, .300), Rounded(-.016, .000, .007, .009, 7)); Emblem(b, y + .0006, OAKEN, -.008, .012, -.003, .012, .003, .032, -.002, .032); Emblem(b, y + .0008, LEAFGREEN, .001, .022, .014, .016, .034, .026, .018, .036); break;
                 case "fisher": Emblem(b, y, SIGNCREAM, Rounded(.006, 0, .032, .017)); Emblem(b, y + .0005, SIGNCREAM, -.020, 0, -.046, .018, -.040, 0, -.046, -.018); Emblem(b, y + .0008, WROUGHT, Rounded(.024, .004, .004, .004, 7)); break;
                 case "store": Emblem(b, y, HONEYWOOD, -.034, -.030, .034, -.030, .034, .028, -.034, .028); foreach (double z in new[] { -.024, -.001, .022 }) Emblem(b, y + .0005, OAKEN, -.034, z - .003, .034, z - .003, .034, z + .003, -.034, z + .003); foreach (int s in new[] { -1, 1 }) Emblem(b, y + .0008, DARKWOOD, s * .030 - .004, -.030, s * .030 + .004, -.030, s * .030 + .004, .028, s * .030 - .004, .028); break;
+                case "market": Emblem(b, y, C(.900, .330, .040), 0, -.044, .017, .012, .011, .022, -.011, .022, -.017, .012); foreach (double z in new[] { -.018, -.002 }) Emblem(b, y + .0005, C(.620, .180, .020), -.007, z, .004, z, .004, z + .003, -.007, z + .003); foreach (int s in new[] { -1, 0, 1 }) Emblem(b, y + .0006, LEAFGREEN, s * .004 - .004, .018, s * .004 + .004, .018, s * .019 + .004, .046, s * .019 - .004, .046); break;
+                case "teahouse": Emblem(b, y, SIGNCREAM, -.030, .008, -.020, -.026, .014, -.026, .024, .008); Emblem(b, y + .0004, SIGNCREAM, .020, .002, .038, .002, .034, -.018, .015, -.018); Emblem(b, y + .0008, LAGOON, .021, -.003, .032, -.003, .029, -.013, .018, -.013); Emblem(b, y + .0008, C(.300, .110, .030), -.028, .006, -.026, .001, .020, .001, .022, .006); foreach (int s in new[] { -1, 1 }) Emblem(b, y + .0006, SIGNCREAM, s * .009 - .005, .015, s * .009 - .002, .015, s * .009 + .003, .027, s * .009 - .001, .040, s * .009 - .004, .040, s * .009, .027); break;
                 default: Emblem(b, y, LEAFGOLD, Rounded(0, 0, .038, .038, 16)); Emblem(b, y + .0005, Lit(LEAFGOLD, .72), Rounded(0, 0, .029, .029, 16)); for (int k = 0; k < 5; k++) { double a = Math.PI / 2 + 2 * Math.PI * k / 5, e = .62; Emblem(b, y + .0010, SIGNCREAM, 0, 0, .010 * Math.Cos(a - e), .010 * Math.Sin(a - e), .024 * Math.Cos(a), .024 * Math.Sin(a), .010 * Math.Cos(a + e), .010 * Math.Sin(a + e)); } break;
             }
         });
@@ -85,6 +89,63 @@ namespace TerraMir.Core
         // an oar that leans on a wall
         static void Leaningoar(Sculpt m, double[] foot, double[] top) { var d = Sculpt.Less(top, foot); m.Stick(new[] { foot, Plus(foot, d, .5), top }, new[] { .0105, .0095, .0085 }, HONEYWOOD, t => 1, 6); Posed(m, Plus(foot, d, .74), d, C(0, 0, 1), q => { Tooth(q, C(0, .080, 0), .0050, .0900, .0300, LAGOON); Tooth(q, C(0, .080, 0), .0056, .0120, .0306, SIGNCREAM); }); }
 
+        // a board with sharp edges: a quarter of the triangles of a Beam, for wide floors
+        static void Lightboard(Sculpt m, double[] o, double[] half, double[] c, int seed) { int from = m.Count; Tooth(m, o, half[0], half[1], half[2], c); Planks.Beam(m, from, o, half, c, seed + o[0] * 7 + o[2] * 29); }
+        // boards across the floor of a festival ground
+        internal static void Festivefloor(Sculpt m, Sculpt.Part q) { double hx = q.Half(0), top = q.Hi[1]; int n = (int)Math.Round(hx * 2 / .118); double w = hx / n; for (int k = 0; k < n; k++) Lightboard(m, C(q.Lo[0] + w * (2 * k + 1), top - .0115, q.Mid(2)), C(w - .0030, .0115, q.Half(2) + .010 * Sculpt.Dice(k, 9)), Lit(PORCHWOOD, .80 + .30 * Sculpt.Dice(k, 13)), 9790 + k); }
+        // the stage, the benches and the counters of the festival grounds, put together out of boards
+        internal static bool Festivewood(Sculpt m, Sculpt.Part q)
+        {
+            if (q.Faces != 12 || Cottages.Rgb(q.Col[0], q.Col[1], q.Col[2]) != 0xAE7954) return false; double x = q.Mid(0), z = q.Mid(2), hx = q.Half(0), hz = q.Half(2), low = q.Lo[1], top = q.Hi[1]; int seed = 9850 + (int)Math.Round(x * 40 + z * 90);
+            if (hx > .5)
+            {
+                int n = (int)Math.Round(hx * 2 / .110); double w = hx / n; for (int k = 0; k < n; k++) Lightboard(m, C(q.Lo[0] + w * (2 * k + 1), top - .0110, z), C(w - .0026, .0110, hz), Lit(HONEYWOOD, .84 + .28 * Sculpt.Dice(k, 9851)), 9860 + k); double mid = (low + top - .022) / 2, tall = (top - .022 - low) / 2;
+                int f = (int)Math.Round(hx * 2 / .080); double u = hx / f; foreach (int s in new[] { -1, 1 }) { for (int k = 0; k < f; k++) Tooth(m, C(q.Lo[0] + u * (2 * k + 1), mid, z + s * (hz - .018)), u - .0014, tall, .0080, Lit(PORCHWOOD, .78 + .22 * Sculpt.Dice(k, 9852 + s))); Beam(m, C(x + s * (hx - .018), mid, z), C(.0080, tall, hz - .012), Lit(PORCHWOOD, .86), 9890 + s, 2, .2); } Beam(m, C(x, top - .034, z + hz - .005), C(hx - .006, .0110, .0050), SIGNCREAM, 9895, 1, .3); return true;
+            }
+            if (hz < .07)
+            {
+                foreach (int s in new[] { -1, 1 }) { Beam(m, C(x, top - .0100, z + s * hz * .52), C(hx, .0100, hz * .46), Lit(HONEYWOOD, .90 + .18 * Sculpt.Dice(s + 2, seed)), seed + s, 1, .3); Beam(m, C(x + s * (hx - .050), (low + top - .020) / 2, z), C(.0130, (top - .020 - low) / 2, hz * .84), Lit(PORCHWOOD, .92), seed + 5 + s, 2, .3); } Beam(m, C(x, low + (top - low) * .42, z), C(hx - .052, .0130, .0090), Lit(PORCHWOOD, .84), seed + 9, 1, .3); return true;
+            }
+            if (hz > .25) { foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Beam(m, C(x + a * (hx - .030), (low + top) / 2 - .008, z + b * (hz - .030)), C(.0170, (top - low) / 2 - .008, .0170), Lit(PORCHWOOD, .94), seed + a + 3 * b, 1, .3); Beam(m, C(x, top - .0080, z), C(hx, .0080, hz), Lit(HONEYWOOD, 1), seed, 2, .3); return true; }
+            Stallboards(m, q, 0xC98A52, SIGNCREAM, seed); Beam(m, C(x, top - .0060, z), C(hx, .0060, hz), Lit(HONEYWOOD, 1), seed + 9, 1, .3); return true;
+        }
+        // upright boards round a counter, cream posts at its corners, a board to kick against
+        static void Stallboards(Sculpt m, Sculpt.Part q, int rgb, double[] trim, int seed)
+        {
+            foreach (int s in new[] { -1, 1 }) for (int side = 0; side < 2; side++) { double half = side == 0 ? q.Half(0) : q.Half(2), at = side == 0 ? q.Mid(2) + s * (q.Half(2) + .0050) : q.Mid(0) + s * (q.Half(0) + .0050); int n = (int)Math.Round(half * 2 / .070); double w = half / n; for (int k = 0; k < n; k++) { double u = (side == 0 ? q.Mid(0) : q.Mid(2)) - half + w * (2 * k + 1); Tooth(m, side == 0 ? C(u, q.Mid(1), at) : C(at, q.Mid(1), u), side == 0 ? w - .0016 : .0060, q.Half(1), side == 0 ? .0060 : w - .0016, Workshops.Tint(rgb, .88 + .20 * Sculpt.Dice(k + side * 9, seed + s))); } if (side == 0) Beam(m, C(q.Mid(0), q.Lo[1] + .020, at + s * .0080), C(half + .010, .0190, .0070), trim, seed + s, 1, .3); }
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Tooth(m, C(q.Mid(0) + a * (q.Half(0) + .002), q.Mid(1), q.Mid(2) + b * (q.Half(2) + .002)), .0150, q.Half(1), .0150, trim);
+        }
+        // the boards of a counter's top, along x
+        static void Countertop(Sculpt m, Sculpt.Part q, int seed) { int n = Math.Max(2, (int)Math.Round(q.Half(2) * 2 / .090)); double w = q.Half(2) / n; for (int k = 0; k < n; k++) Beam(m, C(q.Mid(0) + .006 * (Sculpt.Dice(k, seed) - .5), q.Mid(1), q.Lo[2] + w * (2 * k + 1)), C(q.Half(0), q.Half(1), w - .0014), Lit(HONEYWOOD, .86 + .26 * Sculpt.Dice(k, seed + 1)), seed + k, 2, .3); }
+        // a parasol of striped cloth with a scalloped edge; o: the middle of its edge
+        static void Teaparasol(Sculpt m, double[] o, double r, double high, double[] cloth)
+        {
+            const int N = 12, R = 4; for (int g = 0; g < N; g++)
+            {
+                double a0 = 2 * Math.PI * g / N, a1 = 2 * Math.PI * (g + 1) / N; var c = g % 2 == 0 ? cloth : SIGNCREAM; double[] P(double t, double w) { double a = a0 + (a1 - a0) * w, k = t * r * (1 - .035 * 4 * w * (1 - w) * t); return C(o[0] + Math.Cos(a) * k, o[1] + high * (1 - Math.Pow(t, 1.35)), o[2] + Math.Sin(a) * k); }
+                foreach (int side in new[] { 1, -1 })
+                {
+                    int f = m.Count; for (int i = 0; i <= R; i++) for (int j = 0; j <= 2; j++) { double t = (double)i / R, w = j / 2.0, a = a0 + (a1 - a0) * w; var up = Sculpt.Unit(C(Math.Cos(a) * high * (.35 + t), r, Math.Sin(a) * high * (.35 + t))); m.Corner(Plus(P(t, w), up, side * .0016), C(up[0] * side, up[1] * side, up[2] * side), c, (side > 0 ? 1.04 : .66) * (j == 1 ? 1 : .93)); }
+                    for (int i = 0; i < R; i++) for (int j = 0; j < 2; j++) { int k = f + i * 3 + j; if (side > 0) { if (i > 0) m.Face(k, k + 1, k + 3); m.Face(k + 1, k + 4, k + 3); } else { if (i > 0) m.Face(k, k + 3, k + 1); m.Face(k + 1, k + 3, k + 4); } }
+                    int e = m.Count; for (int j = 0; j <= 4; j++) { double w = j / 4.0, a = a0 + (a1 - a0) * w, drop = .018 + .026 * Math.Sin(Math.PI * w); var p = P(1, w); var n = C(Math.Cos(a) * side, 0, Math.Sin(a) * side); m.Corner(Plus(p, n, .0014), n, c, side > 0 ? .98 : .66); m.Corner(Plus(C(p[0], p[1] - drop, p[2]), n, .0014), n, c, side > 0 ? .86 : .60); } for (int j = 0; j < 4; j++) { int k = e + j * 2; if (side > 0) { m.Face(k, k + 2, k + 1); m.Face(k + 2, k + 3, k + 1); } else { m.Face(k, k + 1, k + 2); m.Face(k + 2, k + 1, k + 3); } }
+                }
+            }
+            Orb(m, C(o[0], o[1] + high + .012, o[2]), .0150, .0190, .0150, y => LEAFGOLD, 8, 6);
+        }
+        // a slate on an easel, with chalk on it
+        static void Pricelist(Sculpt m, double[] o, double turn, int seed) => Posed(m, o, C(0, 1, 0), C(Math.Sin(turn), 0, Math.Cos(turn)), q =>
+        {
+            foreach (int s in new[] { -1, 1 }) { Slat(q, C(s * .082, 0, .050), C(s * .062, .270, -.010), C(0, 0, 1), .0100, .0090, HONEYWOOD, seed + s); Slat(q, C(s * .074, 0, -.080), C(s * .060, .262, -.018), C(0, 0, 1), .0080, .0070, OAKEN, seed + 3 + s); } Posed(q, C(0, .160, .0220), C(0, .975, -.222), C(0, .222, .975), v =>
+            {
+                Tooth(v, C(0, 0, 0), .0700, .0880, .0060, HONEYWOOD); Tooth(v, C(0, 0, .0040), .0610, .0790, .0040, C(.050, .085, .070)); for (int k = 0; k < 4; k++) { double y = .050 - .032 * k, l = .026 + .014 * Sculpt.Dice(k, seed); Tooth(v, C(-.012 - (.040 - l), y, .0082), l, .0030, .0006, SIGNCREAM); Tooth(v, C(.040, y, .0082), .0090, .0030, .0006, k % 2 == 0 ? C(.900, .420, .080) : SIGNCREAM); }
+            });
+        });
+        // an open crate heaped with round fruit
+        static void Fruitcrate(Sculpt m, double[] o, double turn, int seed, double[] one, double[] two, double r)
+        {
+            Crate(m, o, .098, .042, .072, turn, seed, true); double co = Math.Cos(turn), si = Math.Sin(turn); int nx = (int)Math.Floor(.170 / (r * 1.95)), nz = (int)Math.Floor(.118 / (r * 1.95)); for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) { double u = (i - (nx - 1) * .5) * r * 1.95, v = (k - (nz - 1) * .5) * r * 1.95, up = .080 + .010 * Sculpt.Dice(i + 5 * k, seed); var c = Sculpt.Dice(i * 3 + k, seed + 1) < .7 ? one : two; Orb(m, C(o[0] + co * u + si * v, o[1] + up, o[2] - si * u + co * v), r, r * .92, r, h => Lit(c, .86 + .24 * h), 8, 6); }
+        }
+
         // draws what only this trade has, and takes those parts out of the list; the rest is a house like the others
         static void Workplace(Sculpt m, string kind, List<Sculpt.Part> parts, List<int> rest, double deck, double[] trim)
         {
@@ -96,7 +157,7 @@ namespace TerraMir.Core
             Each(q => q.Faces == 21 && q.Lo[1] > .9 && q.Half(0) < .03, q => { m.Stick(new[] { C(q.Mid(0), q.Lo[1], q.Mid(2)), C(q.Mid(0), q.Hi[1], q.Mid(2)) }, new[] { .0120, .0090 }, trim, t => 1, 7); Orb(m, C(q.Mid(0), q.Hi[1] + .010, q.Mid(2)), .0190, .0190, .0190, y => LEAFGOLD, 9, 6); });
             // corner posts that were left in rough wood
             Each(q => q.Faces == 12 && Rgb(q) == 0xE9C995 && q.Half(1) > .20 && q.Half(0) < .035 && q.Half(2) < .035, q => Beam(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), C(.0215, q.Half(1), .0215), trim, seed, 1, .30));
-            Each(q => q.Faces == 24 && Is(q.Half(0), q.Half(2), .002) && q.Half(0) < .055 && q.Half(1) > .25, q => Ropedpost(m, q.Mid(0), q.Mid(2), deck, q.Hi[1], q.Half(0) * .96, kind == "fisher" ? q.Hi[1] - .050 : Math.Min(q.Hi[1] - .16, deck + .36)));
+            Each(q => q.Faces == 24 && Is(q.Half(0), q.Half(2), .002) && q.Half(0) > .020 && q.Half(0) < .055 && q.Half(1) > .24, q => Ropedpost(m, q.Mid(0), q.Mid(2), deck, q.Hi[1], q.Half(0) * .96, kind == "fisher" ? q.Hi[1] - .050 : Math.Min(q.Hi[1] - .16, deck + .36)));
             // casks: the hoops go, the staves are drawn anew
             Each(q => q.Faces == 30 && q.Half(1) < .012 && Is(q.Half(0), q.Half(2), .012), q => { }); Each(q => q.Faces == 60 && Is(q.Half(1), .097, .006), q => Garrison.Cask(m, q.Mid(0), deck, q.Mid(2), q.Half(0) * .98, .190, seed));
             switch (kind)
@@ -123,6 +184,13 @@ namespace TerraMir.Core
                 case "crates":
                     Each(q => q.Faces == 24 && Is(q.Half(1), .200) && q.Half(0) > .10 && q.Half(0) < .20, q => { Crate(m, C(q.Mid(0), q.Lo[1], q.Mid(2)), .128, .098, .114, 0, seed, false); Crate(m, C(q.Mid(0) + .006, q.Lo[1] + .205, q.Mid(2) + .004), .118, .092, .106, .22, seed + 5, false); });
                     Each(q => q.Faces == 12 && Is(q.Half(1), .100) && q.Half(0) > .07 && q.Half(0) < .17 && Rgb(q) == 0xF8DAA0, q => Crate(m, C(q.Mid(0), q.Lo[1], q.Mid(2)), q.Half(0) * .94, .096, q.Half(2) * .94, 0, seed, false)); Each(q => q.Faces == 12 && Is(q.Half(1), .105) && q.Half(0) < .04 && Rgb(q) == 0x167D82, q => { }); break;
+                case "market":
+                    foreach (var q in parts.FindAll(w => w.Faces == 12 && Is(w.Half(1), .155) && w.Half(0) > .20)) { parts.Remove(q); Stay(q); Stallboards(m, q, Rgb(q), trim, seed += 5); }
+                    Each(q => q.Faces == 12 && Is(q.Half(1), .025, .002) && q.Half(0) > .25, q => Countertop(m, q, seed)); Fruitcrate(m, C(-.420, deck, .455), .10, 9811, C(.760, .090, .040), C(.880, .460, .070), .0245); Fruitcrate(m, C(.400, deck, .460), -.14, 9812, C(.880, .400, .040), C(.930, .620, .100), .0290); Pricelist(m, C(-.150, deck, .560), .20, 9813); break;
+                case "teahouse":
+                    Each(q => q.Faces == 12 && Is(q.Half(1), .074) && Is(q.Half(0), q.Half(2), .002) && q.Lo[1] > .7, q => Teaparasol(m, C(q.Mid(0), q.Lo[1] + .012, q.Mid(2)), q.Half(0) * 1.02, q.Half(1) * 1.9, Rgb(q) == 0x35B9B0 || q.Col[2] > q.Col[0] ? Lit(LAGOON, 1.1) : C(.850, .230, .120)));
+                    var shelf = parts.Find(q => q.Faces == 12 && Is(q.Half(1), .023, .002) && q.Half(0) > .25 && q.Half(2) < .12); if (shelf != null) { parts.Remove(shelf); Countertop(m, shelf, 9821); for (int k = 0; k < 6; k++) { double jx = shelf.Mid(0) - .225 + .090 * k, r = .0230 + .0040 * Sculpt.Dice(k, 9822), h = .058 + .020 * Sculpt.Dice(k, 9823); var glaze = k % 3 == 0 ? LAGOON : k % 3 == 1 ? C(.800, .250, .080) : SIGNCREAM; Ornaments.Put(m, w => Turn(w, new[,] { { r * .80, 0 }, { r, h * .16 }, { r, h * .74 }, { r * .72, h * .88 }, { r * .72, h * .92 }, { r * .86, h * .93 }, { r * .84, h * 1.06 }, { r * .22, h * 1.10 }, { r * .24, h * 1.22 }, { 0, h * 1.26 } }, 10, (i, a) => i < 3 ? glaze : i < 5 ? Lit(glaze, .8) : HONEYWOOD), C(jx, shelf.Hi[1], shelf.Mid(2) - .010), 1); } }
+                    break;
                 case "portbank":
                     var vault = parts.Find(q => q.Faces == 12 && Rgb(q) == 0x427B86); var coin = parts.Find(q => q.Faces == 36);
                     if (vault != null && coin != null)
@@ -137,7 +205,7 @@ namespace TerraMir.Core
                     // the shutters of its window
                     Each(q => q.Faces == 12 && Rgb(q) == 0x97CFB4, q => { }); Each(q => q.Faces == 12 && Rgb(q) == 0xED7256 && Is(q.Half(1), .115), q => Louvred(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), C(0, 0, 1), q.Half(0) * 1.05, q.Half(1), 0xED7256, seed)); goto case "crates";
             }
-            var at = kind == "lumber" || kind == "gather" ? parts.Find(q => q.Faces == 12 && q.Half(1) > .15 && Is(q.Half(0), .0235, .002) && q.Mid(0) > .2 && q.Mid(2) > .4) : null; if (at != null) Tradesign(m, C(at.Hi[0], at.Hi[1] - .075, at.Mid(2)), kind); if (kind == "store") { var near = parts.Find(q => q.Faces == 49); Tradesign(m, C(.420, .600, .575), kind); }
+            var at = kind == "lumber" || kind == "gather" ? parts.Find(q => q.Faces == 12 && q.Half(1) > .15 && Is(q.Half(0), .0235, .002) && q.Mid(0) > .2 && q.Mid(2) > .4) : null; if (at != null) Tradesign(m, C(at.Hi[0], at.Hi[1] - .075, at.Mid(2)), kind); if (kind == "store") Tradesign(m, C(.420, .600, .575), kind); if (kind == "market") Tradesign(m, C(.704, .800, .484), kind); if (kind == "teahouse") Tradesign(m, C(.146, .545, .373), kind);
         }
     }
 }
