@@ -265,7 +265,7 @@ namespace TerraMir
             for (int k = 0; k < c.Length; k++)
             {
                 if (glass[k] == Quayside.NONE) continue; Quayside.Light best = null; double near = 1e9; foreach (var l in found) { double d = (l.X - v[k].x) * (l.X - v[k].x) + (l.Y - v[k].y) * (l.Y - v[k].y) + (l.Z + v[k].z) * (l.Z + v[k].z); if (l.Kind == glass[k] && d < near) { near = d; best = l; } }
-                on[k] = new Vector4(on[k].x, on[k].y, 40, best == null || best.Kind == Quayside.LANTERN ? -1 : -1 - (float)Quayside.Turn(best.X, best.Y, best.Z)); c[k].a = 0;
+                on[k] = new Vector4(on[k].x, on[k].y, 40, best == null || best.Kind == Quayside.LANTERN ? -1 : -1 - (float)Quayside.Turn(best.X, best.Y, best.Z)); if (glass[k] == Quayside.PANE) { var day = new Color((float)Quayside.BYDAY[0], (float)Quayside.BYDAY[1], (float)Quayside.BYDAY[2]); c[k] = gamma ? day.gamma : day; } c[k].a = 0;
             }
             m.colors = c; m.SetUVs(1, on); all.AddRange(found);
         }

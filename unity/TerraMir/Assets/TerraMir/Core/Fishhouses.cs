@@ -40,6 +40,7 @@ namespace TerraMir.Core
             if (q.Faces == 12 && q.Mid(0) < -.25 && q.Mid(0) > -.45 && q.Mid(2) < 0 && q.Half(1) < .06 && q.Lo[1] > 1.3 && q.Half(0) < .15) return true;               // the chimney's cap
             if (house == 1 && q.Faces == 12 && Is(0xF3DFAB) && q.Half(0) < .3) return true;                                                                          // the wall of the little gable
             if (q.Faces == 80 && (Is(0x759761) || Is(0x528F37))) { Herds.Tuft(m, q); return true; } if (q.Faces == 20 && Is(0xF0DCB2) || q.Faces == 80 && (Is(0xF5BA38) || Is(0xFFE8BD))) { Herds.Blossoms(m, q); return true; }
+            if (q.Faces == 12 && (Is(0xFFDB86) || Is(0xFFDF97)) && Math.Min(q.Half(0), q.Half(2)) < .04) Herds.Curtained(m, q, house);      // step U1046
             return false;
         }
     }
@@ -48,6 +49,12 @@ namespace TerraMir.Core
     {
         static readonly double[] HARBOURWOOD = { .175, .085, .040 }, LIMEBOARD = { .780, .620, .370 }, NETWOOD = { .440, .225, .090 };
 
+        // a window: curtains and bars before the page's pane, which stays the evening's light (step U1046)
+        internal static void Curtained(Sculpt m, Sculpt.Part q, int house)
+        {
+            bool side = q.Half(0) < q.Half(2); double nx = side ? Math.Sign(q.Mid(0)) : 0, nz = side ? 0 : Math.Sign(q.Mid(2)), wide = side ? q.Half(2) : q.Half(0), high = q.Half(1); var o = C(side ? (nx > 0 ? q.Hi[0] : q.Lo[0]) : q.Mid(0), q.Mid(1), side ? q.Mid(2) : nz > 0 ? q.Hi[2] : q.Lo[2]);
+            Joinery.Veil(m, new[] { o[0], o[1], o[2], nx, nz, wide, high }, house * 5 + (int)Math.Abs(q.Mid(0) * 40)); foreach (bool up in new[] { true, false }) Beam(m, C(o[0] + nx * .0080, o[1], o[2] + nz * .0080), up ? C(side ? .0040 : .0060, high, side ? .0060 : .0040) : C(side ? .0040 : wide, .0060, side ? wide : .0040), HARBOURWOOD, 6790, 1, .3);
+        }
         internal static void Tuft(Sculpt m, Sculpt.Part q) => Crowns.Clump(m, C(q.Mid(0), q.Lo[1] + q.Half(1) * .9, q.Mid(2)), C(q.Half(0) * 1.25, q.Half(1) * 1.35, q.Half(2) * 1.25), C(.085, .300, .050), (int)(q.Mid(0) * 300));
         internal static void Blossoms(Sculpt m, Sculpt.Part q)
         {

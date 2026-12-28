@@ -18,6 +18,7 @@ namespace TerraMir.Core
             foreach (int h in LANTERNS) if (Near(h, r, g, b)) return LANTERN;
             return NONE;
         }
+        public static readonly double[] BYDAY = { .30, .52, .58 };         // step U1046: how such a pane looks by day, when no light burns behind it (linear)
         // the lamp of a building: beside the observatory's door (step U798; the same paint is on the pennants of others), and from step U998 on those of the yards, which stayed dark: on the shipyard, before the
         // people's hall and the inn, and by the door of every workshop, store and market that has grown. type: its name in the mesh files, with or without «bld_»
         public static int Lamp(string type)
