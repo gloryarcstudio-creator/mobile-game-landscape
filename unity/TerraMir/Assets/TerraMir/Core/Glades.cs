@@ -20,5 +20,12 @@ namespace TerraMir.Core
             if (land.Dry == null || land.Climate == null || land.Climate[c] != Dweller.SAND || land.Heights[c] < 2) return 0; int i = c % land.W, j = c / land.W; double full = TerraMath.SStep(.54, .66, Lawn.Noise(i * .21 + 71, j * .21 + 15)); if (full <= 0) return 0;
             double dry = land.Heights[c] > 2 ? 1 : land.Dry(c); return dry < .6 || Volcano.On(land) && TerraMath.JsHypot(i + .5 - Volcano.X0, j + .5 - Volcano.Z0) < Volcano.BLEAK + 1.5 ? 0 : full * dry;
         }
+
+        // Step U1011: on the open ground of the jungle stand fields of torch ginger, pink and cream (Undergrowth.TORCH). How thick they stand in a cell, 0 to 1
+        public static double Torches(LandShape land, int c)
+        {
+            if (land.Dry == null || land.Climate == null || land.Climate[c] != Dweller.JUNGLE || land.Heights[c] < 2) return 0; int i = c % land.W, j = c / land.W; double full = TerraMath.SStep(.55, .67, Lawn.Noise(i * .24 + 23, j * .24 + 91)); if (full <= 0) return 0;
+            double dry = land.Heights[c] > 2 ? 1 : land.Dry(c); return dry < .6 ? 0 : full * dry;
+        }
     }
 }

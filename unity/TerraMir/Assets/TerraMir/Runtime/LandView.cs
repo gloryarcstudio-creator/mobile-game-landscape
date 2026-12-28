@@ -494,7 +494,8 @@ namespace TerraMir
         {
             if (turf == null || landMat == null || inlandMap != null && Time.frameCount % 15 != 0) return; uint h = 2166136261; var heights = Land.Heights; for (int c = 0; c < heights.Length; c++) h = (h ^ (uint)(heights[c] + (Land.Bld[c] != 0 || Land.Path[c] != 0 ? 64 : 0))) * 16777619; if (inlandMap != null && h == inlandOf) return; inlandOf = h;
             if (inlandMap == null) { inlandMap = new Texture2D(Land.W, Land.H, TextureFormat.RGBA32, false, true) { name = "Вглубь от моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; inlandPx = new Color32[Land.N]; landMat.SetTexture("_Inland", inlandMap); }
-            for (int c = 0; c < Land.N; c++) { double rich = Glades.Rich(Land, c, out int kind); byte v = Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)0 : (byte)(rich * 255); inlandPx[c] = new Color32((byte)(turf.Dry(c) * 255), kind == Lawn.POPPY ? v : (byte)0, kind == Lawn.CORNFLOWER ? v : (byte)0, Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)255 : (byte)(255 - 255 * Glades.Golden(Land, c))); } inlandMap.SetPixels32(inlandPx); inlandMap.Apply(false, false);
+            for (int c = 0; c < Land.N; c++) { double rich = Glades.Rich(Land, c, out int kind); if (rich <= 0 && (rich = Glades.Torches(Land, c)) > 0) kind = Lawn.POPPY;      // step U1011: the shader paints that field pink in the jungle
+                byte v = Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)0 : (byte)(rich * 255); inlandPx[c] = new Color32((byte)(turf.Dry(c) * 255), kind == Lawn.POPPY ? v : (byte)0, kind == Lawn.CORNFLOWER ? v : (byte)0, Land.Bld[c] != 0 || Land.Path[c] != 0 ? (byte)255 : (byte)(255 - 255 * Glades.Golden(Land, c))); } inlandMap.SetPixels32(inlandPx); inlandMap.Apply(false, false);
         }
 
         // step U750: the climate of the lands for one more material (the boulders'); false: not known yet

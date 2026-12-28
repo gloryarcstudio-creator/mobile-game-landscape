@@ -9,7 +9,7 @@ namespace TerraMir.Core
 {
     public sealed class Undergrowth
     {
-        public const int FERN = 15, MONSTERA = 16, CALADIUM = 17, HELICONIA = 18, AGAVE = 19, PEAR = 20, BARREL = 21, HEATHER = 22, EDELWEISS = 23, HOUSELEEK = 24, COWBERRY = 25, DOGWOOD = 26, OATS = 27;       // go on from the kinds of Strewn
+        public const int FERN = 15, MONSTERA = 16, CALADIUM = 17, HELICONIA = 18, AGAVE = 19, PEAR = 20, BARREL = 21, HEATHER = 22, EDELWEISS = 23, HOUSELEEK = 24, COWBERRY = 25, DOGWOOD = 26, OATS = 27, TORCH = 28;       // go on from the kinds of Strewn
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .13, LARGE = 1.7, DRY = LandShape.WATER + .17;      // above the wash of the waves, as in Strewn
 
@@ -46,11 +46,17 @@ namespace TerraMir.Core
             int look = land.Climate == null ? 0 : land.Climate[c]; if (look == Dweller.SAND) { Plain(); return; }
             if ((look == Dweller.ROCK || look == Dweller.SNOW) && !green) { Hardy(look == Dweller.SNOW); return; }
             if (!Jungle(c) || land.Obj[c] >= 10 || land.Rock[c] != 0) return; bool tree = land.Obj[c] == Flora.T_TREE; if (land.Obj[c] != 0 && !tree) return;
+            if (Torches(tree)) return;
             double wealth = Lawn.Noise(i * .29 + 13, j * .29 + 57), family = Lawn.Noise(i * .19 + 3, j * .19 + 29); int n = tree ? 3 : Own(c, 6) < (wealth > .5 ? .80 : .22) ? wealth > .6 && Own(c, 7) < .5 ? 2 : 1 : 0;
             for (int q = 0; q < n; q++)
             {
                 double pick = Own(c, 8 + q) < .7 ? family : Own(c, 12 + q); int kind = pick < .42 ? FERN : pick < .56 ? MONSTERA : pick < .70 ? CALADIUM : HELICONIA, s = 20 + q * 6; double w = 2.1 * q + 6.28 * Own(c, 16);
                 if (tree) Stand(kind, i + .5 + Math.Cos(w) * .47, j + .5 + Math.Sin(w) * .47, s, .17); else Stand(kind, i + (q == 0 ? .1 : .5) + .4 * Own(c, s + 2), j + .1 + .8 * Own(c, s + 3), s, .20);
+            }
+            // step U1011: the torch ginger, up to four in a cell; where a field is full nothing else finds room
+            bool Torches(bool tree)
+            {
+                double full = Glades.Torches(land, c); if (full <= 0 || tree) return false; for (int q = 0; q < 4; q++) if (Own(c, 100 + q) < full * 1.1) Stand(TORCH, i + .10 + .5 * (q % 2) + .30 * Own(c, 104 + q), j + .10 + .5 * (q / 2) + .30 * Own(c, 108 + q), 112 + q * 2, .17); return full > .45;
             }
             // step U985: tufts of the golden grass, one in each quarter of the cell where the field is full, and up to two more
             void Plain()
@@ -71,16 +77,16 @@ namespace TerraMir.Core
             {
                 if (land.Stream != null && land.Stream.Wet(x, z) || land.Lava != null && land.Lava.Wet(x, z)) return false; double y = land.SampleY(x, z); if (y < DRY) return false;
                 for (int k = 0; k < 6; k++) { double w = Math.PI * k / 3; if (Math.Abs(land.SampleY(x + Math.Cos(w) * reach, z + Math.Sin(w) * reach) - y) > LEVEL) return false; }
-                double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (kind >= AGAVE) for (int k = into.Count - 1; k >= 0 && into[k].Cell == inPatch; k--) if (into[k].Kind != Strewn.MARRAM && into[k].Kind != Strewn.STALKS && TerraMath.JsHypot(into[k].X - wx, into[k].Z - wz) < (kind == OATS ? .14 : .30)) return false;
+                double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (kind >= AGAVE) for (int k = into.Count - 1; k >= 0 && into[k].Cell == inPatch; k--) if (into[k].Kind != Strewn.MARRAM && into[k].Kind != Strewn.STALKS && TerraMath.JsHypot(into[k].X - wx, into[k].Z - wz) < (kind == OATS ? .14 : kind == TORCH ? .22 : .30)) return false;
                 into.Add(new Lawn.Sprig { X = wx, Y = y, Z = wz, Size = LARGE * (.82 + .36 * Own(c, s)), Turn = Math.PI * 2 * Own(c, s + 1), Wood = 0, Kind = kind, Cell = inPatch }); return true;
             }
         }
 
-        static readonly Sculpt[] models = new Sculpt[(OATS - FERN + 1) * MODELS];
+        static readonly Sculpt[] models = new Sculpt[(TORCH - FERN + 1) * MODELS];
         // one of the models of a kind (null for any other kind), made once
         public static Sculpt Model(int kind, int which)
         {
-            if (kind < FERN || kind > OATS) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
+            if (kind < FERN || kind > TORCH) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - FERN) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
             switch (kind)
             {
                 case FERN: Fern(m, which); break;
@@ -95,6 +101,7 @@ namespace TerraMir.Core
                 case HOUSELEEK: Houseleek(m, which); break;
                 case COWBERRY: Cowberry(m, which); break;
                 case DOGWOOD: Dogwood(m, which); break;
+                case TORCH: Torch(m, which); break;
                 default: Oats(m, which); break;
             }
             return models[at] = m;
@@ -260,6 +267,25 @@ namespace TerraMir.Core
                     double w = 2 * Math.PI * k / n + turn, far = r * .42, cx = x + Math.Cos(w) * far, cz = z + Math.Sin(w) * far, cy = high * .955; var pink = seed % 3 == 1 ? C(.93, .55, .07) : C(.84, .12, .34); int c = m.Corner(C(cx, cy, cz), C(0, 1, 0), C(.95, .72, .18)), ring = m.Count;
                     for (int s = 0; s < 10; s++) { double a = 2 * Math.PI * s / 10, f = r * (s % 2 == 0 ? .30 : .17); m.Corner(C(cx + Math.Cos(a) * f, cy + f * .55, cz + Math.Sin(a) * f), C(Math.Cos(a) * .4, 1, Math.Sin(a) * .4), pink, s % 2 == 0 ? 1.1 : .85); } for (int s = 0; s < 10; s++) m.Face(c, ring + s, ring + (s + 1) % 10);
                 }
+            }
+        }
+
+        // the torch ginger: long leaves in a fan, and over them on bare stalks the flowers, each a cone of waxy bracts in rings, the outer ones bent down
+        static void Torch(Sculpt m, int which)
+        {
+            var foot = C(.035, .150, .030); var tip = C(.120, .400, .060); var deep = which == 1 ? C(.82, .16, .22) : which == 2 ? C(.86, .42, .44) : C(.74, .045, .20); var pale = which == 1 ? C(.96, .60, .50) : which == 2 ? C(.96, .90, .80) : C(.93, .38, .52); var stem = C(.10, .26, .05);
+            for (int k = 0; k < 7; k++) { double own = Sculpt.Dice(k, which + 131); Leaf(m, 2.4 * k + which, .012, .022, .045 + .030 * own, .200 + .050 * own, 1.25 - .35 * own, 1.15, t => .031 * Math.Pow(Math.Sin(Math.PI * Math.Min(1, .10 + .90 * t)), .8), 4, foot, tip, .28, .82 + .30 * own, .22, .007); }
+            for (int f = 0; f < 3; f++)
+            {
+                double own = Sculpt.Dice(f, which + 141), w = 2.2 * f + which * 1.3, co = Math.Cos(w), si = Math.Sin(w), lean = .030 + .045 * own, h = f == 0 ? .345 : .235 + .070 * own, size = f == 0 ? 1.1 : .86 + .2 * own, x = co * (.012 + lean), z = si * (.012 + lean), light = .90 + .16 * own;
+                for (int s = 0; s < 2; s++) { double r = .0045, ax = s == 0 ? -si * r : co * r, az = s == 0 ? co * r : si * r; var n = Sculpt.Unit(C(s == 0 ? co : -si, .5, s == 0 ? si : co)); int a = m.Corner(C(co * .012 - ax, -.01, si * .012 - az), n, stem, .8), b = m.Corner(C(co * .012 + ax, -.01, si * .012 + az), n, stem, .8), d = m.Corner(C(x + ax, h, z + az), n, stem), e = m.Corner(C(x - ax, h, z - az), n, stem); m.Face(a, b, d); m.Face(a, d, e); }
+                foreach (var (many, up, r, steep, l, half, at) in new[] { (7, .000, .006, -.15, .050, .0150, .0), (6, .008, .009, .65, .046, .0135, .35), (5, .018, .007, 1.10, .042, .0110, .7), (3, .026, .003, 1.40, .038, .0090, 1.0) })
+                    for (int k = 0; k < many; k++)
+                    {
+                        // one bract: narrow at its foot, a rounded point; its sides stand up a little
+                        double a = 2 * Math.PI * (k + at) / many + own * 3, ca = Math.Cos(a), sa = Math.Sin(a), cs = Math.Cos(steep), sn = Math.Sin(steep); double[] P(double t, double s) { double u = (r + l * t * cs) * size, y = h + (up + l * t * sn + .006 * Math.Abs(s)) * size, b = half * s * size; return C(x + ca * u - sa * b, y, z + sa * u + ca * b); }
+                        var g = Sculpt.Unit(C(-ca * sn * .8 + ca * .3, cs + .5, -sa * sn * .8 + sa * .3)); int p0 = m.Corner(P(0, 0), g, deep, .80 * light), p1 = m.Corner(P(.58, 1), g, Mix(deep, pale, .45), light), p2 = m.Corner(P(1, 0), g, pale, 1.06 * light), p3 = m.Corner(P(.58, -1), g, Mix(deep, pale, .45), .94 * light); m.Face(p0, p1, p2); m.Face(p0, p2, p3);
+                    }
             }
         }
 
