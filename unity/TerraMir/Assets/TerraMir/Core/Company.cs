@@ -7,13 +7,14 @@ namespace TerraMir.Core
     public sealed class Company
     {
         public enum Way { Go, Swim, Fly }
-        const double UP = .9, DOWN = .45, FLOWN = .25, GOES = .12;    // so high over the ground it flies, below that no longer; so fast it is one that flies and not one that sits on a roof; so fast it is on its way
+        public const double GOES = .12; const double UP = .9, DOWN = .45, FLOWN = .25;    // so high over the ground it flies, below that no longer; so fast it is one that flies and not one that sits on a roof; so fast it is on its way
         const double LEAST = 1.25, MOST = 9, SMALL = .32, PERCH = .55;
 
         bool high, flown; double sank;
         public Way How { get; private set; }
         public bool High => high;                                       // it is in the air just now
         public bool Under { get; private set; }                         // it is under the water
+        public bool Perched;                                            // step U1014: it sits on a trunk or a bough (Boles.Holds), and Turn is outwards
         public double Pace, Size, Turn = double.NaN, X, Y, Z, Above;          // how fast it goes; how large it is, 0: not known; which way it faces, NaN: not known; the point the camera looks at; how high over the ground or the water it is
 
         // its middle at x, y, z; floor: the ground there, or the bottom of the water

@@ -73,6 +73,8 @@ Shader "TerraMir/Foliage"
             {
                 float size = length(float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21)), more = .6 * _LeafLens;
                 o.apart = max(distance(_WorldSpaceCameraPos.xz, at.xz) / (_Crown.z * size + more), abs(_WorldSpaceCameraPos.y - at.y - .5 * (_Crown.x + _Crown.y) * size) / (.5 * (_Crown.y - _Crown.x) * size + more));
+                // step U1014: the wood stays, dissolving upwards, or whoever sits on its bark hangs in the air; not right before the lens
+                if (v.texcoord1.z > 5.5 && v.texcoord1.z < 6.5) o.apart = max(o.apart, 1.3 * (1 - .24 * smoothstep(lerp(_Crown.x, _Crown.y, .06), lerp(_Crown.x, _Crown.y, .42), v.vertex.y)) * smoothstep(.75, 1.05, -UnityObjectToViewPos(v.vertex).z / _LeafLens));
             }
             #endif
         }

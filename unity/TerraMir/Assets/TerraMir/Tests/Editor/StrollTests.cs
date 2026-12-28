@@ -36,6 +36,28 @@ namespace TerraMir.Tests
             Begin(); Go(12, 0); double yaw = s.Yaw; for (int k = 0; k < 20; k++) { rot += Math.PI; Go(.7, 1); Assert.Less(Off(s.Yaw, yaw), .01, "still at the same side after " + k); }
         }
 
+        [Test]
+        public void BesideOneThatStandsItStaysBeforeTheFace()
+        {
+            // it breathes and shifts from one leg to the other: that led the camera round behind it in half a minute
+            x = z = rot = 0; s = new Stroll(); s.Begin(0, 1, 0, 0, .75); double yaw = s.Yaw; Assert.Less(Off(yaw, .75), .01);
+            for (int k = 0; k < 40; k++) { x = k % 2 * .04; z = k % 3 * .03; Go(1, 0); Assert.Less(Off(s.Yaw, yaw), .05, "second " + k); }
+            Go(12, 1); Assert.Less(Off(s.Yaw, Math.PI), .15, "it goes: the camera goes behind it");
+            Begin(); Go(2, 0); Assert.Less(Off(s.Yaw, Math.PI), .01, "whoever is met from behind is followed as before");
+        }
+
+        [Test]
+        public void TheCrownInWhichItSitsHidesNothing()
+        {
+            // a crown round it, as large as .9: from within one sees out, from without it is an obstacle; the trunk stands at one side, there the look back is free
+            Func<double, double, double, double, double, double, double, double> crown = (px, py, pz, ux, uy, uz, far) => { double d = Math.Sqrt(px * px + pz * pz); return d < .9 || pz < -.3 ? far : Math.Min(far, d - .9); };
+            foreach (bool bower in new[] { true, false })
+            {
+                x = z = rot = 0; s = new Stroll { Open = crown, Bower = bower }; s.Fit(0, 1.7, .1, 0, 12); s.Begin(0, 1, 0, 0, .75); Go(5, 0);
+                if (bower) Assert.Less(Off(s.Yaw, .75), .05, "from outside, where it can be seen"); else Assert.Greater(Off(s.Yaw, .75), .3, "before: round to the trunk");
+            }
+        }
+
         // a wall across the way at z = -1.5 from the west to the east, so high over the feet
         static Func<double, double, double, double, double, double, double, double> Wall(double high, double half = 1e9, double back = 1.5) => (px, py, pz, ux, uy, uz, far) =>
         {

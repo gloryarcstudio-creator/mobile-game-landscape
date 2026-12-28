@@ -73,6 +73,19 @@ namespace TerraMir.Core
             x += (mx + dx * more) * k; z += (mz + dz * more) * k;
         }
 
+        // step U1014: whether something small at x, y, z (as drawn) sits on a trunk or a bough of it, and which way is outwards there: from that side one comes to it on a walk, or the trunk stands between
+        const double HOLDS = .60, FOOT = .10;
+        public bool Holds(double x, double y, double z, out double turn)
+        {
+            turn = 0; TerraMath.Unwarp(x, z, out double gx, out double gz); int ci = (int)Math.Floor(gx), cj = (int)Math.Floor(gz); double best = HOLDS;
+            for (int j = cj - 1; j <= cj + 1; j++) for (int i = ci - 1; i <= ci + 1; i++)
+            {
+                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); if (!Knows(Kind(land, c))) continue; var p = Flora.Place(land, c, 1); double h = y - p.Y; if (h < FOOT || h > p.Scale * STEP * (RINGS - 1) || !Middle(c, p.Scale, h, out double mx, out double mz)) continue;
+                double dx = x - p.X - mx, dz = z - p.Z - mz, off = Hyp(dx, dz) - Bark(c, p.Scale, h, dx, dz); if (off < best) { best = off; turn = Math.Atan2(dx, dz); }
+            }
+            return best < HOLDS;
+        }
+
         // a coat of paint on the trunk from the ground up to the height high (of a tree of size 1): corners in the page's space, the ground at 0, turned with the tree
         public bool Band(string kind, double high, Sculpt m, double[] col)
         {

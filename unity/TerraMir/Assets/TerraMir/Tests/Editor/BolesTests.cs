@@ -37,6 +37,17 @@ namespace TerraMir.Tests
         int Cell(string kind) => Enumerable.Range(0, land.N).First(c => Boles.Kind(land, c) == kind);
 
         [Test]
+        public void WhoeverHoldsOnToATrunkIsSeenFromItsSide()
+        {
+            var t = Pole(.10, .2); boles.Add("jungle", t.pos, t.tri); int c = Enumerable.Range(land.W * 3, land.N - land.W * 6).First(q => q % land.W > 3 && q % land.W < land.W - 3 && Boles.Kind(land, q) == "jungle" && Enumerable.Range(0, 25).Count(n => Boles.Kind(land, q + n % 5 - 2 + (n / 5 - 2) * land.W) == "jungle") == 1); var p = Flora.Place(land, c, 1); double h = .35;
+            for (int k = 0; k < 8; k++)
+            {
+                double a = k * Math.PI / 4 - 3; Assert.IsTrue(boles.Middle(c, p.Scale, h, out double mx, out double mz)); double r = .10 * p.Scale + .03, x = p.X + mx + Math.Sin(a) * r, z = p.Z + mz + Math.Cos(a) * r;
+                Assert.IsTrue(boles.Holds(x, p.Y + h, z, out double turn), "side " + k); Assert.Less(Math.Abs(Stroll.Wrap(turn - a)), .12, "side " + k); Assert.IsFalse(boles.Holds(x, p.Y + .02, z, out _), "on the ground"); r += .35; Assert.IsTrue(boles.Holds(p.X + mx + Math.Sin(a) * r, p.Y + h, p.Z + mz + Math.Cos(a) * r, out turn), "on a bough"); Assert.Less(Math.Abs(Stroll.Wrap(turn - a)), .12); r += .35; Assert.IsFalse(boles.Holds(p.X + mx + Math.Sin(a) * r, p.Y + h, p.Z + mz + Math.Cos(a) * r, out _), "beside it");
+            }
+        }
+
+        [Test]
         public void ATrunkIsMeasuredWhereItIs()
         {
             var (pos, tri) = Pole(.09, .08); boles.Add("meadow", pos, tri); int c = Cell("meadow"); double rot = Flora.Place(land, c, 1).Rot; Assert.IsTrue(boles.Knows("meadow")); Assert.IsFalse(boles.Knows("birch"));

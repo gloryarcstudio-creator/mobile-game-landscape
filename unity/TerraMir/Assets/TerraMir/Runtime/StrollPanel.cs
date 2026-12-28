@@ -30,7 +30,7 @@ namespace TerraMir
         // as the notebook sees it just now (Core/SightTouch)
         Company Beast(Company b, double dt)
         {
-            var t = View.Touch; if (t == null || t.K < 0) return b; TerraMath.Unwarp(t.X, t.Z, out double gx, out double gz); double floor = View.Land.Inb((int)System.Math.Floor(gx), (int)System.Math.Floor(gz)) ? View.Land.SampleY(gx, gz) : 0; b.Set(t.X, t.Y, t.Z, t.Size, floor, t.Turn, t.Pace, dt); return b;
+            var t = View.Touch; if (t == null || t.K < 0) return b; TerraMath.Unwarp(t.X, t.Z, out double gx, out double gz); double floor = View.Land.Inb((int)System.Math.Floor(gx), (int)System.Math.Floor(gz)) ? View.Land.SampleY(gx, gz) : 0; double turn = t.Turn; b.Perched = false; if (t.Size < .6 && t.Pace <= Company.GOES && t.Y > floor + .12 && View.Land.Boles != null && View.Land.Boles.Holds(t.X, t.Y, t.Z, out double bark)) { turn = bark; b.Perched = true; } b.Set(t.X, t.Y, t.Z, t.Size, floor, turn, t.Pace, dt); return b;
         }
         // the nearest animal that has not been visited lately
         void NextBeast() { var t = View.Touch; if (t == null) return; seeking = true; t.Answer = Touched; t.Another(k => !met.Contains(k) && Company.Stays(View.Notebook.List[k].k)); }
