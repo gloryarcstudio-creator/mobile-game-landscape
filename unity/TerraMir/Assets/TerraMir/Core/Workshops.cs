@@ -10,9 +10,9 @@ namespace TerraMir.Core
     public static class Workshops
     {
         // the colours of the roofs laid anew: those of the page (sRGB)
-        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C } };
+        static readonly Dictionary<string, int> ROOFS = new Dictionary<string, int> { { "weaver", 0x7D6AA8 }, { "bakery", 0xA8553A }, { "carpenter", 0x7F5A3C }, { "sawmill", 0x7A5137 }, { "tools", 0x5F6F76 } };      // the last two: step U1041
         // mesh: the name of the model, with or without what stands before it; −1: its roof is the page's
-        public static int Roof(string mesh) { string s = mesh.Substring(mesh.LastIndexOf(' ') + 1); return s.StartsWith("bld_", StringComparison.Ordinal) && ROOFS.TryGetValue(s.Substring(4), out int c) ? c : -1; }
+        public static int Roof(string mesh) { string s = mesh.Substring(mesh.LastIndexOf(' ') + 1); return s.StartsWith("bld_", StringComparison.Ordinal) && ROOFS.TryGetValue(s.Substring(4).TrimEnd('2'), out int c) ? c : -1; }
         // a colour in a shade, linear; the shade is that of the colour as painted, so that a brush finds the colour under it again
         internal static double[] Tint(int rgb, double shade) { double One(int c) => Evening.ToLinear(Math.Min(1, c * shade / 255)); return new[] { One(rgb >> 16 & 255), One(rgb >> 8 & 255), One(rgb & 255) }; }
     }
@@ -22,14 +22,14 @@ namespace TerraMir.Core
         // a roof of two slopes: its ridge runs along u, v is the way across it. Wide: half the house; Over, End: how far it reaches over the walls and over the gables
         sealed class Roofing
         {
-            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top; public int Rgb;
-            public double Reach => Wide + Over; public double From => U0 - End; public double To => U1 + End;
+            public bool AlongX; public double U0, U1, Mid, Wide, Over, End, Eave, Top, Far, Low; public int Rgb;      // Far, Low: the slope on the +v side, where it is longer than the other: how far it reaches, how low
+            public double Reach(int side) => side > 0 && Far > 0 ? Far : Wide + Over; double Foot(int side) => side > 0 && Far > 0 ? Low : Eave; double Rise(int side, double t) => (Top - Foot(side)) / Reach(side) * (.62 + .76 * t); public double From => U0 - End; public double To => U1 + End;
             public double[] P(double u, double y, double v) => AlongX ? C(u, y, Mid + v) : C(Mid + v, y, u);
             public double[] Way(double u, double y, double v) => AlongX ? C(u, y, v) : C(v, y, u);
-            public double Y(double v) { double t = 1 - Math.Min(1, Math.Abs(v) / Reach); return Eave + (Top - Eave) * (.62 * t + .38 * t * t); }
+            public double Y(double v) { int s = v > 0 ? 1 : -1; double t = 1 - Math.Min(1, Math.Abs(v) / Reach(s)); return Foot(s) + (Top - Foot(s)) * (.62 * t + .38 * t * t); }
             // on the slope of one side (−1, 1): t from the eave to the ridge, h over it
-            public double[] On(int side, double u, double t, double h) { double k = (Top - Eave) / Reach * (.62 + .76 * t), l = Math.Sqrt(1 + k * k), v = Reach * (1 - t); return P(u, Y(v) + h / l, side * (v + h * k / l)); }
-            public double[] Up(int side, double t) { double k = (Top - Eave) / Reach * (.62 + .76 * t); return Sculpt.Unit(Way(0, 1, side * k)); }
+            public double[] On(int side, double u, double t, double h) { double k = Rise(side, t), l = Math.Sqrt(1 + k * k), v = Reach(side) * (1 - t); return P(u, Y(side * v) + h / l, side * (v + h * k / l)); }
+            public double[] Up(int side, double t) { double k = Rise(side, t); return Sculpt.Unit(Way(0, 1, side * k)); }
         }
         enum Laid { Shake, Beaver, Point }
 
@@ -44,7 +44,7 @@ namespace TerraMir.Core
                         m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2);
                     }
                 }
-            int across = Math.Max(4, (int)Math.Round((r.To - r.From) / wide)); foreach (int s in new[] { -1, 1 }) Tiles(m, (u, t, h) => r.On(s, u, t, h), r.From, r.To, rows, across, r.Rgb, kind, seed + s);
+            int across = Math.Max(4, (int)Math.Round((r.To - r.From) / wide)); foreach (int s in new[] { -1, 1 }) Tiles(m, (u, t, h) => r.On(s, u, t, h), r.From, r.To, s > 0 && r.Far > 0 ? (int)Math.Round(rows * r.Reach(1) / r.Reach(-1)) : rows, across, r.Rgb, kind, seed + s);
             // the ridge: round tiles, each over the end of the next
             int caps = Math.Max(5, (int)Math.Round((r.To - r.From) / .105)); for (int k = 0; k < caps; k++) { double a = r.From + (r.To - r.From) * k / caps, b = r.From + (r.To - r.From) * (k + 1) / caps + (k == caps - 1 ? 0 : .010); m.Stick(new[] { r.P(a, r.Top + .0020, 0), r.P(b, r.Top + .0020, 0) }, new[] { .0225, .0275 }, Workshops.Tint(r.Rgb, .84 + .20 * Sculpt.Dice(k, seed + 7)), t => 1, 8); }
             // the boards along the gables and under the eaves, a finial at each end of the ridge
@@ -91,7 +91,7 @@ namespace TerraMir.Core
                 m.Corner(p[0], n, boards, light * .92); m.Corner(p[1], n, boards, light * .80); m.Corner(p[2], n, boards, light * .80); m.Corner(p[3], n, boards, light * .92); m.Face(o, o + 1, o + 2); m.Face(o, o + 2, o + 3); var mid = r.P(u, (foot + r.Top) / 2, (v0 + v1) / 2); Planks.Board(m, o, C(0, 1, 0), r.Way(0, 0, 1), mid, k * 3.7 + seed);
             }
             double At(double v) => r.Y(v) - .020; double[] W(double y, double v) => r.P(u + end * .0150, y, v); Slat(m, W(foot + .008, -half), W(foot + .008, half), n, .0210, .0120, trim, seed + 5); Slat(m, W(foot, 0), W(At(0), 0), n, .0170, .0095, trim, seed + 6);
-            foreach (int s in new[] { -1, 1 }) Slat(m, W(foot + .020, s * half * .16), W(At(half * .56) - .004, s * half * .56), n, .0150, .0080, trim, seed + 7 + s);
+            foreach (int s in new[] { -1, 1 }) Slat(m, W(foot + .020, s * half * .16), W(At(s * half * .56) - .004, s * half * .56), n, .0150, .0080, trim, seed + 7 + s);
         }
 
         // posts at the corners of a house, a sill and a plate all round; the braces are the house's own
@@ -106,6 +106,24 @@ namespace TerraMir.Core
         }
         // timbers on one wall: pairs of ends along it and up. x: the wall looks along x and stands at `at`
         static void Struts(Sculpt m, bool x, double at, int way, double wide, double[] c, int seed, params double[][] ends) { foreach (var e in ends) { double o = at + way * .0050; double[] a = x ? C(o, e[1], e[0]) : C(e[0], e[1], o), b = x ? C(o, e[3], e[2]) : C(e[2], e[3], o); Slat(m, a, b, x ? C(way, 0, 0) : C(0, 0, way), wide, .0105, c, seed++); } }
+
+        // a wall of round logs from a to b, whose colour is a shade of the wall's own (Workshops.Tint), so that the brush of Core/Paintwork finds it; the ends show their rings
+        static void Loglaid(Sculpt m, double[] a, double[] b, double r, int rgb, int seed)
+        {
+            var d = Sculpt.Less(b, a); double l = Math.Sqrt(Rounding.Dot(d, d)), own = .88 + .16 * Sculpt.Dice(seed, 7); Posed(m, a, d, C(0, 1, 0), q => Turn(q, new[,] { { 0, 0 }, { r * .50, 0 }, { r * .92, 0 }, { r * .92, 0 }, { r, .0045 }, { r, l - .0045 }, { r * .92, l }, { r * .92, l }, { r * .50, l }, { 0, l } }, 10, (k, w) => { int e = Math.Min(k, 9 - k); return e == 0 ? HEARTWOOD : e == 1 ? Lit(SAPWOOD, .80) : e == 2 ? SAPWOOD : Workshops.Tint(rgb, own * (.80 + .26 * Sculpt.Dice(Math.Round(w * 1.5915), seed))); }));
+        }
+        // four walls of them round a house, notched into one another at the corners; holes: which wall (0 front, 1 back, 2 left, 3 right), from where to where along it and up
+        static void Loghouse(Sculpt m, double x0, double x1, double z0, double z1, double y0, double y1, double r, int rgb, int seed, params double[][] holes)
+        {
+            double step = r * 1.98, past = .058; for (int wall = 0; wall < 4; wall++)
+            {
+                bool x = wall < 2; double at = wall == 0 ? z1 : wall == 1 ? z0 : wall == 2 ? x0 : x1, from = (x ? x0 : z0) - past, to = (x ? x1 : z1) + past; int n = 0; for (double y = y0 + r + (x ? 0 : step / 2); y < y1 + r * .4; y += step, n++)
+                {
+                    var cut = new List<double[]>(); foreach (var h in holes) if ((int)h[0] == wall && y + r * .7 > h[3] && y - r * .7 < h[4]) cut.Add(h); cut.Sort((p, q) => p[1].CompareTo(q[1])); double begin = from; void Lay(double a, double b) { if (b - a > .03) Loglaid(m, x ? C(a, y, at) : C(at, y, a), x ? C(b, y, at) : C(at, y, b), r * (.96 + .06 * Sculpt.Dice(n, seed + wall)), rgb, seed + wall * 40 + n * 3 + (int)(a * 7)); }
+                    foreach (var h in cut) { Lay(begin, h[1]); begin = h[2]; } Lay(begin, to);
+                }
+            }
+        }
 
         static readonly double[] TARRED = { .165, .078, .032 }, CLAYWASH = { .70, .47, .27 }, BAKED = { .78, .37, .085 };
 
@@ -210,5 +228,59 @@ namespace TerraMir.Core
             if (q.Mid(0) > .5 && q.Half(2) > .3) { for (int k = 0; k < 3; k++) Beam(m, C(q.Mid(0) - q.Half(0) * .667 + q.Half(0) * .667 * k, q.Mid(1), q.Mid(2) + .02 * (Sculpt.Dice(k, 4781) - .5)), C(q.Half(0) * .32, .0290, q.Half(2)), Lit(k % 2 == 0 ? PINEWOOD : HONEYWOOD, .95 + .15 * Sculpt.Dice(k, 4782 + (int)(q.Mid(1) * 100))), 4783 + k + (int)(q.Mid(1) * 100), 2, .2); return true; }
             return false;
         }
+
+        // ---- step U1041: the sawmill, a house of logs with the saw before its wall and a log on the sled before the saw
+        internal static bool Sawhouse(Sculpt m, Sculpt.Part q)
+        {
+            if (q.Faces != 12) return false; if (q.Hi[1] > 1.0 && q.Half(0) > .5)
+            {
+                var r = new Roofing { AlongX = true, U0 = -.75, U1 = .75, Mid = -.20, Wide = .445, Over = .135, End = .125, Eave = .590, Top = 1.100, Rgb = 0x7A5137 }; Roofed(m, r, Laid.Shake, 8, .096, DARKWOOD, 4801); foreach (int e in new[] { -1, 1 }) Gablewall(m, r, e, .600, PINEWOOD, DARKWOOD, 4840 + e);
+                Walled(m, C(-.800, -.030, -.675), C(.800, .034, .275), 1, .1600, FIELDSTONES, 4850, .0090); Loghouse(m, -.745, .745, -.620, .220, .034, .590, .0400, 0xA07A55, 4860, C5(0, .250, .576, .205, .455), C5(2, -.362, -.038, .205, .455), C5(3, -.350, -.050, 0, .468));
+                // the log on its sled, the wedges that hold it, and what the saw leaves
+                foreach (double x in new[] { -.640, -.160 }) { Beam(m, C(x, .024, .400), C(.0240, .0240, .1150), OAKEN, 4900 + (int)(x * 50)); foreach (int s in new[] { -1, 1 }) Beam(m, C(x, .062, .400 + s * .078), C(.0180, .0170, .0160), PINEWOOD, 4903 + s); }
+                Timber(m, C(-.770, .108, .400), C(-.030, .108, .400), .0640, .0580, 4910); Ornaments.Put(m, b => Turn(b, new[,] { { .125, 0 }, { .094, .020 }, { .046, .040 }, { 0, .046 } }, 13, (k, w) => Lit(C(.84, .62, .30), .90 + .20 * Sculpt.Dice(k * 3, w * 5)), (k, w) => .82 + .30 * Sculpt.Dice(Math.Round(w * 2.07), 4911), .55), C(-.400, 0, .318), 1); return true;
+            }
+            if (q.Half(1) < .035 && q.Half(0) > .29 && q.Half(0) < .31 && q.Mid(2) > .4) { int own = (int)Math.Round(q.Mid(1) * 100 + q.Mid(2) * 10); for (int k = 0; k < 2; k++) Beam(m, C(q.Mid(0) + .024 * (Sculpt.Dice(k, own) - .5), q.Mid(1), q.Mid(2) + (k - .5) * q.Half(2)), C(q.Half(0), .0290, q.Half(2) * .48), Lit(k == own % 2 ? PINEWOOD : HONEYWOOD, .94 + .16 * Sculpt.Dice(k, own + 1)), 4920 + own + k, 2, .2); return true; }
+            return false;
+        }
+        static double[] C5(double a, double b, double c, double d, double e) => new[] { a, b, c, d, e };
+
+        // ---- the toolmaker's: a boarded shop whose slate roof comes down over the forge, the anvil and the grindstone before it
+        internal static bool Toolshop(Sculpt m, Sculpt.Part q)
+        {
+            if (q.Faces == 12 && q.Half(0) > .7 && q.Hi[1] > .9)
+            {
+                var r = new Roofing { AlongX = true, U0 = -.75, U1 = .55, Mid = -.35, Wide = .350, Over = .105, End = .115, Eave = .566, Top = .945, Far = .735, Low = .598, Rgb = 0x5F6F76 }; Roofed(m, r, Laid.Beaver, 6, .086, OAKEN, 5001); foreach (int e in new[] { -1, 1 }) Gablewall(m, r, e, .600, PINEWOOD, OAKEN, 5040 + e);
+                for (int k = 0; k < 3; k++) Beam(m, C(-.100, .624 + .045 * k, .006), C(.650, .0220, .0080), Lit(PINEWOOD, .92 + .10 * Sculpt.Dice(k, 5050)), 5051 + k); Framed(m, -.75, .55, -.70, 0, .036, .600, .0300, OAKEN, 5060); Walled(m, C(-.786, -.030, -.736), C(.586, .038, .036), 1, .1500, FIELDSTONES, 5070, .0090);
+                for (int k = 1; k < 8; k++) { double z = -.70 + .70 * k / 8; if (z > -.50 && z < -.20) continue; foreach (int s in new[] { -1, 1 }) Struts(m, true, s < 0 ? -.75 : .55, s, .0090, OAKEN, 5080 + k, C4(z, .070, z, .570)); } for (int k = 1; k < 9; k++) Batten(m, C(-.75 + 1.30 * k / 9, .070, -.703), C(-.75 + 1.30 * k / 9, .570, -.703), .0090, .0075, OAKEN, 5090 + k);
+                // the beam under the front of the roof with its two posts, each on a stone, and a sign at the end
+                Beam(m, C(-.100, .592, .300), C(.735, .0220, .0220), OAKEN, 5100); foreach (double x in new[] { -.750, .550 }) { Beam(m, C(x, .022, .280), C(.0520, .0260, .0520), Lit(FIELDSTONE, 1.1), 5101, 1, .5); Beam(m, C(x, .310, .290), C(.0270, .2700, .0270), OAKEN, 5102 + (int)(x * 9), 2, .4); double way = x < 0 ? 1 : -1; Slat(m, C(x + way * .010, .440, .290), C(x + way * .150, .580, .290), C(0, 0, 1), .0160, .0130, OAKEN, 5105); }
+                Hanging(m, C(.580, .520, .290), C(1, 0, 0), .195, .062, BUTTERCUP, OAKEN, (b, y) => Ornaments.Put(b, u => Horseshoe(u, C(.16, .17, .19)), C(0, y, 0), 1.05));
+                // the forge: a hearth of bricks with its coals, a copper hood, the chimney through the roof
+                Walled(m, C(-.650, 0, .030), C(-.350, .190, .240), 3, .0850, BRICKWORK, 5120, .0040); Beam(m, C(-.500, .200, .135), C(.1640, .0130, .1180), Lit(FIELDSTONE, 1.1), 5121, 1, .5); for (int k = 0; k < 11; k++) { double w = 2.4 * k, d = .030 + .0075 * k; Orb(m, C(-.500 + Math.Cos(w) * d * .9, .222, .135 + Math.Sin(w) * d * .62), .0230, .0160, .0210, y => k % 3 == 0 ? C(.95, .34, .06) : k % 3 == 1 ? C(.62, .13, .03) : C(.055, .045, .045), 6, 4); }
+                m.Stick(new[] { C(-.500, .395, .110), C(-.500, .410, .110), C(-.500, .500, .098), C(-.500, .690, .094) }, new[] { .1420, .1380, .0900, .0660 }, COPPER, t => 1.05 - .25 * t, 10); Walled(m, C(-.565, .640, .030), C(-.435, 1.010, .160), 5, .0800, BRICKWORK, 5140, .0040); foreach (double y in new[] { 1.018, 1.046 }) Beam(m, C(-.500, y, .095), C(y < 1.03 ? .0800 : .0900, .0140, y < 1.03 ? .0800 : .0900), Lit(BRICKWORK[0], 1.05), 5141, 1, .5); Beam(m, C(-.500, 1.061, .095), C(.0460, .0020, .0460), C(.030, .022, .020), 5142, 1); return true;
+            }
+            if (q.Faces == 12 && q.Half(0) < .04 && q.Mid(2) > .24 && q.Mid(2) < .32 && q.Hi[1] > .6) return true;      // the page's posts
+            if (q.Faces == 32) { Timber(m, C(.350, -.010, .600), C(.350, .262, .600), .1380, .1240, 5150); m.Stick(Circle(C(.350, .205, .600), .1300, 18), Even(19, .0060), WROUGHT, t => 1.2, 5); return true; }
+            if (q.Faces == 48)
+            {
+                const double X = -.450, Y = .300, Z = .620; Posed(m, C(X, Y, Z), C(0, 0, 1), C(0, 1, 0), b => Turn(b, new[,] { { 0, -.0360 }, { .060, -.0360 }, { .185, -.0350 }, { .196, -.0280 }, { .199, 0 }, { .196, .0280 }, { .185, .0350 }, { .060, .0360 }, { 0, .0360 } }, 22, (k, w) => Lit(MILLSTONE, .90 + .20 * Sculpt.Dice(k * 5, Math.Round(w * 4)))));
+                m.Stick(new[] { C(X, Y, Z - .128), C(X, Y, Z + .150) }, new[] { .0130, .0130 }, WROUGHT, t => 1.2, 8); m.Stick(new[] { C(X, Y, Z + .146), C(X + .060, Y - .048, Z + .146) }, new[] { .0090, .0090 }, WROUGHT, t => 1.2, 6); m.Stick(new[] { C(X + .060, Y - .048, Z + .140), C(X + .060, Y - .048, Z + .192) }, new[] { .0110, .0120 }, HONEYWOOD, t => 1.1, 7);
+                foreach (int s in new[] { -1, 1 }) { double z = Z + s * .088; foreach (int e in new[] { -1, 1 }) Slat(m, C(X + e * .150, 0, z), C(X, Y + .022, z), C(0, 0, s), .0180, .0140, OAKEN, 5160 + s + e * 3); Beam(m, C(X, .090, z), C(.1300, .0150, .0110), OAKEN, 5165 + s); }
+                Beam(m, C(X, .064, Z), C(.1500, .0500, .0600), PINEWOOD, 5170, 2, .3); Inlay(m, X, .1150, Z, .1360, .0480, RAINWATER); return true;
+            }
+            if (q.Faces == 12 && q.Half(0) < .03 && q.Mid(2) > .45 && q.Mid(0) < -.4) return true;                        // the posts of its stone
+            if (q.Faces == 12 && q.Mid(2) < .06 && q.Mid(2) > 0 && q.Half(2) < .025)
+            {
+                double x = q.Mid(0); if (q.Half(0) > .3) { Beam(m, C(-.180, .500, .022), C(.180, .0170, .0110), OAKEN, 5180); return true; } if (q.Hi[1] < .36) return true;
+                if (x < -.3) { x = -.300; m.Stick(new[] { C(x, .505, .042), C(x, .440, .040) }, new[] { .0130, .0110 }, HONEYWOOD, t => 1.05, 7); Beam(m, C(x, .345, .040), C(.0150, .0950, .0040), BURNISH, 5181, 1, .5); return true; }                                                    // a file
+                if (x < 0) { m.Stick(new[] { C(-.190, .510, .042), C(-.190, .290, .042) }, new[] { .0110, .0120 }, HONEYWOOD, t => 1.05, 7); Beam(m, C(-.190, .285, .044), C(.0560, .0230, .0220), WROUGHT, 5182, 1, .4); return true; }                                                          // a hammer
+                Posed(m, C(-.070, .455, .034), C(0, 0, 1), C(-1, 0, 0), b => Ornaments.Put(b, u => Horseshoe(u, C(.30, .24, .19)), C(0, 0, 0), 1.15)); return true;
+            }
+            if (q.Faces == 12 && q.Mid(0) > .7 && q.Hi[1] < .25) { Crate(m, C(.790, 0, .100), .1150, .0850, .1000, .22, 5190, true); for (int k = 0; k < 12; k++) Orb(m, C(.790 + (k % 4 - 1.5) * .046, .140 + .018 * Sculpt.Dice(k, 5191), .100 + (k / 4 - 1) * .052), .0290, .0240, .0270, y => Lit(C(.075, .070, .075), .8 + .6 * Sculpt.Dice(k, 5192)), 6, 4); return true; }
+            return false;
+        }
+        // a ring of points round an upright axis, closed
+        static double[][] Circle(double[] o, double r, int n) { var p = new double[n + 1][]; for (int k = 0; k <= n; k++) p[k] = C(o[0] + Math.Cos(2 * Math.PI * k / n) * r, o[1], o[2] + Math.Sin(2 * Math.PI * k / n) * r); return p; }
     }
 }

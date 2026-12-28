@@ -68,7 +68,7 @@ namespace TerraMir.Core
                 case "weaver": if (Herds.WeaverHouse(m, q)) return true;                                     // step U1040 (Core/Workshops); step U780 (Core/Wares)
                     if (q.Faces == 32) { Wares.Yarn(m, q); return true; }
                     if (q.Faces != 12 || q.Half(1) < .1) return false; if (q.Half(2) < .011) { Wares.Cloth(m, q); return true; } if (At(.675, .32, -.1)) { Wares.Loom(m, q); return true; } return false;
-                case "tools": if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
+                case "tools": if (q.Faces == 12 && At(.35, .24, .6) || !Herds.Toolshop(m, q)) { } else return true; if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
                 case "carpenter": if (Herds.JoinersShop(m, q)) return true; if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
                 case "museum": if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
                 case "quarry": return Stoneyard.Instead(m, q);                                             // step U785
@@ -85,7 +85,7 @@ namespace TerraMir.Core
                 case "feastgrove": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Grove(m, q);      // step U789
                 case "dyefair": if (Festivities.Floor(q)) Festivities.Frame(m); return Festivities.Fair(m, q);
                 case "apiary": if (!Courtyard.Slab(q)) return false; Courtyard.Lawn(m, q.Col); return true;
-                case "sawmill": if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
+                case "sawmill": if (Herds.Sawhouse(m, q)) return true; if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
                     return q.Faces == 18 && At(.6, .93, -.5);
