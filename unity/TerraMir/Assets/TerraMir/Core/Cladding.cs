@@ -19,6 +19,10 @@ namespace TerraMir.Core
             new Stuff { Col = 0, Row = 3, Size = 1, Strength = .9 },   // step U1021: a single leaf from its foot to its tip (Core/Leafage)
         };
 
+        // step U1022: yellow is straw only where there is straw (the feeder, the haystack, the hive, the target, the baskets), and a green flag or a painted picture is no foliage. name: what a decoration's model is called
+        static readonly string[] STRAW = { "dec_29", "dec_30", "dec_41", "dec_80", "bare_80", "dec_84", "bare_84" }, NOLEAF = { "dec_34", "dec_57", "bare_57" };
+        public static int Suits(string name, int what) { bool One(string[] of) => Array.IndexOf(of, name.Substring(name.LastIndexOf(' ') + 1)) >= 0; return what == THATCH && !One(STRAW) || what == LEAVES && One(NOLEAF) ? NONE : what; }
+
         // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across; little: a decoration, whose green is a
         // tree's crown and whose white is paper or linen (step U695)
         public static int Of(double r, double g, double b, double up, double wide, double high, bool little = false)

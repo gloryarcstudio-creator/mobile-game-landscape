@@ -30,6 +30,7 @@ namespace TerraMir
             if (bal == null || lamp == null) { Debug.LogError("TerraMir: stagemesh.bytes lacks the balalaika or the lantern"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };
             lampMat = new Material(unlit) { enableInstancing = true };
+            if (View.Land.ArtRevision >= 455) lamp = BuildingView.Glass(Herds.GAZEBO_LAMP, gamma);      // step U1022: the glass of the new lantern
             var l = Evening.Lin(0xffd27a);
             lampMat.SetVector("_Color", new Vector4((float)l[0], (float)l[1], (float)l[2], 1));
         }

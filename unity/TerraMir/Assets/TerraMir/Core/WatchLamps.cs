@@ -8,7 +8,7 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         public const int GLOWS = 0xffe9a8; public const double HANGS = .0890;                // the colour of its glass; how far its foot is under the point it hangs from (at size 1)
-        internal static void WatchLamp(Sculpt m)
+        public static void WatchLamp(Sculpt m)
         {
             double[] iron = C(.040, .038, .042); var glow = Evening.Lin(GLOWS); const int N = 8; double[,] rim = { { .0120, -.0800 }, { .0200, -.0760 }, { .0205, -.0480 }, { .0110, -.0320 } }; int from = m.Count, rows = rim.GetLength(0);
             for (int k = 0; k < rows; k++) for (int s = 0; s < N; s++) { double a = 2 * Math.PI * s / N; m.Corner(C(Math.Sin(a) * rim[k, 0], rim[k, 1], Math.Cos(a) * rim[k, 0]), C(Math.Sin(a), 0, Math.Cos(a)), glow, 1); }

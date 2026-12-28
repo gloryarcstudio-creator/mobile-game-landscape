@@ -30,6 +30,7 @@ namespace TerraMir
             if (book == null || page == null || lamp == null) { Debug.LogError("TerraMir: storymesh.bytes lacks the book, the page or the lamp"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };
             lampMat = new Material(unlit) { enableInstancing = true };
+            if (View.Land.ArtRevision >= 455) lamp = BuildingView.Glass(Herds.STORY_LAMP, gamma);      // step U1022: the glass of the new lantern
             var l = Evening.Lin(0xffd27a);
             lampMat.SetVector("_Color", new Vector4((float)l[0], (float)l[1], (float)l[2], 1));
         }

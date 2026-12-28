@@ -226,7 +226,7 @@ namespace TerraMir
             {
                 if (wall != null && t >= own) { int f = (t - own) / 3; var q = Cladding.STUFF[wall.What[f]]; for (int k = 0; k < 3; k++) { int e = (k == 0 ? 0 : 3 - k) + f * 3; uv[t + k] = new Vector2((float)wall.Uv[e * 2], (float)wall.Uv[e * 2 + 1]); on.Add(new Vector4(q.Col, q.Row, wall.What[f], 1)); c[t + k].a = (float)q.Strength; } continue; }
                 for (int k = 0; k < 3; k++) { p[k * 3] = v[t + k].x; p[k * 3 + 1] = v[t + k].y; p[k * 3 + 2] = -v[t + k].z; }
-                var paint = gamma ? c[t] : c[t].gamma; int what = Cladding.Face(p, paint.r, paint.g, paint.b, at, fine); if (what == Cladding.TILES && !roof) what = Cladding.NONE; var s = Cladding.STUFF[what];
+                var paint = gamma ? c[t] : c[t].gamma; int what = Cladding.Face(p, paint.r, paint.g, paint.b, at, fine); if (what == Cladding.TILES && !roof) what = Cladding.NONE; if (fine < 1) what = Cladding.Suits(m.name, what); var s = Cladding.STUFF[what];
                 for (int k = 0; k < 3; k++) { uv[t + k] = new Vector2((float)at[k * 2], (float)at[k * 2 + 1]); on.Add(new Vector4(s.Col, s.Row, what, 1)); c[t + k].a = (float)s.Strength; }
             }
             m.uv = uv; m.SetUVs(1, on); m.colors = c;
