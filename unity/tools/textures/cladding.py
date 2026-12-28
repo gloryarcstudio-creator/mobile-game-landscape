@@ -126,6 +126,19 @@ def birch(n=896):
     return r
 
 
+
+def leaf(n=896):   # step U1021: one leaf (Core/Leafage), its foot below: a light rib, veins that bend towards the tip, one half darker than the other
+    u, v = place(n)
+    x = u - .5
+    side = np.abs(x) * 2
+    r = np.where(x > 0, 1.06, .90) * (.90 + .16 * v) * (1 - .20 * side ** 3)
+    way = (v - .50 * side + .10 * side * side) * 8 + np.where(x > 0, .5, 0)
+    off = np.abs(way - np.round(way))
+    r *= 1 + .10 * np.cos(way * 2 * np.pi)
+    r += .30 * np.clip(1 - off / .085, 0, 1) * (1 - .75 * side) * (v < .97)
+    return r + .62 * np.clip(1 - np.abs(x) / (.034 * (1.15 - v)), 0, 1)
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else '../../TerraMir/Assets/TerraMir/Resources/TerraMir/Textures'
     source = Image.open(folder + '/VillageSurfaces.png').convert('RGB')
@@ -145,7 +158,7 @@ def main():
         print('%-8s sewn over %3d px, its size times %.3f, difference %.3f, brightest %.2f' % (name, over, r.shape[0] / (size * .96), cost, r.max() * 2))
         twice = Image.fromarray(np.tile(full, (2, 2))).resize((450, 450), Image.LANCZOS)
         show.paste(twice, (n % 5 * 460, n // 5 * 460))
-    for n, made in ((10, bark()), (11, birch())):
+    for n, made in ((10, bark()), (11, birch()), (12, leaf())):
         tile = np.asarray(Image.fromarray(painted(made / made.mean() * .5).round().astype(np.uint8)).resize((CONTENT, CONTENT), Image.LANCZOS))
         sheet[n // 4 * CELL:(n // 4 + 1) * CELL, n % 4 * CELL:(n % 4 + 1) * CELL] = np.pad(tile, (CELL - CONTENT) // 2, mode='wrap')
         show.paste(Image.fromarray(np.tile(tile, (2, 2))).resize((450, 450), Image.LANCZOS), (n % 5 * 460, n // 5 * 460))

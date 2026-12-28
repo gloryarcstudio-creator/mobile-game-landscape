@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 // what lies wholly within the other boughs nobody sees
                 bool Deep(int c) { var p = C(m.Pos[c * 3], m.Pos[c * 3 + 1], m.Pos[c * 3 + 2]); for (int j = 0; j < all.Count; j++) if (j != n && Within(all[j].b, p, .80)) return true; return false; }
                 var deepAt = new bool[(UP + 1) * AROUND]; for (int k = 0; k < deepAt.Length; k++) deepAt[k] = Deep(from + k); void Skin(int a, int c, int e) { if (!(deepAt[a - from] && deepAt[c - from] && deepAt[e - from])) m.Face(a, c, e); }
-                for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, c = from + u * AROUND + (k + 1) % AROUND; Skin(a, c, a + AROUND); Skin(c, c + AROUND, a + AROUND); }
+                for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, c = from + u * AROUND + (k + 1) % AROUND; Skin(a, c, a + AROUND); Skin(c, c + AROUND, a + AROUND); } Leafage.Heart(m, from);
                 double leaf = Math.Max(.050, Math.Min(.105, wide * .46)); int leaves = (int)Math.Max(18, Math.Min(46, 4 * Math.PI * wide * wide / (leaf * leaf) * .95));
                 for (int k = 0; k < leaves; k++)
                 {

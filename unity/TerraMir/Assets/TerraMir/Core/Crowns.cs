@@ -44,7 +44,7 @@ namespace TerraMir.Core
             double wide = Math.Sqrt(half[0] * half[2]), leaf = Math.Max(.045, Math.Min(.085, wide * .42)) + .11 * Math.Max(0, wide - .3), flat = Math.Max(half[1], leaf * .45);
             // the heart
             const int AROUND = 9, UP = 5; int from = m.Count; for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * u / UP, w = 2 * Math.PI * (k + u * .5) / AROUND; double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; double r = u == 0 || u == UP ? .9 : .86 + .08 * Sculpt.Dice(k + seed * 7, u); m.Corner(On(mid, half, d, r), Out(half, d), c, .55 + .25 * (d[1] + 1) / 2); }
-            for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, b = from + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); }
+            for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, b = from + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); } Leafage.Heart(m, from);
             // the leaves, evenly spread, none right below
             double area = 4 * Math.PI * Math.Pow((Math.Pow(half[0] * flat, 1.6) + Math.Pow(half[2] * flat, 1.6) + Math.Pow(half[0] * half[2], 1.6)) / 3, 1 / 1.6); int n = (int)Math.Max(26, Math.Min(210, area / (leaf * leaf * .62)));
             for (int k = 0; k < n; k++)
@@ -60,11 +60,11 @@ namespace TerraMir.Core
         static double[] Out(double[] half, double[] d) => Sculpt.Unit(new[] { d[0] / half[0], d[1] / half[1], d[2] / half[2] });
 
         // one leaf: from its foot along t, folded along its middle; g: the way out of the crown, by which it is lit
-        internal static void Blade(Sculpt m, double[] foot, double[] t, double[] g, double size, double[] c, double light)
+        public static void Blade(Sculpt m, double[] foot, double[] t, double[] g, double size, double[] c, double light)
         {
             double[] b = Sculpt.Unit(Rounding.Cross(t, g)), up = Rounding.Cross(b, t); if (Rounding.Dot(up, g) < 0) for (int i = 0; i < 3; i++) up[i] = -up[i]; var n = new double[3]; double[] a = new double[3], l = new double[3], r = new double[3], e = new double[3], nl = new double[3], nr = new double[3], warm = { c[0] * (light > 1 ? 1 + (light - 1) * 1.6 : 1), c[1], c[2] };
             for (int i = 0; i < 3; i++) { n[i] = g[i] * .6 + up[i] * .4; a[i] = foot[i] - t[i] * size * .15; e[i] = foot[i] + t[i] * size - up[i] * size * .12; l[i] = foot[i] + t[i] * size * .38 + b[i] * size * .3 - up[i] * size * .1; r[i] = foot[i] + t[i] * size * .38 - b[i] * size * .3 - up[i] * size * .1; nl[i] = n[i] + b[i] * .3; nr[i] = n[i] - b[i] * .3; }
-            int k = m.Corner(a, n, warm, light * .8), q = m.Corner(e, n, warm, light * 1.08), x = m.Corner(l, nl, warm, light), z = m.Corner(r, nr, warm, light); m.Face(k, x, q); m.Face(k, q, z);
+            int k = m.Corner(a, n, warm, light * .8), q = m.Corner(e, n, warm, light * 1.08), x = m.Corner(l, nl, warm, light), z = m.Corner(r, nr, warm, light); m.Face(k, x, q); m.Face(k, q, z); Leafage.Heard(m, k);
         }
     }
 }

@@ -26,7 +26,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheStuffsAreOnThePicture()
         {
-            Assert.AreEqual(Cladding.BIRCH + 1, Cladding.STUFF.Length); Assert.AreEqual(0, Cladding.STUFF[Cladding.NONE].Strength);
+            Assert.AreEqual(Cladding.LEAF + 1, Cladding.STUFF.Length); Assert.AreEqual(0, Cladding.STUFF[Cladding.NONE].Strength);
             Assert.AreEqual(Cladding.STUFF.Length, new System.Collections.Generic.HashSet<(int, int)>(System.Linq.Enumerable.Select(Cladding.STUFF, s => (s.Col, s.Row))).Count, "each has a cell of its own (tools/textures/cladding.py)");
             for (int k = 1; k < Cladding.STUFF.Length; k++) { var s = Cladding.STUFF[k]; Assert.That(s.Col, Is.InRange(0, 3)); Assert.That(s.Row, Is.InRange(0, 3)); Assert.That(s.Size, Is.InRange(.3, 2)); Assert.That(s.Strength, Is.InRange(.1, 1)); }
         }
