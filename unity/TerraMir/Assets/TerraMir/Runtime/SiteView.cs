@@ -251,7 +251,7 @@ namespace TerraMir
         readonly Dictionary<Mesh, List<Quayside.Light>> lamps = new Dictionary<Mesh, List<Quayside.Light>>();
         public void Lanterns(List<Quayside.Light> into)                     // the pier's, and those of the buildings (step U798)
         {
-            into.AddRange(PierLights); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
+            into.AddRange(PierLights); foreach (var lit in bridgeLights.Values) into.AddRange(lit); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
             {
                 if (!b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
                 var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
@@ -600,9 +600,11 @@ namespace TerraMir
             if (land.BridgeVersion != bridgeVer)
             {
                 bridgeVer = land.BridgeVersion;
+                if (clads) Hew(footbridges, land.Bridges, b => b.Ai + "," + b.Aj + "," + b.Di + "," + b.Dj + "," + b.N + "," + b.Ha + "," + b.Hb, (b, m) => Footbridges.Model(b, m.Pos, m.Nor, m.Col, m.Tri)); else {
                 if (bridgeMesh != null) { Destroy(bridgeMesh); bridgeMesh = null; }
-                if (land.Bridges.Count > 0) bridgeMesh = TriMesh(BridgeMesh.Build(land.Bridges), "Bridges");
+                if (land.Bridges.Count > 0) bridgeMesh = TriMesh(BridgeMesh.Build(land.Bridges), "Bridges"); }
             }
+            foreach (var m in footbridges.Values) Draws.One(m, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (bridgeMesh != null) Draws.One(bridgeMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             var g = GhostBridge;
@@ -622,6 +624,17 @@ namespace TerraMir
             }
         }
 
+        // step U1056: each bridge and each stair as a model of its own (Core/Footbridges); only what is new is made when one is added
+        readonly Dictionary<string, Mesh> footbridges = new Dictionary<string, Mesh>(), stoneSteps = new Dictionary<string, Mesh>(); readonly Dictionary<Mesh, List<Quayside.Light>> bridgeLights = new Dictionary<Mesh, List<Quayside.Light>>();
+        void Hew<T>(Dictionary<string, Mesh> had, List<T> all, System.Func<T, string> key, System.Action<T, Bushes> build)
+        {
+            var now = new HashSet<string>(); foreach (var one in all)
+            {
+                string k = key(one); now.Add(k); if (!had.TryGetValue(k, out var m)) { var b = new Bushes(); Leafage.Listen(); Planks.Listen(); build(one, b); b.Grain = Planks.Grain(b.Pos, 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); m = had[k] = new Mesh { name = "Building way" }; Leaf(m, b); var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, Herds.GLOWS); if (lit.Count > 0) bridgeLights[m] = lit; }
+            }
+            foreach (var k in new List<string>(had.Keys)) if (!now.Contains(k)) { bridgeLights.Remove(had[k]); Destroy(had[k]); had.Remove(k); }
+        }
+
         Mesh TriMesh(BridgeMesh b, string name) => b.Tris > 0 ? TriMesh(b.Pos, b.Col, name, gamma) : null;
 
         // the stairs (addStairMesh), and the one being drawn in the outline's colour (stairGeo in ghostBridge)
@@ -631,10 +644,12 @@ namespace TerraMir
             if (land.StairVersion != stairVer)
             {
                 stairVer = land.StairVersion;
+                if (clads) Hew(stoneSteps, land.Stairs, s => s.A + "," + s.B + "," + land.Heights[s.A] + "," + land.Heights[s.B], (s, m) => Footbridges.Steps(land, s.A, s.B, m.Pos, m.Nor, m.Col, m.Tri)); else {
                 if (stairMesh != null) { Destroy(stairMesh); stairMesh = null; }
                 var sm = StairMesh.Build(land, land.Stairs);
-                if (sm.Tris > 0) stairMesh = TriMesh(sm.Pos, sm.Col, "Stairs", gamma);
+                if (sm.Tris > 0) stairMesh = TriMesh(sm.Pos, sm.Col, "Stairs", gamma); }
             }
+            foreach (var m in stoneSteps.Values) Draws.One(m, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (stairMesh != null) Draws.One(stairMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             if (GhostStairLo != ghostStairLo || GhostStairHi != ghostStairHi)
