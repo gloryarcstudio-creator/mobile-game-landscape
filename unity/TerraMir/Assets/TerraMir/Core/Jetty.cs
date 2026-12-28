@@ -11,6 +11,10 @@ namespace TerraMir.Core
     {
         public int Caught;                               // fishCaught
         readonly Folk folk; readonly FishJumps fish; readonly Random rnd;
+        // step U1034: whoever fishes sits on the end of the jetty with the legs over the water (from the middle of its cell, over its ground);
+        // the float lies so far ahead and goes under when a fish bites, a moment before it leaps
+        public const double SEAT = .900, HIGH = .020, AHEAD = .62, BITE = .9;
+        public static double Float(Folk.Person f, double t) => Waterwheel.WaterY(t) + .010 - (f.FishT < BITE ? .045 * Math.Abs(Math.Sin(f.FishT * 9)) : 0);
 
         public Jetty(Folk folk, FishJumps fish, int seed = 61)
         {

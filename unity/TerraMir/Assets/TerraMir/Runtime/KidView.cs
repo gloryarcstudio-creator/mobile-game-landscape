@@ -48,6 +48,7 @@ namespace TerraMir
         static Quaternion Turn(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.up);       // three.js rotation.y
         static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
 
+        readonly bool[] held = new bool[Kids.KID_N];      // step U1034: whose hands were on stilts a moment ago
         void Update()
         {
             var kids = View.Kids;
@@ -58,11 +59,12 @@ namespace TerraMir
             {
                 if (!h.Shown) continue;
                 double g = h.Grow, x = h.X + h.Wx, z = h.Z + h.Wz;   // warped by its play cell while it plays (step U73)
-                bodyM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.6 * g));
-                headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.76 * g));
+                bool high = people && Stiltwalk.On(h); double tilt = high ? 0 : h.Tilt;   // step U1034: upright between its stilts
+                bodyM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y, z), Turn(h.Rot) * AboutX(tilt), Vector3.one * (float)(.6 * g));
+                headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(tilt), Vector3.one * (float)(.76 * g));
                 blobM[n] = Matrix4x4.TRS(LandView.ToWorld(x, System.Math.Min(h.Gy, h.Y), z), Turn(h.Rot), Vector3.one * (float)(.6 * g));
                 cols[n] = Lin(h.Col);
-                if (people) { Figure.Of(h, Time.time, out var stance, out var hands, out double beat); figures[h.K].Update(Mathf.Min(Time.deltaTime, .1f), x, z, 0, beat, stance, hands); if (View.Lantern != null) figures.Hold(h.K, View.Lantern.Carries(h) ? View.Lantern.Grip : (Grips.At?)null, null, Mathf.Min(Time.deltaTime, .1f)); figures.Add(h.K, bodyM[n], headM[n], h.Col); }
+                if (people) { Figure.Of(h, Time.time, out var stance, out var hands, out double beat); figures[h.K].Update(Mathf.Min(Time.deltaTime, .1f), x, z, 0, beat, stance, hands); if (high) figures[h.K].Tread(Stiltwalk.Swing(h.StlPh, 1), Stiltwalk.Swing(h.StlPh, 0)); if (View.Lantern != null || high || held[h.K]) figures.Hold(h.K, high ? Stiltwalk.Hand(h.StlPh, 1) : View.Lantern != null && View.Lantern.Carries(h) ? View.Lantern.Grip : (Grips.At?)null, high ? Stiltwalk.Hand(h.StlPh, 0) : (Grips.At?)null, Mathf.Min(Time.deltaTime, .1f), high); held[h.K] = high; figures.Add(h.K, bodyM[n], headM[n], h.Col); }
                 n++;
             }
             if (n == 0) return;

@@ -36,6 +36,18 @@ namespace TerraMir.Tests
 
         void SitAt(Folk.Person f, int c) { folk.Resting[c] = (folk.Resting.TryGetValue(c, out int n) ? n : 0) + 1; f.RestC = c; folk.Sit(f); }
 
+        // step U1034: whoever is over the water on purpose was brought back to the hall in the next frame
+        [TestCase(true, 0)] [TestCase(false, 0)] [TestCase(true, 455)] [TestCase(false, 455)]
+        public void NobodyIsTakenAwayFromTheWater(bool fishes, int art)
+        {
+            land.ArtRevision = art; int c = Put(2, 1, Folk.T_JETTY); var f = folk.People[0]; SitAt(f, c); Assert.IsTrue(f.Fishing); double x = f.X, z = f.Z, a = decor.WaterRot(c);
+            Assert.AreEqual(art >= 455 ? Jetty.SEAT : .66, System.Math.Sqrt((x - 2.5) * (x - 2.5) + (z - 1.5) * (z - 1.5)), 1e-9); Assert.AreEqual(art >= 455, f.Edge); Assert.AreEqual(land.CurY[c] + (art >= 455 ? Jetty.HIGH : -.035), land.StandY(f.X, f.Z) + f.SitY, 1e-9);
+            Figure.Of(f, null, false, false, 1, out var stance, out var hands, out _); Assert.AreEqual(art >= 455 ? Figure.Stance.Sit : Figure.Stance.Stand, stance); Assert.AreEqual(Figure.Hands.Hold, hands);
+            if (!fishes) { f.Fishing = false; f.Swim = true; }
+            for (int k = 0; k < 60; k++) { folk.Update(.05, k * .05); Assert.IsTrue(f.Rest && f.RestC == c && f.X == x && f.Z == z, "taken away in frame " + k); }
+            folk.EndRest(f); Assert.IsFalse(f.Edge || f.Fishing || f.Swim); Assert.AreEqual(2.5, f.X, 1e-9, "back on the jetty"); Assert.AreEqual(1.5, f.Z, 1e-9);
+        }
+
         [Test]
         public void TheFisher()
         {

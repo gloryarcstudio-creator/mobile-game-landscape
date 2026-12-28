@@ -13,7 +13,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh cap, rope, stilt, rounds; Material earth; int objSeen = -1, groundSeen = -1, liftedSeen = -1; readonly List<int> trodden = new List<int>();
-        Material mat;
+        Material mat; DecorView wares; readonly Matrix4x4[][] poles = new Matrix4x4[Stiltwalk.KINDS][]; readonly int[] poleN = new int[Stiltwalk.KINDS];   // step U1034
         readonly Matrix4x4[] capM = new Matrix4x4[60], ropeM = new Matrix4x4[240], stiltM = new Matrix4x4[96];
 
         void Start()
@@ -79,6 +79,7 @@ namespace TerraMir
             }
             if (n > 0) Draws.Instanced(cap, 0, mat, capM, n, null, ShadowCastingMode.On, true);
             if (nr > 0) Draws.Instanced(rope, 0, mat, ropeM, nr, null, ShadowCastingMode.On, true);
+            if (Held(kids)) return;
             int ns = 0;
             foreach (var h in kids.List)
             {
@@ -91,5 +92,28 @@ namespace TerraMir
             }
             if (ns > 0) Draws.Instanced(stilt, 0, mat, stiltM, ns, null, ShadowCastingMode.On, true);
         }
+
+        // step U1034: the stilts in the children's hands, with steps under their shoes (Core/Stiltwalk); false: the page's sticks
+        bool Held(Kids kids)
+        {
+            if (View.Land.ArtRevision < 455 || (wares ??= View.GetComponent<DecorView>()) == null || !wares.Moving("stiltstep", out var step, out var wood)) return false;
+            int n = 0; System.Array.Clear(poleN, 0, poleN.Length);
+            foreach (var h in kids.List)
+            {
+                if (!Stiltwalk.On(h) || n + 2 > stiltM.Length) continue; int kind = h.Slot % Stiltwalk.KINDS; float size = (float)h.Grow;
+                for (int k = 0; k < 2; k++)
+                {
+                    Stiltwalk.World(h, Stiltwalk.Top(h.StlPh, k), out double x1, out double y1, out double z1); double down = (h.Y - View.Land.StandY(h.X, h.Z)) / (Stiltwalk.SIZE * h.Grow);
+                    Stiltwalk.World(h, Stiltwalk.Foot(h.StlPh, k, down), out double x0, out double y0, out double z0); Stiltwalk.World(h, Stiltwalk.Step(h.StlPh, k), out double x, out double y, out double z);
+                    var from = LandView.ToWorld(x0, y0, z0); var way = LandView.ToWorld(x1, y1, z1) - from; float l = Mathf.Max(way.magnitude, 1e-4f); var turn = Quaternion.FromToRotation(Vector3.up, way / l) * Turn(h.Rot);
+                    (poles[kind] ??= new Matrix4x4[stiltM.Length])[poleN[kind]++] = Matrix4x4.TRS(from, turn, new Vector3(size * .8f, l / (float)Stiltwalk.LONG, size * .8f));
+                    stiltM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), k == 0 ? turn * Turn(System.Math.PI) : turn, Vector3.one * size);
+                }
+            }
+            if (n > 0) Draws.Instanced(step, 0, wood, stiltM, n, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < poleN.Length; k++) if (poleN[k] > 0 && wares.Moving(POLES[k], out var pole, out wood)) Draws.Instanced(pole, 0, wood, poles[k], poleN[k], null, ShadowCastingMode.On, true);
+            return true;
+        }
+        static readonly string[] POLES = { "stiltpole0", "stiltpole1", "stiltpole2" };
     }
 }

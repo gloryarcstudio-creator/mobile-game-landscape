@@ -62,7 +62,7 @@ namespace TerraMir
             {
                 View.Jetty.Fishers(fishers);
                 for (int k = 0; k < fishers.Count; k++) rodM[k] = Handwork.On(View.Land) ? FolkView.InHand(fishers[k], Handwork.Rod) : FolkView.Body(fishers[k]);
-                if (fishers.Count > 0) Draws.Instanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
+                if (fishers.Count > 0 && !Lines(fishers.Count)) Draws.Instanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
             }
             foreach (var r in fj.Ripples)
             {
@@ -70,6 +70,19 @@ namespace TerraMir
                 ringProps.SetVector(ColorId, new Vector4(1, 1, 1, (float)FishJumps.RingAlpha(r)));
                 Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(r.X, r.Y, r.Z), Quaternion.identity, Vector3.one * (float)FishJumps.RingScale(r)), ringMat, 0, null, 0, ringProps, ShadowCastingMode.Off, false);
             }
+        }
+
+        // step U1034: a rod with rings, its line down to a float that lies on the water and dips when a fish bites; false: the page's rod
+        DecorView wares; readonly Matrix4x4[] lineM = new Matrix4x4[12], floatM = new Matrix4x4[12];
+        bool Lines(int n)
+        {
+            if (!Handwork.On(View.Land) || (wares ??= View.GetComponent<DecorView>()) == null || !wares.Moving("fishrod", out var pole, out var wood) || !wares.Moving("fishline", out var line, out _) || !wares.Moving("fishfloat", out var cork, out _)) return false;
+            for (int k = 0; k < n; k++)
+            {
+                Vector3 tip = rodM[k].MultiplyPoint3x4(new Vector3((float)Herds.ROD_TIP[0], (float)Herds.ROD_TIP[1], -(float)Herds.ROD_TIP[2])), at = rodM[k].MultiplyPoint3x4(new Vector3((float)Herds.ROD_TIP[0], 0, -(float)Jetty.AHEAD));
+                at.y = (float)Jetty.Float(fishers[k], Time.time); var way = tip - at; float l = Mathf.Max(way.magnitude, 1e-4f); lineM[k] = Matrix4x4.TRS(at, Quaternion.FromToRotation(Vector3.up, way / l), new Vector3(1, l, 1)); floatM[k] = Matrix4x4.TRS(at, Quaternion.identity, Vector3.one);
+            }
+            Draws.Instanced(pole, 0, wood, rodM, n, null, ShadowCastingMode.On, true); Draws.Instanced(line, 0, wood, lineM, n, null, ShadowCastingMode.Off, true); Draws.Instanced(cork, 0, wood, floatM, n, null, ShadowCastingMode.On, true); return true;
         }
     }
 }

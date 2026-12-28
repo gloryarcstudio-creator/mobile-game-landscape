@@ -132,6 +132,7 @@ namespace TerraMir.Core
             public double StT;           // f.stT: time reading
             public bool WwW;             // f.wwW: watching the water wheel (step U68)
             public bool Fishing;         // f.fishing: fishing from the jetty (step U70)
+            public bool Edge;            // sits on the end of the jetty, the legs over the water (step U1034)
             public bool Jam, JarDone;    // f.jam: stirring the jam (step U623); f.jarDone: this visit's jar is on the shelf
             public bool Cab, CabDone; public double CabA;   // f.cab: chopping cabbage (step U910, Core/CabbageTub); f.cabDone: it is in the tub; f.cabA: where the chopper is in its stroke, 0..1
             public SkiRack.Run Ski;      // f.ski: on skis from the rack (step U910, Core/SkiRack)
@@ -1427,6 +1428,7 @@ namespace TerraMir.Core
                 if (SwimSit != null && SwimSit(f, c, a)) return;
                 f.X = i + .5 + Math.Sin(a) * .66; f.Z = j + .5 + Math.Cos(a) * .66; f.Rot = a; f.Fishing = true; f.FishT = 4 + R() * 7;
                 f.SitY = land.CurY[c] - .035 - land.StandY(f.X, f.Z); f.Wait = 16 + R() * 14; f.Rest = true;
+                if (Handwork.On(land)) { f.X = i + .5 + Math.Sin(a) * Jetty.SEAT; f.Z = j + .5 + Math.Cos(a) * Jetty.SEAT; f.SitY = land.CurY[c] + Jetty.HIGH - land.StandY(f.X, f.Z); f.Edge = true; }
                 return;
             }
             if (k == T_WATERWHEEL)   // one at a time, beside the wheel looking at it (8..14 s)
@@ -1591,9 +1593,11 @@ namespace TerraMir.Core
         }
 
         // endRest(f): the place is free again
+        // f.wet: over the water at the end of the jetty, or in it, on purpose (step U1034: they were brought back to the hall at once)
+        static bool InWater(Person f) => f.Swim || f.Fishing;
         public void EndRest(Person f)
         {
-            if (f.Swim && f.RestC >= 0) { f.X = f.RestC % land.W + .5; f.Z = f.RestC / land.W + .5; }   // f.wet: back on the jetty
+            if (InWater(f) && f.RestC >= 0) { f.X = f.RestC % land.W + .5; f.Z = f.RestC / land.W + .5; }   // f.wet: back on the jetty
             f.Swim = false; f.SwP = 0; f.Jam = false; f.App = false; f.Cab = false; f.Ski = null;
             if (f.RestC >= 0)
             {
@@ -1604,7 +1608,7 @@ namespace TerraMir.Core
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
             f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false; f.Shd = false; f.Arch = false; f.Paint = false; f.Gh = false;
-            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0; f.Oven = false; f.Ban = false; f.Story = false; f.WwW = false; f.Fishing = false;
+            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0; f.Oven = false; f.Ban = false; f.Story = false; f.WwW = false; f.Fishing = false; f.Edge = false;
             f.Water = false; f.Pour = false; f.Icv = 0; f.Cone = false;
         }
 
@@ -1653,7 +1657,7 @@ namespace TerraMir.Core
             foreach (var f in People)
             {
                 int c = CellOf(f);
-                if (!Walkable(c) && land.Bld[c] == 0 && !(SceneHolds != null && SceneHolds(f))) { Rescue(f); c = CellOf(f); }   // one whom a scene has in the water stays (step U586)
+                if (!Walkable(c) && land.Bld[c] == 0 && !InWater(f) && !(SceneHolds != null && SceneHolds(f))) { Rescue(f); c = CellOf(f); }   // one whom a scene has in the water stays (step U586)
                 if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (f.RestC >= 0) EndRest(f); if (!AssignWork(f) && !GoHome(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {

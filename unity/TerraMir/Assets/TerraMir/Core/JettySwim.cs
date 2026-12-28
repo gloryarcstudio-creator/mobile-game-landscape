@@ -44,6 +44,7 @@ namespace TerraMir.Core
             f.SitY = land.CurY[c] - .02 - land.StandY(f.X, f.Z); f.Wait = 22 + Rand() * 8; f.Rest = true; return true;
         }
 
+        const double LEAN = .5, RISE = .13;       // step U1034: lies forward on the water, the face over it; on the page it stood in it
         // swimFolk
         public void Swim(Folk.Person f, double dt, double t)
         {
@@ -63,14 +64,14 @@ namespace TerraMir.Core
             }
             if (p == 2 || p == 3)   // round in front of the jetty, then back to it
             {
-                f.RotX *= Math.Max(0, 1 - dt * 4); double tx = ex, tz = ez;
+                double lean = Handwork.On(land) ? LEAN : 0; f.RotX = lean + (f.RotX - lean) * Math.Max(0, 1 - dt * 4); double tx = ex, tz = ez;
                 if (p == 2)
                 {
                     if (!Fine && f.Wait > 5.5) f.Wait = 5.5;
                     f.SwA += dt * .45 * (Reduced ? .5 : 1); tx = i + sa * 1.5 + Math.Sin(f.SwA) * .42; tz = j + ca * 1.5 + Math.Cos(f.SwA) * .42; if (f.Wait < 5) f.SwP = 3;
                 }
                 double dx = tx - f.X, dz = tz - f.Z, d = Hyp(dx, dz), sp = Math.Min(d, (p == 3 ? .5 : .35) * dt); if (d > .001) { f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz); }
-                At(wy + (Reduced ? 0 : Math.Sin(t * 3 + f.Ph) * .02)); if ((f.SwR -= dt) <= 0) { f.SwR = .8; Ripple?.Invoke(f.X, f.Z); }
+                At(wy + (lean > 0 ? RISE : 0) + (Reduced ? 0 : Math.Sin(t * 3 + f.Ph) * .02)); if ((f.SwR -= dt) <= 0) { f.SwR = .8; Ripple?.Invoke(f.X, f.Z); }
                 if (p == 3) { f.Wait = Math.Max(f.Wait, 1.5); if (d < .06) { f.SwP = 4; f.SwT = 0; } }
                 return;
             }

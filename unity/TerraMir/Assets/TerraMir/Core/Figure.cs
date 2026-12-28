@@ -37,6 +37,9 @@ namespace TerraMir.Core
         // step U1024: on the swing the legs go out on the way forward (1) and in on the way back (-1)
         public void Kick(double way) { LegL += .26 * way - .10; LegR += .26 * way - .10; }
 
+        // step U1034: the legs go with the stilts they stand on
+        public void Tread(double l, double r) { LegL = l; LegR = r; }
+
         // the scenes whose residents sit on something, and those that hold their arms up
         static readonly HashSet<string> SEATS = new HashSet<string> { "BenchTalk", "SpoonCarver", "Knitter", "FarmMilking" }, FLOOR = new HashSet<string> { "Picnic", "TreeReader", "FishSoup" }, ARMS_UP = new HashSet<string> { "MorningExercise", "KiteFest" };
         static readonly HashSet<string> BY_HAND = new HashSet<string> { "pick", "seek", "bake", "weave", "explore", "fish" };
@@ -53,7 +56,7 @@ namespace TerraMir.Core
             if (f.Rest)
             {
                 bool craft = f.Acc || f.Chk || f.Tea || f.Potter || f.Spin || f.Grind || f.Loom || f.Bask || f.Bal || f.Story;
-                if (f.App || f.Fishing || f.Gh || f.Chop || f.Smith || f.Rack || f.Wb || f.Shd || f.Arch || f.Paint || f.Water || f.Gor || f.Pup == 1 || f.Oven || f.Jam || f.Cab || f.Ski != null || f.Icv > 0) h = Hands.Hold;
+                if (f.App || f.Fishing || f.Gh || f.Chop || f.Smith || f.Rack || f.Wb || f.Shd || f.Arch || f.Paint || f.Water || f.Gor || f.Pup == 1 || f.Oven || f.Jam || f.Cab || f.Ski != null || f.Icv > 0) { h = Hands.Hold; if (f.Edge) s = Stance.Sit; }
                 else if (craft || f.SitY > .08 && f.SitY < .24 && !f.Ban && !f.Swim) { s = Stance.Sit; h = craft ? Hands.Hold : Hands.Knees; }
                 return;
             }
