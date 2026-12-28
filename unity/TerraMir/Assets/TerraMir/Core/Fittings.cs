@@ -21,7 +21,7 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden", "pavil", "oldq" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden", "pavil", "oldq", "manor" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || HutWindows.Is(key) || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
@@ -76,6 +76,7 @@ namespace TerraMir.Core
                     if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } return Herds.Skydome(m, q);      // step U1044 (Core/Restorations)
                 case "pavil": return Herds.Pavilion(m, q); case "oldq": return Herds.Stonecrane(m, q);
+                case "manor": return Herds.Manorhouse(m, q);      // step U1047 (Core/Estates)
                 case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return false;       // step U787; the paving itself: Core/Masonry
                 case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
                     if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return false;
