@@ -9,7 +9,7 @@ namespace TerraMir.Core
 {
     public sealed class ViewLine
     {
-        struct Thing { public double X, Z, R, Lo, Hi; }
+        struct Thing { public double X, Z, R, Lo, Hi; public bool Thin; }
         const double FAR = 14, STEP = .25, WALLS = 1.5, SIDE = .35, OWN = .6;   // how far across the ground a ray is followed, by what; a building's height; between the three rays; the tree they work at does not count
         readonly LandShape land; readonly List<Thing>[] at; readonly bool[] planted; double top;
         public int Count { get; private set; }
@@ -23,17 +23,19 @@ namespace TerraMir.Core
         }
 
         // something round a point as drawn, from lo to hi
-        public void Add(double x, double z, double r, double lo, double hi)
+        public void Add(double x, double z, double r, double lo, double hi, bool thin = false)
         {
-            var t = new Thing { X = x, Z = z, R = r, Lo = lo, Hi = hi }; Count++; top = Math.Max(top, hi);
+            var t = new Thing { X = x, Z = z, R = r, Lo = lo, Hi = hi, Thin = thin }; Count++; top = Math.Max(top, hi);
             for (int j = (int)Math.Floor(z - r); j <= (int)Math.Floor(z + r); j++)
                 for (int i = (int)Math.Floor(x - r); i <= (int)Math.Floor(x + r); i++) if (land.Inb(i, j)) (at[land.Idx(i, j)] ??= new List<Thing>()).Add(t);
         }
 
+        const double LENS = .10;      // step U1091: a post hides nobody from the map, but the camera of a walk does not go through it (Core/Posts)
         // step U969: the crowns that belong to a building or a decoration (Core/Boughs.Tops) and reach over its cells; at: its place as drawn, turned by rot and so large
         public void Crowns(string model, double x, double y, double z, double rot = 0, double size = 1)
         {
-            var all = Boughs.Tops(model); if (all == null) return; double c = Math.Cos(rot), s = Math.Sin(rot); foreach (var t in all) Add(x + (c * t[0] + s * t[1]) * size, z + (c * t[1] - s * t[0]) * size, t[2] * size, y + t[3] * size, y + t[4] * size);
+            double c = Math.Cos(rot), s = Math.Sin(rot); void Put(double[] t, double more, bool thin) => Add(x + (c * t[0] + s * t[1]) * size, z + (c * t[1] - s * t[0]) * size, (t[2] + more) * size, y + t[3] * size, y + t[4] * size, thin);
+            var all = Boughs.Tops(model); if (all != null) foreach (var t in all) Put(t, 0, false); all = Posts.Of(model); if (all != null) foreach (var t in all) Put(t, LENS, true);
         }
 
         // a plant or a rock of the headland garden: on no list of the map, so its cells are marked here
@@ -96,6 +98,28 @@ namespace TerraMir.Core
             }
             return far;
         }
+        // step U1091: a post right before an eye at (x, y, z), between it and the one it looks at, who is in the direction away from (ux, uz): a red and white bar from the top of the picture to the bottom
+        const double BEFORE = .85, ASIDE = .62;      // so near before the lens, and so far aside (the cosine) as it still sees
+        public bool Barred(double x, double y, double z, double ux, double uz)
+        {
+            double l = TerraMath.JsHypot(ux, uz); if (l < 1e-6) return false; for (int j = (int)Math.Floor(z - BEFORE); j <= (int)Math.Floor(z + BEFORE); j++) for (int i = (int)Math.Floor(x - BEFORE); i <= (int)Math.Floor(x + BEFORE); i++)
+            {
+                var all = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (all == null) continue;
+                foreach (var t in all) { if (!t.Thin || y < t.Lo - .5 || y > t.Hi + .4) continue; double dx = t.X - x, dz = t.Z - z, d = TerraMath.JsHypot(dx, dz); if (d < BEFORE && -(dx * ux + dz * uz) / l > ASIDE * d) return true; }
+            }
+            return false;
+        }
+        // the post next to a point, no farther than NEXT from it across the ground: how far it is; 9: none
+        public const double NEXT = .95;
+        public double Post(double x, double y, double z, out double px, out double pz)
+        {
+            double least = 9; px = pz = 0; for (int j = (int)Math.Floor(z - NEXT); j <= (int)Math.Floor(z + NEXT); j++) for (int i = (int)Math.Floor(x - NEXT); i <= (int)Math.Floor(x + NEXT); i++)
+            {
+                var all = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (all == null) continue;
+                foreach (var t in all) if (t.Thin && y > t.Lo - .5 && y < t.Hi + 1.2) { double d = TerraMath.JsHypot(t.X - x, t.Z - z); if (d < least && d < NEXT) { least = d; px = t.X; pz = t.Z; } }
+            }
+            return least;
+        }
         // what one looks through anyway: posts under an awning, beds, a jetty
         public static readonly string[] AIRY = { "songcourt", "ringyard", "feastgrove", "dyefair", "farm", "pier", "market", "quarry", "pavil", "boats", "shipyard", "fort", "stable" };
         const double EDGE = .2, INSIDE = .1; int Of(int i, int j) => land.Inb(i, j) ? land.Bld[land.Idx(i, j)] : 0;
@@ -106,7 +130,7 @@ namespace TerraMir.Core
             for (int j = (int)Math.Floor(z - r); j <= (int)Math.Floor(z + r); j++) for (int i = (int)Math.Floor(x - r); i <= (int)Math.Floor(x + r); i++)
             {
                 int c = Cell(Math.Max(x - r, Math.Min(x + r, i + .5)), Math.Max(z - r, Math.Min(z + r, j + .5)), out double gx, out double gz); if (c >= 0) up = Math.Max(up, Math.Max(land.SampleY(gx, gz), land.CurY[c] + high(c)));
-                var l = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (l != null) foreach (var t in l) if ((x - t.X) * (x - t.X) + (z - t.Z) * (z - t.Z) < (t.R + r) * (t.R + r)) up = Math.Max(up, t.Hi);
+                var l = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (l != null) foreach (var t in l) if (!t.Thin && (x - t.X) * (x - t.X) + (z - t.Z) * (z - t.Z) < (t.R + r) * (t.R + r)) up = Math.Max(up, t.Hi);
             }
             return up;
         }
@@ -119,7 +143,7 @@ namespace TerraMir.Core
                 double px = x + ux * s, py = y + uy * s, pz = z + uz * s; if (py > top) return true;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j)) return true;
                 var l = at[land.Idx(i, j)];
-                if (l != null) foreach (var t in l) if (py > t.Lo - edge && py < t.Hi && (s > own || (x0 - t.X) * (x0 - t.X) + (z0 - t.Z) * (z0 - t.Z) > OWN * OWN) && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < (t.R + edge) * (t.R + edge)) return false;
+                if (l != null) foreach (var t in l) if (!t.Thin && py > t.Lo - edge && py < t.Hi && (s > own || (x0 - t.X) * (x0 - t.X) + (z0 - t.Z) * (z0 - t.Z) > OWN * OWN) && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < (t.R + edge) * (t.R + edge)) return false;
                 double gx = px - TerraMath.Wdx(px, pz), gz = pz - TerraMath.Wdz(px, pz); int gi = (int)Math.Floor(gx), gj = (int)Math.Floor(gz); if (!land.Inb(gi, gj)) return true;
                 if (py < land.SampleY(gx, gz) + (land.Bld[land.Idx(gi, gj)] != 0 && s > house ? WALLS : 0)) return false;
             }

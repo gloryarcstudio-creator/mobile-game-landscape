@@ -55,7 +55,9 @@ namespace TerraMir.Core
         // whether it can go round to there without coming close
         bool Round(double yaw) { double off = Wrap(yaw - Yaw); for (int k = 1; k <= 4; k++) if (Cost(Yaw + off * k / 4, wantPitch) > .9 && Cost(Yaw + off * k / 4, wantPitch + .26) > .9) return false; return true; }
 
-        double Way(double yaw, double pitch) { double c = Math.Cos(pitch), far = wantDist + ROOM; return Open(X, Y, Z, Math.Sin(yaw) * c, Math.Sin(pitch), Math.Cos(yaw) * c, far) - ROOM; }
+        double Way(double yaw, double pitch) { double c = Math.Cos(pitch), far = wantDist + ROOM, ux = Math.Sin(yaw) * c, uz = Math.Cos(yaw) * c, all = Open(X, Y, Z, ux, Math.Sin(pitch), uz, far) - ROOM; for (double d = all; d >= CLOSE; d -= .12) if (!Barred(X + ux * d, Y + Math.Sin(pitch) * d, Z + uz * d, ux, uz)) return d; return all; }
+        // step U1091: whether a post stands right before the lens there (Core/ViewLine): the camera comes nearer until it is behind it, but not nearer than CLOSE
+        public Func<double, double, double, double, double, bool> Barred = (x, y, z, ux, uz) => false; const double CLOSE = 1.1;
 
         // the lowest height with room enough where the camera is just now, also while it goes round
         double Rise(double yaw)

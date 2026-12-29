@@ -17,4 +17,8 @@ float Beside(float3 at)
     float kept = max(smoothstep(.75, 1.25, off / max(.3, min(1, part))), smoothstep(-.36, -.10, (part - 1.) * length(way) / _LeafSight.w));
     return kept - Dots(at);
 }
+
+// step U1091: the post (Core/Posts) that the camera of a walk glides past: where it stands (x, z), how far round it all goes with it (its flag, its pot), how much of it is gone. Not the ground it stands on
+float4 _PostSight;
+float Gone(float3 at, float up) { return max(1. - _PostSight.w * (1. - smoothstep(_PostSight.z * .85, _PostSight.z, length(at.xz - _PostSight.xy))), smoothstep(.75, .9, abs(up))) - Dots(at); }
 #endif

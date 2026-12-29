@@ -28,6 +28,7 @@ Shader "TerraMir/Village"
         {
             #ifndef UNITY_PASS_SHADOWCASTER
             if (_LeafSight.w > 0) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
+            if (_PostSight.w > 0) clip(Gone(i.worldPos, i.worldNormal.y));
             #endif
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb;
             o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.snow);
