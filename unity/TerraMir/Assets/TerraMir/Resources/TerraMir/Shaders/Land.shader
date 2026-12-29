@@ -104,6 +104,8 @@ Shader "TerraMir/Land"
    // the stone lies in lighter and darker layers.
    float rise=max(across,1.-smoothstep(.02,.07,level));      // on a tread the level is a whole number, and a hair above it or below: both are the upper end
    float hang=(lobe-.45-.17*rock)*1.0+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise), foot=(.40-lobe-.12*rock)*.85+(blade-.5)*.42-across*1.35, wild=step_*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
+   // step U1076: on a cliff of many levels there is no tread between two walls, and the tongue that hangs down the lower one ended at the upper one like a cut rug: it goes on there as a round cushion
+   foot=max(foot,lerp(-1.,(lobe-.47-.17*rock)*1.05+(blade-.5)*.40-across*1.45,smoothstep(1.2,2.2,climb))); grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
    stone*=1.-.30*wild*smoothstep(-.20,-.02,hang);
    float layer=noise452(float2(p.y*3.3+macro*2.6,(p.x-p.z)*.31+7.)); stone*=lerp(1.,lerp(float3(.88,.84,.83),float3(1.20,1.13,1.02),smoothstep(.22,.78,layer)),wall_);
    turf*=1.-.22*grown*face;

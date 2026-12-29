@@ -85,11 +85,15 @@ namespace TerraMir
             if (s.Kind >= Strewn.MARRAM) { Lay(s, young); return; }
             Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young); bool flower = s.Kind != Lawn.GRASS;
             void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, young + own)); }
-            int blades = flower ? 2 : 5;
+            // step U1076: a blade was one straight triangle, five of them a paper crown. It is narrow at its foot, widest a little under its middle, bent there and pointed; some stand, the others lean out, lower
+            int blades = flower ? 3 : 7;
             for (int k = 0; k < blades; k++)
             {
-                float a = turn + k * 2.4f, own = Mathf.Repeat(turn * 3.7f + k * .37f, 1), h = (.15f + .10f * own) * size, lean = (.05f + .04f * (k % 3)) * size, wide = .025f * (.8f + .4f * size); var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = new Vector3(-dir.z, 0, dir.x) * wide; var foot = at + dir * (.03f * size); var c = new Color((float)s.Wood, own, 0);
-                int t = pos.Count; Corner(foot - side, c, 0, 0); Corner(foot + side, c, 0, 0); Corner(foot + dir * lean + Vector3.up * h, c, 1, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2);
+                float a = turn + k * 2.4f, own = Mathf.Repeat(turn * 3.7f + k * .37f, 1); bool stands = k % 3 == 0; float h = (stands ? .17f + .10f * own : .11f + .09f * own) * size, lean = (stands ? .02f + .04f * own : .08f + .08f * own) * size, half = .0130f * (.8f + .4f * size); var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = new Vector3(-dir.z, 0, dir.x);
+                var foot = at + dir * (.022f * size); var mid = foot + dir * (lean * .34f) + Vector3.up * (h * .56f); var c = new Color((float)s.Wood, own, 0); int t = pos.Count;
+                c.b = .5f; Blade(foot, 0, dir * .30f); c.b = 0; Blade(mid - side * half, .52f, dir * .30f - side * .30f); c.b = 1; Blade(mid + side * half, .52f, dir * .30f + side * .30f); c.b = .5f; Blade(foot + dir * lean + Vector3.up * h, 1, dir * .30f);
+                tri.Add(t); tri.Add(t + 1); tri.Add(t + 2); tri.Add(t + 1); tri.Add(t + 3); tri.Add(t + 2);
+                void Blade(Vector3 p, float up, Vector3 to) { Corner(p, c, up, 0); nor[nor.Count - 1] = (Vector3.up + to).normalized; }
             }
             if (!flower) return;
             // step U780: its head (Core/Wildflowers), nodding a little to one side, and the clover's leaves round its foot; every other one has a younger sister beside it

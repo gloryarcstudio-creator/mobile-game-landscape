@@ -11,7 +11,7 @@ namespace TerraMir
         public LandView View;
         readonly List<Matrix4x4>[] patches = { new List<Matrix4x4>(),new List<Matrix4x4>(),new List<Matrix4x4>() };
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        Mesh[] meshes;
+        Mesh[] meshes, near;      // near: from close by (step U1076, Core/Groundlings)
         Material material;
         float nextCheck;
         int seenGround=-1, seenOccupancy, seenOpen=-1;
@@ -22,6 +22,12 @@ namespace TerraMir
             if(shader==null) { enabled=false; return; }
             material=new Material(shader) { enableInstancing=true };
             meshes=new[] { Plant(false,false),Plant(true,false),Plant(false,true) };
+            near=new Mesh[Groundlings.KINDS]; bool gamma=QualitySettings.activeColorSpace==ColorSpace.Gamma;
+            for(int kind=0;kind<near.Length;kind++)
+            {
+                var pos=new List<double>();var nor=new List<double>();var col=new List<double>();var tri=new List<int>();Groundlings.Make(kind,pos,nor,col,tri);
+                near[kind]=BuildingView.Made(meshes[kind].name+" near",pos,nor,col,tri,gamma);
+            }
         }
         static float Random01(int c,int seed) => (float)TerraMath.Hash(c*.713+seed*3.1,c*.137+seed*7.7);
         void Rebuild()
@@ -70,21 +76,22 @@ namespace TerraMir
             }
             var cam=Camera.main; if(cam==null) return;
             float limit=IslandQuality.High?40:IslandQuality.Shades?34:27; Vector3 eye=cam.transform.position;
-            for(int kind=0;kind<patches.Length;kind++)
+            const float NEAR=(float)Groundlings.NEAR;
+            for(int kind=0;kind<patches.Length;kind++) for(int pass=0;pass<2;pass++)
             {
                 int n=0;
                 foreach(var matrix in patches[kind])
                 {
                     Vector3 at=matrix.GetColumn(3);
-                    float away=(at-eye).sqrMagnitude; if(away>limit*limit) continue;
+                    float away=(at-eye).sqrMagnitude; if(away>limit*limit || away<NEAR*NEAR!=(pass==0)) continue;
                     // step U871: near the limit they are still low: they grow as the camera comes nearer, and do not leap out of the ground
                     float grown=Mathf.Clamp01((limit-Mathf.Sqrt(away))/(limit*.22f)); batch[n]=matrix; if(grown<1) batch[n].SetColumn(1,matrix.GetColumn(1)*Mathf.Max(.02f,grown)); n++;
-                    if(n==batch.Length) { Draw(kind,n); n=0; }
+                    if(n==batch.Length) { Draw(pass==0?near[kind]:meshes[kind],n); n=0; }
                 }
-                if(n>0) Draw(kind,n);
+                if(n>0) Draw(pass==0?near[kind]:meshes[kind],n);
             }
         }
-        void Draw(int kind,int n) => Draws.Instanced(meshes[kind],0,material,batch,n,null,ShadowCastingMode.Off,true);
+        void Draw(Mesh mesh,int n) => Draws.Instanced(mesh,0,material,batch,n,null,ShadowCastingMode.Off,true);
         static Mesh Plant(bool fern,bool winter)
         {
             var v=new List<Vector3>();var col=new List<Color>();var tri=new List<int>();var normals=new List<Vector3>();
@@ -116,6 +123,7 @@ namespace TerraMir
         {
             if(material!=null) Destroy(material);
             if(meshes!=null) foreach(var mesh in meshes) if(mesh!=null) Destroy(mesh);
+            if(near!=null) foreach(var mesh in near) if(mesh!=null) Destroy(mesh);
         }
     }
 }
