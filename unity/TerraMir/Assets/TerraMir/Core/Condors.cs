@@ -17,6 +17,8 @@ namespace TerraMir.Core
         public const string CHRON = "cnd392";       // «Над Дальней землёй кружат кондоры»
         public const string SEEN_T = "Кондоры кружат в восходящем потоке над Дальней землёй";
         public const int N = 5;
+        public const double SIZE = 1.4;
+        public double Grown = SIZE;                 // step U1119 (Core/Stature)
         public static readonly string[] STATES = { "in", "circle", "out", "gone" };
         public Func<double> Rand;                   // Math.random
         public Func<double> Eve = () => 0, WetK = () => 0;   // eve; weather.k while it rains or storms, else 0
@@ -176,7 +178,7 @@ namespace TerraMir.Core
                 q.Bank += (bank - q.Bank) * Math.Min(1, d * 2);
                 double g = Math.Max(land.SampleY(q.X, q.Z), wl);
                 MinClr = Math.Min(MinClr, q.Y - g);
-                double s = 1.4 * q.F * Math.Min(1, .2 + .8 * Math.Min(1, (T - q.T0 + .5) / 1.5));
+                double s = Grown * q.F * Math.Min(1, .2 + .8 * Math.Min(1, (T - q.T0 + .5) / 1.5));
                 double wx = q.X + TerraMath.Wdx(q.X, q.Z), wz = q.Z + TerraMath.Wdz(q.X, q.Z);
                 var o = BodyAt[i]; o[0] = wx; o[1] = q.Y; o[2] = wz; o[3] = q.Ry; o[4] = -q.Bank; o[5] = s;
                 var h = ShadowAt[i]; h[0] = wx; h[1] = g + .03; h[2] = wz; h[3] = q.Ry; h[4] = .9 * s; h[5] = .34 * s;

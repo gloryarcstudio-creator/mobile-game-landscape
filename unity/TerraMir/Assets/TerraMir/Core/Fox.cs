@@ -12,6 +12,7 @@ namespace TerraMir.Core
     public sealed class Fox
     {
         public const double SCALE = 1.35, CATCH = .45;
+        public double Grown = SCALE;               // step U1119 (Core/Stature): how large it is drawn
         public const string CHRON_HUNT = "fox2", CHRON_CATCH = "fox3";   // «Летом в траве на лугу мышковала лиса», «Лиса поймала в траве мышь»
         public const string HUNT = "Лиса мышкует: прыгает и ныряет носом в траву", CAUGHT = "Лиса поймала мышь и уносит её в зубах";
         public Func<double> Rand;                // Math.random
@@ -41,7 +42,7 @@ namespace TerraMir.Core
         public bool Ok(int c) => c >= 0 && hares.Ok(c) && land.Obj[c] == 0 && land.Green(c);      // step U1081: on grass, not on the sand beside the fishers' quay
 
         public bool MouseShown => Shown && Ms == 2;   // foxMs336.count
-        public double Size => Math.Max(.001, G) * SCALE;
+        public double Size => Math.Max(.001, G) * Grown;
 
         bool Near(double x, double z, double cx, double cz, double dist) => Math.Sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) < 13 && dist < 45 && dist < 40;
 

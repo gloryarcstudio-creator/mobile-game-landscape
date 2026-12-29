@@ -10004,10 +10004,10 @@ namespace TerraMir
             heron.Pose(out double x, out double y, out double z);
             var at = LandView.ToWorld(x, y, z);
             var q = Quaternion.AngleAxis(-(float)heron.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)heron.Pitch * Mathf.Rad2Deg, Vector3.right);
-            float s = (float)Heron.SCALE;
+            float s = (float)heron.Grown;
             Draws.One(heronMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (heron.Fly && heronWingMesh != null)
-                Draws.One(heronWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Heron.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(heronWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)(Heron.Wings(Time.time) / Heron.SCALE) * s, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateSwallows' drawing: swD (YXZ, no x turn) turned about y, banked about z (z mirrored: y turns the other way, z

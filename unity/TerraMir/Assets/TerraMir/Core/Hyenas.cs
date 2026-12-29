@@ -17,6 +17,7 @@ namespace TerraMir.Core
         public const string CHRON = "hyn513";       // «Возле львицы с львятами на лугу Тёплой земли крутились две пятнистые гиены…»
         public const string SEEN_T = "Гиены подкрадываются к львятам!";
         public const double SIZE = 1.4;             // HYN_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int N = 2;
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -245,7 +246,7 @@ namespace TerraMir.Core
                 }
             }
             Shown = true;
-            int n = 0, nl = 0; double s = SIZE * kk;
+            int n = 0, nl = 0; double s = Grown * kk;
             foreach (var o in A)
             {
                 bool mv = o.St == Doing.Walk || o.St == Doing.Flee;

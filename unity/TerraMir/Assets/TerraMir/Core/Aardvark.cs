@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public const string CHRON = "ory481";       // «В сумерках на тёплой земле из норы вылез трубкозуб: он долго принюхивался длинным пятачком, а потом принялся разрывать муравейник»
         public const string SEEN_T = "Трубкозуб роет муравейник";
         public const double SIZE = 1.4;             // ORY_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int ND = 30, PH3 = 100;        // dirt clods drawn; the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> Eve = () => 0;          // eve
@@ -126,7 +127,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Hide(); return; }
-            double S = SIZE * K;
+            double S = Grown * K;
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             if (!Hold)
             {

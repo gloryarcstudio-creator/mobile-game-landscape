@@ -20,6 +20,7 @@ namespace TerraMir.Core
         public const string CHRON = "pgl459";       // «В лесу Тёплой земли панголин свернулся в чешуйчатый шар, и медоед ушёл ни с чем»
         public const string SEEN_T = "Панголин свернулся в шар";
         public const double SIZE = 1.6;             // PGL_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int PH3 = 100, ND = 24;        // the warm lands' first row; pglD's count
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -180,7 +181,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Blank(); return; }
-            double S = SIZE * K;
+            double S = Grown * K;
             bool near = CamDist() < 22 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 9;
             if (!Hold)
             {
@@ -205,7 +206,7 @@ namespace TerraMir.Core
                         {
                             B.Hit = true; Paws++;
                             double nx = Px - Math.Cos(B.A) * .1, nz = Pz - Math.Sin(B.A) * .1;
-                            if (BallK > .9 && Good(nx, nz) && TerraMath.JsHypot(nx - X, nz - Z) > .7) { Px = nx; Pz = nz; Rd = B.A + Math.PI; Rx += .1 / (.085 * SIZE); Rolls++; }
+                            if (BallK > .9 && Good(nx, nz) && TerraMath.JsHypot(nx - X, nz - Z) > .7) { Px = nx; Pz = nz; Rd = B.A + Math.PI; Rx += .1 / (.085 * Grown); Rolls++; }
                             if (near) Tone?.Invoke(320, .05, .02, "triangle", -80, 0);
                         }
                         if (B.U >= .7) { B.N++; B.U = 0; B.Hit = false; if (B.N >= 3) { B.St = Badgering.Give; B.U = 0; } }
@@ -250,7 +251,7 @@ namespace TerraMir.Core
                     else if (St == Doing.Dig)
                     {
                         Pitch += (-.15 - Pitch) * Math.Min(1, d * 4); Turn(Math.Atan2(Z - Pz, X - Px), 4, d); T -= d;
-                        double sx = Px + Math.Cos(H) * .36 * SIZE / 1.6, sz = Pz + Math.Sin(H) * .36 * SIZE / 1.6;
+                        double sx = Px + Math.Cos(H) * .36 * Grown / 1.6, sz = Pz + Math.Sin(H) * .36 * Grown / 1.6;
                         if (Ter.Count < 18 && Rand() < d * 9)
                         {
                             double a = Rand() * 6.283, r = Rand() * .14;

@@ -1595,6 +1595,7 @@ namespace TerraMir
 #if UNITY_EDITOR
             if (districtPreview) DistrictPreview.Populate(Sites);
 #endif
+            if (Land.ArtRevision >= 455) Stature.Set(Lioness, Hyenas, Cheetahs, Aardvark, Caracal, BatEaredFoxes, Pangolin, Serval, Fox, Heron, Anteaters, BrookBear, Elephants, Condors);      // step U1119
             Land.Pads?.Look(); Surface.RebuildAll(); GroundVersion++;      // step U1083: once, when all that stands on it is known; it was built three times over
             if (!artPreview) Sites.Campaign.Places?.Settle();   // step U841
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts

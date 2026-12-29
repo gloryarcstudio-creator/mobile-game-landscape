@@ -12,6 +12,7 @@ namespace TerraMir.Core
     {
         public const string CHRON = "heron1";   // «У пруда впервые встала цапля и ловила рыбу»
         public const double SCALE = 1.4;
+        public double Grown = SCALE;                 // step U1119 (Core/Stature): how large it is drawn
         public Func<double> Rand;               // Math.random
         public Func<double> Eve;                // eve
         public Func<double> RainK;              // weather.k while it rains, else 0

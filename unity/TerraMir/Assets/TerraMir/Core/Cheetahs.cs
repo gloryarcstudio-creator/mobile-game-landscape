@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public const string CHRON = "cht485";       // «На склоне Дымной горы мама-гепард сидела на большом камне, а двое пушистых гепардят носились вокруг, прыгали друг на друга и кувыркались в траве»
         public const string SEEN_T = "Гепардята играют у камня";
         public const double SIZE = 1.4;             // CHT_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int PH3 = 100;                 // the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -142,7 +143,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Hide(); return; }
-            double S = SIZE * K;
+            double S = Grown * K;
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             if (!Hold)
             {

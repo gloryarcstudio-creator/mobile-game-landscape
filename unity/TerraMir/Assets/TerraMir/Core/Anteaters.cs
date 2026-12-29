@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public const string CHRON = "atr395";       // «На Дальней земле муравьед разрыл термитник»
         public const string SEEN_T = "Муравьед добрался до термитника";
         public const double SZ = 1.3;               // its size (S)
+        public double Grown = SZ;                  // step U1119 (Core/Stature): how large it is drawn
         public const int BUGS = 20;
         public static readonly string[] STATES = { "idle", "walk", "feed", "rest" };
         static readonly double[] TURNS = { 0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1 };
@@ -224,7 +225,7 @@ namespace TerraMir.Core
             {
                 double k = Math.Min(1, q.T / q.Dur);
                 q.X = q.Fx + (q.Tx - q.Fx) * k; q.Z = q.Fz + (q.Tz - q.Fz) * k;
-                q.Ph += d * 5.2; sw = Math.Sin(q.Ph) * .42 * m; bob = Math.Abs(Math.Cos(q.Ph)) * .012 * SZ * m; pitch = .04;
+                q.Ph += d * 5.2; sw = Math.Sin(q.Ph) * .42 * m; bob = Math.Abs(Math.Cos(q.Ph)) * .012 * Grown * m; pitch = .04;
             }
             else if (q.St == "feed")
             {
@@ -257,17 +258,17 @@ namespace TerraMir.Core
             if (q.T >= q.Dur) Next(q);
             if (!Cell(q.X, q.Z, h)) Bad++;
             foreach (var o in M) if (TerraMath.JsHypot(q.X - o.X, q.Z - o.Z) < .45) Cross++;
-            double wdx = TerraMath.Wdx(q.X, q.Z), wdz = TerraMath.Wdz(q.X, q.Z), bx = q.X + wdx, bz = q.Z + wdz, gy = land.StandY(q.X, q.Z), sk = SZ * kk, yb = gy + bob - .15 * SZ * lie * kk;
+            double wdx = TerraMath.Wdx(q.X, q.Z), wdz = TerraMath.Wdz(q.X, q.Z), bx = q.X + wdx, bz = q.Z + wdz, gy = land.StandY(q.X, q.Z), sk = Grown * kk, yb = gy + bob - .15 * Grown * lie * kk;
             BodyAt[0] = bx; BodyAt[1] = yb; BodyAt[2] = bz; BodyAt[3] = q.Ry; BodyAt[4] = pitch * (1 - lie); BodyAt[5] = sk;
             for (int n = 0; n < 4; n++)
             {
                 LegOn[n] = !(lie > .5);
                 if (!LegOn[n]) continue;
-                Hip(q, HIPS[n][0], HIPS[n][1], SZ, out double px, out double pz);
+                Hip(q, HIPS[n][0], HIPS[n][1], Grown, out double px, out double pz);
                 double swing = (n == 0 || n == 3 ? sw : -sw) - (n == 1 ? strike * 1.1 : 0);
                 var u = LegAt[n]; u[0] = px + wdx; u[1] = yb + .26 * sk; u[2] = pz + wdz; u[3] = q.Ry; u[4] = swing; u[5] = sk * (1 - lie * .5);
             }
-            Hip(q, 0, -.3, SZ, out double tx, out double tz);
+            Hip(q, 0, -.3, Grown, out double tx, out double tz);
             double tw = .25 * Math.Sin(t * 1.3 + q.Ph) * m * (1 - lie);
             TailAt[0] = tx + wdx; TailAt[1] = yb + .34 * sk; TailAt[2] = tz + wdz; TailAt[3] = q.Ry + tw; TailAt[4] = -.1 + lie * 3.05; TailAt[5] = lie * 1.57; TailAt[6] = sk;
             TongueOn = q.Tng > 0;

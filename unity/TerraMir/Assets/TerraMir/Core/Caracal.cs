@@ -15,6 +15,7 @@ namespace TerraMir.Core
         public const string CHRON = "krk497";       // «У стайки цесарок на склоне Дымной горы в траве затаился каракал — рыжая кошка с чёрными кисточками на ушах. Он подкрался, и когда птицы бросились врассыпную, высоко подпрыгнул за взлетевшей цесаркой, но промахнулся»
         public const string SEEN_T = "Каракал прыгнул за цесаркой!";
         public const double SIZE = 1.6;             // KRK_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public bool Hold;                           // frozen (G.krkHold)
@@ -90,7 +91,7 @@ namespace TerraMir.Core
             bool on = csr.Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0)) { Shown = false; return; }
-            double Kk = K, S = SIZE * Kk;
+            double Kk = K, S = Grown * Kk;
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             double low = 0, pitch = 0;
             if (!Hold)

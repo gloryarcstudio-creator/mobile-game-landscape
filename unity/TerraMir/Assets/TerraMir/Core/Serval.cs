@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public const string CHRON = "srv483";       // «В высокой траве на тёплой земле сервал долго слушал, насторожив огромные уши, а потом высоко подпрыгнул и обрушился на мышь»
         public const string SEEN_T = "Сервал прыгает в траве";
         public const double SIZE = 1.3;             // SRV_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int NT = 16, PH3 = 100;        // grass tufts; the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -142,7 +143,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Hide(); return; }
-            double S = SIZE * K;
+            double S = Grown * K;
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             if (!Hold)
             {

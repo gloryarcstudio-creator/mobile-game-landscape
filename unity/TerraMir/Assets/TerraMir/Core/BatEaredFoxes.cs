@@ -15,6 +15,7 @@ namespace TerraMir.Core
         public const string CHRON = "otc505";       // «У норы трубкозуба живут ушастые лисицы: огромными ушами они слышат жуков под землёй и прыгают на них, а в сумерках ходят за трубкозубом и подбирают термитов из разрытого муравейника»
         public const string SEEN_T = "Ушастые лисицы охотятся";
         public const double SIZE = 1.6;             // OTC_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int N = 2;
         static readonly double[] ANG = { 1.6, 1.3, 1.9, 1.1, 2.2 }, RAD = { .5, .45, .58, .65, .4 };
         static readonly double[][] LEGS = { new[] { .065, .035, 1 }, new[] { .065, -.035, -1 }, new[] { -.065, .035, -1 }, new[] { -.065, -.035, 1 } };
@@ -124,7 +125,7 @@ namespace TerraMir.Core
             if (!Init || !KeyIs()) Site();
             bool on = ory.Ok(); K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0)) { Shown = false; return; }
-            double Kk = K, S = SIZE * Kk;
+            double Kk = K, S = Grown * Kk;
             bool near = CamDist() < 24 && TerraMath.JsHypot(ory.X - CamX(), ory.Z - CamZ()) < 10;
             var os = ory.St;
             bool dusk = os == Aardvark.Doing.Out || os == Aardvark.Doing.Sniff || os == Aardvark.Doing.Walk || os == Aardvark.Doing.Dig || os == Aardvark.Doing.Lick,

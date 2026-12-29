@@ -19,6 +19,7 @@ namespace TerraMir.Core
         public const string CHRON = "brf368";       // «На горном ручье Дальней земли медведь ловил форель»
         public const string SEEN_T = "Медведь поймал форель прямо в прыжке";
         public const double SIZE = 1.5;             // BRF_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public enum Doing { Off, In, Fish, Lunge, Eat, Out }
 
         public Func<double> Rand;                   // Math.random
@@ -223,7 +224,7 @@ namespace TerraMir.Core
             }
             if (St == Doing.Lunge || St == Doing.Eat) Pitch = pt; else Pitch += (pt - Pitch) * Math.Min(1, h * 5);
             if (Vis <= 0) { Shown = FishShown = false; return; }
-            double sc = SIZE * Math.Max(.01, Vis);
+            double sc = Grown * Math.Max(.01, Vis);
             Move(BM, X, Y + bob, Z); RotY(tm, ry); Mul(BM, tm); Size(tm, sc); Mul(BM, tm);
             if (Pitch != 0) { Move(tm, 0, .1, .11); Mul(BM, tm); RotX(tm, Pitch); Mul(BM, tm); Move(tm, 0, -.1, -.11); Mul(BM, tm); }
             Shown = true;

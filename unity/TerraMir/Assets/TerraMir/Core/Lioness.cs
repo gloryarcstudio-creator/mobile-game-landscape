@@ -16,6 +16,7 @@ namespace TerraMir.Core
         public const string CHRON = "lns437";       // «Под деревом на Тёплой земле отдыхает львица, а львята играют и ловят её хвост»
         public const string SEEN_T = "Львёнок поймал мамин хвост!";
         public const double SIZE = 1.3;             // LNS_S
+        public double Grown = SIZE;                // step U1119 (Core/Stature): how large it is drawn
         public const int PH3 = 100;                 // the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -117,16 +118,16 @@ namespace TerraMir.Core
         // lnsNapAt(q): where cub q naps, by her belly
         public double[] NapAt(int q)
         {
-            double c = Math.Cos(H), s = Math.Sin(H), ox = q == 1 ? .05 : -.2, oz = -.32 * SIZE;
+            double c = Math.Cos(H), s = Math.Sin(H), ox = q == 1 ? .05 : -.2, oz = -.32 * Grown;
             double v = Math.Cos(H) * (C[1] - Z) - Math.Sin(H) * (C[0] - X), sx = v > 0 ? 1 : v < 0 ? -1 : 1;
-            return new[] { X + (c * ox - s * oz * -sx) * SIZE, Z + (s * ox + c * oz * -sx) * SIZE };
+            return new[] { X + (c * ox - s * oz * -sx) * Grown, Z + (s * ox + c * oz * -sx) * Grown };
         }
 
         // lnsTip(out): her tail's tip
         public double[] Tip()
         {
-            double a = H + Math.PI + .25 * Math.Sin(Tt * .7) + Jerk * .5, bx = X - Math.Cos(H) * .38 * SIZE, bz = Z - Math.Sin(H) * .38 * SIZE;
-            return new[] { bx + Math.Cos(a) * .52 * SIZE, bz + Math.Sin(a) * .52 * SIZE };
+            double a = H + Math.PI + .25 * Math.Sin(Tt * .7) + Jerk * .5, bx = X - Math.Cos(H) * .38 * Grown, bz = Z - Math.Sin(H) * .38 * Grown;
+            return new[] { bx + Math.Cos(a) * .52 * Grown, bz + Math.Sin(a) * .52 * Grown };
         }
 
         // lnsCub(q, st)
@@ -175,7 +176,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Shown = false; return; }
-            double kk = K, m = ReducedMotion ? 0 : 1, S = SIZE * kk;
+            double kk = K, m = ReducedMotion ? 0 : 1, S = Grown * kk;
             bool near = CamDist() < 20 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 8;
             var tip = Tip();
             if (!Hold)
