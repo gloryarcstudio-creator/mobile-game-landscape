@@ -50,6 +50,18 @@ namespace TerraMir.Tests
         }
 
         // step U1071
+        // step U1090: a berry has its four corners in one point, the shader draws them apart; from afar the berries were lost, now fewer and larger ones stay
+        [TestCase(.02, 12, 1f)] [TestCase(.07, 6, 1.4142f)] [TestCase(.11, 4, 1.7321f)]
+        public void BerriesStay(double cell, int left, float grown)
+        {
+            const int N = 12; var pos = new System.Collections.Generic.List<float>(); var tri = new System.Collections.Generic.List<int>(); var dots = new System.Collections.Generic.List<float>();
+            for (int b = 0; b < N; b++) { for (int k = 0; k < 4; k++) { pos.Add(b * .01f); pos.Add(.5f); pos.Add(0); dots.Add(.03f); } foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) tri.Add(b * 4 + k); }
+            int leaf = pos.Count / 3; foreach (float v in new[] { 0f, 0, 0, 1, 0, 0, 0, 1, 0 }) pos.Add(v); for (int k = 0; k < 3; k++) { tri.Add(leaf + k); dots.Add(0); }
+            Assert.AreEqual(1, Coarse.Make(pos.ToArray(), null, null, null, new[] { tri.ToArray() }, cell).Triangles, "without a word about them only the leaf is left");
+            var c = Coarse.Make(pos.ToArray(), null, null, null, new[] { tri.ToArray() }, cell, dots.ToArray()); Assert.AreEqual(left * 2 + 1, c.Triangles); Assert.AreEqual(left * 4 + 3, c.From.Count); Assert.AreEqual(c.From.Count * 3, c.Pos.Count); Assert.AreEqual(c.From.Count * 4, c.Col.Count);
+            Assert.AreEqual(grown > 1 ? left * 4 : 0, c.Grown.Count); foreach (var g in c.Grown) Assert.AreEqual(grown, g.Value, .001f); for (int k = 0; k < c.From.Count; k++) if (dots[c.From[k]] > 0) Assert.AreEqual(pos[c.From[k] * 3], c.Pos[k * 3], 1e-6f, "where it hung");
+        }
+
         [Test]
         public void AFineScreenAndASlowPhoneTakeCoarserCopies()
         {

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1089";
+        public const string Cycle = "U1090";
 
         public LandView View;
         public CameraRig Rig;
@@ -649,7 +649,7 @@ namespace TerraMir
             SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false);
             buildTab = TabFor(kind);
             placeKind = kind;
-            if (View.Sites.SuggestSpot(kind, out int si, out int sj))
+            if (View.Sites.SuggestSpot(kind, View.Covered(Rig.yaw, Rig.pitch), out int si, out int sj))
             {
                 SetHouse(si + 1, sj + 1);
                 Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 26));
@@ -871,7 +871,7 @@ namespace TerraMir
             SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false);
             buildTab = TabFor(kind);
             placeKind = kind;
-            int si, sj; bool sp = land > 0 ? View.Sites.SuggestOn(land, kind, out si, out sj) : View.Sites.SuggestSpot(kind, out si, out sj);
+            int si, sj; bool sp = land > 0 ? View.Sites.SuggestOn(land, kind, out si, out sj) : View.Sites.SuggestSpot(kind, View.Covered(Rig.yaw, Rig.pitch), out si, out sj);
             if (sp) { SetHouse(si + 1, sj + 1); Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
             else { if (sites != null) sites.GhostKind = null; if (land <= 0 && Ready(kind, 20)) return; }
             Toast(sp ? "Выбрано: " + d.Name + (land > 0 ? ". Земля: " + Voyage.LANDS[land].Name : ". Нажмите на свободное ровное место")

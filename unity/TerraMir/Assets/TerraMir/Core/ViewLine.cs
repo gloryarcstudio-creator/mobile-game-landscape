@@ -56,6 +56,12 @@ namespace TerraMir.Core
             return clear >= 2;
         }
 
+        // step U1090: how much of a place for a building, two cells by two from (i, j), a camera turned by yaw and looking down by pitch cannot see: 0 all of it lies open, 1 it is behind something
+        public double Covered(int i, int j, double yaw, double pitch)
+        {
+            double c = Math.Cos(pitch), ux = c * Math.Sin(yaw), uy = Math.Sin(pitch), uz = c * Math.Cos(yaw); int lost = 0; for (int b = 0; b < 3; b++) for (int a = 0; a < 3; a++) if (!Seen(i + .3 + .7 * a, j + .3 + .7 * b, .25, ux, uy, uz)) lost++; return lost / 9.0;
+        }
+
         // step U715: whether a thing drawn at a point is seen from another point: nothing stands in all three rays between them. A house it stands at does not count, a tree it sits in only where it is not deep in the crown.
         public bool Between(double x, double y, double z, double eyeX, double eyeY, double eyeZ, double side)
         {

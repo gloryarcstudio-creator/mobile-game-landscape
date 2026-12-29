@@ -683,7 +683,10 @@ namespace TerraMir.Core
         }
 
         // suggestSpot(kind): a free flat 2×2 place near the hall, next to trees (lumber) or bushes (gather)
-        public bool SuggestSpot(string kind, out int si, out int sj)
+        public const double ASIDE = 4.5;      // step U1090: so many cells farther from the hall is a place in full view still as good as one that is hidden behind a house or a wood
+        public bool SuggestSpot(string kind, out int si, out int sj) => SuggestSpot(kind, null, out si, out sj);
+        // hidden: how much of a place (0 to 1) the player does not see just now
+        public bool SuggestSpot(string kind, Func<int, int, double> hidden, out int si, out int sj)
         {
             si = sj = -1;
             var hall = Hall; if (hall == null) return false;
@@ -711,6 +714,7 @@ namespace TerraMir.Core
                         if (!ok) continue;
                     }
                     if (PlaceCheck(i, j, kind, r0).Length > 0) continue;
+                    if (hidden != null && (d += ASIDE * hidden(i, j)) >= bd) continue;
                     si = i; sj = j; bd = d;
                 }
             return si >= 0;

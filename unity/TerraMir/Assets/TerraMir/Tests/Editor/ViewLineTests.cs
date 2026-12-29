@@ -26,6 +26,24 @@ namespace TerraMir.Tests
             v.Clear(); land.Bld[land.Idx(17, 15)] = land.Bld[land.Idx(16, 15)] = land.Bld[land.Idx(18, 15)] = 1; Assert.IsFalse(South(v, 17.5, 14.5), "a house");
         }
 
+        // step U1090: the place for a new building behind a house is not seen, the one before it is
+        [Test]
+        public void APlaceBehindAHouse()
+        {
+            var land = new SceneRig().land; var v = new ViewLine(land); v.Clear(); foreach (int c in new[] { land.Idx(17, 14), land.Idx(18, 14), land.Idx(17, 15), land.Idx(18, 15) }) land.Bld[c] = 1; const double pitch = .72;
+            Assert.AreEqual(0, v.Covered(17, 17, 0, pitch), "before it"); Assert.Greater(v.Covered(17, 12, 0, pitch), .6, "right behind it"); Assert.AreEqual(0, v.Covered(20, 12, 0, pitch), "aside");
+            Assert.AreEqual(0, v.Covered(17, 12, Math.PI, pitch), "the camera on the other side"); Assert.Less(v.Covered(18, 12, 0, pitch), v.Covered(17, 12, 0, pitch), "half behind it"); Assert.Less(v.Covered(17, 12, 0, 1.4), .3, "looked at from above");
+        }
+
+        // the game offers the nearest place that is seen; one that is hidden only if there is no other within a few cells
+        [Test]
+        public void TheOfferedPlaceIsSeen()
+        {
+            var rig = new SceneRig(); var town = rig.sites; Assert.IsTrue(town.SuggestSpot("lumber", out int i, out int j)); Assert.IsTrue(town.SuggestSpot("lumber", (a, b) => 0, out int i0, out int j0)); Assert.AreEqual((i, j), (i0, j0), "all are seen: the same as ever");
+            Assert.IsTrue(town.SuggestSpot("lumber", (a, b) => a == i && b == j ? 1 : 0, out int i1, out int j1)); Assert.AreNotEqual((i, j), (i1, j1), "the nearest is hidden"); Assert.AreEqual("", town.PlaceCheck(i1, j1, "lumber"));
+            Assert.IsTrue(town.SuggestSpot("lumber", (a, b) => 1, out int i2, out int j2)); Assert.AreEqual((i, j), (i2, j2), "all are hidden: the nearest again");
+        }
+
         [Test]
         public void ACliffHides()
         {

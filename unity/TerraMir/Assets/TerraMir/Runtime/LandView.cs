@@ -566,6 +566,8 @@ namespace TerraMir
             var s = SightNow(); return s == null ? far : s.Open(x, y, z, ux, uy, uz, far, .2, Tallness(), walled ??= c => Land.Bld[c] > 0 && Land.Bld[c] <= Sites.List.Count && System.Array.IndexOf(ViewLine.AIRY, Sites.List[Land.Bld[c] - 1].T) < 0);
         }
         public double Over(double x, double z, double r) { var s = SightNow(); return s == null ? LandShape.WATER : s.Over(x, z, r, Tallness()); }      // step U907
+        // step U1090: how much of a place for a building is not seen from where the camera looks now
+        public System.Func<int, int, double> Covered(double yaw, double pitch) { var s = Sites.Campaign.Active ? SightNow() : null; if (s == null) return null; pitch = System.Math.Max(.6, pitch); return (i, j) => s.Covered(i, j, yaw, pitch); }
         System.Func<int, double> Tallness()
         {
             if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();

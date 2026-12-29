@@ -16,6 +16,7 @@ Shader "TerraMir/Foliage"
         _Moss ("Hanging moss", 2D) = "white" {}
         _Corolla ("Blossom and leaf", 2D) = "white" {}
         _Whole ("Reach of a bush that goes as a whole, 0 for a tree", Float) = 0
+        _Frond ("Its boughs are the fronds of a palm", Float) = 0
         _Shades ("How far each tree has a shade of its own", Float) = 0
         _Crown ("A tree that goes as a whole: its leaves from (x) up to (y), how wide (z), 0: it is cut", Vector) = (0, 0, 0, 0)
     }
@@ -35,6 +36,7 @@ Shader "TerraMir/Foliage"
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
         float _Whole;    // step U957: on a walk a bush so wide right before the lens is not cut but fades by dots, all of it
         float4 _Crown;   // step U969: the same for a tree when the camera is in its crown or right before it: from inside, what the lens had not cut away hung there like a green sack
+        float _Frond;    // step U1090: 1: the boughs are a palm's fronds (Core/Pinnate)
         float _Shades;   // step U1002: from blue-green to golden green, by the place where the tree stands
         float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
 
@@ -98,6 +100,7 @@ Shader "TerraMir/Foliage"
             else if (_LeafLens > 0 && IN.face < 0 && IN.deep < _LeafLens + 2.6 && (IN.sprig.z > 2.5 && IN.sprig.z < 5.5 || IN.sprig.z < .5 && IN.sprig.w > .45)) clip(-1);
             #endif
             float3 c = IN.color.rgb;
+            float small = length(fwidth(IN.sprig.xy * float2(256, 512)));
             // step U1018: a berry: a round ball on a flat card, light towards the sun, dark at its rim, with a glint and the dry end of its blossom below
             if (IN.sprig.z > 8.5)
             {
@@ -132,6 +135,8 @@ Shader "TerraMir/Foliage"
                 float4 needles = tex2D(_Needles, IN.sprig.xy);
                 clip(needles.a - .42);
                 c *= (.34 + 1.22 * needles.r) * lerp(.95, 1.05, IN.canopyTone);
+                // step U1090: from the map the picture of a frond is so small that its leaflets run together to one pale sheet; the dark between them stays there, and one half of the frond lies in the light
+                if (_Frond > 0) c *= lerp(float3(1, 1, 1), lerp(float3(.46, .68, .34), float3(.86, .98, .66), smoothstep(.44, .56, IN.sprig.x)) * (.74 + .62 * abs(IN.sprig.x - .5)) * (.86 + .30 * IN.sprig.y), smoothstep(1.8, 5, small));
                 if (IN.sprig.z > 4.5) c = lerp(c, float3(.88, .925, .97) * needles.b, smoothstep(.42, .58, needles.g));
             }
             else if (IN.sprig.z > 2.5)

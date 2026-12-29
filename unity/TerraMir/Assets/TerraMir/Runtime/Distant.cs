@@ -59,8 +59,9 @@ namespace TerraMir
                 float[] d = null, c = null; int[] stuff = null; if (w.N.Length == n) { d = new float[n * 3]; for (int k = 0; k < n; k++) { d[k * 3] = w.N[k].x; d[k * 3 + 1] = w.N[k].y; d[k * 3 + 2] = w.N[k].z; } }
                 if (w.C.Length == n) { c = new float[n * 4]; for (int k = 0; k < n; k++) { c[k * 4] = w.C[k].r; c[k * 4 + 1] = w.C[k].g; c[k * 4 + 2] = w.C[k].b; c[k * 4 + 3] = w.C[k].a; } }
                 if (w.U0.Count == n || w.U1.Count == n) { stuff = new int[n]; for (int k = 0; k < n; k++) { var u = w.U0.Count == n ? w.U0[k] : Vector4.zero; stuff[k] = Coarse.Mark(w.U1.Count == n ? Mathf.RoundToInt(w.U1[k].z) : 0, u.x, u.y); } }
+                float[] dots = null; if (w.U1.Count == n && w.U1.Count > 0) for (int k = 0; k < n; k++) if (w.U1[k].z > 8.5f && w.U1[k].z < 11 && (k > 0 && w.V[k] == w.V[k - 1] || k + 1 < n && w.V[k] == w.V[k + 1])) (dots ??= new float[n])[k] = w.U1[k].z % 1;      // step U1090: Foliage.shader
                 int was = 0; foreach (var t in w.Tri) was += t.Length / 3; w.Made = new Coarse.Copy[Coarse.CELLS.Length];
-                for (int k = 0; k < w.Made.Length; k++) { var o = Coarse.Make(p, d, c, stuff, w.Tri, w.Long / Coarse.CELLS[k]); if (o.Triangles == 0 || o.Triangles > was * Coarse.GAIN) continue; w.Made[k] = o; was = o.Triangles; }
+                for (int k = 0; k < w.Made.Length; k++) { var o = Coarse.Make(p, d, c, stuff, w.Tri, w.Long / Coarse.CELLS[k], dots); if (o.Triangles == 0 || o.Triangles > was * Coarse.GAIN) continue; w.Made[k] = o; was = o.Triangles; }
             }
             catch (Exception e) { w.Fault = e; }
             lock (gate) { done.Enqueue(w); Spent += clock.Elapsed; Made++; }
@@ -74,12 +75,13 @@ namespace TerraMir
                 for (int k = 0; k < w.Made.Length; k++) if (w.Made[k] != null) { c.Level[k] = Built(w, w.Made[k], c.M); c.Many[k] = w.Made[k].Triangles; left -= w.Made[k].From.Count; } c.Ready = true;
             }
         }
+        static Vector4 Larger(Vector4 u, float more) { float whole = Mathf.Floor(u.z); u.z = whole + Mathf.Min(.45f, (u.z - whole) * more); return u; }
         static Mesh Built(Work w, Coarse.Copy o, Mesh of)
         {
             int n = o.From.Count; var m = new Mesh { name = of.name }; var v = new Vector3[n]; for (int k = 0; k < n; k++) v[k] = new Vector3(o.Pos[k * 3], o.Pos[k * 3 + 1], o.Pos[k * 3 + 2]); if (n > 65535) m.indexFormat = IndexFormat.UInt32; m.vertices = v; int all = w.V.Length;
             if (w.N.Length == all) { var d = new Vector3[n]; for (int k = 0; k < n; k++) d[k] = new Vector3(o.Nor[k * 3], o.Nor[k * 3 + 1], o.Nor[k * 3 + 2]); m.normals = d; }
             if (w.C.Length == all) { var c = new Color[n]; for (int k = 0; k < n; k++) c[k] = new Color(o.Col[k * 4], o.Col[k * 4 + 1], o.Col[k * 4 + 2], o.Col[k * 4 + 3]); m.colors = c; }
-            for (int s = 0; s < 2; s++) { var u = s == 0 ? w.U0 : w.U1; if (u.Count != all) continue; var l = new List<Vector4>(n); for (int k = 0; k < n; k++) l.Add(u[o.From[k]]); m.SetUVs(s, l); }
+            for (int s = 0; s < 2; s++) { var u = s == 0 ? w.U0 : w.U1; if (u.Count != all) continue; var l = new List<Vector4>(n); for (int k = 0; k < n; k++) l.Add(s == 1 && o.Grown.TryGetValue(k, out float more) ? Larger(u[o.From[k]], more) : u[o.From[k]]); m.SetUVs(s, l); }
             m.subMeshCount = o.Tri.Count; for (int s = 0; s < o.Tri.Count; s++) m.SetTriangles(o.Tri[s], s); m.bounds = of.bounds; Slim.Down(m); m.UploadMeshData(true); return m;
         }
     }

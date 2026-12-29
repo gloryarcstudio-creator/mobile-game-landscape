@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1090, "house", "Дом на виду", "Игра предлагает для нового дома место на виду, а не за чужой стеной. Пальмы и издали стоят с финиками."),
             New(1089, "lumber", "Стройка на виду", "Когда место для дома выбрано, карточки уходят и видна новая стройка: клубы пыли, колышки, строители."),
             New(1088, "house", "Звёзды над крышей", "Когда стройка завершена, из-под стен клубится пыль, а над новой крышей взлетают золотые звёзды."),
             New(1087, "@coin", "Звонкая монета", "Собранные монеты летят в кошелёк одна за другой, а над лавками, где ждёт выручка, видна крупная монета."),

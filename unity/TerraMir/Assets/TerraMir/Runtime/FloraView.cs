@@ -193,7 +193,7 @@ namespace TerraMir
         // step U1020: a palm's frond and its wood (Core/Pinnate) in the places of a fir's bough and of the other trees' bark
         static Material Palmy(Material foliage)
         {
-            if (!barked) return foliage; var m = new Material(foliage); m.SetTexture("_Needles", Paints.Of("Frond")); m.SetTexture("_Bark", Paints.Of("Palm")); return m;
+            if (!barked) return foliage; var m = new Material(foliage); m.SetTexture("_Needles", Paints.Of("Frond")); m.SetTexture("_Bark", Paints.Of("Palm")); m.SetFloat("_Frond", 1); return m;
         }
         static Mesh Shrub(string kind, bool gamma)
         {

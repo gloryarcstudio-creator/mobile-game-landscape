@@ -41,6 +41,12 @@ Shader "TerraMir/Down"
             half4 frag(v2f i) : SV_Target
             {
                 half4 t = tex2D(_MainTex, i.uv.xy);
+                // step U1090: from the map a clock is a dozen points wide and its hairs came out as a grey ring; there it is a white ball, light above, its edge soft and a little ragged
+                float2 b = (i.uv.xy - float2(.25, .5)) * float2(4, 2) / .9;
+                float far = smoothstep(2.5, 9, length(fwidth(i.uv.xy) * float2(512, 256)) * .7) * step(i.uv.x, .5), r = length(b), round = 1 - r * r;
+                float ragged = .06 * sin(atan2(b.y, b.x) * 9 + b.x * 3);
+                t.a = lerp(t.a, .94 * smoothstep(1.02, .62, r + ragged), far);
+                t.rgb = lerp(t.rgb, lerp(float3(.80, .83, .84), float3(1, 1, .98), saturate(.62 + .30 * b.y + .25 * round)) * (1 - .16 * smoothstep(.30, .0, length(b - float2(.05, -.05)))), far);
                 half4 o = half4(t.rgb * float3(1, .995, .97) * (.92 + .10 * i.uv.z) * (1 - _Night * .85), t.a * i.uv.w);
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;

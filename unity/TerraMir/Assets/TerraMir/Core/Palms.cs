@@ -30,13 +30,15 @@ namespace TerraMir.Core
             {
                 // from the youngest, which stand in the middle, to the oldest
                 double age = (k + .5) / n, w = k * 2.39996 + (Dice(k) - .5) * .5, up = 1.25 - 1.5 * age + (Dice(k + 40) - .5) * .16, len = .50 + .26 * Math.Sin(Math.PI * Math.Min(1, age * 1.15 + .12)) + .06 * Dice(k + 80); var c = new double[3];
-                for (int i = 0; i < 3; i++) c[i] = LEAF[i] + (age < .35 ? (YOUNG[i] - LEAF[i]) * (1 - age / .35) : 0) + (age > .84 ? (OLD[i] - LEAF[i]) * .75 : 0); if (tone != null) c = Mix(c, tone, .55); Frond(m, top, w, up, len, look == DATES ? 1.05 + .55 * age : 1.35 + .5 * age, c, .84 + .26 * Dice(k + 120) - .18 * age, far, k + seed * 20, fine);
+                for (int i = 0; i < 3; i++) c[i] = LEAF[i] + (age < .35 ? (YOUNG[i] - LEAF[i]) * (1 - age / .35) : 0) + (age > .84 ? (OLD[i] - LEAF[i]) * .75 : 0); if (tone != null) c = Mix(c, tone, .55); if (far && look != PLAIN) for (int i = 0; i < 3; i++) c[i] *= SHADE[i]; Frond(m, top, w, up, len, look == DATES ? 1.05 + .55 * age : 1.35 + .5 * age, c, .84 + .26 * Dice(k + 120) - .18 * age, far, k + seed * 20, fine);
             }
             if (look == NUTS) Coconuts(m, top, seed, far, fine); else if (look == DATES) { Boots(m, seed, far, fine); Dates(m, top, seed, far, fine); } else if (look == SKIRT) Skirt(m, top, seed, far, fine);
             else if (!far) for (int k = 0; k < 4; k++) { double w = k * 1.7 + seed; double[] o = { top[0] + Math.Cos(w) * .062, top[1] - .05 - .02 * (k % 2), top[2] + Math.Sin(w) * .062 }; Features.Ball(o, new[] { .036, 0, 0 }, new[] { 0, .041, 0 }, new[] { 0, 0, .036 }, 1, 1, 1, (p, g) => m.Corner(p, g, NUT, .8 + .5 * Math.Max(0, g[1])), tri, 6, 4); }
             fine?.Into(twig, m.Count);
         }
 
+        // step U1090: close by one sees the dark between the leaflets; a crown far off has none and was paler than the same one near
+        static readonly double[] SHADE = { .70, .86, .56 };
         static double[] Mix(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
         static void Nut(Sculpt m, double[] o, double r, double tall, double[] c, int sides, int rings) => Features.Ball(o, new[] { r, 0, 0 }, new[] { 0, r * tall, 0 }, new[] { 0, 0, r }, 1, 1, 1, (p, g) => m.Corner(p, g, c, .72 + .42 * Math.Max(0, g[1]) + .10 * g[0]), m.Tri, sides, rings);
 
@@ -110,7 +112,7 @@ namespace TerraMir.Core
                 {
                     double t = .13 + .87 * (k + .5 * (s + 1) * .35) / (pairs - .5), shape = Math.Pow(Math.Sin(Math.PI * (.10 + .84 * t)), .75), l = (.27 * shape + .02) * (.9 + .2 * Sculpt.Dice(k * 2 + s, seed)), wide = (far ? .064 : .036) * (.55 + .45 * shape), hang = .30 + .55 * Sculpt.Dice(k, seed + 7) * .5 + .25 * t; var p = On(Math.Min(1, t)); double[] f = Along(t), u = Up(t), d = new double[3], g = new double[3], mid = new double[3], tip = new double[3], b = new double[3];
                     for (int i = 0; i < 3; i++) d[i] = side[i] * s * (1 - .45 * t) + f[i] * (.42 + .75 * t) - u[i] * .06; d = Sculpt.Unit(d); b = Sculpt.Unit(Rounding.Cross(d, u)); for (int i = 0; i < 3; i++) g[i] = u[i] * .75 + side[i] * s * .28; g[1] += .25;
-                    for (int i = 0; i < 3; i++) { double down = i == 1 ? 1 : 0; mid[i] = p[i] + d[i] * l * .45 - down * l * .1 * hang; tip[i] = p[i] + d[i] * l * .96 - down * l * .52 * hang; } double shade = light * (.9 + .22 * Sculpt.Dice(k * 3 + s, seed + 3));
+                    for (int i = 0; i < 3; i++) { double down = i == 1 ? 1 : 0; mid[i] = p[i] + d[i] * l * .45 - down * l * .1 * hang; tip[i] = p[i] + d[i] * l * .96 - down * l * .52 * hang; } double shade = light * (.9 + .22 * Sculpt.Dice(k * 3 + s, seed + 3)) * (far && k % 2 == 1 ? .80 : 1);
                     int r = m.Corner(p, g, c, shade * .72), a = m.Corner(new[] { mid[0] + b[0] * wide, mid[1] + b[1] * wide, mid[2] + b[2] * wide }, g, c, shade), e = m.Corner(new[] { mid[0] - b[0] * wide, mid[1] - b[1] * wide, mid[2] - b[2] * wide }, g, c, shade * .92), z = m.Corner(tip, g, c, shade * 1.16); m.Face(r, a, e); m.Face(a, z, e);
                 }
         }
