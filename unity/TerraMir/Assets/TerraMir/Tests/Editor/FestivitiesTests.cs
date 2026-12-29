@@ -32,11 +32,11 @@ namespace TerraMir.Tests
         sealed class Made { public List<int> Rest = new List<int>(), Tri = new List<int>(); public List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public int Gone; }
         static Made Make(string type) { var (p, c) = Of(type); var m = new Made(); Assert.IsTrue(Fittings.Strip(type, p, c, m.Rest, m.Pos, m.Nor, m.Col, m.Tri)); m.Gone = p.Length / 9 - m.Rest.Count / 3; return m; }
 
-        // gone: the trees, table tops and dishes of the grove; the cloths and tubs of the fair; since U1063 also the floors, tables and counters; the posts and awnings stay
-        [TestCase("bld_feastgrove", 2 * 21 + 2 * 72 + 6 * 36 + 5 * 12, 27000)]
-        [TestCase("bld_feastgrove2", 2 * 21 + 2 * 72 + 6 * 36 + 5 * 12 + 4 * 24 + 2, 31000)]
-        [TestCase("bld_dyefair", 11 * 12 + 6 * 30, 24000)]
-        [TestCase("bld_dyefair2", 11 * 12 + 6 * 30 + 4 * 24 + 2, 28000)]
+        // gone: the trees, table tops and dishes of the grove; the cloths and tubs of the fair; since U1063 also the floors, tables and counters, since U1065 the awnings with their poles
+        [TestCase("bld_feastgrove", 2 * 21 + 2 * 72 + 6 * 36 + 5 * 12 + 126, 27000)]
+        [TestCase("bld_feastgrove2", 2 * 21 + 2 * 72 + 6 * 36 + 5 * 12 + 126 + 4 * 24 + 2, 31000)]
+        [TestCase("bld_dyefair", 2 * 126 + 11 * 12 + 6 * 30, 25500)]
+        [TestCase("bld_dyefair2", 2 * 126 + 11 * 12 + 6 * 30 + 4 * 24 + 2, 29000)]
         public void TheThingsAreMadeAnewWhereTheyStood(string type, int gone, int most)
         {
             var m = Make(type); Assert.AreEqual(gone, m.Gone, type); Assert.Less(m.Tri.Count / 3, most, type); Assert.Greater(m.Tri.Count / 3, 6000);

@@ -30,11 +30,11 @@ namespace TerraMir.Tests
             return all[want];
         }
 
-        // gone: the triangles of the old things, since U1063 also the floor, the stage and the benches; the posts and awnings stay
-        [TestCase("bld_songcourt", 4 * 30 + 8 * 12, 8400)]
-        [TestCase("bld_songcourt2", 4 * 30 + 8 * 12 + 4 * 24 + 2, 12000)]
-        [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 2 * 12, 9500)]
-        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 2 * 12 + 4 * 24 + 2, 13200)]
+        // gone: the triangles of the old things, since U1063 also the floor, the stage and the benches, since U1065 the awnings with their poles
+        [TestCase("bld_songcourt", 4 * 30 + 8 * 12 + 126, 10800)]
+        [TestCase("bld_songcourt2", 4 * 30 + 8 * 12 + 126 + 4 * 24 + 2, 14400)]
+        [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 2 * 12 + 126, 12200)]
+        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 2 * 12 + 126 + 4 * 24 + 2, 15800)]
         [TestCase("bld_teahouse", 3 * 36 + 3 * 24 + 6 * 12, 7600)]
         [TestCase("bld_teahouse2", 3 * 36 + 2 * 24 + 6 * 12, 7600)]
         public void TheThingsAreMadeAnewWhereTheyStood(string type, int gone, int most)

@@ -133,6 +133,7 @@ namespace TerraMir.Core
                         }
                     if (q.Faces == 10) Gabled(m, p, c, q, trim, seed); continue;
                 }
+                if (q.Faces == 49) { if (!Sailcloth(m, p, c, q, seed)) rest.AddRange(q.At); continue; }      // step U1065
                 if (q.Faces == 59) { Ornaments.Put(m, v => TerraMir.Core.Stilts.Pot(v.Pos, v.Nor, v.Col, v.Tri, 0, 0, 0, seed / 7), C(x, low, z), 1.30); continue; }
                 if (q.Faces == 27) continue;
                 if (q.Faces == 21) { double up = Math.Min(top, deck - .030); if (hy > .15) m.Stick(new[] { C(x, low + .036, z), C(x, (low + up) / 2, z), C(x, up, z) }, new[] { .0460, .0420, .0400 }, OAKEN, t => .95, 10); else Beam(m, C(x, (low + up) / 2, z), C(.0560, (up - low) / 2, .0540), Lit(FIELDSTONE, .95), seed, 1, .30); continue; }

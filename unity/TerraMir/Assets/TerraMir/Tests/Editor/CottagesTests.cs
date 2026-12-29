@@ -173,11 +173,30 @@ namespace TerraMir.Tests
             foreach (string key in new[] { "bld_market", "bld_market2" })
             {
                 var h = Of(key); Assert.IsTrue(Fittings.Own(key), key); Assert.That(h.Faces, Is.InRange(4000, 17500), key); Assert.IsFalse(h.Pos.Concat(h.Nor).Concat(h.Col).Any(double.IsNaN), key); Assert.AreEqual(h.Rest.Count, h.Rest.Distinct().Count(), key); Assert.AreEqual(0, h.Rest.Count % 3, key);
-                int cloth = 0; foreach (var q in Sculpt.Split(h.Rest.SelectMany(k => new[] { h.P[k * 3], h.P[k * 3 + 1], h.P[k * 3 + 2] }).ToArray(), h.Rest.SelectMany(k => new[] { h.C[k * 3], h.C[k * 3 + 1], h.C[k * 3 + 2] }).ToArray())) if (q.Faces == 49) cloth++; Assert.GreaterOrEqual(cloth, 1, key + ": its awning");
+                Assert.Greater(Many(h, Evening.ToLinear(0xED / 255.0), Evening.ToLinear(0x72 / 255.0), Evening.ToLinear(0x56 / 255.0), .85, 1.25), 100, key + ": the red stripes of its awning");
                 Assert.Greater(Many(h, .900, .330, .040, .3, 1.1), 7, key + ": the carrot of its sign"); double top = 0; for (int k = 0; k < h.Pos.Count; k += 3) if (Math.Abs(h.Pos[k + 1] - .49) < .02 && Math.Abs(h.Pos[k]) < .6) top = Math.Max(top, h.Pos[k + 1]); Assert.Greater(top, .47, key + ": the top of its counter");
             }
             foreach (string key in new[] { "bld_teahouse", "bld_teahouse2" }) { var h = Of(key); int high = 0; for (int k = 0; k < h.Pos.Count; k += 3) if (h.Pos[k] > .15 && h.Pos[k + 1] > .78 && h.Pos[k + 1] < 1.2) high++; Assert.Greater(high, 300, key + ": its parasol"); }
         }
+
+        // the awnings (Core/Awnings): cloth everywhere where the old sheet was, close to it, seen from above and from below; every stripe has its colour; a ribbon hangs at the edge; the cloth wears its picture
+        [Test]
+        public void TheAwningsAreOfCloth()
+        {
+            foreach (var (key, faces, many) in new[] { ("bld_market", 49, 1), ("bld_market2", 49, 1), ("bld_teahouse2", 49, 1), ("bld_store2", 49, 1), ("bld_songcourt", 126, 1), ("bld_ringyard2", 126, 1), ("bld_feastgrove", 126, 1), ("bld_dyefair", 126, 2) })
+            {
+                var h = CottagesTests.Load(k => k == key ? k : null)[key]; string kind = Workplaces.Kind(key); double turn = kind != null ? Workplaces.Turn(kind) : 0, cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[h.P.Length]; for (int k = 0; k < own.Length; k += 3) { own[k] = (float)(h.P[k] * cos - h.P[k + 2] * sin); own[k + 1] = h.P[k + 1]; own[k + 2] = (float)(h.P[k] * sin + h.P[k + 2] * cos); }
+                int found = 0; foreach (var q in Sculpt.Split(own, h.C)) if (q.Faces == faces)
+                    {
+                        found++; var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Hamlets.Listen(); Assert.IsTrue(Herds.Sailcloth(new Sculpt(pos, nor, col, tri), own, h.C, q, 3), key); var laid = Hamlets.Laid(pos); Assert.Greater(laid.Count, 400, key); foreach (var (_, u, v) in laid) Assert.AreEqual(Paintwork.Stuff.Cloth, Paintwork.At(u, v), key); Assert.That(tri.Count / 3, Is.InRange(700, 3200), key); Assert.IsFalse(pos.Concat(nor).Concat(col).Any(double.IsNaN), key);
+                        var made = tri.SelectMany(i => new[] { (float)pos[i * 3], (float)pos[i * 3 + 1], (float)pos[i * 3 + 2] }).ToArray(); var old = q.At.Where((k, i) => true).SelectMany(k => new[] { own[k * 3], own[k * 3 + 1], own[k * 3 + 2] }).ToArray(); int seen = 0, bare = 0;
+                        for (int i = 1; i < 20; i++) for (int j = 1; j < 10; j++) { double x = q.Lo[0] + 2 * q.Half(0) * i / 20, z = q.Lo[2] + 2 * q.Half(2) * j / 10, was = Down(old, x, z); if (was < 0) continue; seen++; double now = Down(made, x, z); if (now < 0 || Math.Abs(now - was) > .06) bare++; } Assert.Greater(seen, 100, key); Assert.Less(bare, seen * .10, key + ": " + bare + " of " + seen + " places without cloth");
+                    }
+                Assert.AreEqual(many, found, key);
+            }
+        }
+        // how far under a height of 2 a ray from above meets it; less than 0: nowhere; both ways round
+        static double Down(float[] of, double x, double z) { double a = SwallowNest.Ray(of, x, 2, z, 0, -1, 0, 2.2); if (a >= 0) return a; var w = new float[of.Length]; for (int k = 0; k < of.Length / 3; k++) { int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) w[k * 3 + i] = of[from * 3 + i]; } return SwallowNest.Ray(w, x, 2, z, 0, -1, 0, 2.2); }
 
         // the festival grounds: the stage, benches and counters are put together out of boards as high as they were
         [Test]

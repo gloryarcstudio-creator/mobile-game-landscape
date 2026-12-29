@@ -19,7 +19,7 @@ namespace TerraMir.Core
         {
             if (HutWindows.Is(type)) { for (int k = 0; k < p.Count / 3; k++) rest.Add(k); Windowed(p, pos, nor, col, tri); return true; }      // step U906
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (Festivities.Rise("bld_" + type) > 0 && Herds.Sailcloth(m, p, c, q, seed)) continue; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
         // the windows of a round hut; Unity's triangles are turned the other way
         internal static void Windowed(IReadOnlyList<float> p, List<double> pos, List<double> nor, List<double> col, List<int> tri) { int n = p.Count / 3; var walls = new float[n * 3]; for (int k = 0; k < n; k++) { int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) walls[k * 3 + i] = p[from * 3 + i]; } HutWindows.Make(walls, pos, nor, col, tri); }

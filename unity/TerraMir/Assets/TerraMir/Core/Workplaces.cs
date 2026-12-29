@@ -92,7 +92,7 @@ namespace TerraMir.Core
         // a board with sharp edges: a quarter of the triangles of a Beam, for wide floors
         static void Lightboard(Sculpt m, double[] o, double[] half, double[] c, int seed) { int from = m.Count; Tooth(m, o, half[0], half[1], half[2], c); Planks.Beam(m, from, o, half, c, seed + o[0] * 7 + o[2] * 29); }
         // boards across the floor of a festival ground
-        internal static void Festivefloor(Sculpt m, Sculpt.Part q) { double hx = q.Half(0), top = q.Hi[1]; int n = (int)Math.Round(hx * 2 / .118); double w = hx / n; for (int k = 0; k < n; k++) Lightboard(m, C(q.Lo[0] + w * (2 * k + 1), top - .0115, q.Mid(2)), C(w - .0030, .0115, q.Half(2) + .010 * Sculpt.Dice(k, 9)), Lit(PORCHWOOD, .80 + .30 * Sculpt.Dice(k, 13)), 9790 + k); }
+        internal static void Festivefloor(Sculpt m, Sculpt.Part q) { double hx = q.Half(0), top = q.Hi[1]; int n = (int)Math.Round(hx * 2 / .118); double w = hx / n; for (int k = 0; k < n; k++) Lightboard(m, C(q.Lo[0] + w * (2 * k + 1), top - .0115, q.Mid(2)), C(w - .0022, .0115, q.Half(2) + .010 * Sculpt.Dice(k, 9)), Lit(PORCHWOOD, .80 + .30 * Sculpt.Dice(k, 13)), 9790 + k); Inlay(m, q.Mid(0), top - .0200, q.Mid(2), hx - .004, q.Half(2) - .002, C(.120, .062, .028)); }
         // the stage, the benches and the counters of the festival grounds, put together out of boards
         internal static bool Festivewood(Sculpt m, Sculpt.Part q)
         {
@@ -152,8 +152,8 @@ namespace TerraMir.Core
             int Rgb(Sculpt.Part q) => Cottages.Rgb(q.Col[0], q.Col[1], q.Col[2]); bool Is(double v, double like, double e = .004) => Math.Abs(v - like) < e; int seed = 9700; void Each(Predicate<Sculpt.Part> which, Action<Sculpt.Part> draw) { foreach (var q in parts.FindAll(which)) { seed += 11; draw(q); parts.Remove(q); } } void Stay(Sculpt.Part q) => rest.AddRange(q.At);
             // under every floor: braces from the posts to the boards
             Each(q => q.Faces == 18 && q.Hi[1] < deck && q.Half(0) > .10, q => { int s = q.Mid(0) > 0 ? 1 : -1; Slat(m, C(q.Mid(0) + s * q.Half(0) * .90, q.Lo[1] - .010, q.Mid(2)), C(q.Mid(0) - s * q.Half(0) * .90, q.Hi[1] - .030, q.Mid(2)), C(0, 0, 1), .0150, .0170, OAKEN, seed); });
-            // posts with a rope about them; an awning stays, it has points at its edge; the pole of a pennant
-            Each(q => q.Faces == 24 && q.Half(0) < .040 && Is(q.Half(1), .021, .002), q => { }); Each(q => q.Faces == 49, Stay);
+            // posts with a rope about them; the pole of a pennant
+            Each(q => q.Faces == 24 && q.Half(0) < .040 && Is(q.Half(1), .021, .002), q => { });
             Each(q => q.Faces == 21 && q.Lo[1] > .9 && q.Half(0) < .03, q => { m.Stick(new[] { C(q.Mid(0), q.Lo[1], q.Mid(2)), C(q.Mid(0), q.Hi[1], q.Mid(2)) }, new[] { .0120, .0090 }, trim, t => 1, 7); Orb(m, C(q.Mid(0), q.Hi[1] + .010, q.Mid(2)), .0190, .0190, .0190, y => LEAFGOLD, 9, 6); });
             // corner posts that were left in rough wood
             Each(q => q.Faces == 12 && Rgb(q) == 0xE9C995 && q.Half(1) > .20 && q.Half(0) < .035 && q.Half(2) < .035, q => Beam(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), C(.0215, q.Half(1), .0215), trim, seed, 1, .30));
