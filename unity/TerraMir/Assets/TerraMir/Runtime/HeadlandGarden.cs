@@ -66,6 +66,8 @@ namespace TerraMir
             if (!Homesteads.Is(kind, out int t)) { with = null; if (!art.Meshes.TryGetValue(kind, out mesh)) return false; if (Hamlets.Of(kind) != null && Houses != null) Houses.Ready("bld_" + kind); return true; }
             mesh = null; with = null; return (things != null || (things = GetComponent<DecorView>()) != null) && things.Show(t, out mesh, out with);
         }
+        // step U1084: the shelter and the gate of the snowy lands carry snow as the houses round them do (their stones have it from the shader)
+        Mesh Snowed(int place, Mesh mesh) => mesh != null && Houses != null && Snowcaps.Lies(view.Land, (int)Mysteries.LIST[place].X, (int)Mysteries.LIST[place].Z) ? houses.Capped(mesh, Snowcaps.BELOW, true) : mesh;
         Mesh Capped(Mesh mesh) => Houses != null ? houses.Capped(mesh, Snowcaps.SMALL) : mesh;
 
         // the tops of the neighbours' chimneys that can be seen (Core/Chimneys)
@@ -120,7 +122,7 @@ namespace TerraMir
             foreach (var (k, m) in places)      // step U841: as it was found, with the residents' things while they work there, as it stands again
             {
                 int stage = view.Sites.Campaign.Places.Stage[k]; bool again = stage >= Mysteries.READY; void Draw(Mesh mesh, Material of) { if (mesh != null) Draws.One(mesh, m, of, 0); }
-                Draw(art.Relic(k, Monuments.Of.Stone), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Raised : Monuments.Of.Fallen), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Restored : Monuments.Of.Wild), art.Surface); if (stage == Mysteries.WORK) Draw(art.Camp(), art.Surface);
+                Draw(art.Relic(k, Monuments.Of.Stone), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Raised : Monuments.Of.Fallen), art.Carved); Draw(Snowed(k, art.Relic(k, again ? Monuments.Of.Restored : Monuments.Of.Wild)), art.Surface); if (stage == Mysteries.WORK) Draw(art.Camp(), art.Surface);
             }
             foreach (var m in arches) { var stone = art.Arch(true); if (stone != null) Draws.One(stone, m, art.Carved, 0); var roses = art.Arch(false); if (roses != null) Draws.One(roses, m, art.Surface, 0); }
             foreach(var pair in batches)

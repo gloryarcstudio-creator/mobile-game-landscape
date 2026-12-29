@@ -68,6 +68,20 @@ Shader "TerraMir/Water"
                 float b = tex2Dgrad(_Ripples, mul(two,p)+t*float2(-.037,.018), mul(two,dx), mul(two,dy)).r;
                 return a+b-1.;
             }
+            float4 Chance(float2 p) { float4 q = frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q += dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
+            // Step U1084: a wave of the open sea that breaks for a moment: a white crest bent like a bow, a torn trail of foam behind it, then nothing. One in a cell of the sea at most, and at another place of it each
+            // time. gust: how ruffled the sea is there; grain: a picture that tears the foam.
+            float Whitecap(float2 p, float t, float gust, float2 grain, float pixel)
+            {
+                const float2 CELL = float2(2.1,2.3); float2 q = float2(dot(p,float2(.995,.10)),dot(p,float2(-.10,.995)))/CELL; q.x += .5*frac(.5*floor(q.y))*2.; float2 id = floor(q);
+                float when = t*.105+7.*Chance(id+3.7).x, age = frac(when); float4 luck = Chance(id+17.*frac(floor(when)*.618)+floor(when)*float2(3.,5.));
+                float swells = smoothstep(0.,.09,age)*(1.-smoothstep(.20,.46,age)); swells *= smoothstep(-.10,.10,.10+.62*smoothstep(-.16,.18,gust)-luck.w); if (swells <= 0.) return 0.;
+                float2 o = (q-id-.5-(luck.xy-.5)*float2(.34,.34))*CELL; o.x -= 1.1*age-.25;
+                float span = .24+.36*luck.z, v = o.y/span, body = saturate(1.-v*v), bow = o.x+.20*span*v*v*(2.-luck.z)+.05*(grain.y-.5);
+                float thick = max((.022+.036*luck.z)*body*(.55+.9*grain.x)*swells,1e-4), crest = 1.-smoothstep(thick*.4,thick+pixel,abs(bow));
+                float trail = step(bow,0.)*exp(bow*(4.2+5.*(1.-age)))*smoothstep(.50-.16*swells,.66,grain.x)*body*.62;
+                return saturate(max(crest*smoothstep(0.,.12,body),trail)*min(1.,swells*1.3));
+            }
             fixed4 frag(v2f i) : SV_Target
             {
                 float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screen)));
@@ -148,6 +162,8 @@ Shader "TerraMir/Water"
                 {
                     float gust = 1.1*lane.x+.9*wind.x+.35*lane.y;
                     c.rgb *= 1.+open*clamp(gust,-.45,.55)*float3(.90,.58,.24);
+                    float wide = length(fwidth(wp)), caps = Whitecap(wp,t,gust,tex2Dgrad(_Ripples,.83*wp-.04*t,.83*along,.83*across).rg,wide)*open*(1.-smoothstep(.09,.22,wide));
+                    c.rgb = lerp(c.rgb, Dusky(float3(.79,.90,.92)*(1.-_Night), .45)*(1.-.30*_Moonlit.w), .74*caps);
                     float3 back = float3(-view.x,view.y,-view.z);
                     float lit = _SeaDay.w*open*(.05+.95*pow(saturate(dot(back,_SeaDay.xyz)),6.))*smoothstep(-.12,.42,gust);
                     UNITY_BRANCH if (lit > .01)
