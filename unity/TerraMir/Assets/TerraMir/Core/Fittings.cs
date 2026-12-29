@@ -17,10 +17,12 @@ namespace TerraMir.Core
         // type: the mesh's name without its «Site»; rest: the corners that stay; false: nothing here is made anew
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            if (HutWindows.Is(type)) { int n = p.Count / 3; var walls = new float[n * 3]; for (int k = 0; k < n; k++) { rest.Add(k); int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) walls[k * 3 + i] = p[from * 3 + i]; } HutWindows.Make(walls, pos, nor, col, tri); return true; }      // step U906; Unity's triangles are turned the other way
+            if (HutWindows.Is(type)) { for (int k = 0; k < p.Count / 3; k++) rest.Add(k); Windowed(p, pos, nor, col, tri); return true; }      // step U906
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
+        // the windows of a round hut; Unity's triangles are turned the other way
+        internal static void Windowed(IReadOnlyList<float> p, List<double> pos, List<double> nor, List<double> col, List<int> tri) { int n = p.Count / 3; var walls = new float[n * 3]; for (int k = 0; k < n; k++) { int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) walls[k * 3 + i] = p[from * 3 + i]; } HutWindows.Make(walls, pos, nor, col, tri); }
         public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "wm_cap", "market", "shipyard", "school", "sch_bell", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden", "pavil", "oldq", "manor", "nhall" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || HutWindows.Is(key) || Cottages.Is(key) || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them

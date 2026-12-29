@@ -9,7 +9,7 @@ namespace TerraMir.Core
 {
     public static class Cottages
     {
-        public static bool Is(string key) => key != null && key.StartsWith("bld_house", StringComparison.Ordinal) || Workplaces.Kind(key) != null;
+        public static bool Is(string key) => key != null && key.StartsWith("bld_house", StringComparison.Ordinal) || Workplaces.Kind(key) != null || Hamlets.Of(key) != null;
 
         // a slope of a roof: its foot from A to B, its top from C to D (the same place where it ends in a point), the way up out of it
         public sealed class Slope { public double[] A, B, C, D, Up; public int Rgb; public bool Cloth; public double Wide => Far(A, B); public double Over => Far(C, D); public double Long { get { var m = Middle(A, B); return Far(m, Middle(C, D)); } } }
@@ -35,9 +35,9 @@ namespace TerraMir.Core
 
         public static void Make(string key, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            string kind = Workplaces.Kind(key); List<int> first = null; if (kind != null && Workplaces.Dressed(kind)) { first = new List<int>(); if (Fittings.Strip(key, p, c, first, pos, nor, col, tri)) { first.Sort(); var p1 = new float[first.Count * 3]; var c1 = new float[p1.Length]; for (int k = 0; k < p1.Length; k++) { p1[k] = p[first[k / 3] * 3 + k % 3]; c1[k] = c[first[k / 3] * 3 + k % 3]; } p = p1; c = c1; } else first = null; }
+            string kind = Workplaces.Kind(key), kin = Hamlets.Of(key); List<int> first = null; if (HutWindows.Is(key)) Fittings.Windowed(p, pos, nor, col, tri); else if (kind != null && Workplaces.Dressed(kind)) { first = new List<int>(); if (Fittings.Strip(key, p, c, first, pos, nor, col, tri)) { first.Sort(); var p1 = new float[first.Count * 3]; var c1 = new float[p1.Length]; for (int k = 0; k < p1.Length; k++) { p1[k] = p[first[k / 3] * 3 + k % 3]; c1[k] = c[first[k / 3] * 3 + k % 3]; } p = p1; c = c1; } else first = null; }
             double turn = kind != null ? Workplaces.Turn(kind) : Flues.Turn(key), cos = Math.Cos(turn), sin = Math.Sin(turn); var own = new float[p.Count]; for (int k = 0; k + 2 < p.Count; k += 3) { own[k] = (float)(p[k] * cos - p[k + 2] * sin); own[k + 1] = p[k + 1]; own[k + 2] = (float)(p[k] * sin + p[k + 2] * cos); }
-            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var parts = Sculpt.Split(own, c); var stay = new List<int>(); var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, parts, flue, stay, kind); foreach (int k in stay) rest.Add(first == null ? k : first[k]);
+            var flue = Flues.Top(key); if (flue != null) flue = new[] { flue[0] * cos - flue[2] * sin, flue[1], flue[0] * sin + flue[2] * cos }; int from = pos.Count; var parts = Sculpt.Split(own, c); var stay = new List<int>(); var m = new Sculpt(pos, nor, col, tri); Herds.Cottage(m, own, c, parts, flue, stay, kind, kin, Hamlets.Hall(key)); foreach (int k in stay) rest.Add(first == null ? k : first[k]);
             for (int k = from; k + 2 < pos.Count; k += 3) foreach (var v in new[] { pos, nor }) { double x = v[k], z = v[k + 2]; v[k] = x * cos + z * sin; v[k + 2] = z * cos - x * sin; }
         }
     }
@@ -106,11 +106,12 @@ namespace TerraMir.Core
             m.Stick(new[] { C(o[0], o[1] + .030, o[2]), C(o[0], o[1] + .044, o[2] + .020), C(o[0], o[1] + .036, o[2] + .040) }, Even(3, .0032), WROUGHT, t => 1.2, 5); Tooth(m, C(o[0], o[1], o[2] + .040), .0110, .0170, .0110, Festivities.PAPER); foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Tooth(m, C(o[0] + a * .0115, o[1], o[2] + .040 + b * .0115), .0016, .0180, .0016, WROUGHT); foreach (int s in new[] { -1, 1 }) Tooth(m, C(o[0], o[1] + s * .0190, o[2] + .040), .0150, .0024, .0150, WROUGHT); Ornaments.Put(m, q => Turn(q, new[,] { { .0190, 0 }, { .0120, .0100 }, { .0040, .0150 }, { 0, .0170 } }, 4, (k, w) => WROUGHT), C(o[0], o[1] + .0210, o[2] + .040), 1, Math.PI / 4);
         }
 
+        static int Shaded(int rgb, double k) => (int)Math.Round((rgb >> 16 & 255) * k) << 16 | (int)Math.Round((rgb >> 8 & 255) * k) << 8 | (int)Math.Round((rgb & 255) * k);
         // a settler's house: p, c: its corners, turned to the axes; parts: its loose parts; what stays as it was goes into rest
-        internal static void Cottage(Sculpt m, IReadOnlyList<float> p, IReadOnlyList<float> c, List<Sculpt.Part> parts, double[] flue, List<int> rest, string trade = null)
+        internal static void Cottage(Sculpt m, IReadOnlyList<float> p, IReadOnlyList<float> c, List<Sculpt.Part> parts, double[] flue, List<int> rest, string trade = null, string kin = null, bool hall = false)
         {
             var trim = Workshops.Tint(0xFFF2CF, 1); var walls = parts.FindAll(q => q.Faces == 12 && q.Half(0) > .15 && q.Half(2) > .15 && q.Half(1) > .10); double deck = .085; foreach (var q in parts) if (q.Faces == 12 && q.Half(0) > .6 && q.Half(2) > .6 && q.Half(1) > .03 && q.Hi[1] < .3) deck = q.Hi[1];
-            if (trade != null) { parts = new List<Sculpt.Part>(parts); Workplace(m, trade, parts, rest, deck, trim); }
+            if (trade != null) { parts = new List<Sculpt.Part>(parts); Workplace(m, trade, parts, rest, deck, trim); } if (kin != null) { parts = new List<Sculpt.Part>(parts); if (kin == "palm") Strawhut(m, hall, parts, rest, deck); else Hillhouse(m, kin, hall, parts, rest, deck, trim); }
             int Paint(Sculpt.Part q) => Cottages.Rgb(q.Col[0], q.Col[1], q.Col[2]); bool Is(double v, double like, double e = .0045) => Math.Abs(v - like) < e;
             // the way out of the wall that a flat part hangs on
             double[] Out(Sculpt.Part q) { double x = q.Mid(0), z = q.Mid(2), best = 1e9; double[] way = C(0, 0, 1); foreach (var w in walls) { if (q.Mid(1) < w.Lo[1] - .02 || q.Mid(1) > w.Hi[1] + .02) continue; bool alongX = x > w.Lo[0] - .02 && x < w.Hi[0] + .02, alongZ = z > w.Lo[2] - .02 && z < w.Hi[2] + .02; void Try(bool on, double off, double[] n) { off = Math.Abs(off); if (on && off < best) { best = off; way = n; } } Try(alongX, z - w.Hi[2], C(0, 0, 1)); Try(alongX, z - w.Lo[2], C(0, 0, -1)); Try(alongZ, x - w.Hi[0], C(1, 0, 0)); Try(alongZ, x - w.Lo[0], C(-1, 0, 0)); } return way; }
@@ -124,7 +125,7 @@ namespace TerraMir.Core
                 if (q.Faces == 18 && hy < .02 && Math.Max(hx, hz) > .15 && low > .5) continue;
                 if (q.Faces == 104 || q.Faces == 10 && hy > .05 || q.Faces == 14)
                 {
-                    rest.AddRange(q.At); var slopes = Cottages.Slopes(p, c, q); bool small = Math.Max(hx, hz) < .30; var kind = q.Faces != 10 ? Laid.Beaver : small || hz < .25 ? Laid.Point : Laid.Shake; foreach (var s in slopes) { if (s.Cloth) { Scallops(m, C(s.A[0], s.A[1] + .002, s.A[2] + .004), C(s.B[0], s.B[1] + .002, s.B[2] + .004), C(0, 0, 1), 14, .034, trim); continue; } Shingled(m, s, small ? .066 : .088, small ? .068 : .096, kind, seed + slopes.IndexOf(s) * 101); }
+                    rest.AddRange(q.At); var slopes = Cottages.Slopes(p, c, q); bool small = Math.Max(hx, hz) < .30; var kind = q.Faces != 10 ? Laid.Beaver : small || hz < .25 || kin == "pass" ? Laid.Point : Laid.Shake; if (kin == "snow") foreach (var s in slopes) s.Rgb = Shaded(s.Rgb, .66); foreach (var s in slopes) { if (s.Cloth) { Scallops(m, C(s.A[0], s.A[1] + .002, s.A[2] + .004), C(s.B[0], s.B[1] + .002, s.B[2] + .004), C(0, 0, 1), 14, .034, trim); continue; } Shingled(m, s, small ? .066 : .088, small ? .068 : .096, kind, seed + slopes.IndexOf(s) * 101); }
                     for (int a = 0; a < slopes.Count; a++) for (int b = a + 1; b < slopes.Count; b++)
                         {
                             var one = slopes[a]; var two = slopes[b]; if (one.Cloth) continue; double[] e = null, f = null; foreach (var v in new[] { one.A, one.B, one.C, one.D }) foreach (var w in new[] { two.A, two.B, two.C, two.D }) if (Cottages.Far(v, w) < .012) { if (e == null) e = v; else if (Cottages.Far(e, v) > .05) f = v; } if (f == null) continue; Ridgetiles(m, e, f, one.Rgb, small ? .0150 : .0205, seed + a * 5 + b);

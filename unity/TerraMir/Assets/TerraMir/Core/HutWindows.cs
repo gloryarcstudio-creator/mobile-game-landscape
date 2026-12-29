@@ -14,7 +14,7 @@ namespace TerraMir.Core
         static readonly double[] CANE = { .62, .40, .16 }, DARK = { .34, .19, .075 }, MAT = { .78, .55, .23 }, LEAF = { .12, .34, .07 }, PANE = { .0152, .0762, .1384 };
         static readonly double[][] BLOOMS = { C(.86, .11, .16), C(.96, .62, .08), C(.94, .80, .74) };
 
-        public static bool Is(string key) { if (key.StartsWith("bld_")) key = key.Substring(4); return key == "palm_small" || key == "palm_large"; }
+        public static bool Is(string key) { if (key.StartsWith("bld_")) key = key.Substring(4); return key == "palm_small" || key == "palm_large" || key == "palm_hall"; }
         public static bool Lit(double r, double g, double b) => r == PANE[0] && g == PANE[1] && b == PANE[2];      // the glass, which shines in the evening
 
         // walls: the corners of the model, three a triangle that looks outward

@@ -101,10 +101,11 @@ namespace TerraMir
         bool Model(string name, out Mesh m)
         {
             if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { if (Cottages.Is(name) && painted.Contains(m)) { if (name == LENDER) lender = Copy(m, m.colors); Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
+            if (raw.Remove(m)) { Distant.Forget(m); Thaw(m); if (Cottages.Is(name) && painted.Contains(m)) { if (name == LENDER) lender = Copy(m, m.colors); Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
             return true;
         }
         Mesh Model(string name) => Model(name, out var m) ? m : null;
+        internal bool Shape(string name) => meshes.TryGetValue(name, out var m) && raw.Contains(m) && Model(name, out _);      // step U1064: true: it has just been made
         void Finish(Mesh m)
         {
             Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip);
@@ -171,10 +172,11 @@ namespace TerraMir
         static void Restock(Mesh m, string type)
         {
             var v = m.vertices; var col = m.colors; var old = m.triangles; var p = new float[old.Length * 3]; var c = new float[old.Length * 3]; for (int k = 0; k < old.Length; k++) { int a = old[k]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; c[k * 3] = col[a].r; c[k * 3 + 1] = col[a].g; c[k * 3 + 2] = col[a].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
             var at = new List<Vector3>(v); var nr = new List<Vector3>(m.normals); var paint = new List<Color>(col); var uv = new List<Vector2>(m.uv); int first = at.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { at.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); paint.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], Festivities.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) || HutWindows.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) ? 0 : 1)); uv.Add(Vector2.zero); }   // alpha 0: lit in the evening
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
+            foreach (var (corner, u, w) in Hamlets.Laid(b.Pos)) uv[first + corner] = new Vector2((float)u, (float)w);      // step U1064: straw
             float rise = (float)Festivities.Rise(type); if (rise > 0) for (int k = 0; k < at.Count; k++) at[k] += new Vector3(0, rise, 0);      // step U789
             m.Clear(); if (at.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }

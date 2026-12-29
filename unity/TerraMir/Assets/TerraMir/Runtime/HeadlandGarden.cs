@@ -60,12 +60,13 @@ namespace TerraMir
 
         // step U987: what a detail is drawn with: the garden's own models, or a decoration of the catalogue in a yard of the neighbours (Core/Homesteads)
         DecorView things;
+        int shaped; SiteView Houses => houses != null ? houses : houses = GetComponent<SiteView>();      // step U1064 (Core/Hamlets): the neighbours' houses take shape one after the other, a few frames apart
         bool Model(string kind, out Mesh mesh, out Material with)
         {
-            if (!Homesteads.Is(kind, out int t)) { with = null; return art.Meshes.TryGetValue(kind, out mesh); }
+            if (!Homesteads.Is(kind, out int t)) { with = null; if (!art.Meshes.TryGetValue(kind, out mesh)) return false; if (Time.frameCount >= shaped && Hamlets.Of(kind) != null && Houses != null && Houses.Shape("bld_" + kind)) shaped = Time.frameCount + 4; return true; }
             mesh = null; with = null; return (things != null || (things = GetComponent<DecorView>()) != null) && things.Show(t, out mesh, out with);
         }
-        Mesh Capped(Mesh mesh) => houses != null || (houses = GetComponent<SiteView>()) != null ? houses.Capped(mesh, Snowcaps.SMALL) : mesh;
+        Mesh Capped(Mesh mesh) => Houses != null ? houses.Capped(mesh, Snowcaps.SMALL) : mesh;
 
         // the tops of the neighbours' chimneys that can be seen (Core/Chimneys)
         readonly List<double[]> flues = new List<double[]>(); readonly Dictionary<string, double[]> flue = new Dictionary<string, double[]>();
@@ -132,7 +133,7 @@ namespace TerraMir
                     continue;
                 }
                 if(pair.Key=="islandFlags" && art.Banners!=null) foreach(var matrix in pair.Value) Draws.One(art.Banners,matrix,art.Cloth,0);      // step U791
-                if(pair.Key.StartsWith("snow_") && (houses!=null || (houses=GetComponent<SiteView>())!=null)) mesh=houses.Capped(mesh);      // step U962
+                if(pair.Key.StartsWith("snow_") && Houses!=null) mesh=houses.Capped(mesh);      // step U962
                 if(with!=null)      // step U987: a thing in a yard; what stands in the snow carries some
                 {
                     warm.Clear(); cold.Clear(); Homesteads.Is(pair.Key,out int t); foreach(var m in pair.Value) (Snowcaps.Carries(t) && Cold(m) ? cold : warm).Add(m);
