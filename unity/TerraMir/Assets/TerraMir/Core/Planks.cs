@@ -11,6 +11,8 @@ namespace TerraMir.Core
         sealed class Piece { public List<double> Of; public int At; public double U, V, Shift, Plank; }      // a corner: along the grain and across it in cells, from the middle of its plank
         [ThreadStatic] static List<Piece> heard;
         public static void Listen() => heard = new List<Piece>();
+        // step U1077: what is drawn meanwhile is no wood, though it may be as brown: the round tiles along a ridge
+        internal static void Deaf(bool deaf, Action draw) { var was = heard; if (deaf) heard = null; draw(); heard = was; }
         static void Hear(Sculpt m, int at, double u, double v, double seed) => heard.Add(new Piece { Of = m.Pos, At = at, U = u, V = v, Shift = Sculpt.Dice(seed, 7), Plank = Cladding.PLANKS[(int)(Sculpt.Dice(seed, 3) * 2.999)] });
 
         // brown, not red paint, rope or sand; c: linear

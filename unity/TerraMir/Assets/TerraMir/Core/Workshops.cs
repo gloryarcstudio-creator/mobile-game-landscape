@@ -46,7 +46,7 @@ namespace TerraMir.Core
                 }
             int across = Math.Max(4, (int)Math.Round((r.To - r.From) / wide)); foreach (int s in new[] { -1, 1 }) Tiles(m, (u, t, h) => r.On(s, u, t, h), r.From, r.To, s > 0 && r.Far > 0 ? (int)Math.Round(rows * r.Reach(1) / r.Reach(-1)) : rows, across, r.Rgb, kind, seed + s);
             // the ridge: round tiles, each over the end of the next
-            int caps = Math.Max(5, (int)Math.Round((r.To - r.From) / .105)); for (int k = 0; k < caps; k++) { double a = r.From + (r.To - r.From) * k / caps, b = r.From + (r.To - r.From) * (k + 1) / caps + (k == caps - 1 ? 0 : .010); m.Stick(new[] { r.P(a, r.Top + .0020, 0), r.P(b, r.Top + .0020, 0) }, new[] { .0225, .0275 }, Workshops.Tint(r.Rgb, .84 + .20 * Sculpt.Dice(k, seed + 7)), t => 1, 8); }
+            int caps = Math.Max(5, (int)Math.Round((r.To - r.From) / .105)); Planks.Deaf(kind != Laid.Shake, () => { for (int k = 0; k < caps; k++) { double a = r.From + (r.To - r.From) * k / caps, b = r.From + (r.To - r.From) * (k + 1) / caps + (k == caps - 1 ? 0 : .010); m.Stick(new[] { r.P(a, r.Top + .0020, 0), r.P(b, r.Top + .0020, 0) }, new[] { .0225, .0275 }, Workshops.Tint(r.Rgb, .84 + .20 * Sculpt.Dice(k, seed + 7)), t => 1, 8); } });
             // the boards along the gables and under the eaves, a finial at each end of the ridge
             foreach (double end in r.Inner ? new[] { r.To } : new[] { r.From, r.To })
             {

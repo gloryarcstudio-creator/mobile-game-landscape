@@ -111,6 +111,7 @@ namespace TerraMir
             Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip);
             var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma);
             Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway);   // step U729: their barrels, pots and posts are round too
+            if (m.name.EndsWith(Customs.NAME, System.StringComparison.Ordinal)) { office = new List<Quayside.Light>(); Kindle(m, gamma, office, Herds.GLOWS); Kindle(m, gamma, office); }      // step U1077: the harbour office's windows and its lantern
             int lamp = Quayside.Lamp(m.name.Substring(m.name.LastIndexOf(' ') + 1)); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) lamps[m] = lit; }
         }
 
@@ -253,8 +254,10 @@ namespace TerraMir
         // step U797: the panes and lanterns of a finished model shine in the evening (Core/Quayside, Shaders/Cladding); they are added to all, in the place of the model
         public readonly List<Quayside.Light> PierLights = new List<Quayside.Light>();
         readonly Dictionary<Mesh, List<Quayside.Light>> lamps = new Dictionary<Mesh, List<Quayside.Light>>();
+        List<Quayside.Light> office;
         public void Lanterns(List<Quayside.Light> into)                     // the pier's, and those of the buildings (step U798)
         {
+            if (office != null && View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa)) { var at = Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f); foreach (var l in office) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); var n = at.MultiplyVector(LandView.ToWorld(l.Nx, 0, l.Nz)) / .74f; into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Nx = n.x, Nz = -n.z, Size = l.Size * .74 }); } }
             into.AddRange(PierLights); foreach (var lit in bridgeLights.Values) into.AddRange(lit); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
             {
                 if (!b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;

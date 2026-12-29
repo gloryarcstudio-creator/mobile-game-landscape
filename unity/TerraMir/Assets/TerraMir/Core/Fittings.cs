@@ -23,7 +23,7 @@ namespace TerraMir.Core
         }
         // the windows of a round hut; Unity's triangles are turned the other way
         internal static void Windowed(IReadOnlyList<float> p, List<double> pos, List<double> nor, List<double> col, List<int> tri) { int n = p.Count / 3; var walls = new float[n * 3]; for (int k = 0; k < n; k++) { int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) walls[k * 3 + i] = p[from * 3 + i]; } HutWindows.Make(walls, pos, nor, col, tri); }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "wm_cap", "market", "shipyard", "school", "sch_bell", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden", "pavil", "oldq", "manor", "nhall" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "wm_cap", "market", "shipyard", "school", "sch_bell", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill", "garden", "pavil", "oldq", "manor", "nhall", "office" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || HutWindows.Is(key) || Cottages.Is(key) || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
@@ -71,6 +71,7 @@ namespace TerraMir.Core
                 case "inn": return Herds.InnTable(m, q) || Herds.Innhouse(m, q);           // steps U991 (Core/Strangers), U1052 (Core/Hostelry)
                 case "windmill": return Herds.Millyard(m, q) || Herds.Smockmill(m, q);      // steps U994 (Core/Millyard), U1052 (Core/Hostelry)
                 case "wm_cap": return Herds.Millcap(m, q);
+                case "office": return Herds.Harbouroffice(m, q);                               // step U1077 (Core/Customs)
                 case "boats": return Herds.Station(m, q) || Herds.Boatshed(m, q);          // steps U992 (Core/Boathouse), U1054 (Core/Boatsheds)
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
                 case "weaver": if (Herds.WeaverHouse(m, q)) return true;                                     // step U1040 (Core/Workshops); step U780 (Core/Wares)
