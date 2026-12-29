@@ -42,7 +42,7 @@ namespace TerraMir.Core
         {
             new Banner { Type = "bld_tower", X = .012, Y = 3.08, Z = 0, Long = .34, High = .19, Bands = new[] { C(.90, .42, .05), C(.90, .82, .64), C(.90, .42, .05) } },
             new Banner { Type = "bld_explorer", X = .62, Y = 1.36, Z = -.5, Long = .42, High = .24, Bands = new[] { C(.72, .12, .06), C(.72, .12, .06) } },
-            new Banner { Type = "bld_shipyard", X = 1.27, Y = 2.2, Z = -1.15, Long = .42, High = .24, Bands = new[] { C(.04, .19, .58), C(.90, .82, .64), C(.04, .19, .58) } },
+            new Banner { Type = "bld_shipyard", X = 1.27, Y = 2.2, Z = -1.15, Long = .42, High = .24, Bands = new[] { C(.02, .22, .27), C(.02, .22, .27), C(.90, .82, .64) } },
             new Banner { Type = "fort", X = .218, Y = 2.82, Z = -.75, Long = .42, High = .22, Bands = new[] { C(.90, .82, .64), C(.03, .23, .26), C(.90, .82, .64) } },
         };
 

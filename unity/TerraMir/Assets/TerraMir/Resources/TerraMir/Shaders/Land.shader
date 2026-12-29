@@ -44,6 +44,7 @@ Shader "TerraMir/Land"
    return tex2Dgrad(_Lanes,at,dx*keep,dy*keep).rgb;
   }
   float4 Luck(float2 p) { float4 q=frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
+  #include "Crag.cginc"
   // Step U1085: heads of flowers on the turf seen from afar, one in a cell (dense: cells to a step) at most and in so many of them, red or blue; pixel: how wide a dot of the screen is there
   float3 Posy(float3 ground,float2 uv,float3 red,float reds,float many,float pixel,float dense)
   {
@@ -99,11 +100,16 @@ Shader "TerraMir/Land"
    turf*=Meadow(uv,jungle)*fine.x;                      // step U739
    mineral*=fine.y;
    float lobe=noise452(uv*3.1+float2(11.,3.)), blade=noise452(uv*8.3);
-   // Step U1092: where the meadows end at the foot of the crags grass and stone were one half each of the same dot, a sheet of olive marble. Now the stone comes out of the turf in plates, few and small at first,
-   // and the last of the turf lies between them in cushions, a little shade at their edge.
-   float plate=Crisp(rock,(lobe-.5)*1.15+(blade-.5)*.42+macro*.8+(dot(mineral,float3(.33,.34,.33))-.41)*.9); plate=lerp(plate,smoothstep(0.,1.,(plate-.5)*2.8+.5+(1.-fine.x)*1.6),near); float rim=plate*(1.-plate)*4.;
-   turf=lerp(turf*(1.-.16*rim),mineral*float3(.74,.82,.77)*(1.-.20*rim),plate*lerp(.90,.82,rock));
-   float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock);
+   // Step U1113 (Crag.cginc): where the meadows end at the foot of the crags the first slabs lie in the turf, few and small, and higher up there are more and more of them.
+   float grit=dot(mineral,float3(.33,.34,.33));
+   float dot_=length(fwidth(uv));
+   UNITY_BRANCH if(rock>.06)
+   {
+    float over=lerp(smoothstep(.34,.72,noise452(uv*.62+float2(23.,4.))*.7+noise452(uv*1.7)*.3)*.62,1.,1.-smoothstep(.10,.72,rock));
+    float3 alpine=turf*lerp(1.,float3(.92,.68,.98),rock)*(.88+.35*blade);
+    turf=lerp(turf,Crag(uv,float2(lobe-.5,(blade-.5)*.5+macro)*.36,over,grit/.41,blade*.6+lobe*.4,alpine,dot_),smoothstep(.06,.12,rock));
+   }
+   float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock); stone=lerp(stone,grit*float3(.93,.87,.78),rock*.80);
    // A warm sediment band along the lower terraces and cooler stone on the upper headlands.
    float strata = .5+.5*sin(p.y*4.6+.7*sin(p.x*.62-p.z*.41));
    float warmCoast = (1.-smoothstep(2.1,5.5,p.y))*(1.-rock)*(1.-snow);
@@ -132,7 +138,7 @@ Shader "TerraMir/Land"
    powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70*(1.-lying*.8));
    powder*=lerp(1.,float3(.70,.80,.92),lying*face*(1.-smoothstep(.0,.13,max(cap,drift*.8)))*.75);
    // Step U783: snow does not hold on a steep ledge, so the grey rock shows there, broken by the snow in its clefts.
-   float grit=dot(mineral,float3(.33,.34,.33)), crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
+   float crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
    float ledge=smoothstep(.24,.36,1.-saturate(upright)+crag*.42+(grit-.41)*.55);
    ledge=lerp(ledge,(1.-lying)*smoothstep(.06,.30,face),wall_);
    powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92)*lerp(1.,lerp(float3(.74,.75,.80),float3(1.16,1.13,1.08),smoothstep(.22,.78,layer))*(1.-.38*smoothstep(-.17,-.01,cap))*(1.-.18*smoothstep(-.12,-.01,drift)),wall_),ledge*lerp(.92,1.,wall_));
