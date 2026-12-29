@@ -43,6 +43,17 @@ Shader "TerraMir/Land"
    float keep=min(1.,.03/max(max(length(dx),length(dy)),1e-5));
    return tex2Dgrad(_Lanes,at,dx*keep,dy*keep).rgb;
   }
+  float4 Luck(float2 p) { float4 q=frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
+  // Step U1085: heads of flowers on the turf seen from afar, one in a cell (dense: cells to a step) at most and in so many of them, red or blue; pixel: how wide a dot of the screen is there
+  float3 Posy(float3 ground,float2 uv,float3 red,float reds,float many,float pixel,float dense)
+  {
+   float2 q=uv*dense, id=floor(q); float4 luck=Luck(id+dense); if(luck.w>many) return ground;
+   float2 o=(q-id-.5-(luck.xy-.5)*.5)/dense; float wide=min(max(.045+.030*luck.z,pixel*1.25),.24/dense), off=length(o), clear=saturate(wide/(pixel*3.)-.3);
+   float edge=wide*(1.-clear*.30*(.5-.5*cos(atan2(o.y,o.x)*5.+luck.w*90.))), soft=max(pixel*.8,.006);
+   ground*=1.-.38*(1.-smoothstep(wide*.6,wide*1.35+soft,length(o+wide*float2(.35,.45))));
+   bool blue=luck.y>reds; float3 head=(blue ? float3(.13,.21,.78) : red)*(.72+.55*luck.x)*(1.-.35*clear*smoothstep(edge,0.,off)); head=lerp(head,blue ? float3(.05,.03,.16) : float3(.03,.012,.015),clear*(1.-smoothstep(wide*.20,wide*.34,off)));
+   return lerp(ground,head,1.-smoothstep(edge-soft*.5,edge+soft*.5,off));
+  }
   // Step U893: where one ground gives way to another over a cell the two were mixed like mist. Here they meet in patches and tufts: rough lies about nought; a place that is all one or all the other stays so.
   float Fray(float w,float rough) { return smoothstep(0.,1.,saturate((w-.5)*2.6+.5+rough*4.*w*(1.-w))); }
   // Step U1073: the same for hard things, stone against turf and paving against the ground: the edge is broken, not soft.
@@ -140,10 +151,15 @@ Shader "TerraMir/Land"
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
    ground=lerp(ground,sand,shore);
-   // Step U983: a field of flowers (Core/Glades) from too far for single ones: small dabs of their colour on the turf, the more of them the farther it is. Whole dabs, never a tint: red over green is brown
-   float field=smoothstep(.10,.60,inland.g+inland.b)*(1.-shore)*(1.-face)*(1.-rock)*(1.-snow), tuft=noise452(uv*6.3)*.62+noise452(uv*14.+9.)*.38, away=distance(_WorldSpaceCameraPos,p), few=lerp(.86,.47,smoothstep(18.,40.,away)*field)+.3*(1.-smoothstep(4.,9.,away));      // beside them (a walk) none: a dab is a blot there
-   float3 petals=lerp((float3(.74,.040,.028)*inland.g+float3(.10,.17,.66)*inland.b)/max(inland.g+inland.b,.01),float3(.86,.20,.36),smoothstep(.3,.7,jungle));      // the torch ginger of the jungle (step U1011)
-   ground=lerp(ground,petals*(.7+.5*tuft),smoothstep(few,few+.07,tuft)*step(.001,field)*.92);
+   // Step U983: a field of flowers (Core/Glades) from too far for single ones. Whole flowers, never a tint: red over green is brown. Step U1085: heads of flowers, each with its petals, its heart and its shade
+   // on the turf, where flat blots of colour lay; they come as those of Core/Lawn go (Lawn.cginc), and the farther they are the wider, never thinner than a dot
+   float field=smoothstep(.10,.60,inland.g+inland.b)*(1.-shore)*(1.-face)*(1.-rock)*(1.-snow), tuft=noise452(uv*6.3)*.62+noise452(uv*14.+9.)*.38, away=distance(_WorldSpaceCameraPos,p), many=field*smoothstep(17.+9.*jungle,37.,away), pixel=length(fwidth(uv))*.7;
+   UNITY_BRANCH if(many>.004)
+   {
+    float3 red=lerp(float3(.80,.050,.030),float3(.86,.20,.36),smoothstep(.3,.7,jungle));      // the torch ginger of the jungle (step U1011)
+    float reds=max(inland.g/max(inland.g+inland.b,.01),step(.5,jungle)); many*=.30+.95*smoothstep(-.10,.16,macro+(lobe-.5)*.5);
+    ground=Posy(ground,uv,red,reds,many,pixel,3.7); ground=Posy(ground,uv+17.3,red*1.12,reds,many*.8,pixel,4.9);
+   }
    // Step U985: where the golden grass stands the ground is darker and warmer, in streaks, so that the fields are seen from afar as well
    float straw=smoothstep(.15,.75,(1.-inland.a)+(tuft-.5)*.5)*step(.004,1.-inland.a)*(1.-beach)*(1.-face)*(1.-snow)*step(.01,inland.r);
    ground=lerp(ground,lerp(float3(.33,.23,.055),float3(.62,.40,.105),smoothstep(.30,.70,tuft))*(.75+.5*fine.x),straw*.72);
