@@ -68,12 +68,21 @@ namespace TerraMir.Core
             int top = m.Corner(Out(0, 0, size * (.20 + .14 * cup)), d, throat, 1.15); const int ROUND = 5; for (int k = 0; k < ROUND; k++) { double w = turn + 2 * Math.PI * k / ROUND; m.Corner(Out(w, size * .24, size * (.05 + .10 * cup)), Sculpt.Unit(C(d[0] + side[0] * Math.Cos(w) + up[0] * Math.Sin(w), d[1] + side[1] * Math.Cos(w) + up[1] * Math.Sin(w), d[2] + side[2] * Math.Cos(w) + up[2] * Math.Sin(w))), throat, .82); } for (int k = 0; k < ROUND; k++) m.Face(top, top + 1 + k, top + 1 + (k + 1) % ROUND);
         }
 
-        // an ear of small flowers around a stalk's end
+        // an ear of small flowers around a stalk's end. Step U1096: on a walk it was a purple rod with facets; here are rings of buds, each a keel with a light tip, a gap over the lowest ring, and now and then a bud that is open
         static void Ear(Sculpt m, double[] foot, double[] d, double length, double wide, double[] c, double[] top, double turn)
         {
-            double[] R = { .30, 1, .56, .95, .50, .74, .12 }, U = { 0, .16, .33, .50, .67, .83, 1 }; const int N = 4; var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(d, side); int from = m.Count;
-            for (int r = 0; r < R.Length; r++) for (int k = 0; k < N; k++) { double w = turn + 2 * Math.PI * (k + (r / 2 % 2) * .5) / N, cs = Math.Cos(w), sn = Math.Sin(w); var g = C(side[0] * cs + up[0] * sn, side[1] * cs + up[1] * sn, side[2] * cs + up[2] * sn); m.Corner(C(foot[0] + d[0] * length * U[r] + g[0] * wide * R[r], foot[1] + d[1] * length * U[r] + g[1] * wide * R[r], foot[2] + d[2] * length * U[r] + g[2] * wide * R[r]), C(g[0], g[1] + .35, g[2]), Mixed(c, top, U[r]), (r & 1) == 1 ? 1.12 : .74); }
-            for (int r = 0; r + 1 < R.Length; r++) for (int k = 0; k < N; k++) { int a = from + r * N + k, b = from + r * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); }
+            double[] U = { 0, .21, .345, .475, .60, .72, .835 }, R = { .84, 1.02, 1.05, .99, .89, .74, .52 }; const int N = 5; const double HALF = .60; var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(d, side);
+            double[] Way(double w, double lift) => C(side[0] * Math.Cos(w) + up[0] * Math.Sin(w) + d[0] * lift, side[1] * Math.Cos(w) + up[1] * Math.Sin(w) + d[1] * lift + .25, side[2] * Math.Cos(w) + up[2] * Math.Sin(w) + d[2] * lift);
+            double[] At(double u, double r, double w) => C(foot[0] + d[0] * length * u + (side[0] * Math.Cos(w) + up[0] * Math.Sin(w)) * wide * r, foot[1] + d[1] * length * u + (side[1] * Math.Cos(w) + up[1] * Math.Sin(w)) * wide * r, foot[2] + d[2] * length * u + (side[2] * Math.Cos(w) + up[2] * Math.Sin(w)) * wide * r);
+            int core = m.Count; for (int k = 0; k < 3; k++) { double w = turn + 2 * Math.PI * k / 3; m.Corner(At(-.02, .34, w), Way(w, 0), c, .55); m.Corner(At(.94, .20, w), Way(w, 0), c, .70); } for (int k = 0; k < 3; k++) { int a = core + k * 2, b = core + (k + 1) % 3 * 2; m.Face(a, b, a + 1); m.Face(b, b + 1, a + 1); }
+            for (int r = 0; r < U.Length; r++) for (int k = 0; k < N; k++)
+                {
+                    double w = turn + 2 * Math.PI * (k + .5 * (r & 1)) / N + .25 * (Dice(k + r * 7, turn) - .5), u = U[r] + .018 * (Dice(k, r + turn) - .5), tone = .90 + .22 * Dice(k + 3, r * 5 + turn);
+                    int a = m.Corner(At(u - .012, .34, w - HALF), Way(w - HALF, .1), c, .66), b = m.Corner(At(u - .012, .34, w + HALF), Way(w + HALF, .1), c, .66), mid = m.Corner(At(u + .055, R[r], w), Way(w, -.15), Mixed(c, top, .30 + .45 * u), tone * .96), tip = m.Corner(At(u + .165, R[r] * .74, w), Way(w, .55), Mixed(c, top, .60 + .40 * u), tone * 1.18);
+                    m.Face(a, b, mid); m.Face(a, mid, tip); m.Face(mid, b, tip); if (Dice(k * 3 + 1, r * 11 + turn) < .72 || r == U.Length - 1) continue;
+                    double[] lip = C(Math.Min(1, top[0] * 1.35 + .08), Math.Min(1, top[1] * 1.45 + .06), Math.Min(1, top[2] * 1.12 + .04)); int l = m.Corner(At(u + .115, R[r] * 1.12, w - .36), Way(w, .1), lip, 1), q = m.Corner(At(u + .115, R[r] * 1.12, w + .36), Way(w, .1), lip, 1), low = m.Corner(At(u + .020, R[r] * 1.26, w), Way(w, -.1), lip, .92), high = m.Corner(At(u + .150, R[r] * 1.02, w), Way(w, .3), lip, .86); m.Face(l, low, q); m.Face(l, q, high);
+                }
+            int end = m.Corner(At(1.06, 0, 0), d, top, 1.2); for (int k = 0; k < 3; k++) { double w = turn + 2 * Math.PI * k / 3; m.Corner(At(.90, .30, w), Way(w, .3), c, .95); } for (int k = 0; k < 3; k++) m.Face(end, end + 1 + k, end + 1 + (k + 1) % 3);
         }
 
         static void Lavender(Sculpt m)

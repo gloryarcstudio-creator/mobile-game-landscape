@@ -12,8 +12,8 @@ namespace TerraMir.Tests
     {
         static (List<double> p, List<double> n, List<double> c, List<int> t) Made(string kind) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Shrubs.Make(kind, p, n, c, t), kind); return (p, n, c, t); }
 
-        [TestCase("lavender", .39, .57, 1500)]
-        [TestCase("sageGarden", .36, .47, 1100)]
+        [TestCase("lavender", .39, .57, 3500)]      // step U1096: its ears are made of buds; from afar a coarse copy is drawn
+        [TestCase("sageGarden", .36, .47, 1700)]
         [TestCase("bougainvillea", .39, .51, 1100)]
         [TestCase("hibiscus", .34, .34, 900)]
         public void AShrubIsAsLargeAsTheExportedOne(string kind, double wide, double high, int most)

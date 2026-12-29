@@ -2419,6 +2419,11 @@ namespace TerraMir
                 Draws.One(gfWRMesh, Matrix4x4.TRS(at, y * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (gfDownMesh == null || gfDownMat == null) return;
+            if (View.Land.ArtRevision >= 455 && gf.NDown > 0)      // step U1096: parachutes, no hexagons
+            {
+                int n = Mathf.Min(gf.NDown, sceneM.Length); for (int k = 0; k < n; k++) { var a = gf.DownAt[k]; sceneM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]); }
+                if (down.Draw(DownView.THISTLE, sceneM, n)) return;
+            }
             for (int k = 0; k < gf.NDown; k++)
             {
                 var a = gf.DownAt[k];

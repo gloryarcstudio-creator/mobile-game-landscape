@@ -68,6 +68,19 @@ namespace TerraMir.Core
             for (int k = 0; k < 40; k++) { double a = k * 2.39996, r = Math.Sqrt((k + .5) / 40), l = .0420 - .0080 * r * r; m.Stick(new[] { C(.0110 * r * Math.Cos(a), .0110, .0110 * r * Math.Sin(a)), C(.0225 * r * Math.Cos(a), l, .0225 * r * Math.Sin(a)) }, new[] { .0014, .0021 }, mauve, q => .72 + .55 * q, 3); }
         }
 
+        // step U1096: a head that has gone to seed: its dry cup open, silky plumes out of it to all sides; the page's is four white balls
+        static void ThistleTuft(Sculpt m)
+        {
+            double[] dry = C(.215, .190, .075), silk = C(.93, .90, .82), root = C(.58, .47, .30); Turn(m, new[,] { { 0, -.0190 }, { .0120, -.0170 }, { .0190, -.0070 }, { .0205, .0030 }, { .0190, .0110 }, { .0120, .0080 }, { 0, .0060 } }, 12, (k, w) => Lit(dry, k > 4 ? .6 : .8 + .08 * k));
+            for (int k = 0; k < 22; k++) { double t = (k + .5) / 22, a = k * 2.39996, y = -.0130 + .0250 * t, r = .0195 * Math.Sqrt(Math.Max(0, 1 - Math.Pow((y + .002) / .026, 2))); m.Stick(new[] { C(r * Math.Cos(a), y, r * Math.Sin(a)), C((r + .0055) * Math.Cos(a), y + .0050, (r + .0055) * Math.Sin(a)) }, new[] { .0028, .0005 }, dry, q => .85 + .5 * q, 4); }
+            const int N = 96; for (int k = 0; k < N; k++)
+            {
+                double y = 1 - 1.28 * (k + .5) / N, a = k * 2.39996, r = Math.Sqrt(1 - y * y), l = (.0300 + .0050 * Sculpt.Dice(k, 2861)) * (y < 0 ? .86 : 1), light = .90 + .14 * Sculpt.Dice(k, 2863); var d = C(r * Math.Cos(a), y, r * Math.Sin(a)); var side = Sculpt.Unit(Rounding.Cross(d, C(Math.Cos(a * 1.7), Math.Sin(a * 2.3), Math.Sin(a * 1.7)))); var g = Rounding.Cross(side, d);
+                double[] P(double u, double w) => C(d[0] * l * u + side[0] * w, .0270 + d[1] * l * u - .0040 * (1 - u) * 4 + side[1] * w - .0050 * u * u * (1 - y), d[2] * l * u + side[2] * w);
+                foreach (int s in new[] { -1, 1 }) { var n = Plus(d, g, .35 * s); int f = m.Corner(P(0, 0), n, root, .8); m.Corner(P(.70, .0026), n, silk, light * .94); m.Corner(P(.70, -.0026), n, silk, light * .94); m.Corner(P(1, 0), n, silk, light * 1.04); m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2); }
+            }
+        }
+
         // ---- perches
         // a few leaves on a twig's end
         static void Tuft(Sculpt m, double[] o, double[] d, int n, double size, int seed, double spread = 1.1) { d = Sculpt.Unit(d); for (int k = 0; k < n; k++) { double a = k * 2.39996 + seed, q = spread * Math.Sqrt((k + .5) / n); var e = Sculpt.Unit(C(d[0] + q * Math.Cos(a), d[1] + q * Math.Sin(a * 1.3 + 1), d[2] + q * Math.Sin(a))); double flat = e[1]; var g = Math.Abs(flat) > .93 ? C(Math.Cos(a), 0, Math.Sin(a)) : Sculpt.Unit(C(-e[0] * flat, 1 - e[1] * flat, -e[2] * flat)); BirchLeaf(m, o, e, g, size * (.75 + .4 * Sculpt.Dice(k, seed)), Mix(C(.085, .260, .040), C(.190, .430, .075), Sculpt.Dice(k, seed + 1))); } }

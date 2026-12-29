@@ -138,7 +138,7 @@ namespace TerraMir.Core
             ["plt_man"] = RaftsMan, ["plt_pole"] = RaftPole, ["plt_raft"] = LogRaftBody, ["rgt_rower"] = RowerFigure, ["rs_ri_rider"] = TheRider, ["rs_bh_horse"] = BathingHorse, ["rs_pg_horse"] = PloughHorse, ["rs_bh_leg"] = MountLeg, ["bzr_pies"] = PieStall,
             ["bzr_toys"] = ToyStall, ["bzr_honey"] = HoneyStall, ["bl_balloon"] = HotAirBalloon, ["lv_can"] = WateringCan, ["grb_stump"] = MushroomStump, ["grb_rack"] = DryingRack, ["grb_mush"] = DriedMushroom, ["rs_kup_head"] = WreathOnHead, ["gmk_cloth"] = HammockCloth,
             // step U824 (Core/Haunts)
-            ["lily"] = WaterLily, ["jcn_pad"] = JacanaPad, ["jcn_flower"] = JacanaFlower, ["lotus_pad"] = LotusPad, ["lotus_cup"] = LotusBowl, ["lotus_petal"] = LotusPetal, ["lotus_pod"] = LotusPod, ["reed"] = ReedClump, ["thistle"] = ThistlePlant, ["thistle_head"] = ThistleHead,
+            ["lily"] = WaterLily, ["jcn_pad"] = JacanaPad, ["jcn_flower"] = JacanaFlower, ["lotus_pad"] = LotusPad, ["lotus_cup"] = LotusBowl, ["lotus_petal"] = LotusPetal, ["lotus_pod"] = LotusPod, ["reed"] = ReedClump, ["thistle"] = ThistlePlant, ["thistle_head"] = ThistleHead, ["thistle_seed"] = ThistleTuft,
             ["kingfisher_twig"] = FisherTwig, ["lgk_twig"] = DucksTwig, ["sov_branch"] = OwlBough, ["slv_branch"] = SlothBough, ["beaver_branch"] = BeaverBranch, ["turtle_log"] = TurtleLog, ["brd_stump"] = FeedingStump, ["hpy_nest"] = EagleNest, ["gr_nest"] = RookNest,
             ["ftn_nest"] = RayNest, ["cmp_nest"] = LeafNest, ["hmk_nest"] = DomeNest, ["lct_nest"] = AntCity, ["wvr_nest"] = WeaverNest, ["beaver_lodge"] = BeaverLodge, ["gey_rim"] = GeyserBasin, ["rs_thr_straw"] = StrawHeap, ["krl_branch"] = StagCoral,
             // step U986 (Core/Perches)
