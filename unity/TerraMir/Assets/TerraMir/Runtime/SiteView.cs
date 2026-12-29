@@ -120,6 +120,8 @@ namespace TerraMir
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat, Veins, Grain; public readonly Greenery Green = new Greenery(); public List<double> Sod; }
+        // step U1125 (Core/Crisp): two paints meet in a line
+        static void Edged(Bushes b, string type) { if (Flowerbeds.Sort(type) < 0 && type != "dec_16") Crisp.Cut(b.Pos, b.Nor, b.Col, b.Tri, b.Coat, b.Veins, b.Grain); }      // petals keep their soft paint
         // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
         internal static void Straighten(Sheet m)
         {
@@ -142,20 +144,20 @@ namespace TerraMir
         internal static Bushes Take(Sheet m, Strips strip)      // step U776: the same for Core/Fittings
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Planks.Listen(); string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); if (!type.StartsWith("dec_") && !type.StartsWith("bare_")) Posts.Note(type, p, c); bool some = strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, type.StartsWith("dec_") || type.StartsWith("bare_") ? .5 : 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return null; b.Sod = Sods.Cut(b.Pos, b.Tri); rest.Sort();      // step U1021: the leaves
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Planks.Listen(); string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); if (!type.StartsWith("dec_") && !type.StartsWith("bare_")) Posts.Note(type, p, c); bool some = strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, type.StartsWith("dec_") || type.StartsWith("bare_") ? .5 : 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return null; b.Sod = Sods.Cut(b.Pos, b.Tri); Edged(b, type); rest.Sort();      // step U1021: the leaves
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
             m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; return b;
         }
         // step U1024: a model that is made of nothing else (Core/Ornaments): what moves on a decoration
         internal static Mesh Make(string type)
         {
-            var b = new Bushes(); Leafage.Listen(); Planks.Listen(); bool some = Ornaments.Strip(type, new float[0], new float[0], new List<int>(), b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, .5); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return null; var m = new Sheet { name = "Building " + type }; Leaf(m, b); return m.Build();
+            var b = new Bushes(); Leafage.Listen(); Planks.Listen(); bool some = Ornaments.Strip(type, new float[0], new float[0], new List<int>(), b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, .5); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return null; Edged(b, type); var m = new Sheet { name = "Building " + type }; Leaf(m, b); return m.Build();
         }
         // step U777: the same for a building painted by hand, which keeps its corners and its place in the picture of the surfaces
         static void Restock(Sheet m, string type)
         {
             var v = m.vertices; var col = m.colors; var old = m.triangles; var p = new float[old.Length * 3]; var c = new float[old.Length * 3]; for (int k = 0; k < old.Length; k++) { int a = old[k]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; c[k * 3] = col[a].r; c[k * 3 + 1] = col[a].g; c[k * 3 + 2] = col[a].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); if (!Cottages.Is(type)) Posts.Note(type, p, c); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); if (!Cottages.Is(type)) Posts.Note(type, p, c); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); var veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return; b.Veins = veins; Edged(b, type); rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
             var at = new List<Vector3>(v); var nr = new List<Vector3>(m.normals); var paint = new List<Color>(col); var uv = new List<Vector2>(m.uv); int first = at.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { at.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); paint.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], Festivities.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) || HutWindows.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) ? 0 : 1)); uv.Add(Vector2.zero); }   // alpha 0: lit in the evening
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }

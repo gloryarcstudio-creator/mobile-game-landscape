@@ -49,7 +49,7 @@ namespace TerraMir
             if (Stone == null || Studied.Count > 0) return; faded = gamma; Carved = new Material(Stone); Carved.SetFloat("_Grey", .72f);
             foreach (string key in Monuments.KEYS)
             {
-                if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part) => Shape(key, gamma, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
+                if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part) => Shape(key, gamma, (p, n, c, t) => { bool some = Monuments.Make(key, part, p, n, c, t); if (some) Crisp.Cut(p, n, c, t); return some; });      // step U1125: two paints meet in a line
                 Destroy(old); Meshes[key] = Of(Monuments.Of.Stone); Studied[key] = new[] { Of(Monuments.Of.Fallen), Of(Monuments.Of.Wild), Of(Monuments.Of.Raised), Of(Monuments.Of.Restored) };
             }
             var cloth = Shader.Find("TerraMir/Cladding"); if (cloth != null && Meshes.TryGetValue("islandFlags", out var flags))      // step U791 (Core/Jubilee)
@@ -68,7 +68,7 @@ namespace TerraMir
             {
                 foreach (var part in new[] { Monuments.Of.Stone, Monuments.Of.Raised }) Monuments.Make(Monuments.KEYS[wonder], part, p, n, c, t);
                 for (int k = 0; k < c.Count; k += 3) { c[k] *= .60; c[k + 1] *= .57; c[k + 2] *= .50; }      // the picture has no painted rock over the stones' own tint
-                Monuments.Make(Monuments.KEYS[wonder], Monuments.Of.Restored, p, n, c, t); return true;
+                Monuments.Make(Monuments.KEYS[wonder], Monuments.Of.Restored, p, n, c, t); Crisp.Cut(p, n, c, t); return true;
             });
             return wonders[wonder];
         }
