@@ -21,13 +21,13 @@ namespace TerraMir.Core
             foreach (var q in Sculpt.Split(p, c))
             {
                 if (!Goes(type, q)) { rest.AddRange(q.At); continue; }
-                if (Earth(q)) Soil(m, q.Mid(0), q.Hi[1], q.Mid(2), q.Half(0), q.Half(2), q.Mid(2) * 3 + q.Half(0));
+                if (type != "dec_55" && Earth(q)) Soil(m, q.Mid(0), q.Hi[1], q.Mid(2), q.Half(0), q.Half(2), q.Mid(2) * 3 + q.Half(0));
                 else if (type == "dec_19" || type == "dec_39") Hole(m, q);
             }
             switch (type)
             {
                 case "dec_11": Lantern(m); break;
-                case "dec_21": Vase(m); break;
+                case "dec_21": Vase(m); Herds.Nosegay(m, C(0, .425, 0), .118, .118, .205, 2, 6811); break;
                 case "dec_24": RoseArch(m); break;
                 case "dec_29": Haystack(m); break;
                 case "dec_30": Skep(m); break;
@@ -36,7 +36,7 @@ namespace TerraMir.Core
                 case "dec_43": Ornaments.Put(m, s => Firs.Make("fir", false, s.Pos, s.Nor, s.Col, s.Tri), C(0, 0, 0), .365); break;
                 case "dec_44": Hammock(m); break;
                 case "dec_49": Letters(m); break;
-                case "dec_55": Barrow(m); break;
+                case "dec_55": Barrow(m); Herds.Barrowbox(m); break;
                 case "dec_61": Tent(m); break;
                 case "rs_wnd_stem": Stalk(m); break;
                 case "rs_wnd_head": Sunflower(m); break;
@@ -57,14 +57,13 @@ namespace TerraMir.Core
             {
                 case "dec_11": return q.Mid(1) > .7;
                 case "dec_19": case "dec_39": return q.Col[0] < .08 && q.Half(1) < .05;                       // the dark squares of their doors
-                case "dec_21": return q.Faces != 20;                                                          // its flowers are Core/Posies' and Crowns'
+                case "dec_21": case "dec_55": return true;                                                   // step U1066: with their flowers
                 case "dec_29": return q.Half(1) < .39;                                                        // all but the pole
                 case "dec_30": return q.Mid(1) > .24 || q.Mid(1) < .06;                                       // the stand stays
                 case "dec_37": return q.Faces == 12 && q.Half(1) < .01;
                 case "dec_24": case "dec_42": case "dec_43": return true;
                 case "dec_44": return Math.Abs(q.Mid(0)) < .40;
                 case "dec_49": return q.Mid(1) > .5;
-                case "dec_55": return q.Faces == 40 || q.Half(2) > .15 && q.Half(0) < .02;                    // the wheel and the handles
                 case "dec_61": return q.Mid(1) < .5 || q.Mid(1) > .9;
                 case "rs_wnd_stem": case "rs_wnd_head": case "rs_wnd_pin": return true;
                 case "rs_wnd_vane": return q.Col[0] > .3;

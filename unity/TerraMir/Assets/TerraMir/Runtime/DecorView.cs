@@ -20,6 +20,7 @@ namespace TerraMir
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat; bool clads;
+        const int BEDS = -10;                         // step U1066: the second and third planting of the flower bed
         const int SLIDE = 28;                         // its red slope is no roof
         const int SWING_STILL = 180;                  // step U1024: the corners of the swing without its board and ropes
         const double FINE = .5;                       // how much smaller their boards and stones are than a building's
@@ -36,7 +37,7 @@ namespace TerraMir
             var blob = Shader.Find("TerraMir/Blob");
             if (blob != null) { ringMat = new Material(blob); ring = Ring(.3f, .47f, 24); }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            var bare = new Dictionary<int, Mesh>();
+            var bare = new Dictionary<int, Mesh>(); BuildingMesh bed = null;
             var all = new List<BuildingMesh>(BuildingMesh.Read(bytes.bytes)); var rares = Resources.Load<TextAsset>("TerraMir/raremesh");
             if (rares != null) all.AddRange(BuildingMesh.Read(rares.bytes)); else Debug.LogError("TerraMir: Resources/TerraMir/raremesh.bytes is missing");   // step U697: what the trade ship sells
             foreach (var b in all)
@@ -44,6 +45,7 @@ namespace TerraMir
                 if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u) && !(u == AppleTrees.T_APPLE && View.Land.ArtRevision >= 455)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
                 if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
+                if (t == Flowerbeds.KIND && View.Land.ArtRevision >= 455) bed = b;
                 if (Ornaments.Still(t, out int still) || t == Folk.T_SWING && View.Land.ArtRevision >= 455 && (still = SWING_STILL) > 0 || t == Folk.T_SAMOVAR && View.Land.ArtRevision >= 455 && (still = b.Pos.Length / 3) > 0 || t == AppleTrees.T_APPLE && View.Land.ArtRevision >= 455 && (still = Fruitwood.STILL) > 0)      // U1036: TableView draws its cups
                     { var on = new List<int>(still); for (int k = 0; k < still; k++) on.Add(k); bare[t] = BuildingView.ToMesh(BuildingView.Part(b, on, "bare_" + t), gamma); }   // step U778: its moving parts were drawn twice
             }
@@ -51,6 +53,8 @@ namespace TerraMir
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
             if (clad == null) return; clads = true;
             mat = new Material(clad) { mainTexture = HeadlandArt.Woven, enableInstancing = true };
+            // step U1066: a flower bed has three plantings; the other two are drawn like kinds of their own
+            if (bed != null) { var on = new List<int>(); for (int k = 0; k < bed.Pos.Length / 3; k++) on.Add(k); for (int s = 1; s < Flowerbeds.SORTS; s++) { var m = BuildingView.ToMesh(BuildingView.Part(bed, on, Flowerbeds.Name(s)), gamma); kinds[BEDS - s] = new Kind { Mesh = m, Whole = m }; } }
             foreach (var k in kinds.Values) k.Raw = true;
         }
 
@@ -119,7 +123,7 @@ namespace TerraMir
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c]; var k = Of(t, dye); if (k == null) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; var k = Of(sort > 0 ? BEDS - sort : t, dye); if (k == null) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(t); var mats = cold ? k.Cold : k.Mats;
                 if (t == 14)
                 {

@@ -51,7 +51,7 @@ namespace TerraMir.Tests
         public void OthersStandAsTheyAre()
         {
             foreach (int kind in new[] { 13, 15, 52, 72, 93 }) Assert.IsFalse(Ornaments.Still(kind, out _), kind.ToString());
-            Assert.IsFalse(Ornaments.Is("dec_10")); var none = new List<double>(); Assert.IsFalse(Ornaments.Strip("dec_10", Of("dec_10").p, Of("dec_10").c, new List<int>(), none, none, none, new List<int>())); Assert.IsEmpty(none);
+            Assert.IsFalse(Ornaments.Is("dec_24")); var none = new List<double>(); Assert.IsFalse(Ornaments.Strip("dec_24", Of("dec_24").p, Of("dec_24").c, new List<int>(), none, none, none, new List<int>())); Assert.IsEmpty(none);
         }
 
         [TestCase("dec_13")] [TestCase("dec_15")] [TestCase("dec_17")] [TestCase("dec_18")] [TestCase("dec_23")] [TestCase("dec_25")] [TestCase("dec_26")] [TestCase("dec_45")]

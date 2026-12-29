@@ -20,7 +20,7 @@ namespace TerraMir.Tests
         // how many corners give way, how many triangles come at most, how far beyond the old model's box
         [TestCase("dec_11", 12 * 3 * 3, 700, .075)]
         [TestCase("dec_19", 12 * 3, 200, .02)]
-        [TestCase("dec_21", (64 + 32) * 3, 1200, .03)]
+        [TestCase("dec_21", (64 + 32 + 4 * 20) * 3, 3400, .13)]   // step U1066: with its flowers
         [TestCase("dec_24", 372 * 3, 3600, .09)]   // two hoops instead of one
         [TestCase("dec_29", (80 + 80 + 20 + 2 * 12) * 3, 1800, .13)]   // stalks lie further round it
         [TestCase("dec_30", (160 + 3 * 20 + 3 * 12) * 3, 1800, .07)]
@@ -31,7 +31,7 @@ namespace TerraMir.Tests
         [TestCase("dec_43", 84 * 3, 1700, .055)]
         [TestCase("dec_44", 6 * 12 * 3, 2200, .08)]
         [TestCase("dec_49", 3 * 12 * 3, 700, .02)]
-        [TestCase("dec_55", (12 + 40 + 2 * 12) * 3, 1000, .03)]
+        [TestCase("dec_55", 252 * 3, 3400, .16)]
         [TestCase("dec_61", (3 * 14 + 2 * 12) * 3, 1500, .07)]
         [TestCase("rs_wnd_stem", 132, 900, .16)]   // larger leaves, and all round the stalk: up to .21 from it
         [TestCase("rs_wnd_head", 576, 2600, .06)]
@@ -64,6 +64,16 @@ namespace TerraMir.Tests
             var (p, c) = Of("dec_29"); var rest = new List<int>(); var pos = new List<double>(); var none = new List<double>(); Trinkets.Strip("dec_29", p, c, rest, pos, new List<double>(), new List<double>(), new List<int>());
             Assert.AreEqual(20 * 3, rest.Count, "the pole stays"); double Far(double low, double high) { double r = 0; for (int k = 0; k < pos.Count; k += 3) if (pos[k + 1] >= low && pos[k + 1] < high) r = Math.Max(r, Math.Sqrt(pos[k] * pos[k] + pos[k + 2] * pos[k + 2])); return r; }
             for (double y = .1; y < .55; y += .1) Assert.Greater(Far(y, y + .1) + .012, Far(y + .1, y + .2), "narrower toward the top, at " + y);
+        }
+
+        // step U1066: the paint of the barrow and the vase is found by its hue (Core/Dyes): no flower may be of it
+        [TestCase("dec_55", 55, .16)] [TestCase("dec_21", 21, .40)]
+        public void TheFlowersAreNotPaintedWithTheBarrow(string type, int kind, double under)
+        {
+            var (p, c) = Of(type); var pos = new List<double>(); var col = new List<double>(); Assert.IsTrue(Trinkets.Strip(type, p, c, new List<int>(), pos, new List<double>(), col, new List<int>())); int painted = 0;
+            float Shown(double x) => (float)(x <= .0031308 ? 12.92 * x : 1.055 * Math.Pow(x, 1 / 2.4) - .055);
+            for (int k = 0; k < pos.Count; k += 3) { float r = Shown(col[k]), g = Shown(col[k + 1]), b = Shown(col[k + 2]); if (!Dyes.New(kind, 3, ref r, ref g, ref b)) continue; painted++; Assert.Less(pos[k + 1], under + .10, type); }
+            Assert.Greater(painted, 100, type);
         }
 
         [Test]
