@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1086";
+        public const string Cycle = "U1087";
 
         public LandView View;
         public CameraRig Rig;
@@ -1760,6 +1760,7 @@ namespace TerraMir
             if (sites != null) Rooms();      // steps U847, U851
             Beside();
             if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen && !painting ? selB : null;   // step U712
+            PurseFlights(U);      // step U1087
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); if (toastPlate.width > 0) badgeHud.Add(toastPlate); }
         }
 

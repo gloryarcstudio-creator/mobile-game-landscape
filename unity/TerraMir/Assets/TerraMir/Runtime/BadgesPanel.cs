@@ -30,13 +30,17 @@ namespace TerraMir
             if (Rig.dist <= BADGE_FAR) for (int k = 0; k < badges.Count; k++)
             {
                 var b = badges[k]; if (b.B != null && b.B == selB || !SignAt(b, out var top)) continue; var p = cam.WorldToScreenPoint(top); if (p.z <= 0) continue;
-                bool gain = b.Kind == Badge.Of.Coins || b.Kind == Badge.Of.Seals || b.Kind == Badge.Of.Gift, sight = b.Kind == Badge.Of.Sight; if (sight && Rig.dist > SIGHT_FAR || b.Place >= 0 && View.PickedCell == Old.Cell[b.Place]) continue; bool face = b.Kind == Badge.Of.Wish || b.Kind == Badge.Of.Ship; float w = face ? 50 * u : (sight ? 34 : b.Kind == Badge.Of.Seals ? 74 : b.Kind == Badge.Of.Gift ? 88 : gain ? 38 + 8 * b.Text.Length : b.Text.Length > 7 ? 86 : 60) * u, h = (face ? 50 : sight ? 34 : gain ? 28 : 26) * u; var r = new Rect(p.x - w / 2, Screen.height - p.y - h - (gain ? 2 * u * (1 + Mathf.Sin(now * 2.4f + k)) : 0), w, h);
+                bool gain = b.Kind == Badge.Of.Coins || b.Kind == Badge.Of.Seals || b.Kind == Badge.Of.Gift, sight = b.Kind == Badge.Of.Sight; if (sight && Rig.dist > SIGHT_FAR || b.Place >= 0 && View.PickedCell == Old.Cell[b.Place]) continue; bool face = b.Kind == Badge.Of.Wish || b.Kind == Badge.Of.Ship; float w = face ? 50 * u : (sight ? 34 : b.Kind == Badge.Of.Seals ? 94 : b.Kind == Badge.Of.Gift ? 88 : gain ? 38 + 8 * b.Text.Length : b.Text.Length > 7 ? 86 : 60) * u, h = (face ? 50 : sight ? 34 : gain ? 28 : 26) * u; var r = new Rect(p.x - w / 2, Screen.height - p.y - h - (gain ? 2 * u * (1 + Mathf.Sin(now * 2.4f + k)) : 0), w, h);
                 if (r.y < 6 * u && r.y > -60 * u) r.y = 6 * u;
                 if (r.xMax < 0 || r.x > Screen.width || r.yMax < 0 || r.y > Screen.height || Meets(badgeHud, r)) continue; for (int n = 0; n < 3 && Meets(badgeAt, r); n++) r.y -= h + 2 * u; if (Meets(badgeAt, r) || Meets(badgeHud, r)) continue;      // step U924: nor half under the interface once it has made room for another
                 badgeAt.Add(r); drawn.Add(r); badgeN++;
                 if (face) { if (Portrait(b, r, u)) { TouchSign(b); badgeNext = 0; } continue; }
                 if (sight) { bool look = GUI.Button(r, GUIContent.none, hintStyle); Glyph(new Rect(r.x + 5 * u, r.y + 5 * u, 24 * u, 24 * u), b.Pic); if (look) { SoundView.Now?.Sounds.Tap(); ToPlace(b.Place); break; } continue; }
-                if (gain) { bool hit = GUI.Button(r, b.Text, b.Kind == Badge.Of.Seals ? badgeSeal : badgeCoin); if (b.Kind == Badge.Of.Gift) { Glyph(new Rect(r.x + 5 * u, r.y + 5 * u, 17 * u, 17 * u), "gift"); if (hit) { SoundView.Now?.Sounds.Tap(); ToPlace(b.Place); break; } continue; } if (b.Kind == Badge.Of.Coins) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 6 * u, 16 * u, 16 * u), IslandUI.Coin()); if (hit) { Gain(b, top); badgeNext = 0; break; } continue; }
+                if (gain)
+                {
+                    bool hit = GUI.Button(r, b.Text, badgeCoin); Token(r, b.Kind == Badge.Of.Gift ? "gift" : b.Kind == Badge.Of.Seals ? "seal" : "coin", now * .3f + k * .37f, u); if (!hit) continue;
+                    if (b.Kind == Badge.Of.Gift) { SoundView.Now?.Sounds.Tap(); ToPlace(b.Place); } else { Gain(b, top); badgeNext = 0; } break;
+                }
                 GUI.Box(r, GUIContent.none, hintStyle); GUI.Label(new Rect(r.x, r.y + 1 * u, w, 17 * u), b.Text, badgeText); Bar(new Rect(r.x + 7 * u, r.yMax - 7 * u, w - 14 * u, 4 * u), (float)b.Part); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { if (b.Place >= 0) ToPlace(b.Place); else selB = b.B; break; }
             }
             for (int k = rising.Count - 1; k >= 0; k--)
@@ -50,6 +54,11 @@ namespace TerraMir
                 }
                 GUI.Label(new Rect(p.x - 60 * u, Screen.height - p.y - (30 + 46 * t) * u, 120 * u, 24 * u), rising[k].text, badgeSeal); GUI.color = was;
             }
+        }
+        // Step U1087: what waits there stands out over the left edge of its plate and gives a hop now and then; the small pale coin on the gold plate was hardly seen
+        void Token(Rect r, string glyph, float beat, float u)
+        {
+            beat -= Mathf.Floor(beat); float hop = Mathf.Max(0, Mathf.Sin(beat * 28)) * Mathf.Clamp01(1 - beat * 4.4f), size = 33 * u; Glyph(new Rect(r.x - 9 * u, r.center.y - size * .5f - (1 + 5 * hop) * u, size, size), glyph);
         }
         static bool Meets(List<Rect> rects, Rect r) { foreach (var q in rects) if (q.Overlaps(r)) return true; return false; }
 

@@ -75,14 +75,14 @@ namespace TerraMir
         const float APART = 12;
         void Stores()
         {
-            var st = View.Stock; int cap = View.Sites.StoreCap(); price.Clear(); price.Add(new Cost { Glyph = "coin", Text = Num(st.Coins) }); void In(string glyph, int n) => price.Add(new Cost { Glyph = glyph, Text = Num(n), Tone = n >= cap ? 2 : 0 });
+            var st = View.Stock; int cap = View.Sites.StoreCap(); price.Clear(); price.Add(new Cost { Glyph = "coin", Text = Num(Mathf.Max(0, st.Coins - Aloft)) }); void In(string glyph, int n) => price.Add(new Cost { Glyph = glyph, Text = Num(n), Tone = n >= cap ? 2 : 0 });
             In("wood", st.Wood); In("stone", st.Stone); if (st.Planks > 0 || View.Sites.List.Exists(Saws)) In("planks", st.Planks); In("food", st.Food);
         }
         static readonly System.Predicate<Building> Saws = b => b.T == "sawmill" && b.Done;
         bool Purse(Rect r, bool on)
         {
             float u = U; GlyphStyles(u); drawn.Add(r); bool hit = GUI.Button(r, PURSE, on ? sideBtnOn : sideBtn); Stores(); Prices(new Rect(r.x + 9 * u, r.y, r.width - 28 * u, r.height), false, 1, on, APART, true);
-            if (Event.current.type == EventType.Repaint) GUI.Label(new Rect(r.xMax - 21 * u, r.y, 16 * u, r.height), "▾", tones[on ? 3 : 0]); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
+            if (Event.current.type == EventType.Repaint) { GUI.Label(new Rect(r.xMax - 21 * u, r.y, 16 * u, r.height), "▾", tones[on ? 3 : 0]); purseAt = new Vector2(r.x + (9 + COIN * .5f) * u, r.center.y); purseSeen = Time.unscaledTime; } if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
         static readonly GUIContent PURSE = new GUIContent("", "Монеты");
 
