@@ -22,13 +22,14 @@ namespace TerraMir.Core
         public readonly double[] Tarred = new double[5];
         sealed class Smoke { public double A = 9, L = 1, X, Y, Z; }
         readonly Smoke[] smoke = new Smoke[PUFFS]; int last; double puff, crackle, stroke;
-        public readonly Part Hull, Trestles, Fire, Flame, Brush, Fumes;
+        public readonly Part Hull, Trestles, Fire, Flame, Brush, Fumes; public readonly Part[] Bottom; public readonly Part Rim;      // step U1095: the boat of Core/Upturned instead of the boxes
 
         public BoatTarring(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 212) : base(land, lands, sites, folk, seed)
         {
             Cool = 70; for (int k = 0; k < PUFFS; k++) smoke[k] = new Smoke();
             Hull = NewTinted("rs_smb_box", 8, true); Trestles = NewPart("rs_smb_trestle", 1, true); Fire = NewPart("rs_smb_fire", 1, true); Flame = NewPart("rs_smb_flame", 2, false, 0xff9a2e);
             Brush = NewPart("rs_smb_brush", 1, false); Fumes = NewPart("rs_smb_smoke", PUFFS, false, 0x4a4640, .42);
+            if (land.ArtRevision < 455) return; Bottom = new Part[Skiffs.HULLPARTS]; for (int k = 0; k < Bottom.Length; k++) Bottom[k] = NewTinted("own_smb_hull" + k, 1, true); Rim = NewPart("own_smb_rim", 1, true);
         }
 
         public bool Ok() => EveNow < .55 && !(Wet > .2) && CamDist() < 44;   // smbOk
@@ -123,7 +124,7 @@ namespace TerraMir.Core
                 case "dip": stand = pot; bend = .2; tip = new[] { fx + .012 * Math.Sin(U * 9), 0, .135 }; if (e >= 1) Go("walk", .5); break;
                 case "walk": To(Pt(px, BEHIND), k); face = Pt(px, 0); if (e >= 1) Next("paint", 2.4); break;
                 case "paint":
-                    stand = Pt(px, BEHIND); face = Pt(px, 0); bend = .32; tip = new[] { px + .045 * Math.Sin(U * 3.1), WIDE[part] * .42 * Math.Sin(U * 7.5), UP + HIGH[part] + .006 };
+                    stand = Pt(px, BEHIND); face = Pt(px, 0); bend = .32; tip = new[] { px + .045 * Math.Sin(U * 3.1), WIDE[part] * .42 * Math.Sin(U * 7.5), UP + HIGH[part] + .006 }; if (Bottom != null) tip[2] = Skiffs.Belly(tip[0], tip[1]) + .006;
                     Tarred[part] = Math.Min(1, e * 1.05); if (near && (stroke -= dt) <= 0) { stroke = .42; double tone = 240 + Rand() * 80; Beep(tone, .16, .003, "triangle", 170); }
                     if (e < 1) break;
                     Tarred[part] = 1; if (!Said && near) { Said = true; Tell("tar1", "Житель смолит лодку на берегу"); }   // «Житель впервые смолил лодку на берегу»
@@ -151,12 +152,13 @@ namespace TerraMir.Core
                 }
             if (St == "off") return;
             double g = Math.Max(.01, G), mean = 0; var q = Wl(X, Z); var at = M4.Mul(M4.T(q[0], Gy, q[1]), M4.RY(Ry), M4.S(g, g, g));
-            for (int k = 0; k < 6; k++)
+            if (Bottom != null) { for (int k = 0; k < Bottom.Length; k++) Bottom[k].In(Lerp(WOOD, TAR, Tarred[k] * .94)).Add(at); Rim.Add(at); }
+            else for (int k = 0; k < 6; k++)
             {
                 bool keel = k == 5; double[] box = keel ? M4.S(.64, .014, .026) : M4.S(.137, HIGH[k], WIDE[k]); if (!keel) mean += Tarred[k];
                 Hull.In(Lerp(WOOD, TAR, (keel ? mean / 5 : Tarred[k]) * .94)).Put(at, M4.T(keel ? 0 : (k - 2) * STEP, keel ? UP + .095 + .007 : UP + HIGH[k] / 2, 0), box);
             }
-            for (int end = -1; end <= 1; end += 2) Hull.In(Lerp(WOOD, TAR, Tarred[end < 0 ? 0 : 4] * .94)).Put(at, M4.T(end * .3, UP + .032, 0), M4.RY(Math.PI / 4), M4.S(.085, .064, .085));
+            if (Bottom == null) for (int end = -1; end <= 1; end += 2) Hull.In(Lerp(WOOD, TAR, Tarred[end < 0 ? 0 : 4] * .94)).Put(at, M4.T(end * .3, UP + .032, 0), M4.RY(Math.PI / 4), M4.S(.085, .064, .085));
             Trestles.Add(at);
             var w = Ground(Pt(Side * FIRE, 0)); Fire.Put(M4.T(w[0], w[1], w[2]), M4.RY(Ry), M4.S(g, g, g)); if (Fl <= .02) return;
             for (int n = 0; n < 2; n++)
