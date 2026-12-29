@@ -573,8 +573,9 @@ namespace TerraMir
             stiltKey = key;
             if (stiltAcc != null) { Destroy(stiltAcc); stiltAcc = null; }
             if (key.Length == 0) return;
-            var d = DockMesh.StiltAccess(land, View.Sites);
+            Bushes shaped = haven && clads ? Shaping() : null; var d = DockMesh.StiltAccess(land, View.Sites, Into(shaped));
             if (d.Tris > 0) stiltAcc = TriMesh(d.Pos, d.Col, "Stilt access", gamma);
+            if (shaped != null) { if (stiltAcc == null) stiltAcc = new Mesh { name = "Stilt access" }; Leaf(stiltAcc, Shaped(shaped)); }      // step U1080
         }
 
         // refreshHarbor117(): the dock of the finished pier, built again when the pier or the drawn ground around it changes

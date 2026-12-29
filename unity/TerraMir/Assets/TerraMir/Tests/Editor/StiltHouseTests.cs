@@ -3,7 +3,9 @@
 // shore, the house's edge on the water and its door by the land) at every place of the start world, stiltShore117's
 // turn there, the finished houses' piles and boardwalks (refreshStiltAccess117), and their windows and chimney turned
 // with them (refreshWindows, updateSmoke).
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -121,6 +123,14 @@ namespace TerraMir.Tests
             m = DockMesh.StiltAccess(land, sites);
             Assert.AreEqual(.25287, b2.Rot, 1e-5);
             Near(new[] { 2568.0, 7015.396, 3091.311, 20901.347 }, Sums(m), .05, "the access of both");
+        }
+
+        // step U1080: given a Sculpt it is shaped as the pier is (Core/Pierwork): only the rings on the water stay flat, and it is where the flat one is
+        [Test]
+        public void TheAccessIsShaped()
+        {
+            var b = new Building { T = "house", Style = "stilt", I = 1, J = 1, Done = true, Prog = 1, Lvl = 1 }; sites.List.Add(b); double[] pos, col; int tris; { List<double> p = new List<double>(), n = new List<double>(), c = new List<double>(); var t = new List<int>(); var d = DockMesh.StiltAccess(land, sites, new Sculpt(p, n, c, t)); pos = p.ToArray(); col = c.ToArray(); tris = t.Count / 3; Assert.IsTrue(d.Pos.All(q => Math.Abs(q.Y - LandShape.WATER - .014) < .001)); }
+            Assert.That(tris, Is.InRange(1200, 9000)); Assert.IsFalse(pos.Concat(col).Any(double.IsNaN)); var flat = DockMesh.StiltAccess(land, sites); Func<V3, double>[] axis = { q => q.X, q => q.Y, q => q.Z }; for (int i = 0; i < 3; i++) { Assert.AreEqual(flat.Pos.Min(axis[i]), pos.Where((v, k) => k % 3 == i).Min(), .06); Assert.AreEqual(flat.Pos.Max(axis[i]), pos.Where((v, k) => k % 3 == i).Max(), .06); }
         }
 
         [Test]

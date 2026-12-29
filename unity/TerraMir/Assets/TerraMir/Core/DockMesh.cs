@@ -58,9 +58,9 @@ namespace TerraMir.Core
 
         // refreshStiltAccess117(): each finished stilt house turned to its shore, the piles from under its floor down to the
         // bed where the water is deeper, and a boardwalk from its door to the shore (step U101)
-        public static DockMesh StiltAccess(LandShape land, Construction sites)
+        public static DockMesh StiltAccess(LandShape land, Construction sites, Sculpt fine = null)
         {
-            var m = new DockMesh(land);
+            var m = new DockMesh(land) { fine = fine };
             var r = sites.Reach();
             foreach (var b in sites.List)
             {
@@ -74,7 +74,8 @@ namespace TerraMir.Core
                     foreach (double zz in new[] { -.57, .57, .89 })
                     {
                         double fy = p.Y - .49, px = p.X + xx * ca + zz * sa, pz = p.Z - xx * sa + zz * ca, bed = m.Ground(px, pz);
-                        if (bed < fy) m.Bx(.092, fy - bed + .11, .092, px, (fy + bed) * .5 - .038, pz, 0x71958a, a);
+                        if (bed < fy && fine != null) Herds.Pierpile(fine, px, pz, bed - .093, fy + .040, m.sea, .052, false, 40 + m.own++);      // step U1080
+                        else if (bed < fy) m.Bx(.092, fy - bed + .11, .092, px, (fy + bed) * .5 - .038, pz, 0x71958a, a);
                     }
                 m.Boardwalk(new V3(p.X + sa * .81, p.Y + .43, p.Z + ca * .81), new V3(foot.X, foot.Y + .068, foot.Z), .52, false);
             }
