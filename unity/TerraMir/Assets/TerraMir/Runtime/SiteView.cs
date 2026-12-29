@@ -333,11 +333,12 @@ namespace TerraMir
         public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look).StartsWith("bld_house");
 
         // the point over a building's roof, for the sign it carries (step U711); a building site is as high as it has grown, its scaffold at least
+        const float SIGN = 1.5f;      // step U1089: how high the sign of a site hangs at least; over one that was only just laid out it lay on the ground and hid the half of it
         public bool Above(Building b, out Vector3 top)
         {
             top = default; string called = NameOf(b); if (called == null || !(begun ? Ready(called, out var m) : Model(called, out m))) return false;
             top = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); if (Construction.Stilt(b)) top.y = Mathf.Max(top.y, (float)LandShape.WATER);
-            float high = m.bounds.max.y; if (!b.Done && clads && WorkOf(m, b.T).Site is Worksite w) high = (float)w.Top(w.At(b.Prog, Larger(b))); else if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
+            float high = m.bounds.max.y; if (!b.Done && clads && WorkOf(m, b.T).Site is Worksite w) high = (float)w.Top(w.At(b.Prog, Larger(b))); else if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); if (!b.Done && clads) high = Mathf.Max(high, SIGN); top.y += high + .12f; return true;
         }
 
         // step U1088: half of its width and depth, for the dust that rolls out from under it (OvationView)

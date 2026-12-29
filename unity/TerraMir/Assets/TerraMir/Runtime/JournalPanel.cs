@@ -126,7 +126,7 @@ namespace TerraMir
             {
                 foundMsg = toastMsg; foundAt = -1; if (toastMsg.Contains("оллекция «")) for (int k = 0; k < 20; k++) if (toastMsg.Contains(": " + Journal.FINDS[k / 4].Items[k % 4])) foundAt = k;
             }
-            if (foundAt < 0) return; finds ??= new FindPictures(); var pic = finds.Of(foundAt / 4, foundAt % 4); if (pic == null) return; float side = 92 * u; var r = new Rect(plate.center.x - side / 2, plate.yMax + 8 * u, side, side); drawn.Add(r);
+            if (foundAt < 0 || buildMode) return; finds ??= new FindPictures(); var pic = finds.Of(foundAt / 4, foundAt % 4); if (pic == null) return; float side = 92 * u; var r = new Rect(plate.center.x - side / 2, plate.yMax + 8 * u, side, side); drawn.Add(r);
             GUI.Box(r, GUIContent.none, hintStyle); GUI.DrawTexture(new Rect(r.x + 7 * u, r.y + 7 * u, side - 14 * u, side - 14 * u), pic); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { OpenJournal(); jFinds = true; }
         }
 

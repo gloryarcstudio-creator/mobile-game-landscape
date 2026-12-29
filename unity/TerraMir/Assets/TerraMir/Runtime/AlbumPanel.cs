@@ -70,6 +70,7 @@ namespace TerraMir
         string albumMsg;
         void Prints(Rect plate, float u)
         {
+            if (buildMode) return;      // step U1089: they lay over the cards of the houses
             var book = View.Notebook; var al = AlbumView.Now; if (al == null) return; float side = 108 * u, gap = 8 * u; int n = 0; foreach (int k in book.Told) if (n < 3 && al.Has(k)) n++; if (n == 0) return;
             float x = plate.center.x - (n * side + (n - 1) * gap) / 2; albumMark ??= new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter };
             foreach (int k in book.Told)

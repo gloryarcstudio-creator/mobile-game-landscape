@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1088";
+        public const string Cycle = "U1089";
 
         public LandView View;
         public CameraRig Rig;
@@ -916,12 +916,15 @@ namespace TerraMir
             if (placeWork != null)
             {
                 bool move = placeMove != null; movedNow = null; if (!View.Groundwork.Order(placeWork)) return;
-                CancelPlace(); SoundView.Now?.Sounds.Set(); if (move) { SetBuild(false); selB = movedNow; if (movedNow != null) { View.Discovery.AfterChange(); View.SaveNow(); } } return;
+                CancelPlace(); SoundView.Now?.Sounds.Set(); if (move) { SetBuild(false); selB = movedNow; if (movedNow != null) { View.Discovery.AfterChange(); View.SaveNow(); } } else Laid(); return;
             }
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
             if (placeMove != null) { MoveThere(); return; }      // step U847
-            if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
+            if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); Laid(); }
         }
+
+        // step U1089: the cards of the houses came back over the site that had just been laid out; now it is seen, with its dust, its sign and the builders on their way
+        void Laid() { if (View.Sites.Campaign.Active) SetBuild(false); }
 
         // the later toasts whose time has come; a queued one waits until the find before it has been read
         void LaterToasts()
