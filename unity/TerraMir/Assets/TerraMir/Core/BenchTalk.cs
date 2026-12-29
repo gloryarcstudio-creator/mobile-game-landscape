@@ -23,6 +23,8 @@ namespace TerraMir.Core
         double lookX, lookZ;
         public readonly int[] Icon = { -1, -1, -1 }; public readonly double[] Fade = new double[3];   // each one's bubble and how clear it is
         public double Big = 1;                         // the bubbles' size by the camera's distance
+        // step U1123: whether the camera sees a point as drawn (null, as on the page: not asked). Behind a house a card stood alone on its roof
+        public Func<double, double, double, bool> Plain; double looked; readonly bool[] seen = new bool[3]; readonly double[] open = new double[3];
         public readonly Part Bench; readonly Part[] bubble = new Part[10];
 
         public BenchTalk(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 324) : base(land, lands, sites, folk, seed)
@@ -99,12 +101,14 @@ namespace TerraMir.Core
                 Lean(f, face, rx, dt, 7, 8); f.SitY = (Gy + .1 - land.StandY(f.X, f.Z)) * sit + hop;
             }
             Big = Math.Max(1, Math.Min(2.4, CamDist() / 10));
+            looked -= dt;
             for (int q = 0; q < 3; q++)
             {
                 var f = Band[q]; int ic = -1; double a = 0;
                 if (LookT > .5) { ic = (lookX - X) * Math.Cos(Ry) - (lookZ - Z) * Math.Sin(Ry) > 0 ? 9 : 8; a = Math.Min(1, (LookT - .5) * 4); }
                 else if (gos >= 0) { if (q == 1 && gos < 1.8) { ic = 1; a = Math.Min(1, Math.Min(gos / .15, (1.8 - gos) / .25)); } }
                 else if (cur != null) { if (cur.Laugh && u > end - .8) { ic = 7; a = Math.Min(1, (end - u) / .25); } else if (q == cur.Who) { ic = cur.Icon; a = Math.Min(1, Math.Min((u - cur.T) / .15, (end - .8 - u) / .25)); } }
+                if (Plain != null) { if (looked <= 0) { looked = .2; for (int k = 0; k < 3; k++) { var o = Band[k]; seen[k] = Plain(o.X + TerraMath.Wdx(o.X, o.Z), Gy + .36, o.Z + TerraMath.Wdz(o.X, o.Z)); } } open[q] = Math.Max(0, Math.Min(1, open[q] + (seen[q] ? dt : -dt) * 4)); a *= open[q]; }
                 if (a <= 0) ic = -1; Icon[q] = ic; if (ic < 0) continue;
                 Fade[q] = a; bubble[ic].Show(M4.Bill(f.X + TerraMath.Wdx(f.X, f.Z), Gy + .1 + .47, f.Z + TerraMath.Wdz(f.X, f.Z), CamQ(), 0, .27 * Big), a);
             }

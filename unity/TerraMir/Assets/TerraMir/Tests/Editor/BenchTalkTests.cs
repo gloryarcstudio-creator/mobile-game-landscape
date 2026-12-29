@@ -26,6 +26,19 @@ namespace TerraMir.Tests
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 
+        // step U1123: behind a house the three talk on, but no card stands over its roof; seen again, the cards come back
+        [Test]
+        public void NoCardOverARoof()
+        {
+            bool open = true; int asked = 0; int Cards(bool plain)
+            {
+                var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 }); var s = new BenchTalk(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 324); if (plain) s.Plain = (x, y, z) => { asked++; Assert.Greater(y, rig.land.StandY(s.X, s.Z), "their heads"); return open; };
+                double t = 20; int shown = 0; for (int q = 0; q < 400; q++) { t += .05; rig.Frame(s, t, new[] { 1067, 1067, 1067 }); foreach (var p in s.Parts) if (p.Clear != null) for (int k = 0; k < p.N; k++) { shown++; Assert.Greater(p.Clear[k], 0); Assert.LessOrEqual(p.Clear[k], 1); } }
+                return shown;
+            }
+            int all = Cards(false), seen = Cards(true); Assert.Greater(all, 100); Assert.Greater(seen, all * .9); Assert.Less(asked, 400, "not in every frame"); open = false; Assert.AreEqual(0, Cards(true));
+        }
+
         static double[] State(BenchTalk s)
         {
             double sum = 0; foreach (var q in s.Turns) sum = sum + q.T + q.D + q.Who + q.Icon + (q.Laugh ? 1 : 0);

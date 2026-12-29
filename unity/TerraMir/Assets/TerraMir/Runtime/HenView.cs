@@ -3533,6 +3533,7 @@ namespace TerraMir
         // the pictures of a part, over all that is there (step U582: the speech bubbles, the prototype's sprites with depthTest false)
         void Pictures(ResidentScene.Part p, Mesh mesh)
         {
+            if (Says.Of(p.Mesh, out int said) && View.Land.ArtRevision >= 455 && Card(p, said)) return;
             if (sceneOverMat == null)
             {
                 var sprite = Shader.Find("TerraMir/Sprite"); if (sprite == null) return;
@@ -3540,6 +3541,19 @@ namespace TerraMir
             }
             for (int k = 0; k < p.N; k++) { scenePicture.SetVector(ColorId, new Vector4(1, 1, 1, (float)p.Clear[k])); Draws.One(mesh, ThreeM(p.M[k]), sceneOverMat, 0, null, 0, scenePicture, ShadowCastingMode.Off, false); }
         }
+        // step U1123: the cards of Core/Says instead of the page's squares, each growing out of the point of its tail
+        readonly Mesh[] sayCards = new Mesh[Says.KINDS]; Material sayMat;
+        bool Card(ResidentScene.Part p, int kind)
+        {
+            if (sayMat == null) { var s = Shader.Find("TerraMir/Says"); if (s == null) return false; sayMat = new Material(s) { mainTexture = Paints.Of("Says"), renderQueue = 3010 }; }
+            var card = sayCards[kind]; if (card == null)
+            {
+                float a = kind / (float)Says.KINDS, b = (kind + 1) / (float)Says.KINDS, low = (float)(Says.TIP / 24 - 1); card = sayCards[kind] = new Mesh { name = "Says " + kind, vertices = new[] { new Vector3(-.5f, low, 0), new Vector3(.5f, low, 0), new Vector3(-.5f, 1 + low, 0), new Vector3(.5f, 1 + low, 0) }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, uv = new[] { new Vector2(a, 0), new Vector2(b, 0), new Vector2(a, 1), new Vector2(b, 1) }, triangles = new[] { 0, 1, 2, 2, 1, 3 } };
+            }
+            sayTint ??= new MaterialPropertyBlock(); for (int k = 0; k < p.N; k++) { sayTint.SetVector(ColorId, new Vector4(1, 1, 1, Mathf.Clamp01((float)p.Clear[k] * 1.6f))); Draws.One(card, ThreeM(p.M[k]) * Matrix4x4.Scale(Vector3.one * (float)Says.Grown(p.Clear[k])), sayMat, 0, null, 0, sayTint, ShadowCastingMode.Off, false); }
+            return true;
+        }
+        MaterialPropertyBlock sayTint;
         // a part with a colour for each instance (step U562): lit all at once, or see-through one by one
         void Tinted(ResidentScene.Part p, Mesh mesh, ShadowCastingMode shadow)
         {
@@ -8411,15 +8425,19 @@ namespace TerraMir
             if (h < 4) return;
             float x0 = s0.x - .137f * w, y0 = Screen.height - s0.y - h, bh = h * 108 / 150f;
             var keep = GUI.color;
-            float al = Mathf.Clamp01((float)lg.BubAlpha);
-            var rim = new Color(.184f, .29f, .149f, al); var card = new Color(1, .992f, .957f, al);
-            float lw = Mathf.Max(1, h * 6 / 150f);
-            GUI.color = rim;
-            GUI.DrawTexture(new Rect(x0 + w * 22 / 512f, y0, w * 484 / 512f, bh), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(s0.x - lw * 2, y0 + bh - lw, lw * 4, h - bh + lw), Texture2D.whiteTexture);
-            GUI.color = card;
-            GUI.DrawTexture(new Rect(x0 + w * 22 / 512f + lw, y0 + lw, w * 484 / 512f - 2 * lw, bh - 2 * lw), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(s0.x - lw, y0 + bh - lw * 2, lw * 2, (h - bh) * .7f + lw), Texture2D.whiteTexture);
+            float al = Mathf.Clamp01((float)lg.BubAlpha); bool own = View.Land.ArtRevision >= 455;
+            if (own) { x0 = s0.x - h * .5f - w * 22 / 512f; bh = h * (float)(Says.TOP + Says.LOW) / 24; GUI.color = new Color(1, 1, 1, al); Blank(new Rect(x0 + w * 22 / 512f, y0 + h * (1 - (float)Says.TIP / 24), w * 484 / 512f, h)); }
+            else
+            {
+                var rim = new Color(.184f, .29f, .149f, al); var card = new Color(1, .992f, .957f, al);
+                float lw = Mathf.Max(1, h * 6 / 150f);
+                GUI.color = rim;
+                GUI.DrawTexture(new Rect(x0 + w * 22 / 512f, y0, w * 484 / 512f, bh), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(s0.x - lw * 2, y0 + bh - lw, lw * 4, h - bh + lw), Texture2D.whiteTexture);
+                GUI.color = card;
+                GUI.DrawTexture(new Rect(x0 + w * 22 / 512f + lw, y0 + lw, w * 484 / 512f - 2 * lw, bh - 2 * lw), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(s0.x - lw, y0 + bh - lw * 2, lw * 2, (h - bh) * .7f + lw), Texture2D.whiteTexture);
+            }
             Lettering.Dress(); if (bubStyle == null) bubStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = Lettering.Strong, fontStyle = Lettering.Fat, wordWrap = false, clipping = TextClipping.Overflow };
             bubStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(h * 40 / 150f));
             bubStyle.normal.textColor = new Color(.141f, .212f, .114f, al);
@@ -8427,7 +8445,14 @@ namespace TerraMir
             GUI.Label(new Rect(x0 + w * 22 / 512f, y0, w * 484 / 512f, bh), FrogTraveller.BOAST, bubStyle);
             GUI.color = keep;
         }
-        GUIStyle bubStyle;
+        GUIStyle bubStyle; Texture2D blank;
+        // step U1123: the empty card of Core/Says for words: its left end with the tail, its right end, and the paper between them drawn out
+        void Blank(Rect r)
+        {
+            if (blank == null) { const int n = 192; blank = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Blank card", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; var from = Says.Draw(Says.BLANK, n); var px = new Color32[n * n]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]); blank.SetPixels32(px); blank.Apply(true, true); }
+            const float A = .68f, B = .70f; r = new Rect(Mathf.Round(r.x), Mathf.Round(r.y), Mathf.Round(r.width), Mathf.Round(r.height)); float left = Mathf.Round(r.height * A), right = Mathf.Round(r.height * (1 - B));
+            GUI.DrawTextureWithTexCoords(new Rect(r.x, r.y, left, r.height), blank, new Rect(0, 0, A, 1)); GUI.DrawTextureWithTexCoords(new Rect(r.x + left, r.y, r.width - left - right, r.height), blank, new Rect(A, 0, B - A, 1)); GUI.DrawTextureWithTexCoords(new Rect(r.xMax - right, r.y, right, r.height), blank, new Rect(B, 0, 1 - B, 1));
+        }
 
         // updateKdr292's drawing (kdrD, rotations YXZ; z mirrored: turns and pitches the other way, offsets along z negated): the cat
         // (the cats' meshes, grey) at its warped place, turned and pitched, at its size; its tail at (0, .075, -.11) on it turned about

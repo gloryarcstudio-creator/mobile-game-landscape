@@ -105,9 +105,10 @@ namespace TerraMir.Core
 
         sealed class Shape { public char Kind; public uint Paint; public bool Own; public double Wide, From, To; public double[] At; }
         static readonly Dictionary<string, List<Shape>> read = new Dictionary<string, List<Shape>>();
-        static List<Shape> Read(string name)
+        static List<Shape> Read(string name) { if (read.TryGetValue(name, out var l)) return l; return read[name] = ART.TryGetValue(name, out string art) ? Parse(art) : new List<Shape>(); }
+        static List<Shape> Parse(string art)
         {
-            if (read.TryGetValue(name, out var l)) return l; l = new List<Shape>(); if (ART.TryGetValue(name, out string art))
+            var l = new List<Shape>();
                 foreach (var part in art.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var w = part.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (w.Length < 5) continue; var n = new double[w.Length - 2]; for (int k = 0; k < n.Length; k++) n[k] = double.Parse(w[k + 2], CultureInfo.InvariantCulture);
@@ -115,7 +116,7 @@ namespace TerraMir.Core
                     if (s.Kind == 'd') { s.At = new[] { n[0], n[1] }; s.Wide = n[2]; } else if (s.Kind == 'r') { s.Wide = n[0]; s.At = new[] { n[1], n[2], n[3] }; if (n.Length > 5) { s.From = n[4]; s.To = n[5]; } } else { s.Wide = n[0]; s.At = new double[n.Length - 1]; Array.Copy(n, 1, s.At, 0, s.At.Length); }
                     l.Add(s);
                 }
-            return read[name] = l;
+            return l;
         }
 
         static double Cut(double x, double y, double ax, double ay, double bx, double by) { double ux = bx - ax, uy = by - ay, l = ux * ux + uy * uy, t = l < 1e-12 ? 0 : Math.Max(0, Math.Min(1, ((x - ax) * ux + (y - ay) * uy) / l)), dx = x - ax - ux * t, dy = y - ay - uy * t; return Math.Sqrt(dx * dx + dy * dy); }
@@ -133,9 +134,11 @@ namespace TerraMir.Core
         }
 
         // n × n points of four bytes (red, green, blue, how much is covered), the lowest row first, as Texture2D wants them; ink: 0xRRGGBB. null: there is no such picture
-        public static byte[] Draw(string name, int n, int ink)
+        public static byte[] Draw(string name, int n, int ink) => Paint(Read(name), n, ink);
+        public static byte[] Paint(string art, int n, int ink) => Paint(Parse(art), n, ink);      // step U1123: a picture of somebody else's, written the same way
+        static byte[] Paint(List<Shape> l, int n, int ink)
         {
-            var l = Read(name); if (l.Count == 0 || n < 1) return null; var o = new byte[n * n * 4]; double unit = 24.0 / n;
+            if (l.Count == 0 || n < 1) return null; var o = new byte[n * n * 4]; double unit = 24.0 / n;
             for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
             {
                 double x = (i + .5) * unit, y = (n - 1 - j + .5) * unit, r = 0, g = 0, b = 0, a = 0, rim = 1e9; void On(uint c, double k) { if (k <= 0) return; double left = a * (1 - k), all = k + left; r = ((c >> 16 & 255) * k + r * left) / all; g = ((c >> 8 & 255) * k + g * left) / all; b = ((c & 255) * k + b * left) / all; a = all; }

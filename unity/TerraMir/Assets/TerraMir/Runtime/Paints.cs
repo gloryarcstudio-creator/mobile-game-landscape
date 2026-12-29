@@ -21,6 +21,7 @@ namespace TerraMir
             ["Moss"] = new One { Paint = Mosses.Picture, Wide = Mosses.WIDE, High = Mosses.HIGH },
             ["Frond"] = new One { Paint = Pinnate.Leaf, Wide = Pinnate.WIDE, High = Pinnate.HIGH },
             ["Palm"] = new One { Paint = Pinnate.Wood, Wide = Pinnate.AROUND, High = Pinnate.UP, Wrap = TextureWrapMode.Repeat },
+            ["Says"] = new One { Paint = Says.Picture, Wide = Says.SIDE * Says.KINDS, High = Says.SIDE },
             ["Down"] = new One { Paint = Downs.Picture, Wide = Downs.SIDE * 2, High = Downs.SIDE },
         };
 
