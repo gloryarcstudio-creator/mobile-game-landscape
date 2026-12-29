@@ -135,11 +135,14 @@ Shader "TerraMir/Foliage"
             {
                 // step U1000: a bough of needles (Core/Needles); its edge is cut out of the picture
                 float4 needles = tex2D(_Needles, IN.sprig.xy);
-                clip(needles.a - .42);
+                // step U1110: snow lies over the gaps between the needles as well
+                float lies = IN.sprig.z > 4.5 ? smoothstep(.42, .58, needles.g) : 0;
+                clip(max(needles.a, lies) - .42);
                 c *= (.34 + 1.22 * needles.r) * lerp(.95, 1.05, IN.canopyTone);
                 // step U1090: from the map the picture of a frond is so small that its leaflets run together to one pale sheet; the dark between them stays there, and one half of the frond lies in the light
                 if (_Frond > 0) c *= lerp(float3(1, 1, 1), lerp(float3(.46, .68, .34), float3(.86, .98, .66), smoothstep(.44, .56, IN.sprig.x)) * (.74 + .62 * abs(IN.sprig.x - .5)) * (.86 + .30 * IN.sprig.y), smoothstep(1.8, 5, small));
-                if (IN.sprig.z > 4.5) c = lerp(c, float3(.88, .925, .97) * needles.b, smoothstep(.42, .58, needles.g));
+                // and the needles that stand out of it are white with rime at their tips; the snow is blue where it goes round downwards
+                if (IN.sprig.z > 4.5) { float thick = saturate(needles.b * 5 - 4); c = lerp(lerp(c, float3(.66, .78, .84), .06 + .28 * needles.r * needles.r), lerp(float3(.52, .67, .87), float3(.92, .95, .98), smoothstep(0, .62, thick * thick)), lies); }
             }
             else if (IN.sprig.z > 2.5)
             {
