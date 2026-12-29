@@ -155,6 +155,7 @@ namespace TerraMir
             float x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03 - from.x, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13 - from.y, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23 - from.z;
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (Sight.w > 0) { float on = x * toward.x + y * toward.y + z * toward.z, sx = x - toward.x * on, sy = y - toward.y * on, sz = z - toward.z * on; if (Passing.Hides(upTo, on, Mathf.Sqrt(sx * sx + sy * sy + sz * sz), round, Sight.w, Clear)) return true; } if (deep - round > near || deep + round < 0) return false; return Beside > 0 || Passing.Flies(m.m13, Ground(m.m03, -m.m23));      // step U894: on a walk whoever stands there as well
         }
+        public static object Mate;                               // step U1093: with whom the walk is, a resident or a child: nothing of them ever goes out of the picture, however near they come
         // step U894: at which part of the way from the camera to the companion of a walk somebody is; no walk: far
         public static float Part(in Vector3 at) => Beside <= 0 || !close ? 9 : Vector3.Dot(at - from, along) / Beside;
         static bool Winged(Mesh mesh) { if (!winged.TryGetValue(mesh, out bool one)) { string n = mesh.name; winged[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Passing.Meant(n.Substring(FROM[0].Length)); } return one; }

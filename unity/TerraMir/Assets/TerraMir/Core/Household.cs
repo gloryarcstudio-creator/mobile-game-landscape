@@ -91,11 +91,20 @@ namespace TerraMir.Core
             Tube(.0062, red, seat, head); Tube(.0068, red, crank, fork); Tube(.0062, red, crank, seat); Tube(.0074, red, fork, C(0, .1360, .0785)); foreach (int s in new[] { -1, 1 }) { Tube(.0036, red, C(.0040 * s, .0560, -.0060), C(.0095 * s, .0580, -.0400), C(.0110 * s, .0600, -.1000)); Tube(.0034, red, C(.0030 * s, .1030, -.0280), C(.0095 * s, .0860, -.0600), C(.0110 * s, .0600, -.1000)); Tube(.0040, red, C(.0060 * s, .1080, .0860), C(.0105 * s, .0880, .0900), C(.0110 * s, .0600, .1000)); Orb(m, C(.0130 * s, .0600, -.1000), .0034, .0050, .0050, y => steel, 7, 4); Orb(m, C(.0130 * s, .0600, .1000), .0034, .0050, .0050, y => steel, 7, 4); }
             Tube(.0046, steel, seat, C(0, .1170, -.0290)); Orb(m, C(0, .1205, -.0340), .0165, .0062, .0165, y => Lit(LEATHER, .8 + .3 * y), 11, 6); m.Stick(new[] { C(0, .1195, -.0280), C(0, .1205, -.0140), C(0, .1195, .0000) }, new[] { .0085, .0058, .0040 }, LEATHER, t => 1, 7);
             Tube(.0046, steel, C(0, .1340, .0790), C(0, .1600, .0830)); m.Stick(new[] { C(-.0560, .1640, .0770), C(-.0400, .1690, .0860), C(-.0160, .1640, .0900), C(0, .1600, .0870), C(.0160, .1640, .0900), C(.0400, .1690, .0860), C(.0560, .1640, .0770) }, Even(7, .0042), steel, t => 1.05, 7); foreach (int s in new[] { -1, 1 }) Tube(.0066, black, C(.0430 * s, .1680, .0845), C(.0590 * s, .1628, .0752)); Orb(m, C(.0280, .1725, .0880), .0070, .0052, .0070, y => Lit(BRASSY, .9 + .3 * y), 9, 5);
-            Posed(m, C(.0050, .0560, 0), C(1, 0, 0), null, q => Turn(q, new[,] { { .0070, -.0010 }, { .0135, -.0010 }, { .0150, 0 }, { .0135, .0010 }, { .0070, .0010 }, { .0070, -.0010 } }, 16, (k, w) => steel)); m.Stick(new[] { C(.0050, .0695, 0), C(.0060, .0660, -.0980) }, Even(2, .0011), black, t => 1, 4); m.Stick(new[] { C(.0050, .0430, 0), C(.0060, .0540, -.0980) }, Even(2, .0011), black, t => 1, 4);
-            foreach (int s in new[] { -1, 1 }) { Tube(.0026, steel, C(.0100 * s, .0560, 0), C(.0125 * s, .0560 - .0150 * s, .0060 * s)); Beam(m, C(.0200 * s, .0560 - .0150 * s, .0060 * s), C(.0075, .0022, .0055), black, 2361, 1); }
+            m.Stick(new[] { C(.0050, .0695, 0), C(.0060, .0660, -.0980) }, Even(2, .0011), black, t => 1, 4); m.Stick(new[] { C(.0050, .0430, 0), C(.0060, .0540, -.0980) }, Even(2, .0011), black, t => 1, 4);
             foreach (int e in new[] { -1, 1 }) Plate(m, 3, 9, (s, t) => { double x = s * 2 - 1, a = e < 0 ? 1.95 - 1.45 * t : 2.65 - 1.55 * t; return C(x * .0085, .0600 + (.0685 - .0025 * x * x) * Math.Sin(a), .1000 * e + (.0685 - .0025 * x * x) * Math.Cos(a)); }, (s, t) => .0008, (s, t, up) => Lit(red, 1.05));
             Posed(m, C(0, .1110, .1350), C(0, 1, 0), C(0, 0, 1), q => Basket(q, Squared(.0290, .0215, 0, .0370, .14), 4, 12, WITHY, WITHYDARK, .0030, 0, 0, 0, 2371)); Orb(m, C(0, .1420, .1350), .0250, .0060, .0180, y => LEAFGREEN, 10, 5); for (int k = 0; k < 5; k++) Rose(m, C(.0140 * (k % 3 - 1), .1490 + .0015 * (k % 2), .1290 + .0120 * (k / 3)), C(.3 * (k % 3 - 1), 1, .2), .0092, ROSY[k % 4], k);
         }
+
+        // step U1093: what turns under the feet, about the middle of the cranks, and one of the two pedals, which stay level (Core/BikeRide)
+        public const double CRANK_Y = .0560, CRANK = .0190, PEDAL_X = .0205;
+        static void BicycleCrank(Sculpt m)
+        {
+            double[] steel = C(.46, .48, .52); Posed(m, C(.0050, 0, 0), C(1, 0, 0), null, q => { Turn(q, new[,] { { .0100, -.0010 }, { .0135, -.0010 }, { .0150, 0 }, { .0135, .0010 }, { .0100, .0010 }, { .0100, -.0010 } }, 16, (k, w) => steel); });
+            for (int k = 0; k < 3; k++) { double a = 2 * Math.PI * k / 3; m.Stick(new[] { C(.0050, 0, 0), C(.0050, .0115 * Math.Sin(a), .0115 * Math.Cos(a)) }, Even(2, .0014), steel, t => 1, 4); }
+            m.Stick(new[] { C(-.0115, 0, 0), C(.0115, 0, 0) }, Even(2, .0034), steel, t => 1.1, 7); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0105 * s, 0, 0), C(.0125 * s, 0, -CRANK * s) }, Even(2, .0026), steel, t => 1, 6);
+        }
+        static void BicyclePedal(Sculpt m) { m.Stick(new[] { C(-.0085, 0, 0), C(.0060, 0, 0) }, Even(2, .0014), C(.46, .48, .52), t => 1, 5); Beam(m, C(0, 0, 0), C(.0075, .0022, .0058), C(.032, .030, .036), 2361, 1); }
 
         // ---- the night watch
         static void HandLantern(Sculpt m)

@@ -12,6 +12,7 @@ namespace TerraMir.Core
 
         // radians forward from hanging straight down; Out: how far the arms stand off; Hip: how much higher the legs turn; Drop: how much lower the figure is; Swing: the waving arm to the side
         public double LegL, LegR, ArmL, ArmR, Out, Hip, Drop, Swing; public bool Shut;   // Shut: the eyes, for a blink or asleep (step U819)
+        const double LOW = .1;                                     // step U1093: a saddle from which the feet come down to the pedals
         double talk, say, wave, leg, arm, going, work, px = double.NaN, pz; bool swam;
 
         // lift: how high it sits (Folk.Person.SitY); beat: the time of its steps, half a turn to each
@@ -19,11 +20,11 @@ namespace TerraMir.Core
         {
             double v = double.IsNaN(px) || dt <= 0 ? 0 : TerraMath.JsHypot(x - px, z - pz) / dt, k = Math.Min(1, dt * 11), c = Math.Cos(beat); px = x; pz = z; double lid = (beat % 43 + 43) % 43; Shut = s == Stance.Lie || lid < 1.6 || lid > 3.4 && lid < 4.8 && Math.Floor(beat / 43) % 3 == 0;
             going += ((s != Stance.Stand && s != Stance.Ride || v > 6 ? 0 : Math.Min(1, v / .5)) - going) * k; work += ((h == Hands.Work ? 1 : 0) - work) * k;
-            leg += ((s == Stance.Sit ? 1.32 : s == Stance.Ground ? 1.48 : s == Stance.Ride ? .8 : 0) - leg) * k;
+            leg += ((s == Stance.Sit ? 1.32 : s == Stance.Ground ? 1.48 : s == Stance.Ride ? lift < LOW ? .15 : .8 : 0) - leg) * k;
             arm += ((s == Stance.Lie ? .25 : h == Hands.Hold ? 1 : h == Hands.Work ? .6 : h == Hands.Up ? 2.65 : h == Hands.Knees ? .62 : 0) - arm) * k;
             Out += ((h == Hands.Down ? .13 : h == Hands.Up ? .34 : h == Hands.Knees ? 0 : h == Hands.Talk ? .04 : h == Hands.Wave ? .13 : -.2) - Out) * k;
             Hip += ((s == Stance.Ground ? -lift - .05 : s == Stance.Sit ? -.02 : lift < 0 && s == Stance.Stand ? Math.Min(.1, -lift) : 0) - Hip) * k; Drop += ((s == Stance.Sit ? .03 : 0) - Drop) * k;
-            double step = going * (s == Stance.Ride ? .45 : .62) * c, chop = work * 1.45 * Math.Abs(Math.Sin(beat)), hang = Math.Max(0, 1 - arm), idle = Math.Sin(beat * .13);
+            double step = going * (s == Stance.Ride ? lift < LOW ? .30 : .45 : .62) * c, chop = work * 1.45 * Math.Abs(Math.Sin(beat)), hang = Math.Max(0, 1 - arm), idle = Math.Sin(beat * .13);
             LegL = leg + step; LegR = leg - step; ArmL = arm - step * hang * .9 + chop; ArmR = arm + step * hang * .9 + chop;
             if (h == Hands.Hold && s != Stance.Lie) { ArmL += .1 * Math.Sin(beat * .42) * arm; ArmR += .1 * Math.Sin(beat * .42 + 2.2) * arm; }
             else if (h == Hands.Up) { ArmL += .22 * c; ArmR -= .22 * c; }

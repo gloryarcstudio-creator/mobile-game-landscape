@@ -163,6 +163,14 @@ namespace TerraMir.Tests
             s = new Stroll(); s.Fit(0, 2, .2); s.Begin(0, 1, 0, 0, .75); Assert.AreEqual(.75, s.Yaw, 1e-9);
         }
 
+        // step U1093: beside a bicycle, at five cells a second, it looked at the road two thirds of a cell behind the wheels; and one who is somewhere else at once draws it along no faster than before
+        [Test]
+        public void ItKeepsUpWithABicycle()
+        {
+            Begin(); Go(2); double slow = z - s.Z; Assert.Greater(slow, .08); Go(1.5, 5); for (int k = 0; k < 6; k++) { rot += k % 2 == 0 ? .8 : -.8; Go(.5, 5, () => Assert.Less(TerraMath.JsHypot(x - s.X, z - s.Z), .3)); }
+            Go(3, 1); Assert.AreEqual(slow, TerraMath.JsHypot(x - s.X, z - s.Z), .02, "a walker again"); double was = s.X; x += 8; s.Update(DT, x, 1, z, rot); Assert.Less(s.X - was, 8 * .25, "a leap is glided over");
+        }
+
         // step U923: one that flies stays in the middle of the picture; when it has sat down the ground ahead is seen again, softly
         [Test]
         public void TheEyeLooksAtTheBirdItself()

@@ -68,10 +68,11 @@ namespace TerraMir
         }
 
         // step U894: on a walk whoever comes before the camera, nearer than a little over half the way to the companion, goes out of the picture within a moment and comes back when there is room again (Shaders/PersonPassing)
+        public bool Mate;      // step U1093: the next one added is the companion of the walk
         static float share = 1; readonly List<float> there = new List<float>();
         float There(int k, in Matrix4x4 body)
         {
-            while (there.Count <= k) there.Add(1); if (Draws.Beside <= 0) return there[k] = 1; float part = Draws.Part(new Vector3(body.m03, body.m13 + .25f, body.m23));
+            while (there.Count <= k) there.Add(1); if (Draws.Beside <= 0) return there[k] = 1; if (Mate) return there[k] = Mathf.MoveTowards(there[k], 1, Time.deltaTime * 4); float part = Draws.Part(new Vector3(body.m03, body.m13 + .25f, body.m23));
             return there[k] = Mathf.MoveTowards(there[k], part < (there[k] > .5f ? .56f : .64f) ? 0 : 1, Time.deltaTime * 4);
         }
 

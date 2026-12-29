@@ -50,7 +50,7 @@ namespace TerraMir.Core
             ["rs_cs_rope"] = Left(P(0, 1, 0)), ["rs_kn_rope"] = Along(P(-.5, 0, 0), P(.5, 0, 0)), ["rs_osl_rope"] = Along(P(0, -.5, 0), P(0, .5, 0)), ["rs_snv_float"] = Each(P(0, .01, 0), P(0, .01, 0)),
             ["rs_mk_pail"] = new Grip { How = Kind.Each, R = P(-.02, .13, 0), L = P(.02, .13, 0), St = "milk", Or = One(0, .125, 0) },       // at the udder over the pail, then on its way home
             // what is pushed and ridden
-            ["rs_pm_pram"] = Pair(.045, .222, -.148), ["rs_vl_frame"] = Pair(.045, .165, .055), ["rs_pg_plough"] = Pair(.02, .25, -.255),
+            ["rs_pm_pram"] = Pair(.045, .222, -.148), ["rs_vl_frame"] = Pair(.0505, .166, .0795), ["rs_pg_plough"] = Pair(.02, .25, -.255),
         };
 
         // a scene's own arms: sticks from the shoulder to the hand; the figures' arms go where these do, and these are not drawn

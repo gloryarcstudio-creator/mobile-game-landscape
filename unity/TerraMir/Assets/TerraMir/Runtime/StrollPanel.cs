@@ -12,7 +12,7 @@ namespace TerraMir
 
         void BeginStroll(Folk.Person f, Kids.Kid h)
         {
-            if (f == null && h == null) return; bool first = Rig.Walk == null; walker = f; walkerKid = f == null ? h : null; beast = null; walkerNext = 0; HushStroll();
+            if (f == null && h == null) return; bool first = Rig.Walk == null; walker = f; walkerKid = f == null ? h : null; beast = null; walkerNext = 0; HushStroll(); Draws.Mate = (object)walker ?? walkerKid;
             if (f != null) Rig.WalkWith(p => { Folk.Drawn(f, out p[0], out p[1], out p[2]); p[1] = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; p[3] = f.Rot; if (View.Folk.SwingMiddle(f, out double mx, out double mz)) { p[0] = mx; p[2] = mz; } }, View.Open);
             else Rig.WalkWith(p => { p[0] = h.X + h.Wx; p[1] = System.Math.Min(h.Gy, h.Y) - .12; p[2] = h.Z + h.Wz; p[3] = h.Rot; if (View.Folk.SwingMiddle(h, out double mx, out double mz)) { p[0] = mx; p[2] = mz; } }, View.Open);
             View.Lantern?.With(walker, walkerKid, null); AnswerView.Now?.Greet(f != null ? View.Folk.People.IndexOf(f) : h.K, f == null);
@@ -23,7 +23,7 @@ namespace TerraMir
         // what has its card open, or was touched during a walk
         void BeginStrollSight()
         {
-            var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; bool first = Rig.Walk == null; walker = null; walkerKid = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
+            var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; bool first = Rig.Walk == null; walker = null; walkerKid = null; Draws.Mate = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
             if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company(), 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); View.Lantern?.With(null, null, b); AnswerView.Now?.Sight();
             if (first) StrollHint();
         }
@@ -63,7 +63,7 @@ namespace TerraMir
         void HushStroll() { selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
 
         // back to the usual view over the same place, with the card of the companion
-        void EndStroll() { Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; rcardNext = 0; }
+        void EndStroll() { Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; Draws.Mate = null; rcardNext = 0; }
 
         // the next one who is on the way somewhere; nobody is: just the next
         void NextStroll()
