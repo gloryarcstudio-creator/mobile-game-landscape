@@ -72,6 +72,24 @@ namespace TerraMir.Core
             int many = far ? 6 : 11; for (int k = 0; k < many; k++) { double w = 2 * Math.PI * (k + .4 * Sculpt.Dice(k, seed + 51)) / many; Frond(m, new[] { top[0], top[1] - .03 - .03 * (k % 3), top[2] }, w, -.70 - .25 * Sculpt.Dice(k, seed + 52), .52 + .14 * Sculpt.Dice(k, seed + 53), .62, Mix(STRAW, HUSK, .55 * Sculpt.Dice(k, seed + 54)), 1.05, far, k + seed * 20 + 300, fine); }
         }
 
+        // Step U1075: the palm of the atoll that the coconut crab climbs, the geckos sit on and the flying foxes hang from. It was the exported one, a dozen green diamonds on strings. The trunk and the ten ribs keep
+        // their lines (all of them count on it), the fronds are those of the palms round it, and a few young ones stand in the middle.
+        public const double ATOLL = .91; public static double[] Leaning(double t) => new[] { -.11 + .23 * t * t, t < 0 ? .06 * t / .04 : 1.42 * t, .05 - .10 * t };
+        public static double Thick(double t) => .106 - .046 * t;
+        public static void Atoll(List<double> pos, List<double> nor, List<double> col, List<int> tri, List<float> twig)
+        {
+            var m = new Sculpt(pos, nor, col, tri); var fine = new Pinnate.Dress(); int from = pos.Count; Pinnate.Stem(m, fine.Wood, t => Leaning(t * 1.04 - .04), t => Thick(t) + .03 * Math.Pow(1 - t, 7), BARK, true);
+            for (int j = 0; j < FlyingFoxes.FRONDS; j++)
+            {
+                int k = j; double w = FlyingFoxes.Way(j), cs = Math.Cos(w), sn = Math.Sin(w); double[] On(double t) => FlyingFoxes.Rib(k, t);
+                double[] Up(double t) { var a = On(Math.Max(0, t - .02)); var b = On(Math.Min(1, t + .02)); double x = (b[0] - a[0]) * cs + (b[2] - a[2]) * sn, y = b[1] - a[1], l = Math.Sqrt(x * x + y * y); return new[] { -cs * y / l, x / l, -sn * y / l }; }
+                double len = 0; for (int q = 0; q < 12; q++) { var a = On(q / 12.0); var b = On((q + 1) / 12.0); len += Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2])); }
+                Pinnate.Frond(m, fine.Leaf, On, Up, new[] { -sn, 0, cs }, len, .55 + .5 * Sculpt.Dice(j, 2032), Mix(LEAF, j % 3 == 0 ? YOUNG : OLD, j % 3 == 0 ? .35 : .12), .86 + .22 * Sculpt.Dice(j, 2033), 700 + j);
+            }
+            var top = Leaning(1); for (int j = 0; j < 4; j++) Frond(m, top, j * 1.62 + .5, 1.30 - .14 * j, .50 + .05 * j, .95, Mix(LEAF, YOUNG, .75), 1.05, false, 720 + j, fine);
+            fine.Into(twig, m.Count); for (int k = from; k < pos.Count; k++) pos[k] *= ATOLL;
+        }
+
         // the middle of the trunk, t: 0 at the ground, 1 under the crown
         public static double[] Trunk(double t) => new[] { .035 * t + .175 * t * t * t, -.07 + 1.37 * t, -.03 * Math.Sin(Math.PI * t) + .04 * t * t };
 

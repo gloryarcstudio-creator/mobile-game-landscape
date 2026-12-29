@@ -67,6 +67,20 @@ namespace TerraMir.Tests
             foreach (var (t, x, z) in new[] { (0.0, 0.0, 0.0), (.56, .06, -.012), (.96, .2, .04) }) { var q = Palms.Trunk(t); Assert.AreEqual(x, q[0], .05); Assert.AreEqual(z, q[2], .05); }
         }
 
+        // step U1075: the crab, the geckos and the flying foxes count on the lines of the old one
+        [Test]
+        public void ThePalmOfTheAtollKeepsItsTrunkAndItsRibs()
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); var twig = new List<float>(); Palms.Atoll(p, n, c, t, twig); int all = p.Count / 3;
+            Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.AreEqual(p.Count, twig.Count); Assert.Less(t.Count / 3, 3500); foreach (int k in t) Assert.Less(k, all); foreach (double v in p) Assert.IsFalse(double.IsNaN(v));
+            double Near(double[] at) { double best = 9; for (int k = 0; k < all; k++) best = Math.Min(best, Math.Sqrt(Math.Pow(p[k * 3] - at[0] * Palms.ATOLL, 2) + Math.Pow(p[k * 3 + 1] - at[1] * Palms.ATOLL, 2) + Math.Pow(p[k * 3 + 2] - at[2] * Palms.ATOLL, 2))); return best; }
+            for (int j = 0; j < FlyingFoxes.FRONDS; j++) for (double u = .1; u < .95; u += .1) Assert.Less(Near(FlyingFoxes.Rib(j, u)), .10, "frond " + j + " at " + u);
+            // the trunk is round about its line, as thick as the old one, and stands in the ground
+            for (int k = 0; k < all; k++) { double y = p[k * 3 + 1] / Palms.ATOLL; if (y > .6 || y < .1) continue; var m = Palms.Leaning(y / 1.42); double r = Math.Sqrt(Math.Pow(p[k * 3] / Palms.ATOLL - m[0], 2) + Math.Pow(p[k * 3 + 2] / Palms.ATOLL - m[2], 2)); Assert.AreEqual(Palms.Thick(y / 1.42), r, .035, "at " + y); }
+            double low = 9; for (int k = 0; k < all; k++) low = Math.Min(low, p[k * 3 + 1]); Assert.Less(low, -.03); Assert.Greater(low, -.12);
+            Assert.AreEqual(1.42, FlyingFoxes.Rib(3, 0)[1], 1e-9); Assert.AreEqual(.12, FlyingFoxes.Rib(3, 0)[0], 1e-9);
+        }
+
         [Test]
         public void TheLavaLiesOnTheSlopeAndLooksUp()
         {

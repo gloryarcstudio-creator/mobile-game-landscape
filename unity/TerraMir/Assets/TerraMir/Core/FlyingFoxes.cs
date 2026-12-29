@@ -26,6 +26,9 @@ namespace TerraMir.Core
             new[] { 0.9112689832178876, 0.33492388950660823, 0.22788947773864493 }, new[] { 1.0003654691576958, 0.26488956299610433, 0.21627589163836092 },
             new[] { 0.9432110119471326, 0.27278721872717143, 0.1615016694390215 }, new[] { 0.8010134497191758, 0.3294329925533384, 0.14040850372985006 }
         };
+        // step U1075: how many fronds the palm has, and a place on the rib of one in the palm's own space, before its scale (.91); Core/Palms draws it anew along them
+        public const int FRONDS = 10; public static double Way(int j) => j * 2.39996;
+        public static double[] Rib(int j, double t) { var f = FR[j]; double a = Way(j); return new[] { TOP[0] + Math.Cos(a) * f[0] * t, TOP[1] + Math.Sin(t * 3.14) * f[1] - f[2] * t * t, TOP[2] + Math.Sin(a) * f[0] * t }; }
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public bool Hold;                           // frozen (G.fbtHold)

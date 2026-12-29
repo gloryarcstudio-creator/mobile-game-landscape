@@ -123,13 +123,18 @@ Shader "TerraMir/Land"
    ground=lerp(ground,powder,Crisp(snow,(lobe-.5)*1.1+(blade-.5)*.5+macro*.7));      // step U1074: at its edge the snow lies in patches, it no longer thins out into a pale green
    float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
+   // Step U1075: the wind draws ripples in the sand, here clearly and there hardly; from afar, where a line would be thinner than a dot, there are none.
+   float drawn=(1.-smoothstep(.018,.060,length(fwidth(uv))))*(1.-face)*smoothstep(-.22,.28,macro+(lobe-.5)*.5);
+   float wave=sin(uv.x*13.+uv.y*17.+macro*16.+3.2*sin(uv.x*1.7-uv.y*1.1)+(lobe-.5)*4.5); sand*=1.+drawn*(.075*wave+.045*wave*wave-.027);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
    // Step U982: only a strip along the water is beach, further inland the lowest terrace is a meadow
    float4 inland=tex2D(_Inland,float2(p.x,-p.z)*_MapScale.xy);
    shore*=1.-smoothstep(.12,.88,inland.r)*smoothstep(1.0,1.12,p.y);
    // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
    shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
-   float beach=shore; shore=max(shore,drySand*(1.-face*.45));
+   // in the dry lands sand trickles over the edge of a terrace and lies at its foot, and the wall between is bare sandstone (step U1075; it was half of each everywhere)
+   float beach=shore, naked=(1.-lying)*smoothstep(.06,.30,face); shore=max(shore,drySand*(1.-lerp(face*.45,naked,wall_)));
+   ground=lerp(ground,stone,naked*wall_*smoothstep(.10,.45,drySand));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
    ground=lerp(ground,sand,shore);

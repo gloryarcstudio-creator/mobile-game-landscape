@@ -82,6 +82,11 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455) foreach (var (key, k) in kinds) if ((k.Mat == foliage || palmy != null && k.Mat == palmy) && Crown(k.Mesh) is Vector4 crown) { k.Mat = new Material(k.Mat); k.Mat.SetVector("_Crown", crown); k.Mat.SetFloat("_Shades", key.StartsWith(Lianas.TREE) ? 1 : .5f); }
             if (barked && headland != null) foreach (var (key, seed, look) in new[] { ("palmFan", 2, Palms.NUTS), ("coastFan453", 3, Palms.DATES) }) if (kinds.TryGetValue(Palms.Key(look), out var k)) headland.Stand(key, Palm(seed, false, gamma, look), k.Mat);      // step U1020
             if (barked && grove != null && headland != null) foreach (var (key, tree) in new[] { ("coastOlive", "meadow"), ("coastCypress", "birch") }) foreach (var d in grove) if (d.name == tree && kinds.TryGetValue(tree, out var k)) headland.Stand(key, ToMesh(Worn(d, false), gamma), k.Mat);      // step U1006
+            if (barked && palmy != null && View.GetComponent<HenView>() is HenView crab && crab != null)      // step U1075: the palm of the atoll
+            {
+                var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Palms.Atoll(pos, nor, col, tri, twig); var m = Carded("palm atoll", pos, nor, col, tri, twig, gamma);
+                var green = new Material(palmy); if (Crown(m) is Vector4 crown) { green.SetVector("_Crown", crown); green.SetFloat("_Shades", .5f); } crab.Palm(m, green);
+            }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
         }
 

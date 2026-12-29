@@ -5024,12 +5024,18 @@ namespace TerraMir
         // updateKkr436's drawing (z mirrored: turned about y and x the other way, about z as it is, the claws' places mirrored):
         // the palm (also while the crab is away); the rocks of the crevice, the crab with its two claws, the coconuts on the crown
         // and the one cut, the two halves and the flying bits, husk or meat (kkrD holds 20). No shadows cast, as in the prototype
+        Mesh atollPalm; Material atollGreen; public void Palm(Mesh m, Material of) { atollPalm = m; atollGreen = of; }      // step U1075: the same palm as the others wear (Runtime/FloraView)
         void CoconutCrabClimb()
         {
             var kc = View.CoconutCrab;
             if (kc == null || kkrPalmMesh == null || kkrBodyMesh == null || kkrClawMesh == null || kkrNutMesh == null || kkrHalfMesh == null || kkrRockMesh == null || kkrBitMesh == null || mzvMat == null) return;
             kc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kc.PalmShown)
+            if (kc.PalmShown && atollPalm != null)
+            {
+                var pa = kc.PalmAt;
+                Draws.One(atollPalm, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), atollGreen, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            else if (kc.PalmShown)
             {
                 var pa = kc.PalmAt;
                 Draws.One(kkrPalmMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
