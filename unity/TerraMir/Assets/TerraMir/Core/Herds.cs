@@ -289,22 +289,15 @@ namespace TerraMir.Core
         {
             var h = new Hide(new[,] { { -.212, .368, .022, .024, .026 }, { -.198, .365, .054, .052, .060 }, { -.160, .358, .074, .080, .084 }, { -.100, .352, .080, .086, .092 }, { -.020, .345, .081, .078, .092 }, { .060, .346, .080, .082, .096 }, { .120, .350, .077, .096, .102 }, { .165, .352, .068, .092, .098 }, { .200, .356, .052, .070, .078 }, { .224, .362, .030, .040, .044 } });
             h.Draw(m, 18, 3, (u, w) => Mix(COAT, BELLY, Ease(.15, .95, -Math.Sin(w))));
-            Tail(m, C(0, .425, -.200), .245, 26);
-        }
-        static void Tail(Sculpt m, double[] at, double length, int locks)
-        {
-            m.Stick(new[] { at, C(at[0], at[1] - .012, at[2] - .030), C(at[0], at[1] - length * .30, at[2] - .050), C(at[0], at[1] - length * .62, at[2] - .050), C(at[0], at[1] - length * .86, at[2] - .042) }, new[] { .013, .018, .022, .018, .007 }, MANE, t => .9, 8);
-            for (int k = 0; k < locks; k++) { double w = k * 2.4, r = Sculpt.Dice(k, 3), y = .02 + .62 * r * length; var g = C(Math.Sin(w), .1, -Math.Abs(Math.Cos(w)) - .1); Lock(m, C(at[0] + g[0] * .013, at[1] - y, at[2] - .036 - .014 * Ease(0, .1, y) + g[2] * .010), Sculpt.Unit(C(g[0] * .14, -1, -.10)), Sculpt.Unit(g), length * (.30 + .16 * Sculpt.Dice(k, 4)), .0085, MANE, .9 + 1.1 * Sculpt.Dice(k, 5), 0, true); }
+            HorseTail(m, C(0, .414, -.200), .260, MANE, 1.7);
         }
         static void HorseHead(Sculpt m)
         {
-            var neck = new Hide(new[,] { { -.040, -.060, .050, .046, .080 }, { -.010, -.010, .056, .060, .082 }, { .024, .052, .049, .062, .068 }, { .054, .112, .042, .053, .055 }, { .082, .163, .037, .046, .047 }, { .106, .196, .032, .032, .036 } });
+            var neck = new Hide(new[,] { { -.048, -.074, .036, .032, .054 }, { -.012, -.014, .054, .057, .075 }, { .024, .052, .049, .062, .068 }, { .054, .112, .042, .053, .055 }, { .082, .163, .037, .046, .047 }, { .106, .196, .032, .032, .036 } });
             neck.Draw(m, 18, 3, (u, w) => Mix(COAT, MANE, Ease(.80, .93, Math.Sin(w)))); var head = new Hide(new[,] { { .072, .188, .024, .024, .030 }, { .092, .196, .038, .038, .052 }, { .126, .188, .0415, .037, .054 }, { .166, .168, .035, .030, .043 }, { .206, .146, .028, .025, .030 }, { .240, .127, .0265, .024, .026 }, { .264, .113, .021, .018, .020 } });
             head.Draw(m, 14, 3, (u, w) => Mix(COAT, MUZZLE, Ease(4.0, 5.2, u))); Eyes(m, .0385, .200, .126, .0085); foreach (int s in new[] { -1, 1 }) Ball(m, .0185 * s, .128, .254, .005, .0058, .0062, C(.012, .009, .008));
             Ears(m, C(.021, .222, .086), C(.22, 1, .10), C(.35, 0, 1), .058, .0135, COAT, C(.30, .24, .20));
-            // the mane parts along the crest and falls, more of it to the right; a forelock between the ears
-            for (int k = 0; k < 64; k++) { double u = .55 + 4.4 * k / 63, r = Sculpt.Dice(k, 7), s = k % 3 == 0 ? -1 : 1; var p = neck.At(u, Math.PI / 2 - s * .16); var g = Sculpt.Unit(C(s, .30, -.35)); Lock(m, C(p[0], p[1] + .004, p[2] - .003), Sculpt.Unit(C(s * .62, -.40 - .3 * r, -.34 + .25 * r)), g, .062 + .030 * r, .0105, MANE, .8 + 1.2 * Sculpt.Dice(k, 8), .45, true); }
-            for (int k = 0; k < 9; k++) { double x = (k - 4) * .0045; Lock(m, C(x, .232, .098), Sculpt.Unit(C(x * 14, -.18, 1)), Sculpt.Unit(C(x * 20, 1, .5)), .052 + .02 * Sculpt.Dice(k, 9), .0070, MANE, .9 + Sculpt.Dice(k, 10), .55, true); }
+            HorseMane(m, neck, 1.45, 4.85, MANE, 1.7); double Top(double z) => z < .092 ? .212 + 1.10 * (z - .072) : z < .126 ? .234 - .265 * (z - .092) : z < .166 ? .225 - .675 * (z - .126) : .198 - .675 * (z - .166); Forelock(m, Top, .086, .176, MANE, 1.7);
         }
 
         // ---- bison

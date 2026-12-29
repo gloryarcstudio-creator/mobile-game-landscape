@@ -186,7 +186,8 @@ Shader "TerraMir/Land"
    {
     float2 cinder=Cinder(p,noise452(uv*.83+float2(5.,31.))*.65+noise452(uv*2.9)*.35-.5);
     float bands=noise452(float2(p.y*2.1+macro*1.5,p.x*.35+p.z*.27)), rust=saturate((1.-smoothstep(1.6,4.6,cinder.y+macro*1.6))*.75+(bands-.62)*1.1);
-    float3 wall=Basalt(grit,rust)*brow*(.86+.30*bands);
+    float2 column=Columns(p,float2(lobe-.5,blade-.5),dot_);      // step U1122
+    float3 wall=Basalt(grit,saturate(rust+(column.y-.5)*.30))*brow*(.86+.30*bands)*column.x*1.18;
     float3 ash=lerp(float3(.150,.128,.120),float3(.205,.118,.082),(1.-smoothstep(1.2,3.4,cinder.y))*.8)*(.30+.70*sand.g/.40)*(.88+.30*noise452(uv*1.7+3.));
     float green=smoothstep(.50,.66,noise452(uv*1.25+float2(17.,9.)))*smoothstep(3.4,5.6,cinder.y);
     ash=lerp(ash,turf*float3(.95,.70,.62),green*.85);

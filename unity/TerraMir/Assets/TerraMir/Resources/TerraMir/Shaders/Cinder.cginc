@@ -11,6 +11,16 @@ float2 Cinder(float3 p,float rough)
 }
 // grit: the light of the rock's picture, about .4; rust: 0..1
 float3 Basalt(float grit,float rust) { return lerp(float3(.088,.076,.074),float3(.30,.098,.042),rust)*(.30+grit*1.75); }
+// Step U1122: lava that cooled slowly stands in columns. They stand in rings round the crater, half as many again wherever they would get too wide, and lean back with the wall. Each has its own width, its own shade and
+// its own breaks across; the light runs over it from one edge to the other and the joints between are dark. x: how light, y: its own number. pixel: how much of the map one point of the screen covers
+float2 Columns(float3 p,float2 bend,float pixel)
+{
+ float2 d=p.xz-_Volcano.xy; float far=length(d), ring=floor(log2(max(far,.6)*.25)*1.7095), x=atan2(d.y,d.x)*.1591549*floor(140.*exp2(ring*.585)+.5); x+=.34*sin(x*2.3+ring)+bend.x*.55+bend.y*.10;
+ float at=floor(x), g=x-at-.5, own=frac(at*.7548777+ring*.31), rim=.5-abs(g), clear_=1.-smoothstep(.045,.13,pixel);
+ float across=p.y*2.3+own*7.3+g*.35*(own-.5), cut=abs(frac(across)-.5), step_=frac(own*5.7+floor(across+.5)*.37);
+ float light=(.70+.42*own+.16*step_)*(1.+.80*g)*lerp(.34,1.,smoothstep(.0,.11,rim))*lerp(.60,1.,smoothstep(.012,.05,cut));
+ return float2(lerp(1.,light,clear_),own);
+}
 // the light of the lake upon the walls round it
 float3 CraterGlow(float3 p,float3 n,float far)
 {
