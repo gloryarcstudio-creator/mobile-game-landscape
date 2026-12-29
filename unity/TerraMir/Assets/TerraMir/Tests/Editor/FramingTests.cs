@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
 
@@ -28,6 +29,20 @@ namespace TerraMir.Tests
         {
             Framing.Free(1404, 648, 65, 1320, 75, 242, 300, 972, out double x, out double y); Assert.AreEqual((972 + 1320) / 1404.0 - 1, x, 1e-9); Assert.Less(Math.Abs(y), .2);
             Framing.Free(1404, 1000, 65, 1320, 75, 162, 850, 972, out x, out y); Assert.Less(Math.Abs(x), .02); Assert.AreEqual(1 - (162 + 850) / 1000.0, y, 1e-9);
+        }
+
+        // step U1086: a village is looked at from above its middle; a game with hardly a house keeps the first picture; ruins and what stands far away do not pull the view aside
+        [Test] public void TheVillageIsTheMiddle()
+        {
+            var all = new List<Building> { new Building { T = "hall", I = 12, J = 13 }, new Building { T = "mill", I = 13, J = 8, Ruin = true } };
+            Assert.IsFalse(Framing.Home(all, 2, out _, out _, out _));
+            foreach (var at in new[] { (10, 13), (14, 13), (12, 11) }) all.Add(new Building { T = "house", I = at.Item1, J = at.Item2 });
+            Assert.IsFalse(Framing.Home(all, 2, out _, out _, out _), "three houses are no village yet");
+            all.Add(new Building { T = "house", I = 12, J = 15 }); all.Add(new Building { T = "house", I = 60, J = 80 });
+            Assert.IsTrue(Framing.Home(all, 2, out double x, out double z, out double near)); Assert.AreEqual(13, x, 1e-9); Assert.AreEqual(14, z, 1e-9); Assert.AreEqual(Framing.NEAREST, near, 1e-9);
+            for (int k = 0; k < 40; k++) all.Add(new Building { T = "house", I = 2 + k % 10 * 2, J = 6 + k / 10 * 4 });
+            Assert.IsTrue(Framing.Home(all, 2, out x, out z, out double far)); Assert.Greater(far, near); Assert.LessOrEqual(far, Framing.FARTHEST);
+            Assert.IsFalse(Framing.Home(new List<Building>(), 0, out _, out _, out _));
         }
     }
 }

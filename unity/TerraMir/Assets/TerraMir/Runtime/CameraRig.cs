@@ -39,6 +39,12 @@ namespace TerraMir
         // the same at once, for the rehearsal: without the glide from a walk or to a place
         public void Cut() { Stay(); if (Walk != null) WalkEnd(); blend = 1; }
         public void At(float x, float z, float d) { Cut(); dist = d; var to = Behind(x, z, High(x, z), d); tx = to.x; tz = to.y; Apply(); }
+        // step U1086 (Core/Framing.Home): the game goes on: the village is in the part of the screen the cards leave free, to the right of the middle and below it
+        public void Homeward()
+        {
+            if (View == null || View.Land.ArtRevision < 455 || !View.Loaded || !TerraMir.Core.Framing.Home(View.Sites.List, View.StartBuildings, out double x, out double z, out double d)) return;
+            Spot = new Vector2(.10f, -.10f); At((float)x, (float)z, (float)d); Spot = Vector2.zero;
+        }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen
         const float PLANE = 1.2f; float flyUp;

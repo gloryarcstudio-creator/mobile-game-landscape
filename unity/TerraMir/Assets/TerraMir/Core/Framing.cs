@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
@@ -22,6 +23,19 @@ namespace TerraMir.Core
             double above = Math.Min(right - left, cardTop - Math.Max(top, low)), beside = Math.Min(right - cardRight, h - top), px, py;
             if (above > beside) { px = (left + right) * .5; py = (Math.Max(top, low) + cardTop) * .5; } else { px = (cardRight + right) * .5; py = (top + h) * .5; }
             x = px / w * 2 - 1; y = 1 - py / h * 2;
+        }
+
+        // Step U1086: where the camera comes down as a game goes on: the middle of what the player has built round the hall, and from how far all of it is seen. Every start showed the picture of the
+        // first minute, the meadow below the hall in the middle and the village itself under the messages. False while hardly anything is built: that first picture is meant for a new game.
+        public const double ROUND = 15, NEAREST = 25, FARTHEST = 33; public const int VILLAGE = 4;
+        public static bool Home(IReadOnlyList<Building> all, int starts, out double x, out double z, out double dist)
+        {
+            x = z = dist = 0; Building hall = null; foreach (var b in all) if (b.T == "hall") { hall = b; break; } if (hall == null) return false;
+            double n = 1, sx = hall.I, sz = hall.J, far = 0; bool Counts(int k) => all[k] != hall && !all[k].Ruin && TerraMath.JsHypot(all[k].I - hall.I, all[k].J - hall.J) <= ROUND;
+            for (int k = Math.Max(0, starts); k < all.Count; k++) if (Counts(k)) { n++; sx += all[k].I; sz += all[k].J; }
+            if (n <= VILLAGE) return false; x = sx / n; z = sz / n;
+            for (int k = Math.Max(0, starts); k < all.Count; k++) if (Counts(k)) { double dx = all[k].I - x, dz = all[k].J - z; far += dx * dx + dz * dz; }
+            dist = Math.Min(FARTHEST, Math.Max(NEAREST, 15 + 2.2 * Math.Sqrt(far / n))); x += 1; z += 1; return true;
         }
     }
 }
