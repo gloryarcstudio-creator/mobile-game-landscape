@@ -52,6 +52,25 @@ namespace TerraMir.Core
             int rows = Math.Max(2, (int)Math.Round(s.Long / tall)); double[] On(double u, double t, double h) { var a = Plus(s.A, Sculpt.Less(s.C, s.A), t); var b = Plus(s.B, Sculpt.Less(s.D, s.B), t); return Plus(Plus(a, Sculpt.Less(b, a), u), s.Up, h + .0015); }
             for (int r = 0; r < rows; r++) { double wide = s.Wide + (s.Over - s.Wide) * (r + .4) / rows; if (wide < tile * .5) continue; int n = Math.Max(1, (int)Math.Round(wide / tile)), row = r; if (n % 2 != r % 2) n++; Tiles(m, (u, t, h) => On(u / wide + .5, Math.Min(1, (row + (t > 0 ? t * 1.25 : t)) / rows), h), -wide / 2, wide / 2, 1, n, s.Rgb, kind, seed + r * 17); }
         }
+        // step U1098: a mat plaited of rushes before a door, o: the middle of its foot. The strands go over and under one another, a coloured one runs near each end, and there it has a fringe
+        static readonly double[][] MATDYES = { new[] { .520, .085, .050 }, new[] { .040, .190, .260 }, new[] { .150, .270, .060 } };
+        static void Doormat(Sculpt m, double[] o, double hx, double hz, int seed)
+        {
+            const double UP = .0085; int nx = 2 * (int)Math.Round(hx / .0150) + 1, nz = 7; var dye = MATDYES[(int)(Sculpt.Dice(seed, 31) * MATDYES.Length) % MATDYES.Length]; double X(int i) => o[0] - hx + 2 * hx * i / nx; double Z(int j) => o[2] - hz + 2 * hz * j / nz;
+            for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++)
+                {
+                    bool over = (i + j) % 2 == 0, dyed = i == 1 || i == nx - 2; var c = dyed ? dye : STRAWGOLD; double light = (over ? 1.04 : .74) * (.93 + .14 * Sculpt.Dice(seed + i, j)); double[] n(double a, double b) => Sculpt.Unit(C(over ? .5 * a : 0, 1, over ? 0 : .5 * b));
+                    int k = m.Corner(C(X(i), o[1] + UP, Z(j)), n(-1, -1), c, light); m.Corner(C(X(i + 1), o[1] + UP, Z(j)), n(1, -1), c, light); m.Corner(C(X(i + 1), o[1] + UP, Z(j + 1)), n(1, 1), c, light); m.Corner(C(X(i), o[1] + UP, Z(j + 1)), n(-1, 1), c, light); m.Face(k, k + 1, k + 2); m.Face(k, k + 2, k + 3);
+                }
+            foreach (int s in new[] { -1, 1 })
+            {
+                foreach (bool side in new[] { false, true })
+                {
+                    var g = side ? C(s, .2, 0) : C(0, .2, s); double[] At(int e, double y) => side ? C(o[0] + s * hx, o[1] + y, o[2] + e * hz) : C(o[0] + e * hx, o[1] + y, o[2] + s * hz); int k = m.Corner(At(-1, UP), g, STRAWGOLD, .80); m.Corner(At(1, UP), g, STRAWGOLD, .80); m.Corner(At(1, 0), g, STRAWGOLD, .45); m.Corner(At(-1, 0), g, STRAWGOLD, .45); m.Face(k, k + 1, k + 2); m.Face(k, k + 2, k + 3);
+                }
+                for (int j = 0; j < nz; j++) { double z = (Z(j) + Z(j + 1)) / 2, x = o[0] + s * hx, tip = .0130 + .0060 * Sculpt.Dice(seed + j, s + 5); int k = m.Corner(C(x, o[1] + UP * .8, z - .0048), C(0, 1, 0), STRAWGOLD, .95); m.Corner(C(x, o[1] + UP * .8, z + .0048), C(0, 1, 0), STRAWGOLD, .95); m.Corner(C(x + s * tip, o[1] + .0015, z + .004 * (Sculpt.Dice(j, seed) - .5)), C(0, 1, 0), STRAWGOLD, 1.12); m.Face(k, k + 1, k + 2); }
+            }
+        }
         // round tiles along a ridge or a hip, each over the end of the next
         static void Ridgetiles(Sculpt m, double[] a, double[] b, int rgb, double r, int seed)
         {
@@ -159,7 +178,7 @@ namespace TerraMir.Core
                 if (Is(hy, .140, .0055) && Math.Min(hx, hz) < .0185 && Math.Max(hx, hz) > .09 && Math.Max(hx, hz) < .16 && q.Col[0] > .8) { rest.AddRange(q.At); var g = Out(q); double wide = Math.Max(hx, hz); Hooded(m, C(x + g[0] * -.004, top + .010, z + g[2] * -.004), g, wide + .016, trim, seed); if (z < .1 || Math.Abs(g[2]) < .5) Beam(m, C(x + g[0] * .012, low - .006, z + g[2] * .012), Math.Abs(g[0]) > .5 ? C(.0260, .0085, wide + .012) : C(wide + .012, .0085, .0260), trim, seed + 1, 1, .3); continue; }
                 if (cream && Is(hy, .060, .003) && Is(hx, .060, .004) && hz < .014) { rest.AddRange(q.At); Louvred(m, C(x, y, z + hz + .004), C(0, 0, 1), hx * .80, hy * .80, shutter, seed); Hooded(m, C(x, top + .008, z - .004), C(0, 0, 1), hx + .010, trim, seed + 2); continue; }      // the hatch in the gable
                 if ((Is(hy, .245, .006) || rgb == 0xF1D8AC && hy > .15) && hx > .09 && hx < .13) { rest.AddRange(q.At); Hooded(m, C(x, top + .009, z - .004), C(0, 0, 1), hx + .018, trim, seed); Porchlamp(m, C(x + hx + .050, top - .045, z - .004)); continue; }
-                if ((Is(hy, .239, .006) || rgb == 0x9A6948 && hy > .15) && hx > .075 && hx < .11) { Housedoor(m, C(x, y, z), hx, hy, seed); Beam(m, C(x, deck + .0040, z + .085), C(hx * .92, .0042, .0420), STRAWGOLD, seed + 30, 1, .3); continue; }
+                if ((Is(hy, .239, .006) || rgb == 0x9A6948 && hy > .15) && hx > .075 && hx < .11) { Housedoor(m, C(x, y, z), hx, hy, seed); Doormat(m, C(x, deck, z + .090), hx * .98, .0480, seed); continue; }
                 if (hx < .02 && hy < .02 && hz < .02 && q.Col[0] > .6 && q.Col[2] < .15) continue;      // the old knob
                 if (Is(hy, .025, .002) && hx > .14 && hx < .18 && hz < .05) { Bloombox(m, x, y, z, hx, hy, hz, seed); continue; }
                 // a flat roof: its parapet, its floor, the bower on it

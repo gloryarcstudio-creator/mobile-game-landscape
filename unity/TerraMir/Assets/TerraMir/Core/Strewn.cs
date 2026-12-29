@@ -65,7 +65,7 @@ namespace TerraMir.Core
             {
                 case MARRAM: Clump(m, which, 15, .30, .020, C(.19, .27, .08), C(.56, .58, .20), 2); break;
                 case STALKS: Clump(m, which, 7, .21, .013, C(.30, .20, .09), C(.72, .50, .20), 3); break;
-                case PEBBLES: for (int k = 0; k < 3 + which % 2; k++) { double w = 2.4 * k + which, r = k == 0 ? 0 : .085 + .03 * Sculpt.Dice(k, which); Stone(m, C(Math.Cos(w) * r, 0, Math.Sin(w) * r), (k == 0 ? .068 : .030 + .024 * Sculpt.Dice(which, k)), which * 7 + k, STONES[(which + k) % STONES.Length]); } break;
+                case PEBBLES: for (int k = 0; k < 3 + which % 2; k++) { double w = 2.4 * k + which, r = k == 0 ? 0 : .085 + .03 * Sculpt.Dice(k, which); Stone(m, C(Math.Cos(w) * r, 0, Math.Sin(w) * r), (k == 0 ? .068 : .030 + .024 * Sculpt.Dice(which, k)), which * 7 + k, STONES[(which + k) % STONES.Length], k == 0); } break;
                 case CAPPED: case LONE: Capped(m, C(0, 0, 0), .16, which + 31, C(.40, .41, .43), 2, kind == CAPPED); if (which != 1) Capped(m, C(.215, 0, .10 - .11 * which), .085, which + 47, C(.45, .455, .47), 1, false); else Stone(m, C(-.10, -.01, .20), .05, which + 59, C(.30, .32, .36)); break;
                 case SHELL: Scallop(m, which); break;
                 case WHELK: Whelk(m, which); break;
@@ -99,17 +99,15 @@ namespace TerraMir.Core
             }
         }
 
-        // a stone worn round, lying a little in the ground
-        static void Stone(Sculpt m, double[] at, double r, double seed, double[] col)
+        // a stone worn round, lying a little in the ground. Step U1098: its outline swings softly instead of from corner to corner, for on a walk one stands right over it; rows: how many rings, more on the biggest of a heap
+        static void Stone(Sculpt m, double[] at, double r, double seed, double[] col, bool big = false)
         {
-            const int SIDES = 7; double turn = Sculpt.Dice(seed, 2) * 6.28, longer = 1.12 + .35 * Sculpt.Dice(seed, 3), h = r * (.72 + .25 * Sculpt.Dice(seed, 4)); int from = m.Count, first = m.Tri.Count;
-            Ring(new[] { (1.0, -.25, .72), (.99, .32, .95), (.62, .84, 1.08) }, col); int top = m.Corner(At(0, 1.0, 0), C(0, 1, 0), col, 1.12); for (int s = 0; s < SIDES; s++) m.Face(from + 2 * SIDES + s, from + 2 * SIDES + (s + 1) % SIDES, top); m.Light(from, first);
-            double[] At(double w, double y, double far) { double own = .88 + .24 * Sculpt.Dice(seed + Math.Round(w * 10), 7), x = Math.Cos(w) * far * r * own * longer, z = Math.Sin(w) * far * r * own; return C(at[0] + x * Math.Cos(turn) - z * Math.Sin(turn), at[1] + y * h, at[2] + x * Math.Sin(turn) + z * Math.Cos(turn)); }
-            void Ring((double far, double y, double light)[] rows, double[] c)
-            {
-                int b0 = m.Count; for (int k = 0; k < rows.Length; k++) for (int s = 0; s < SIDES; s++) { double w = 2 * Math.PI * s / SIDES; m.Corner(At(w, rows[k].y, rows[k].far), C(Math.Cos(w + turn), k * .5, Math.Sin(w + turn)), c, rows[k].light); }
-                for (int k = 1; k < rows.Length; k++) for (int s = 0; s < SIDES; s++) { int a = b0 + (k - 1) * SIDES + s, b = b0 + (k - 1) * SIDES + (s + 1) % SIDES; m.Face(a, b, a + SIDES); m.Face(b, b + SIDES, a + SIDES); }
-            }
+            int sides = big ? 10 : 8; double turn = Sculpt.Dice(seed, 2) * 6.28, longer = 1.12 + .35 * Sculpt.Dice(seed, 3), h = r * (.72 + .25 * Sculpt.Dice(seed, 4)), p = Sculpt.Dice(seed, 7) * 6.28, q = Sculpt.Dice(seed, 8) * 6.28, lean = .16 * Sculpt.Dice(seed, 9), co = Math.Cos(turn), si = Math.Sin(turn); int from = m.Count, first = m.Tri.Count;
+            var rows = big ? new[] { (.96, -.25, .70), (1.0, .28, .95), (.80, .74, 1.05) } : new[] { (.98, -.25, .72), (.88, .52, 1.02) };
+            foreach (var (far, y, light) in rows) for (int s = 0; s < sides; s++) { double w = 2 * Math.PI * s / sides; m.Corner(At(w, y, far), C(Math.Cos(w + turn), .3 + y, Math.Sin(w + turn)), col, light * (.95 + .10 * Sculpt.Dice(seed + s, 11))); }
+            for (int k = 1; k < rows.Length; k++) for (int s = 0; s < sides; s++) { int a = from + (k - 1) * sides + s, b = from + (k - 1) * sides + (s + 1) % sides; m.Face(a, b, a + sides); m.Face(b, b + sides, a + sides); }
+            int last = from + (rows.Length - 1) * sides, top = m.Corner(At(p, 1, .10), C(0, 1, 0), col, 1.12); for (int s = 0; s < sides; s++) m.Face(last + s, last + (s + 1) % sides, top); m.Light(from, first);
+            double[] At(double w, double y, double far) { double own = 1 + .07 * Math.Sin(2 * w + p) + .05 * Math.Sin(3 * w + q), x = (Math.Cos(w) * far * own + lean * y * Math.Cos(q)) * r * longer, z = (Math.Sin(w) * far * own + lean * y * Math.Sin(q)) * r; return C(at[0] + x * co - z * si, at[1] + y * h, at[2] + x * si + z * co); }
         }
 
         // steps U791, U882 and U953: a boulder hewn like the big ones (Core/Boulders), leaning to one side, half sunk in the snow. A pillow of it lies on what looks up and hangs a little over the brow,

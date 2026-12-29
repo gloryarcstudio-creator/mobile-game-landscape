@@ -163,7 +163,7 @@ namespace TerraMir.Core
                 case FigureShape.PLAITS:
                     Mane(s, a => Edge(a, .80, 2.02, .27, .54), 0, false, 17, 3, 5, 0, .04); foreach (int q in new[] { -1, 1 }) { for (int k = 0; k < 5; k++) { double t = k / 4.0, x = .0790 + .0090 * Math.Sin(t * 2), y = .3510 - .0162 * k, z = -.0240 + .0240 * t; foreach (int h in new[] { -1, 1 }) Orb(m, C((x + .0052 * h * (k % 2 * 2 - 1)) * q, y - (h > 0 ? .0060 : 0), z + .0040 * h), .0124 - .0009 * k, .0132, .0118 - .0009 * k, v => Lit(C(1, 1, 1), h > 0 ? .98 : .78), 6, 4); } s.Mark(0); var e = C(.0860 * q, .2700, .0010); Orb(m, e, .0080, .0045, .0080, v => POPPY, 8, 4); foreach (int h in new[] { -1, 1 }) Orb(m, C(e[0] + .0050 * h * q, e[1] + .0020, e[2] + .0100 * h), .0040, .0062, .0085, v => POPPY, 7, 5); s.Mark(1); m.Stick(new[] { C(e[0], e[1] - .002, e[2]), C(e[0] + .001 * q, e[1] - .0130, e[2] + .001), C(e[0], e[1] - .0230, e[2] + .002) }, new[] { .0062, .0068, .0016 }, C(.88, .88, .88), t => 1, 6); s.Mark(0); } Fringe(s, .0800); Brows(s, null); break;
                 case FigureShape.KERCHIEF:
-                    Mane(s, a => Edge(a, .74, 2.62, .15, .34), 0, false, 17, 3, 8, 0, 0, (t, a) => Dyed(t < .02 ? .62 : 1 - .12 * Math.Pow(Math.Sin(a * 8), 2))); s.Mark(0); for (int k = 0; k < 34; k++) { double y = 1 - 1.62 * (k + .5) / 34, a = k * 2.39996, r = Math.Sqrt(1 - y * y); var d = C(r * Math.Sin(a), y, r * Math.Cos(a)); if (Math.Acos(y) > Edge(a, .74, 2.62, .15, .34) - .22) continue; Dab(m, C(d[0] * (CROWN + .0004), FACE_Y + .004 + d[1] * (CROWN + .0004), d[2] * (CROWN + .0004) - .004), d, .0062, CREAM); } s.Mark(1);
+                    Mane(s, a => Edge(a, .74, 2.62, .15, .34), 0, false, 17, 3, 8, 0, 0, (t, a) => Dyed(t < .02 ? .62 : 1 - .12 * Math.Pow(Math.Sin(a * 8), 2))); s.Mark(0); for (int k = 0; k < 34; k++) { double y = 1 - 1.62 * (k + .5) / 34, a = k * 2.39996, r = Math.Sqrt(1 - y * y); var d = C(r * Math.Sin(a), y, r * Math.Cos(a)); if (Math.Acos(y) > Edge(a, .74, 2.62, .15, .34) - .22) continue; Dab(m, C(d[0] * (CROWN + .0004), FACE_Y + .004 + d[1] * (CROWN + .0004), d[2] * (CROWN + .0004) - .004), d, .0062, CREAM); } Overears(m); s.Mark(1);
                     Orb(m, C(0, .3130, .0500), .0110, .0095, .0090, y => C(.85, .85, .85), 9, 6); foreach (int q in new[] { -1, 1 }) { m.Stick(new[] { C(.0030 * q, .3110, .0540), C(.0130 * q, .2990, .0660), C(.0240 * q, .2800, .0730) }, new[] { .0055, .0085, .0040 }, C(.95, .95, .95), t => 1, 6); m.Stick(new[] { Visage(.0600 * q, .3530, .0030), Visage(.0420 * q, .3260, .0030), C(.0060 * q, .3110, .0520) }, new[] { .0060, .0085, .0060 }, C(.92, .92, .92), t => 1, 6); } s.Mark(0);
                     foreach (int q in new[] { -1, 1 }) Lock3(m, new[] { Visage(.0010 * q, .4500, .0030), Visage(.0200 * q, .4440, .0040), Visage(.0430 * q, .4280, .0030) }, .0100, C(0, 1, 0), 1); Repaint(s, C(.300, .150, .062)); Brows(s, C(.110, .052, .024)); break;
                 case FigureShape.HAT: Mane(s, a => Edge(a, 1.02, 1.97, .27, .54), .80, false, 17, 3, 3, 0, .05); s.Mark(0); Brows(s, null); Straw(s, .4290, .1130, C(.065, .185, .330)); break;
@@ -181,6 +181,15 @@ namespace TerraMir.Core
                 default: Mane(s, a => Edge(a, .80 + .10 * Math.Sin(a), 1.97, .27, .54), 0, false, 17, 3, 5, .55, .06); Fringe(s, .0800); if (kind == FigureShape.BEARD) Whiskered(s, .034); Brows(s, null); break;
             }
             return s.Done("figure_hair" + kind);
+        }
+        // step U1098: the cloth lies over the ears: it rises there a little, else their edges looked out through it
+        static void Overears(Sculpt m)
+        {
+            for (int k = 0; k < m.Count; k++)
+            {
+                double x = m.Pos[k * 3], y = (m.Pos[k * 3 + 1] - .3760) / .0200, z = (m.Pos[k * 3 + 2] + .0010) / .0165, up = Math.Exp(-(y * y + z * z)) * TerraMath.SStep(.040, .070, Math.Abs(x)) * Math.Sign(x); if (Math.Abs(up) < .01) continue;
+                m.Pos[k * 3] = x + .0085 * up; var g = Sculpt.Unit(C(m.Nor[k * 3], m.Nor[k * 3 + 1] + .0085 * Math.Abs(up) * 2 * y / .0200, m.Nor[k * 3 + 2] + .0085 * Math.Abs(up) * 2 * z / .0165)); for (int i = 0; i < 3; i++) m.Nor[k * 3 + i] = g[i];
+            }
         }
         // the corners drawn since the last mark keep this colour, darker where they were darker
         static void Repaint(Suit s, double[] c) { int to = s.M.Count, from = s.Marked; for (int k = from; k < to; k++) { double w = s.M.Col[k * 3]; for (int i = 0; i < 3; i++) s.M.Col[k * 3 + i] = c[i] * w; } s.Mark(1); }
