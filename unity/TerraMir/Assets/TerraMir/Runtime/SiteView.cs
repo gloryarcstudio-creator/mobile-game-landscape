@@ -90,7 +90,8 @@ namespace TerraMir
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
-            if (haven) { var d = DockMesh.HavenModel(); meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma); d = DockMesh.HavenPicture(); meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma); }
+            if (haven && clads) { var b = Shaping(); var d = DockMesh.HavenModel(Into(b)); Leaf(meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma), Shaped(b)); b = Shaping(); d = DockMesh.HavenPicture(Into(b)); Leaf(meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma), Shaped(b)); }
+            else if (haven) { var d = DockMesh.HavenModel(); meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma); d = DockMesh.HavenPicture(); meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma); }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
         }
 
@@ -577,6 +578,10 @@ namespace TerraMir
         }
 
         // refreshHarbor117(): the dock of the finished pier, built again when the pier or the drawn ground around it changes
+        // step U1078: what Core/Pierwork shapes: listened to for its boards and leaves
+        static Bushes Shaping() { Leafage.Listen(); Planks.Listen(); return new Bushes(); }
+        static Sculpt Into(Bushes b) => b == null ? null : new Sculpt(b.Pos, b.Nor, b.Col, b.Tri);
+        static Bushes Shaped(Bushes b) { b.Grain = Planks.Grain(b.Pos, 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); return b; }
         void UpdateDock(float dt)
         {
             if ((dockCheck -= dt) > 0) return;
@@ -597,8 +602,9 @@ namespace TerraMir
             dockKey = key;
             if (dock != null) { Destroy(dock); dock = null; } PierLights.Clear();
             if (pier == null) return;
-            var d = haven ? DockMesh.Haven(land, View.Sites, pier.I, pier.J, key.EndsWith("o")) : DockMesh.Build(land, View.Sites, pier.I, pier.J);
+            Bushes shaped = haven && clads ? Shaping() : null; var d = haven ? DockMesh.Haven(land, View.Sites, pier.I, pier.J, key.EndsWith("o"), Into(shaped)) : DockMesh.Build(land, View.Sites, pier.I, pier.J);
             if (d != null && d.Tris > 0) dock = TriMesh(d.Pos, d.Col, "Pier dock", gamma);
+            if (d != null && shaped != null) { if (dock == null) dock = new Mesh { name = "Pier dock" }; Leaf(dock, Shaped(shaped)); }      // step U1078
             if (dock != null) { PierLights.Clear(); Kindle(dock, gamma, PierLights); if (haven) foreach (var l in PierLights) { double c = System.Math.Cos(d.Turn), s = System.Math.Sin(d.Turn), x = l.X, z = l.Z; l.X = d.Stands.X + x * c + z * s; l.Y += d.Stands.Y; l.Z = d.Stands.Z - x * s + z * c; } }
             if (haven && d != null) dockAt = Matrix4x4.TRS(LandView.ToWorld(d.Stands.X, d.Stands.Y, d.Stands.Z), Quaternion.Euler(0, -(float)(d.Turn * Mathf.Rad2Deg), 0), Vector3.one);
         }

@@ -99,6 +99,7 @@ namespace TerraMir.Core
 
         void Lantern(V3 p)
         {
+            if (fine != null) { Herds.Pierlamp(fine, D(p)); return; }
             Bx(.065, .74, .065, p.X, p.Y + .37, p.Z, 0x655849);
             Bx(.17, .025, .17, p.X, p.Y + .75, p.Z, 0x34494a);
             Bx(.105, .155, .105, p.X, p.Y + .84, p.Z, 0xf8cf79);
@@ -139,7 +140,7 @@ namespace TerraMir.Core
             {
                 var lo = a.Lerp(b, (double)k / count); var hi = a.Lerp(b, (double)(k + 1) / count);
                 lo = lo.Lerp(hi, .025);
-                Beam(lo, hi, width, .088, Timber[(k * 7 + count) % 6]);
+                Beam(lo, hi, width, .088, Timber[(k * 7 + count) % 6]); if (fine != null) Nails(lo, hi, width * .5 - .065, .044);
             }
             foreach (int sign in new[] { -1, 1 })
             {
@@ -172,6 +173,7 @@ namespace TerraMir.Core
         void Pile(V3 point, double r, double cap)
         {
             double bottom = Math.Min(Ground(point.X, point.Z) - .12, point.Y - .38);
+            if (fine != null) { Herds.Pierpile(fine, point.X, point.Z, bottom, point.Y + cap, sea, r, cap > .2 && own % 3 == 0, own++); if (Math.Min(sea, point.Y + cap) > bottom) Wash(point, r); return; }
             double wetTop = Math.Min(sea, point.Y + cap), dryStart = Math.Max(bottom, wetTop);
             if (wetTop > bottom)
             {
@@ -215,6 +217,7 @@ namespace TerraMir.Core
         // BoxGeometry(w, h, d): six faces, each wound counter-clockwise seen from outside
         void Box(double w, double h, double d, Func<V3, V3> to, int color)
         {
+            if (fine != null) { Shaped(w, h, d, to, color); return; }      // step U1078 (Core/Pierwork)
             double a = w / 2, b = h / 2, e = d / 2;
             void Face(V3 n, V3 u, V3 v)   // u × v = n
             {
