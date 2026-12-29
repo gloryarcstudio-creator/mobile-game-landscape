@@ -28,7 +28,7 @@ namespace TerraMir.Core
         // the same with a sailing boat on the outer side of the jetty, turned with the water toward the one who looks: the picture in the menus
         public static DockMesh HavenPicture(Sculpt fine = null)
         {
-            var m = new DockMesh(null) { fine = fine, bed = (x, z) => z < .9 ? 0 : -.5, sea = -.27 }; m.Raise(1.25, false, false); if (fine != null) for (int k = 0; k < fine.Pos.Count; k += 3) { fine.Pos[k] = -fine.Pos[k]; fine.Pos[k + 2] = -fine.Pos[k + 2]; fine.Nor[k] = -fine.Nor[k]; fine.Nor[k + 2] = -fine.Nor[k + 2]; } m.fine = null; m.Ferry(OFFSET + .74, 1.42); for (int k = 0; k < m.Pos.Count; k++) m.Pos[k] = new V3(-m.Pos[k].X, m.Pos[k].Y, -m.Pos[k].Z); return m;
+            var m = new DockMesh(null) { fine = fine, bed = (x, z) => z < .9 ? 0 : -.5, sea = -.27 }; m.Raise(1.25, false, false); if (fine != null) for (int k = 0; k < fine.Pos.Count; k += 3) { fine.Pos[k] = -fine.Pos[k]; fine.Pos[k + 2] = -fine.Pos[k + 2]; fine.Nor[k] = -fine.Nor[k]; fine.Nor[k + 2] = -fine.Nor[k + 2]; } m.fine = null; if (fine != null) Ornaments.Put(fine, Skiffs.Fishboat, new[] { -OFFSET - .74, m.sea + .03, -1.42 }, .88, .12); else m.Ferry(OFFSET + .74, 1.42); for (int k = 0; k < m.Pos.Count; k++) m.Pos[k] = new V3(-m.Pos[k].X, m.Pos[k].Y, -m.Pos[k].Z); return m;
         }
         void Ferry(double x, double z)
         {

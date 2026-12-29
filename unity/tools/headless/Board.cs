@@ -7,7 +7,7 @@ sealed class Board : MonoBehaviour
     void OnGUI()
     {
         var v = Object.FindFirstObjectByType<LandView>(); var s = Object.FindFirstObjectByType<SiteView>(); var d = Object.FindFirstObjectByType<DecorView>(); if (v == null || s == null) return;
-        if (what == "finds") finds ??= new FindPictures(); var keys = what == "finds" ? Enumerable.Range(0, 20).Select(k => k.ToString()).ToList() : what == "decor" ? v.Decor.Kinds.Keys.ToList() : Construction.Menu.Concat(new[] { "hall" }).Concat(Enumerable.Range(0, 8).Select(k => "@wonder" + k)).ToList();
+        if (what == "finds") finds ??= new FindPictures(); var keys = what == "finds" ? Enumerable.Range(0, 20).Select(k => k.ToString()).ToList() : what == "decor" ? v.Decor.Kinds.Keys.ToList() : Construction.Menu.Concat(new[] { "hall" }).Concat(Enumerable.Range(0, Monuments.KEYS.Length).Select(k => "@wonder" + k)).ToList();
         int cols = what == "finds" ? 7 : Mathf.CeilToInt(Mathf.Sqrt(keys.Count * Screen.width / (float)Screen.height)); float c = Mathf.Min(Screen.width / (float)cols, Screen.height / (float)((keys.Count + cols - 1) / cols));
         if (white == null) white = Texture2D.whiteTexture; var was = GUI.color; GUI.color = new Color(.98f, .95f, .88f); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), white); GUI.color = was;
         for (int k = 0; k < keys.Count; k++)

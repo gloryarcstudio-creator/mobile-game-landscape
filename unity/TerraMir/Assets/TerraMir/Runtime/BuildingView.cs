@@ -20,7 +20,7 @@ namespace TerraMir
         readonly List<(BuildingMesh b, GameObject go, int site)> shown = new List<(BuildingMesh, GameObject, int)>();   // site: its number in Sites.List, -1 for the harbour
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
         readonly Dictionary<GameObject, System.Action> late = new Dictionary<GameObject, System.Action>(); bool begun;      // ruins that have not been seen yet
-        GameObject boat, crates, boards; float boatScale = 1;
+        GameObject boat, crates, boards, skipper; float boatScale = 1;
         readonly GameObject[] fishers = new GameObject[2]; readonly float[] fisherScale = { 1, 1 };
 
         void Start()
@@ -51,13 +51,14 @@ namespace TerraMir
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
                 if (clad != null)
                 {
-                    void Shape() { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (Tumbledown.Has(b) && Snowcaps.Lies(View.Land, b.I, b.J)) { var white = SiteView.Whitened(own, .04, true, null, (float)b.Matrix[13]); if (white != own) { go.GetComponent<MeshFilter>().sharedMesh = white; Destroy(own); } } if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
+                    void Shape() { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Skiffs.Fishes(b.Type, b.N) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Skiffs.Fishing(b.Type, pos, nor, col, tri)) : Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayworks.Has(b.Type) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayworks.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (Tumbledown.Has(b) && Snowcaps.Lies(View.Land, b.I, b.J)) { var white = SiteView.Whitened(own, .04, true, null, (float)b.Matrix[13]); if (white != own) { go.GetComponent<MeshFilter>().sharedMesh = white; Destroy(own); } } if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
                     if (Tumbledown.Has(b)) late[go] = Shape; else Shape();      // step U1059: a ruin takes shape when it is first seen, the way SiteView does it with a restored place
                 }
                 if (fisher >= 0 && clad != null) Dressed(go, fisher, mat);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
+                if (boatPart && b.Type == "harbour7" && clad != null) skipper = Aboard(go, mat);      // step U1079
                 if (b.Type == "harbour6" && b.N == 2124) boards = go;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
@@ -256,6 +257,7 @@ namespace TerraMir
             var bay = View.Folk != null ? View.Folk.Bay : null;
             if (boat == null || bay == null) return;
             bay.Pose(out double x, out double z, out double angle);
+            if (skipper != null && skipper.activeSelf != bay.Moving) skipper.SetActive(bay.Moving);
             float t = Time.time;
             var pos = LandView.ToWorld(x + TerraMath.Wdx(x, z), LandShape.WATER + .04 + Mathf.Sin(t * 2) * .025, z + TerraMath.Wdz(x, z));
             var rot = Quaternion.Euler(0, -(float)(angle * Mathf.Rad2Deg), Mathf.Sin(t * 1.3f) * .028f * Mathf.Rad2Deg);
@@ -270,6 +272,11 @@ namespace TerraMir
         // updateBayBoat(): the fishers walk along the cape's boardwalk, sway a little, and turn round at its ends
         // step U1045: in Glory's line they are people like the residents, who really walk (Core/Fishhouses)
         readonly Transform[] boots = new Transform[4];
+        // step U1079: who sits at the tiller while the boat is under way
+        GameObject Aboard(GameObject go, Material mat)
+        {
+            var man = new Mesh { name = "Boat skipper" }; var b = new SiteView.Bushes(); if (!Skiffs.Fishing("skipper", b.Pos, b.Nor, b.Col, b.Tri)) return null; SiteView.Leaf(man, b); var who = new GameObject("Skipper"); who.transform.SetParent(go.transform, false); who.AddComponent<MeshFilter>().sharedMesh = man; var mr = who.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true; who.SetActive(false); return who;
+        }
         void Dressed(GameObject go, int who, Material mat)
         {
             var man = SiteView.Make("quayman" + who); var leg = SiteView.Make("quayleg" + who); if (man == null || leg == null) return; var filter = go.GetComponent<MeshFilter>(); Destroy(filter.sharedMesh); filter.sharedMesh = man;

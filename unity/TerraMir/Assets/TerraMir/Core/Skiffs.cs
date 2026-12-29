@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public static class Skiffs
+    public static partial class Skiffs
     {
         static double[] C(params double[] c) => c;
         static readonly double[] OAK = { .34, .175, .070 }, PALE = { .56, .345, .150 }, DARK = { .15, .075, .030 }, IRON = { .06, .07, .08 }, CREAM = { .90, .85, .74 }, CLOTH = { .95, .93, .86 }, RED = { .60, .06, .045 }, NAVY = { .035, .13, .38 }, SKIN = { .87, .58, .35 };

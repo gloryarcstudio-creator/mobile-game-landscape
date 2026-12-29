@@ -64,8 +64,8 @@ namespace TerraMir.Tests
         [Test]
         public void ThePierInTheMenus()
         {
-            var model = new Shape(); var m = DockMesh.HavenModel(model.Into); model.Sound("model", 9000, 32000); foreach (var p in model.All) if (p[1] < -1.1 || p[1] > 1.35 || p[2] > 2.5) Assert.Fail(Told(p)); var pic = new Shape(); var d = DockMesh.HavenPicture(pic.Into); pic.Sound("picture", 9000, 34000);
-            Assert.Less(pic.All.Min(p => p[2]), -1.5, "the water is in front"); Assert.Greater(d.Tris, 60, "the boat"); double near = d.Pos.Average(p => p.Z); Assert.Less(near, -.8); Assert.AreEqual(DockMesh.HavenPicture().Pos.Min(p => p.Z), pic.All.Min(p => p[2]), .08);
+            var model = new Shape(); var m = DockMesh.HavenModel(model.Into); model.Sound("model", 9000, 32000); foreach (var p in model.All) if (p[1] < -1.1 || p[1] > 1.35 || p[2] > 2.5) Assert.Fail(Told(p)); var pic = new Shape(); var d = DockMesh.HavenPicture(pic.Into); pic.Sound("picture", 12000, 38000);
+            Assert.Less(pic.All.Min(p => p[2]), -1.5, "the water is in front"); Assert.Greater(pic.All.Count(p => p[1] > 1.0 && p[0] < -.8 && p[2] < -1.0), 60, "the boat's mast"); foreach (var p in d.Pos) if (p.Z > 1.2) Assert.Fail("a ring on the water stayed behind: " + p.X + " " + p.Z); Assert.AreEqual(DockMesh.HavenPicture().Pos.Min(p => p.Z), pic.All.Min(p => p[2]), .16);
         }
     }
 }
