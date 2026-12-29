@@ -132,11 +132,11 @@ namespace TerraMir.Core
 
         // plCell: open dry ground
         protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
-            && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (!Grassy || land.Green(c));
+            && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (!Grassy || land.Green(c)) && !land.Drowned(c);
         protected virtual bool Grassy => false;        // step U682: the scene needs grass (LandShape.Green), not any open ground
 
         // knCell: free ground at height h, a path too
-        protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+        protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c);
 
         // hpCell: free land off the shore, its four neighbours on the map, as high, without a building or water; no child on any (step U578)
         protected bool Lawn(int c)
@@ -147,12 +147,12 @@ namespace TerraMir.Core
                 int i = c % land.W + d[0], j = c / land.W + d[1]; if (!land.Inb(i, j)) return false;
                 int n = land.Idx(i, j); if (land.Bld[n] != 0 || sites.WaterAt(n) || land.Heights[n] != land.Heights[c] || KidAt != null && KidAt(n) > 0) return false;
             }
-            return true;
+            return !land.Drowned(c);
         }
 
         // wsBank: free land by the water, less than .5 above it (step U565)
         protected bool Bank(int c) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !Held(c) && folk.IsShore(c)
-            && land.StandY(c % land.W + .5, c / land.W + .5) - WaterY() < .5;
+            && land.StandY(c % land.W + .5, c / land.W + .5) - WaterY() < .5 && !land.Drowned(c);
         protected static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
 
         // vkSeen: nothing tall between the cell and the camera
@@ -175,7 +175,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             return land.Heights[c] >= 2 && !sites.WaterAt(c) && land.Bld[c] == 0 && land.Rock[c] == 0 && land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)
-                && Math.Abs(land.StandY(x, z) - y0) < .35;
+                && Math.Abs(land.StandY(x, z) - y0) < .35 && !land.Drowned(x, z);
         }
 
         // open dry land, a path too, level with y0
@@ -184,7 +184,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
             int q = land.Idx(i, j);
             return land.Heights[q] >= 2 && !sites.WaterAt(q) && land.Bld[q] == 0 && land.Obj[q] == 0 && land.Rock[q] == 0 && land.StairCell[q] == 0 && land.BridgeAt[q] == 0 && !lands.Hidden(q)
-                && Math.Abs(land.StandY(x, z) - y0) <= tol;
+                && Math.Abs(land.StandY(x, z) - y0) <= tol && !land.Drowned(x, z);
         }
 
         // open dry grass level with y0

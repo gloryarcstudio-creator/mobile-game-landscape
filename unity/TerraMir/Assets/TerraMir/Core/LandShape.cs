@@ -286,6 +286,16 @@ namespace TerraMir.Core
             return SampleY(x, z);
         }
 
+        // Step U1107: on Glory's island the coast is smooth, and here and there the corner of a cell of land lies under the sea as it is drawn: people talked, chopped wood and caught tadpoles there up to the
+        // waist in the water. Drowned: the ground of a place is more than a hand under the water. Brink: how far one who faces the water (a) from x, z can go, s at the most, with the feet no deeper than deep.
+        public const double WADE = .08;
+        public bool Drowned(double x, double z) => ArtRevision >= 455 && StandY(x, z) < WATER - WADE;
+        public bool Drowned(int c) => Drowned(c % W + .5, c / W + .5);
+        public double Brink(double x, double z, double a, double s, double deep = WADE)
+        {
+            if (ArtRevision < 455) return s; double sa = Math.Sin(a), ca = Math.Cos(a); for (double e = s; e > s - .8; e -= .04) if (StandY(x + sa * e, z + ca * e) >= WATER - deep) return e; return s;
+        }
+
         // Step U760: the height of the ground under a point of the picture. The drawn ground is moved sideways by up to a quarter of a cell (TerraMath.Wdx, Wdz); the scenes of the southern lands and a
         // few others keep the places of their animals as they are drawn and asked for the height the ground has beside them, so that in the page they hang over slopes, sink into them or walk on the
         // water. Underfoot is StandY and Below is SampleY there; before Glory's island (ArtRevision 455) both stay as in the page.

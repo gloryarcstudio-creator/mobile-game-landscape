@@ -27,7 +27,7 @@ namespace TerraMir.Core
         }
 
         public bool On() => EveNow > .3 && !(Wet > .3) && (Will == null || Will());   // kupOn
-        bool Shore(int c) => Sandpipers.LowShore(land, lands, sites, c) && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c);
+        bool Shore(int c) => Sandpipers.LowShore(land, lands, sites, c) && land.Obj[c] == 0 && !land.Thorny(c) && land.Bld[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && !land.Drowned(c);
 
         public override bool Wander(Folk.Person f)   // seekKup
         {
@@ -39,13 +39,13 @@ namespace TerraMir.Core
         protected override bool Settle(Goer g)
         {
             if (land.Obj[g.C] != 0 || !On() || !Sandpipers.LowShore(land, lands, sites, g.C)) return false;
-            var f = g.F; double a = Sandpipers.WaterRot(land, sites, g.C); f.X = g.C % land.W + .5 + Math.Sin(a) * .3; f.Z = g.C / land.W + .5 + Math.Cos(a) * .3; f.Rot = a; f.SitY = 0;
+            var f = g.F; double a = Sandpipers.WaterRot(land, sites, g.C), e = land.Brink(g.C % land.W + .5, g.C / land.W + .5, a, .3); f.X = g.C % land.W + .5 + Math.Sin(a) * e; f.Z = g.C / land.W + .5 + Math.Cos(a) * e; f.Rot = a; f.SitY = 0;
             ((Girl)g).A = a; g.T = 0; g.Stay = 11 + Rand() * 6; return true;
         }
 
         void Launch(Girl g)   // kupLaunch
         {
-            double s = Math.Sin(g.A), c = Math.Cos(g.A), x = g.F.X + s * .42, z = g.F.Z + c * .42; if (!sites.WaterAt(CellAt(x, z))) return;
+            double s = Math.Sin(g.A), c = Math.Cos(g.A), x = g.F.X + s * .42, z = g.F.Z + c * .42; for (double q = .54; q < 1.2 && land.ArtRevision >= 455 && !sites.WaterAt(CellAt(x, z)); q += .12) { x = g.F.X + s * q; z = g.F.Z + c * q; } if (!sites.WaterAt(CellAt(x, z))) return;
             if (Wreaths.Count >= MAX) Wreaths.RemoveAt(0);
             double a0 = g.A + (Rand() - .5) * .6, a = Rand() * 6.283, l = 80 + Rand() * 30, ph = Rand() * 6; g.W = new Wreath { X = x, Z = z, A0 = a0, Vx = s * .08, Vz = c * .08, A = a, L = l, Ph = ph };
             Wreaths.Add(g.W); Let++; Ripple?.Invoke(x, z); if (Told) return;

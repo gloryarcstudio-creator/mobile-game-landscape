@@ -515,7 +515,7 @@ namespace TerraMir.Core
         public bool Paper(Kid h)
         {
             if (Papers == null || folk.LowShore == null || EveNow() > .6 || Rain != null && Rain(.4) || Playing(h, PK_PAPER) >= KID_CAP[PK_PAPER]) return false;
-            if (!Go(h, x => folk.LowShore(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
+            if (!Go(h, x => folk.LowShore(x) && !land.Drowned(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_PAPER; h.Lc = -1;
             return true;
         }
@@ -526,10 +526,10 @@ namespace TerraMir.Core
         void PaperPose(Kid h, double t, int c, double cx, double cz, double u, out double lift, out double hop)
         {
             lift = double.NaN; hop = 0;
-            double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, o = (h.Slot % 3 - 1) * .24, w = u + h.Slot * 4.3, cyc = Math.Floor(w / 14), v = w % 14;
-            h.X = cx + Math.Sin(a) * .3 + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * .3 - Math.Sin(a) * o; h.Rot = a;
+            double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, o = (h.Slot % 3 - 1) * .24, w = u + h.Slot * 4.3, cyc = Math.Floor(w / 14), v = w % 14, e = land.Brink(cx + Math.Cos(a) * o, cz - Math.Sin(a) * o, a, .3);
+            h.X = cx + Math.Sin(a) * e + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * e - Math.Sin(a) * o; h.Rot = a;
             if (v < 1.4) { lift = land.StandY(h.X, h.Z) - .05; return; }
-            if (h.Lc != cyc) { h.Lc = cyc; Papers?.Launch(h.X + Math.Sin(a) * .32, h.Z + Math.Cos(a) * .32, a + (Mr() - .5) * .6); }
+            if (h.Lc != cyc) { h.Lc = cyc; double on = .32 + .3 - e; Papers?.Launch(h.X + Math.Sin(a) * on, h.Z + Math.Cos(a) * on, a + (Mr() - .5) * .6); }
             h.Rot = a + Math.Sin(t * 1.5 + h.Ph) * .25;
             hop = v > 1.6 && v < 2.8 ? Math.Abs(Math.Sin(t * 10 + h.Ph)) * .06 : 0;
         }

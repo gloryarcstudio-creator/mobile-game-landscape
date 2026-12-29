@@ -32,6 +32,7 @@ namespace TerraMir.Core
             {
                 int i = c % land.W, j = c / land.W; double cx = i + .5, cz = j + .5, y0 = land.StandY(cx, cz); double Off(double lx, double lz) => Math.Abs(land.StandY(cx + lx * cs + lz * sn, cz - lx * sn + lz * cs) - y0);
                 var S = new Site { C = c }; if (!Fits(S, Off)) continue;
+                if (land.ArtRevision >= 455 && Array.Exists(Props, p => land.Drowned(cx + (p[0] * S.Mx + S.Ox) * cs + p[1] * sn, cz - (p[0] * S.Mx + S.Ox) * sn + p[1] * cs))) continue;      // step U1107
                 double k = Hyp(cx - px, cz - pz) * .3 + Hyp(cx - tx, cz - tz) * .6 + (Seen(c, u[0], u[1]) ? 0 : 6) + Crowd(cx, cz, 1.2) * 1.5;
                 foreach (var p in Props) if (Off(p[0] * S.Mx + S.Ox, p[1]) > .03) k += 2;
                 k += Math.Abs(S.Ox) * 5;

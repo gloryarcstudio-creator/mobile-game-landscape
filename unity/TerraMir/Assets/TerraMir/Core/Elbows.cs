@@ -87,6 +87,23 @@ namespace TerraMir.Core
             return found;
         }
 
+        // step U1107: whoever has stopped in the sea, for the ground of the cell is drawn under the water there, goes ashore. x, z: the place on the map, ux, uz: how far from it they stand by now
+        static readonly double[] FAR_OUT = { .15, .3, .45 };
+        public bool Ashore(double x, double z, double ux, double uz, out double nx, out double nz)
+        {
+            nx = nz = 0; if (!land.Drowned(x, z)) return false; if (!land.Drowned(x + ux, z + uz)) return true;
+            foreach (double r in FAR_OUT)
+            {
+                double best = 9; for (int q = 0; q < 12; q++)
+                {
+                    double u = Math.Sin(q * Math.PI / 6) * r, v = Math.Cos(q * Math.PI / 6) * r; if (land.Drowned(x + u, z + v) || !Open(x, z, u, v)) continue;
+                    double d = Math.Sqrt((u - ux) * (u - ux) + (v - uz) * (v - uz)); if (d < best) { best = d; nx = u - ux; nz = v - uz; }
+                }
+                if (best < 9) return true;
+            }
+            return false;
+        }
+
         // step U979: and whoever has stopped in a bed of flowers steps out of it into the lane beside it
         bool Beside(double x, double z, out double nx, out double nz)
         {
@@ -115,7 +132,7 @@ namespace TerraMir.Core
                 for (int o = 0; o < round.Count; o++) { if (round[o].Person) continue; double deep = round.In(o, this, x, y, z, 0, 1, 0, APART * .8, out double nx, out double nz, out double share); px[k] += nx * deep * share; pz[k] += nz * deep * share; }
             }
             if (look) for (int k = 0; k < n; k++) if (L[k].State == "walk" && L[k].Builds == 0 && !L[k].Swim && !still(k)) Round(k, L);
-            if (look) for (int k = 0; k < n; k++) if (L[k].State == "idle" && L[k].Builds == 0 && !L[k].Swim && !still(k)) { var f = L[k]; Folk.Drawn(f, out double x, out _, out double z); if (Among(x, land.StandY(f.X, f.Z), z, out double nx, out double nz) || Beside(x, z, out nx, out nz)) { px[k] += nx; pz[k] += nz; plant[k] = true; } }
+            if (look) for (int k = 0; k < n; k++) if (L[k].State == "idle" && L[k].Builds == 0 && !L[k].Swim && !still(k)) { var f = L[k]; Folk.Drawn(f, out double x, out _, out double z); if (Among(x, land.StandY(f.X, f.Z), z, out double nx, out double nz) || Beside(x, z, out nx, out nz) || Ashore(f.X, f.Z, f.DX, f.DZ, out nx, out nz)) { px[k] += nx; pz[k] += nz; plant[k] = true; } }
             for (int k = 0; k < n; k++)
             {
                 var f = L[k]; if (f.Builds != 0) continue; if (f.DX == 0 && f.DZ == 0 && px[k] == 0 && pz[k] == 0) { f.DY = Kerb(f); continue; } double go = Math.Min(.5, dt * (goes[k] ? 11 : 7)), back = Math.Max(0, 1 - dt * (still(k) ? 5 : plant[k] || px[k] != 0 || pz[k] != 0 ? 0 : .5));

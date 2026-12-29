@@ -51,7 +51,7 @@ namespace TerraMir.Core
         // brzCell(x, h, join)
         public bool BrzCell(int x, Kid h, bool join)
         {
-            if (folk.LowShore == null || !folk.LowShore(x) || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.Path[x] != 0 || land.BridgeAt[x] != 0) return false;
+            if (folk.LowShore == null || !folk.LowShore(x) || land.Drowned(x) || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.Path[x] != 0 || land.BridgeAt[x] != 0) return false;
             int n = At(x, h);
             if (n > 1) return false;
             if (n == 1 && Playing(h, PK_BRZ, x) == 0) return false;
@@ -158,7 +158,7 @@ namespace TerraMir.Core
         // tdpCell(x, h): a low shore cell as brzCell's, no one else on it
         public bool TdpCell(int x, Kid h)
         {
-            if (folk.LowShore == null || !folk.LowShore(x) || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.Path[x] != 0 || land.BridgeAt[x] != 0 || At(x, h) > 0) return false;
+            if (folk.LowShore == null || !folk.LowShore(x) || land.Drowned(x) || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.Path[x] != 0 || land.BridgeAt[x] != 0 || At(x, h) > 0) return false;
             int i = x % land.W, j = x / land.W;
             for (int y = j - 1; y <= j + 1; y++)
                 for (int z = i - 1; z <= i + 1; z++)
@@ -184,7 +184,7 @@ namespace TerraMir.Core
         {
             double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, u = (t - h.T0 + h.Ph * 2.1) % 7, sa = Math.Sin(a), ca = Math.Cos(a), se = .5;
             for (double s = 0; s <= .76; s += .04) if (sites.WaterAt(CellAt(cx + sa * s, cz + ca * s))) { se = s; break; }
-            double ks = Math.Max(0, se - .17);
+            double ks = Math.Max(0, se - .17); if (land.ArtRevision >= 455) { ks = land.Brink(cx, cz, a, ks); se = Math.Min(se, ks + .17); }      // step U1107: on dry land, the jar in the first water
             h.X = cx + sa * ks; h.Z = cz + ca * ks; h.TdE = se - ks + .05;
             hop = 0;
             if (u < 2.2) { double e = u / 2.2; h.TdpPh = TDP_SCOOP; h.TdpE = e; h.Rot = a; h.Tilt = .42 + .1 * Math.Sin(Math.PI * e); lift = land.StandY(h.X, h.Z) - .05; return; }
@@ -304,7 +304,7 @@ namespace TerraMir.Core
         void ZcPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
         {
             double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, u = t - h.T0;
-            h.X = cx - Math.Sin(a) * .06; h.Z = cz - Math.Cos(a) * .06; h.Rot = a + Math.Sin(u * .6 + h.Ph) * .3;
+            double e = land.Brink(cx, cz, a, -.06, .02); h.X = cx + Math.Sin(a) * e; h.Z = cz + Math.Cos(a) * e; h.Rot = a + Math.Sin(u * .6 + h.Ph) * .3;
             h.Tilt = .28 + Math.Max(0, Math.Sin(u * 5.5 + h.Ph)) * .16;
             lift = land.StandY(h.X, h.Z) - .04; hop = 0;
         }
@@ -325,7 +325,7 @@ namespace TerraMir.Core
                 {
                     double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0;
                     if (ZC.Count >= ZC_N) ZC.RemoveAt(0);
-                    k = new SandCastle { C = c, X = i + .5 + Math.Sin(a) * .2, Z = j + .5 + Math.Cos(a) * .2, Ry = a };
+                    double e = land.Brink(i + .5, j + .5, a, -.06, .02) + .26; k = new SandCastle { C = c, X = i + .5 + Math.Sin(a) * e, Z = j + .5 + Math.Cos(a) * e, Ry = a };
                     ZC.Add(k);
                 }
                 k.Age = 0; k.P = Math.Min(1, k.P + dt / 16);
@@ -384,7 +384,7 @@ namespace TerraMir.Core
         public bool Skip(Kid h)
         {
             if (folk.LowShore == null || EveNow() > .6 || Rain != null && Rain(.4) || Playing(h, PK_SKIP) >= 3) return false;
-            if (!Go(h, x => folk.LowShore(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
+            if (!Go(h, x => folk.LowShore(x) && !land.Drowned(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_SKIP;   // h.lc stays as the last game left it
             return true;
         }
@@ -393,8 +393,8 @@ namespace TerraMir.Core
         void SkipPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
         {
             double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, o = (h.Slot % 3 - 1) * .22, w = t - h.T0 + h.Slot * 1.1, v = w % 3.4;
-            double cyc = Math.Floor(w / 3.4);
-            h.X = cx + Math.Sin(a) * .3 + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * .3 - Math.Sin(a) * o; h.Rot = a + (v < 1.2 ? Math.Sin(t * 2 + h.Ph) * .3 : 0);
+            double cyc = Math.Floor(w / 3.4), e = land.Brink(cx + Math.Cos(a) * o, cz - Math.Sin(a) * o, a, .3);
+            h.X = cx + Math.Sin(a) * e + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * e - Math.Sin(a) * o; h.Rot = a + (v < 1.2 ? Math.Sin(t * 2 + h.Ph) * .3 : 0);
             if (v > 1.2 && h.Lc != cyc) { h.Lc = cyc; ThrowStone(h.X, h.Z, a + (Mr() - .5) * .5); }
             lift = double.NaN; hop = v > 1.2 && v < 1.45 ? .05 : 0;
         }

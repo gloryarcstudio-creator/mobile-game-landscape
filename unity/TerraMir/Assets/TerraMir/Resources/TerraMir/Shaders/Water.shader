@@ -145,12 +145,15 @@ Shader "TerraMir/Water"
                     c.rgb += float3(.17,.25,.19)*lit; c.a = max(c.a, lit*.42);
                     UNITY_BRANCH if (thin < .30)
                     {
-                        float2 grain = tex2Dgrad(_Ripples, .91*float2(wp.y,-wp.x)+t*float2(.011,-.007), .91*float2(dwx.y,-dwx.x), .91*float2(dwy.y,-dwy.x)).rg-.5;
-                        float breath = sin(t*.62+.75*wp.x+.48*wp.y+2.6*wind.x), torn = (chop.y-.5)*.050+(swell.y-.5)*.035+grain.x*.045;
-                        float edge = max(.006,.040+.016*breath+torn*.8), rim = (1.-smoothstep(edge*.70,edge,thin))*(1.-.75*smoothstep(.02,.20,grain.y)*smoothstep(edge*.15,edge*.5,thin));
-                        float front = .125+.045*breath+torn, second = (1.-smoothstep(.006,.024,abs(thin-front)))*smoothstep(.44,.58,swell.y+grain.y*.3)*.5;
+                        // Step U1107: from close by the rim was a white saw. It is foam now: whole at the water's edge, then it opens into lace (the net of light, small), and the lace is gone.
+                        float blur = max(.021,.83*max(length(dwx),length(dwy))); float2 bent = tex2Dgrad(_Ripples, 1.7*wp, float2(2.*blur,0.), float2(0.,2.*blur)).rg-.5;
+                        float2 fuv = .83*float2(wp.y,-wp.x)+(chop.xy-.5)*.10+bent.yx*.075+t*float2(.006,-.004);
+                        float lace = tex2Dgrad(_Ripples, fuv, float2(blur,0.), float2(0.,blur)).b*.80+tex2Dgrad(_Ripples, 1.9*fuv.yx+.37, float2(1.3*blur,0.), float2(0.,1.3*blur)).b*.70;
+                        float breath = sin(t*.62+.75*wp.x+.48*wp.y+2.6*wind.x), wide = max(.035,.105+.030*breath+(chop.y-.5)*.10+(swell.y-.5)*.06), out1 = saturate(thin/wide);
+                        float rim = max(1.-smoothstep(.12,.42,out1+.25*(.3-lace)), smoothstep(.62*out1-.04,.62*out1+.20,lace)*(1.-smoothstep(.55,1.,out1))*.80);
+                        float front = .170+.045*breath+(chop.y-.5)*.06+(swell.y-.5)*.04, second = (1.-smoothstep(0.,.050,abs(thin-front)))*smoothstep(.12,.42,lace)*smoothstep(.44,.58,swell.y)*.45;
                         // a stone's flat top a finger under the water is no shore
-                        float froth = saturate(max(rim*.86,second))*smoothstep(0.,.010,thin)*saturate(detail*1.5)*(1.-smoothstep(.26,.62,thin/max(.02,leans)))*(1.-.8*smoothstep(.16,.36,under-thin));
+                        float froth = saturate(max(rim*.90,second))*smoothstep(0.,.010,thin)*saturate(detail*1.5)*(1.-smoothstep(.26,.62,thin/max(.02,leans)))*(1.-.8*smoothstep(.16,.36,under-thin));
                         c.rgb = lerp(c.rgb, float3(.76,.87,.84), froth); c.a = max(c.a, froth*.93);
                     }
                 }

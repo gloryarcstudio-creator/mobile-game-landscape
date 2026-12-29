@@ -180,6 +180,9 @@ Shader "TerraMir/Land"
    }
    float wet=1.-smoothstep(.91,1.09,p.y);
    ground*=lerp(float3(1,1,1),float3(.79,.87,.88),wet);
+   // Step U1107: the surf has just run over the sand: a dark wet strip with a tongue here and there and a pale line of dried foam at its edge, breathing slowly with the water's rim.
+   float tide=.968+.013*sin(_Time.y*.31+.75*p.x+.48*p.z)+(lobe-.5)*.085+(blade-.5)*.018+macro*.050-p.y, soaked=shore*(1.-rock)*(1.-snow)*step(.90,p.y);
+   ground*=lerp(float3(1.,1.,1.),float3(.70,.69,.72),soaked*smoothstep(-.003,.016,tide)); ground=lerp(ground,float3(.80,.76,.66),soaked*.55*smoothstep(.46,.66,blade*.7+fine.y*.35)*smoothstep(-.012,-.002,tide)*(1.-smoothstep(-.001,.005,tide)));
    float depth=max(0.,.93-p.y);
    ground=lerp(ground,float3(.058,.253,.227),smoothstep(.5,3.8,depth)*.58);
    // Step U672: the reef's floor is pale coral sand seen through clear water, which takes the red out of it and leaves turquoise.
