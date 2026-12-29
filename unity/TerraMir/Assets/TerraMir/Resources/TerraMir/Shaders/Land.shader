@@ -45,6 +45,8 @@ Shader "TerraMir/Land"
   }
   // Step U893: where one ground gives way to another over a cell the two were mixed like mist. Here they meet in patches and tufts: rough lies about nought; a place that is all one or all the other stays so.
   float Fray(float w,float rough) { return smoothstep(0.,1.,saturate((w-.5)*2.6+.5+rough*4.*w*(1.-w))); }
+  // Step U1073: the same for hard things, stone against turf and paving against the ground: the edge is broken, not soft.
+  float Crisp(float w,float rough) { return smoothstep(0.,1.,saturate((w-.5)*6.+.5+rough*8.*w*(1.-w))); }
   void surf(Input IN,inout SurfaceOutput o)
   {
    float3 p=IN.worldPos, n=normalize(IN.worldNormal);
@@ -92,7 +94,7 @@ Shader "TerraMir/Land"
    float warmCoast = (1.-smoothstep(2.1,5.5,p.y))*(1.-rock)*(1.-snow);
    stone *= lerp(float3(1,1,1),lerp(float3(1.12,.91,.77),float3(1.07,1.015,.91),strata),warmCoast*.79);
    // the turf hangs over the edge and throws a narrow shade upon the stone, and the foot of the wall is darker than its middle
-   float step_=step(.01,_Terraces)*smoothstep(.93,1.05,p.y)*smoothstep(.55,1.1,climb);
+   float ashore=step(.01,_Terraces)*smoothstep(.93,1.05,p.y), step_=ashore*smoothstep(.55,1.1,climb), wall_=ashore*smoothstep(.30,.65,climb);
    float brow=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across))); stone*=brow;
    float tips = smoothstep(.18,.70,upright)*(1.-smoothstep(.76,.97,upright));
    float bare=saturate(face-tips*(.083+.083*macro));
@@ -101,19 +103,23 @@ Shader "TerraMir/Land"
    // Step U1072: a wall was one brown sheet from end to end. The turf hangs down it in tongues, here longer and there shorter (what is noise on the map runs down a wall in stripes), moss grows at its foot, and
    // the stone lies in lighter and darker layers.
    float rise=max(across,1.-smoothstep(.02,.07,level));      // on a tread the level is a whole number, and a hair above it or below: both are the upper end
-   float hang=(lobe-.45)*1.0+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise), foot=(.40-lobe)*.85+(blade-.5)*.42-across*1.35, wild=step_*(1.-rock)*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
+   float hang=(lobe-.45-.17*rock)*1.0+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise), foot=(.40-lobe-.12*rock)*.85+(blade-.5)*.42-across*1.35, wild=step_*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
    stone*=1.-.30*wild*smoothstep(-.20,-.02,hang);
-   float layer=noise452(float2(p.y*3.3+macro*2.6,(p.x-p.z)*.31+7.)); stone*=lerp(1.,lerp(float3(.88,.84,.83),float3(1.20,1.13,1.02),smoothstep(.22,.78,layer)),step_);
+   float layer=noise452(float2(p.y*3.3+macro*2.6,(p.x-p.z)*.31+7.)); stone*=lerp(1.,lerp(float3(.88,.84,.83),float3(1.20,1.13,1.02),smoothstep(.22,.78,layer)),wall_);
    turf*=1.-.22*grown*face;
-   bare=lerp(Fray(bare,-tufts*.55),bare,rock); bare*=1.-grown*.94;
+   bare=lerp(Fray(bare,-tufts*.55),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
    float3 ground=lerp(turf,stone,bare);
    float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
-   powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70);
+   // Step U1073: on a terrace's wall the snow hangs over the edge as a thick cap with a shaded rim, a drift leans at the foot, and between them stands bare stone in layers. It was a grey sheet.
+   float cap=(lobe-.32)*.78+(macro+.1)*.25-(1.-rise)*1.05+.07, drift=(.50-lobe)*.62+.06-across*1.05, lying=wall_*max(smoothstep(-.015,.02,cap),smoothstep(-.03,.05,drift));
+   powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70*(1.-lying*.8));
+   powder*=lerp(1.,float3(.70,.80,.92),lying*face*(1.-smoothstep(.0,.13,max(cap,drift*.8)))*.75);
    // Step U783: snow does not hold on a steep ledge, so the grey rock shows there, broken by the snow in its clefts.
    float grit=dot(mineral,float3(.33,.34,.33)), crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
    float ledge=smoothstep(.24,.36,1.-saturate(upright)+crag*.42+(grit-.41)*.55);
-   powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92),ledge*.92);
+   ledge=lerp(ledge,(1.-lying)*smoothstep(.06,.30,face),wall_);
+   powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92)*lerp(1.,lerp(float3(.74,.75,.80),float3(1.16,1.13,1.08),smoothstep(.22,.78,layer))*(1.-.38*smoothstep(-.17,-.01,cap))*(1.-.18*smoothstep(-.12,-.01,drift)),wall_),ledge*lerp(.92,1.,wall_));
    ground=lerp(ground,powder,snow);
    float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
@@ -158,6 +164,7 @@ Shader "TerraMir/Land"
    float4 way=tex2D(_LaneMap,float2(p.x,-p.z)*_MapScale.xy); float kind=floor(way.r*5.1+.5), wood=step(1.5,kind)*step(kind,2.5);
    float lane=smoothstep(lerp(.57,.66,wood),lerp(.88,.74,wood),IN.paving)*(1.-face)*smoothstep(.98,1.12,p.y);
    float3 pave=lerp(tex2D(_Paving,uv*.80).rgb,Lane((way.g>.5?uv.yx:uv)*.80,max(kind,1.)),step(.5,kind));
+   lane=lerp(Crisp(lane,(dot(pave,float3(.33,.34,.33))-.42)*1.7+(blade-.5)*.7),lane,wood);      // step U1073: the paving ends in single stones with grass between them
    ground=lerp(ground,pave,lane*lerp(.93,1.,step(.5,kind)));
    float phase=frac(IN.layer), aa=clamp(fwidth(IN.layer),.015,.15);
    float lower=(1.-smoothstep(.035,.035+aa,abs(phase-.37)))*face;
