@@ -13,7 +13,7 @@ namespace TerraMir.Core
         // ---- what they are made with
 
         // a thing drawn upright (y up), set down at o with its y along `up` and its z near `front`
-        static void Posed(Sculpt m, double[] o, double[] up, double[] front, Action<Sculpt> draw)
+        internal static void Posed(Sculpt m, double[] o, double[] up, double[] front, Action<Sculpt> draw)
         {
             up = Sculpt.Unit(up); var side = Sculpt.Unit(Rounding.Cross(up, front ?? (Math.Abs(up[1]) < .9 ? C(0, 1, 0) : C(0, 0, 1)))); front = Rounding.Cross(side, up); int from = m.Count; draw(m);
             for (int k = from; k < m.Count; k++) { double[] p = C(m.Pos[k * 3], m.Pos[k * 3 + 1], m.Pos[k * 3 + 2]), n = C(m.Nor[k * 3], m.Nor[k * 3 + 1], m.Nor[k * 3 + 2]); for (int i = 0; i < 3; i++) { m.Pos[k * 3 + i] = o[i] + side[i] * p[0] + up[i] * p[1] + front[i] * p[2]; m.Nor[k * 3 + i] = side[i] * n[0] + up[i] * n[1] + front[i] * n[2]; } }
@@ -119,7 +119,7 @@ namespace TerraMir.Core
         }
 
         // a log from a to b with its bark in ridges and the rings of its years on both ends; bark(along, angle) may paint it otherwise
-        static void Timber(Sculpt m, double[] a, double[] b, double r0, double r1, int seed, Func<double, double, double[]> bark = null, double rough = .05, int sides = 13, double[] wood = null)
+        internal static void Timber(Sculpt m, double[] a, double[] b, double r0, double r1, int seed, Func<double, double, double[]> bark = null, double rough = .05, int sides = 13, double[] wood = null)
         {
             var d = Sculpt.Less(b, a); double l = Math.Sqrt(Rounding.Dot(d, d)); wood = wood ?? SAPWOOD; double[] f = { 0, .30, .46, .64, .86, .90, 1 }; var row = new double[19, 2]; for (int k = 0; k < 7; k++) { row[k, 0] = r0 * f[k]; row[18 - k, 0] = r1 * f[k]; row[18 - k, 1] = l; } for (int k = 0; k < 5; k++) { row[7 + k, 0] = r0 + (r1 - r0) * k / 4; row[7 + k, 1] = l * k / 4; }
             int Side(double w) => (int)Math.Round(w / (2 * Math.PI) * sides) % sides; Posed(m, a, d, null, q => Turn(q, row, sides, (k, w) =>

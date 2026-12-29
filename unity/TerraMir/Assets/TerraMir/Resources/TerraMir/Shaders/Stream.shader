@@ -6,6 +6,7 @@ Shader "TerraMir/Stream"
     {
         [HideInInspector] _MainTex ("(for its uv)", 2D) = "white" {}
         _Flow ("Seconds it has flowed", Float) = 0
+        _Fall ("Where water falls into the pool: x, z, 1", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -18,13 +19,15 @@ Shader "TerraMir/Stream"
         #pragma target 3.0
         #include "ThreeLambert.cginc"
         float _Flow;
+        float4 _Fall;
         sampler2D _MainTex;
-        struct Input { float2 uv_MainTex; float4 more; };
+        struct Input { float2 uv_MainTex; float4 more; float2 fall; };
 
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.more = v.color;
+            o.fall = v.vertex.xz - _Fall.xy;
         }
 
         float2 dice(float2 p) { float3 q = frac(p.xyx * float3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return frac((q.xx + q.yz) * q.zy); }
@@ -63,6 +66,10 @@ Shader "TerraMir/Stream"
             float lip = smoothstep(.70, .80, rag) * (1 - smoothstep(.84, .92, rag)) * (.30 + .5 * smoothstep(.35, .7, torn));      // a thin white line along the edge
             white = saturate(white + lip * (.55 + .45 * froth));
             c = lerp(c, float3(.90, .96, .97), white);
+            // step U1104: rings run out from the place where the trough's water falls, a light crest and a dark hollow behind it; not on that water itself, which is steep
+            float reach = length(i.fall) + (slow - .5) * .018, crest = 0;
+            for (int k = 0; k < 3; k++) { float age = frac(_Flow * .42 + k / 3.0), off = reach - .03 - .23 * age, broad = .007 + .010 * age; crest += (exp(-off * off / (broad * broad)) - .55 * exp(-(off + broad * 1.7) * (off + broad * 1.7) / (broad * broad))) * smoothstep(0, .12, age) * (1 - age); }
+            crest *= _Fall.z * saturate(1 - steep * 10); c = lerp(c, crest > 0 ? float3(.86, .96, .98) : float3(.02, .20, .28), saturate(abs(crest) * .75));
             float wet = smoothstep(.86, .94, rag); c = lerp(c, float3(.13, .085, .045), wet);      // wet earth outside of it
             o.Albedo = c;
             o.Alpha = lerp(.94, .55, wet) * (1 - smoothstep(.93, 1.0, rag)) * i.more.w * saturate((1 - far) * 14);

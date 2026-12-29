@@ -6927,6 +6927,7 @@ namespace TerraMir
                 rdnPoolMat.mainTextureOffset = new Vector2(0, (float)br.TexV);
                 Draws.One(rdnPoolMesh, Matrix4x4.Translate(LandView.ToWorld(sp.C[0], sp.Y + .03, sp.C[1])), rdnPoolMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
+            if (brookBed != null) return;                                           // step U1104: the works at the source are part of the brook's bed (Core/Springhead), and the rings are the water's own (Shaders/Stream)
             rdnWM[0] = ThreeM(sp.WoodM);
             Draws.Instanced(rdnWoodMesh, 0, mat, rdnWM, 1, null, ShadowCastingMode.On, true);
             for (int k = 0; k < sp.NStone; k++) rdnSM[k] = ThreeM(sp.StoneM[k]);

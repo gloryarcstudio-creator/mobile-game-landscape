@@ -11,6 +11,7 @@ namespace TerraMir
     {
         const float ROUND = 1000;                               // the seconds of the flow begin again: noise far from its beginning grows coarse
         readonly Material stream; Mesh water, banks; int made = -1, lanes = -1; long known; List<double[]> way;
+        public Springhead Spring { get; private set; }          // step U1104: the works at its source
         public BrookView(Shader shader) { stream = new Material(shader) { renderQueue = 3002 }; }
 
         public void Draw(LandView view, Material mat)
@@ -27,14 +28,15 @@ namespace TerraMir
             bool Free(double x, double z) => In(x, z, out int q) && land.Bld[q] == 0 && land.Path[q] == 0;
             // the brook is laid out again with every change of the world; mostly it runs where it ran, and then nothing is made
             var rows = BrookBed.Rows(way, land.SampleY); long sum = rows.Count; unchecked { foreach (var r in rows) sum = sum * 1000003 + (long)(r.X * 4096) * 31 + (long)(r.Z * 4096) * 7 + (long)(r.Y * 4096) + (Free(r.X + r.Sx * .3, r.Z + r.Sz * .3) ? 1 << 20 : 0) + (Free(r.X - r.Sx * .3, r.Z - r.Sz * .3) ? 1 << 21 : 0); }
-            if (water != null && sum == known) return; known = sum; land.Stream = new BrookBed.Wets(land, rows);
-            var pos = new List<double>(); var uv = new List<double>(); var more = new List<double>(); var tri = new List<int>(); BrookBed.Water(rows, land.SampleY, pos, uv, more, tri);
+            var spring = new Springhead(rows, land.SampleY, Free); unchecked { sum = sum * 1000003 + spring.Key(Free); }
+            if (water != null && sum == known) return; known = sum; Spring = spring; var fall = spring.Shown ? LandView.ToWorld(spring.Fall[0], 0, spring.Fall[2]) : Vector3.zero; stream.SetVector("_Fall", new Vector4(fall.x, fall.z, spring.Shown ? 1 : 0, 0)); land.Stream = new BrookBed.Wets(land, rows);
+            var pos = new List<double>(); var uv = new List<double>(); var more = new List<double>(); var tri = new List<int>(); BrookBed.Water(rows, land.SampleY, pos, uv, more, tri); spring.Water(pos, uv, more, tri);
             int n = pos.Count / 3; var v = new Vector3[n]; var t = new Vector2[n]; var c = new Color[n];
             for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); t[k] = new Vector2((float)uv[k * 2], (float)uv[k * 2 + 1]); c[k] = new Color((float)more[k * 4], (float)more[k * 4 + 1], (float)more[k * 4 + 2], (float)more[k * 4 + 3]); }
             Fresh(ref water, "brook water"); if (n > 0) { water.vertices = v; water.uv = t; water.colors = c; water.triangles = Turned(tri); water.RecalculateNormals(); water.RecalculateBounds(); }
 
             var nor = new List<double>(); var col = new List<double>(); pos = new List<double>(); tri = new List<int>();
-            BrookBed.Banks(rows, land.SampleY, (x, z) => In(x, z, out int q) && land.Green(q) && land.Heights[q] >= 2, Free, new Sculpt(pos, nor, col, tri));
+            BrookBed.Banks(rows, land.SampleY, (x, z) => In(x, z, out int q) && land.Green(q) && land.Heights[q] >= 2, Free, new Sculpt(pos, nor, col, tri)); spring.Works(new Sculpt(pos, nor, col, tri), Free);
             n = pos.Count / 3; v = new Vector3[n]; var w = new Vector3[n]; c = new Color[n];
             for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); w[k] = new Vector3((float)nor[k * 3], (float)nor[k * 3 + 1], -(float)nor[k * 3 + 2]); c[k] = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); }
             Fresh(ref banks, "brook banks"); if (n > 0) { banks.indexFormat = IndexFormat.UInt32; banks.vertices = v; banks.normals = w; banks.colors = c; banks.triangles = Turned(tri); banks.RecalculateBounds(); }
