@@ -46,7 +46,7 @@ namespace TerraMir
             }
             if (beater == null || shuttle == null || strip == null || roll == null || stakes == null || row == null || rod == null || basket == null)
             { Debug.LogError("TerraMir: weavemesh.bytes lacks a part of the loom or the basket"); enabled = false; return; }
-            if (View.Land.ArtRevision >= 455) for (int k = 0; k < fills.Length; k++) fills[k] = BuildingView.Figure(Larder.FILLS[k], gamma);
+            if (View.Land.ArtRevision >= 455) for (int k = 0; k < fills.Length; k++) fills[k] = BuildingView.Later(Larder.FILLS[k], gamma);
             mat = new Material(smooth) { enableInstancing = true };
             stripMat = new Material(tinted) { enableInstancing = true };
             rollMat = new Material(tinted) { enableInstancing = true };

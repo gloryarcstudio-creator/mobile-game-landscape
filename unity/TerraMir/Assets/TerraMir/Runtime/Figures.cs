@@ -12,8 +12,9 @@ namespace TerraMir
         // one shape in many places, each with its colour
         sealed class Many
         {
+            static readonly Dictionary<string, Mesh> all = new Dictionary<string, Mesh>();      // step U1083: the residents, the players, the guests of the inn and the others have the same limbs: each is made once
             readonly Mesh mesh; readonly Material mat; readonly Matrix4x4[] at; readonly Vector4[] col; readonly ShadowCastingMode cast; int n;
-            public Many(MeshData d, Material mat, int max, ShadowCastingMode cast) { mesh = FloraView.ToMesh(d, false); this.mat = mat; at = new Matrix4x4[max]; col = new Vector4[max]; this.cast = cast; }
+            public Many(string name, System.Func<MeshData> make, Material mat, int max, ShadowCastingMode cast) { if (!all.TryGetValue(name, out mesh) || mesh == null) all[name] = mesh = FloraView.ToMesh(make(), false); this.mat = mat; at = new Matrix4x4[max]; col = new Vector4[max]; this.cast = cast; }
             public void Add(in Matrix4x4 m, in Vector4 c) { if (n < at.Length) { at[n] = m; col[n] = c; col[n++].w = share; } }
             public void Draw() { if (n == 0) return; Draws.Coloured(mesh, mat, at, col, n, ColorId, cast, true); n = 0; }
         }
@@ -26,8 +27,8 @@ namespace TerraMir
         public Figures(int max, bool children, System.Func<int, Figure.Look> others = null)
         {
             this.others = others; this.children = children; whole = Shader.Find("TerraMir/Person"); sifted = Shader.Find("TerraMir/PersonPassing"); mat = new Material(whole) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
-            for (int k = 0; k < body.Length; k++) body[k] = new Many(FigureShape.Body(k), mat, max, ON); leg = new Many(FigureShape.Leg(), mat, max * 2, ON); arm = new Many(FigureShape.Arm(), mat, max * 2, ON);
-            hand = new Many(FigureShape.Hand(), mat, max * 2, OFF); head = new Many(FigureShape.Head(), mat, max, ON); asleep = new Many(FigureShape.Head(true), mat, max, ON); for (int k = 0; k < hair.Length; k++) hair[k] = new Many(FigureShape.Hair(k), mat, max, OFF);
+            for (int k = 0; k < body.Length; k++) { int o = k; body[k] = new Many("body" + k, () => FigureShape.Body(o), mat, max, ON); } leg = new Many("leg", FigureShape.Leg, mat, max * 2, ON); arm = new Many("arm", FigureShape.Arm, mat, max * 2, ON);
+            hand = new Many("hand", FigureShape.Hand, mat, max * 2, OFF); head = new Many("head", () => FigureShape.Head(), mat, max, ON); asleep = new Many("asleep", () => FigureShape.Head(true), mat, max, ON); for (int k = 0; k < hair.Length; k++) { int o = k; hair[k] = new Many("hair" + k, () => FigureShape.Hair(o), mat, max, OFF); }
         }
 
         static Vector4 Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;

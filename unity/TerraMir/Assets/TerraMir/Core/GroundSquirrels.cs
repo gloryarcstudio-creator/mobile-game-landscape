@@ -86,6 +86,7 @@ namespace TerraMir.Core
         }
 
         static readonly bool[] PASSES = { true, false };
+        const int ROUND = 113;              // so many points lie within 1.5
 
         // xrsSite(): false with no place («Нет места для земляных белок»)
         public bool Site()
@@ -106,7 +107,7 @@ namespace TerraMir.Core
             if (hyn.Init) F.Add(new[] { hyn.L[0], hyn.L[1], 2.5 });
             if (krk.Init) F.Add(new[] { krk.Hx, krk.Hz, 2.5 });
             if (msb.Init) foreach (var b in msb.B) F.Add(new[] { b.X, b.Z, 2 });
-            bool found = false; double bx = 0, bz = 0; List<double[]> bp = null;
+            bool found = false, page = !Handwork.On(land); double bx = 0, bz = 0; List<double[]> bp = null;
             foreach (var strict in PASSES)
             {
                 double bs = 1e9;
@@ -122,17 +123,18 @@ namespace TerraMir.Core
                     foreach (var p in F) if (TerraMath.JsHypot(p[0] - x, p[1] - z) < p[2]) { close = true; break; }
                     if (close) continue;
                     Why[2]++;
+                    double luck = TerraMath.Hash(i * .71, j * .37) * 6; if (!page && luck - ROUND >= bs) continue;      // step U1083: could not be the best if all its points were good; the page counts them all (Why)
                     double y0 = land.Underfoot(x, z); var pts = new List<double[]>();
                     for (double a = -1.5; a <= 1.51; a += .25)
                         for (double b = -1.5; b <= 1.51; b += .25)
                         {
                             double px = x + a, pz = z + b;
-                            if (TerraMath.JsHypot(a, b) > 1.5 || !srk.Good(px, pz) || Math.Abs(land.Underfoot(px, pz) - y0) > .2) continue;
+                            if (TerraMath.JsHypot(a, b) > 1.5 || !srk.Good(px, pz, y0, .2)) continue;
                             pts.Add(new[] { px, pz });
                         }
                     if (pts.Count < 24) continue;
                     Why[3]++;
-                    double sc = -pts.Count + TerraMath.Hash(i * .71, j * .37) * 6;
+                    double sc = -pts.Count + luck;
                     if (sc < bs) { bs = sc; found = true; bx = x; bz = z; bp = pts; }
                 }
                 if (found) break;

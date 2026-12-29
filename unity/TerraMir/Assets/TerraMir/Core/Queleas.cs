@@ -83,6 +83,7 @@ namespace TerraMir.Core
         }
 
         static readonly bool[] PASSES = { true, false };
+        const int STRIP = 78;               // so many points has a strip
 
         // qlaSite(): false with no place («Нет луга для ткачиков-квелеа»)
         public bool Site()
@@ -105,7 +106,7 @@ namespace TerraMir.Core
             if (krk.Init) F.Add(new[] { krk.Hx, krk.Hz });
             if (sng.Init) F.Add(new[] { sng.B[0].X, sng.B[0].Z });
             if (hmk.Init) F.Add(new[] { hmk.Tx, hmk.Tz });
-            bool found = false; double bx = 0, bz = 0, bh = 0, by = 0;
+            bool found = false, page = !Handwork.On(land); double bx = 0, bz = 0, bh = 0, by = 0;
             foreach (var strict in PASSES)
             {
                 double bs = 1e9;
@@ -121,16 +122,18 @@ namespace TerraMir.Core
                     double y0 = land.Underfoot(x, z);
                     for (int q = 0; q < 8; q++)
                     {
+                        // step U1083: a strip that could not be the best if all of it were good, or that has lost too many of its points, is not looked at any further; the page counts them all (Why)
+                        double luck = TerraMath.Hash(i * .61 + q, j * .47) * .3; if (!page && luck - 1 >= bs) continue;
                         double h = q * .7854, ux = Math.Cos(h), uz = Math.Sin(h); int n = 0, g = 0;
-                        for (double a = -1.2; a <= 1.21; a += .2)
+                        for (double a = -1.2; a <= 1.21 && n - g < STRIP * .2 + 1; a += .2)
                             for (double b = -.5; b <= .51; b += .2)
                             {
                                 double px = x + ux * a - uz * b, pz = z + uz * a + ux * b; n++;
-                                if (srk.Good(px, pz) && Math.Abs(land.Underfoot(px, pz) - y0) <= .25 && !Near(F, px, pz, 1.2)) g++;
+                                if (srk.Good(px, pz, y0, .25) && !Near(F, px, pz, 1.2)) g++;
                             }
                         if (g < n * .8) continue;
                         Y4[3]++;
-                        double sc = -(double)g / n + TerraMath.Hash(i * .61 + q, j * .47) * .3;
+                        double sc = -(double)g / n + luck;
                         if (sc < bs) { bs = sc; found = true; bx = x; bz = z; bh = h; by = y0; }
                     }
                 }

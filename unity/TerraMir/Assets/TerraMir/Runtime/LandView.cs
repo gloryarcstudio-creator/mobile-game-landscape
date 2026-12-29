@@ -592,8 +592,7 @@ namespace TerraMir
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
             if (BuildingView.Soft) PeltView.Lay();         // step U996
             if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Dry = turf.Dry; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; }   // step U682: the beach is not a meadow
-            Surface = new LandSurface(Land, false);
-            Surface.RebuildAll();
+            Surface = new LandSurface(Land, false); Land.Sound(0, Land.W - 1, 0, Land.H - 1);
             Lands = Lands.FromWorld(World, Land); if (Land.ArtRevision >= 455) Land.Garden = HeadlandPlanting.Cells(Land, Lands);
             // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes
             // from boulders the residents clear (step U10).
@@ -1568,7 +1567,6 @@ namespace TerraMir
                 Walks.AtHome();                                   // step U677
                 clockSeen = Sites.NowSeconds(); long back = ClockBack.By(save.seen, clockSeen); ClockBack.Shift(Sites, Voyage, back); if (back > 0) PendingToast = ClockBack.SAID;   // step U860
                 if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
-                Surface.RebuildAll();
             }
             else
             {
@@ -1580,8 +1578,9 @@ namespace TerraMir
                 Folk.Spawn(StartFolk);
             }
 #if UNITY_EDITOR
-            if (districtPreview) { DistrictPreview.Populate(Sites); Surface.RebuildAll(); }
+            if (districtPreview) DistrictPreview.Populate(Sites);
 #endif
+            Land.Pads?.Look(); Surface.RebuildAll(); GroundVersion++;      // step U1083: once, when all that stands on it is known; it was built three times over
             if (!artPreview) Sites.Campaign.Places?.Settle();   // step U841
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts
             Folk.Journal.Check();

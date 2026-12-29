@@ -28,6 +28,7 @@ namespace TerraMir.Tests
             foreach (var q in pages) all.Add((q.Key, () => Sum((p, n, c, t, r) => Fittings.Strip(q.Key, q.Value.p, q.Value.c, r, p, n, c, t))));
             foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/buildings448").bytes)) if (Tumbledown.Has(b)) all.Add((b.Type + ", a ruin", () => Sum((p, n, c, t, r) => Tumbledown.Strip(b, r, p, n, c, t))));
             foreach (string key in Mysteries.LIST.Select(m => m.Key)) foreach (Monuments.Of part in Enum.GetValues(typeof(Monuments.Of))) all.Add((key + part, () => Sum((p, n, c, t, r) => Monuments.Make(key, part, p, n, c, t))));
+            foreach (string own in new[] { Reaping.MADE, Larder.MADE, Reindeer.MADE, Ptarmigans.MADE, DogTeam.MADE, CamelTrain.MADE, Flamingos.MADE, Jerboas.MADE, Ibexes.MADE, Marmots.MADE, Climbers.MADE, Morphos.MADE, Frigatebirds.MADE }.SelectMany(q => q)) all.Add((own, () => Sum((p, n, c, t, r) => Herds.Shape(own, p, n, c, t))));      // step U1083
             using (var rd = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("TerraMir/village455").bytes)))      // the island's own houses
             {
                 bool indexed = Encoding.ASCII.GetString(rd.ReadBytes(4)) == "V451"; int models = rd.ReadInt32(); for (int k = 0; k < models; k++)
@@ -37,6 +38,15 @@ namespace TerraMir.Tests
                 }
             }
             return all;
+        }
+
+        // step U1083: the pictures the game paints itself, while the models are made (Runtime/Paints)
+        [Test]
+        public void PicturesPaintedAtOnce()
+        {
+            var paint = new Func<byte[]>[] { Pelts.Grain, Corollas.Picture, Fronds.Picture, Barks.Picture, Needles.Picture, Mosses.Picture, Pinnate.Leaf, Pinnate.Wood, Downs.Picture }; var got = new byte[paint.Length][]; string fault = null;
+            var threads = Enumerable.Range(0, paint.Length).Select(k => new Thread(() => { try { got[k] = paint[k](); } catch (Exception e) { fault = e.ToString(); } }, 1 << 24)).ToList(); foreach (var t in threads) t.Start(); foreach (var t in threads) t.Join(); Assert.IsNull(fault);
+            for (int k = 0; k < paint.Length; k++) CollectionAssert.AreEqual(paint[k](), got[k], "picture " + k);
         }
 
         [Test]

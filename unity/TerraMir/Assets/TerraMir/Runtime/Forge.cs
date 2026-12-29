@@ -15,7 +15,7 @@ namespace TerraMir
         public static bool Beside = true;              // false: on the spot, as soon as it is drawn (pictures of the stand)
         const int A_FRAME = 60000, HANDS = 4;          // so many corners go to the engine in one frame, so many threads at most
 
-        sealed class Job { public Mesh M; public BuildingMesh B; public bool Gamma, Asked; public Draft D; public int State; public Exception Fault; }                   // 0: nobody has it, 1: at work, 2: shaped
+        sealed class Job { public Mesh M; public BuildingMesh B; public string Own; public bool Gamma, Asked; public Draft D; public int State; public Exception Fault; }                   // 0: nobody has it, 1: at work, 2: shaped
         static readonly Dictionary<Mesh, Job> asleep = new Dictionary<Mesh, Job>(); static readonly Queue<Job> todo = new Queue<Job>(), done = new Queue<Job>(); static readonly object gate = new object(); static int busy;
         public static int Asleep => asleep.Count; public static int Woken { get; private set; }
 
@@ -26,6 +26,9 @@ namespace TerraMir
         {
             var m = new Mesh { name = "Building " + Herds.Grounded(b.Type), bounds = About(b) }; asleep[m] = new Job { M = m, B = b, Gamma = gamma }; if (BuildingView.Soft && Herds.Flies(b.Type)) aloft[m] = new Wings { B = b, Gamma = gamma }; return m;
         }
+
+        // step U1083: one of our own models, which no exported one stands for (BuildingView.Figure): how large it is nobody knows before it is shaped, and none of them is larger than this
+        internal static Mesh Lay(string own, bool gamma) { var m = new Mesh { name = "Building " + own, bounds = new Bounds(new Vector3(0, .5f, 0), Vector3.one * 3) }; asleep[m] = new Job { M = m, Own = own, Gamma = gamma }; return m; }
 
         // step U999: the same bird as it is in the air, without folded wings and with its legs drawn up. It is shaped when the bird first flies; until then the standing one is drawn on
         sealed class Wings { public BuildingMesh B; public bool Gamma; public Mesh Up; }
@@ -65,7 +68,7 @@ namespace TerraMir
         }
         static void Shape(Job j)
         {
-            bool was = BuildingView.Living; BuildingView.Living = true; try { j.D = BuildingView.Drafted(j.B, j.Gamma); } catch (Exception e) { j.Fault = e; } BuildingView.Living = was; lock (gate) { j.State = 2; Monitor.PulseAll(gate); }
+            bool was = BuildingView.Living; BuildingView.Living = true; try { j.D = j.Own != null ? BuildingView.Own(j.Own, j.Gamma) : BuildingView.Drafted(j.B, j.Gamma); } catch (Exception e) { j.Fault = e; } BuildingView.Living = was; lock (gate) { j.State = 2; Monitor.PulseAll(gate); }
         }
         // every frame
         public static void Step()
@@ -74,7 +77,7 @@ namespace TerraMir
         }
         static void Give(Job j)
         {
-            if (!asleep.TryGetValue(j.M, out var own) || own != j) return; asleep.Remove(j.M); Woken++; if (j.Fault != null) Debug.LogError("shape of " + j.B.Type + ": " + j.Fault); else if (j.M != null) j.D.Into(j.M); j.D = null; j.B.Rest();
+            if (!asleep.TryGetValue(j.M, out var own) || own != j) return; asleep.Remove(j.M); Woken++; if (j.Fault != null) Debug.LogError("shape of " + (j.Own ?? j.B.Type) + ": " + j.Fault); else if (j.M != null) j.D?.Into(j.M); j.D = null; j.B?.Rest();
         }
     }
 }

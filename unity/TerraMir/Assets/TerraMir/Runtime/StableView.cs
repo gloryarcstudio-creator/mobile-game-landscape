@@ -41,7 +41,7 @@ namespace TerraMir
             { Debug.LogError("TerraMir: meshes.bytes has no stable horse or cart meshes"); enabled = false; return; }
             foreach (var name in new[] { "own_stb_body", "own_stb_head", "own_crt_horse", "own_crt_head", "own_crt_bow", "own_crt_shaft", "own_crt_rein", "own_crt_body", "own_crt_wheel", "own_crt_logs", "own_crt_hay" })
             {
-                var m = BuildingView.Figure(name, gamma); if (m == null) break;
+                var m = name.EndsWith("_body") || name == "own_crt_horse" ? BuildingView.Figure(name, gamma) : BuildingView.Later(name, gamma); if (m == null) break;
                 if (name == "own_stb_body") body = Walks(m); else if (name == "own_stb_head") head = m; else if (name == "own_crt_horse") body1 = Walks(m); else if (name == "own_crt_head") head1 = m;
                 else if (name == "own_crt_bow") bow = m; else if (name == "own_crt_shaft") shaft = m; else if (name == "own_crt_rein") rein = m;
                 else if (name == "own_crt_body") cart = m; else if (name == "own_crt_wheel") wheel = m; else if (name == "own_crt_logs") load = m; else hay = m;

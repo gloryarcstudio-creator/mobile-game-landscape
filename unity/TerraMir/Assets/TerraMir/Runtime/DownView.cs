@@ -25,8 +25,7 @@ namespace TerraMir
 
         bool Make()
         {
-            var shader = Shader.Find("TerraMir/Down"); if (shader == null) return false; var from = Downs.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-            picture = new Texture2D(Downs.SIDE * 2, Downs.SIDE, TextureFormat.RGBA32, true, true) { name = "Down", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true);
+            var shader = Shader.Find("TerraMir/Down"); if (shader == null) return false; picture = Paints.Of("Down");
             mat = new Material(shader) { enableInstancing = true, mainTexture = picture }; clock = Square(Blooms.CLOCK, 0); seed = Square(Blooms.SEED, .5f); return true;
         }
 

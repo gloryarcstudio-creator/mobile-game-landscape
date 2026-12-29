@@ -8,21 +8,11 @@ namespace TerraMir
 {
     sealed class CorollaView
     {
-        static Texture2D picture;
-        public static Texture2D Picture
-        {
-            get
-            {
-                if (picture != null) return picture; var from = Corollas.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-                picture = new Texture2D(Corollas.ACROSS, Corollas.HIGH, TextureFormat.RGBA32, true, true) { name = "Corolla", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true); return picture;
-            }
-        }
-
         Material mat; Mesh bunch; bool none;
         // false: they are to be drawn as they were
         public bool Draw(Matrix4x4[] at, int n)
         {
-            if (none) return false; if (mat == null) { var shader = Shader.Find("TerraMir/Foliage"); if (shader == null) { none = true; return false; } mat = new Material(shader) { enableInstancing = true }; mat.SetTexture("_Corolla", Picture); bunch = Bunch(); }
+            if (none) return false; if (mat == null) { var shader = Shader.Find("TerraMir/Foliage"); if (shader == null) { none = true; return false; } mat = new Material(shader) { enableInstancing = true }; mat.SetTexture("_Corolla", Paints.Of("Corolla")); bunch = Bunch(); }
             Draws.Instanced(bunch, 0, mat, at, n, null, ShadowCastingMode.Off, true); return true;
         }
 

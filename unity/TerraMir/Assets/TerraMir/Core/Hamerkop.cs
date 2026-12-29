@@ -95,11 +95,16 @@ namespace TerraMir.Core
             A.Add(new[] { tk[0], tk[1], 2.5 });
             foreach (var p in lvr.Pts) A.Add(new[] { p[0], p[1], 1.5 });
             int ex = orl.Init && orl.C >= 0 ? orl.C : -1;
-            int bc = -1; double[] bt = null; List<double[]> bw = null, bd = null; double bh = 0, bs = 1e9;
+            bool page = !Handwork.On(land); int bc = -1; double[] bt = null; List<double[]> bw = null, bd = null; double bh = 0, bs = 1e9;
             for (int c = 0; c < land.N; c++)
             {
                 if (land.Region[c] != 7 || c == ex || !orl.TreeOk(c)) continue;
                 Why[0]++;
+                int ci = c % land.W, cj = (c - ci) / land.W, tn = 0;
+                for (int b = -1; b <= 1; b++)
+                    for (int a = -1; a <= 1; a++)
+                        if ((a != 0 || b != 0) && land.Inb(ci + a, cj + b) && land.Obj[land.Idx(ci + a, cj + b)] == Flora.T_TREE) tn++;
+                double luck = TerraMath.Hash(c * .37, 1.3); if (!page && (tn > 4 || .5 * tn + luck - 3 >= bs)) continue;      // step U1083: could not be the best with the best of shallows round it; the page counts them all (Why)
                 var t = orl.TrunkAt(c);
                 var Wp = new List<double[]>(); var Dp = new List<double[]>();
                 for (int b = -18; b <= 18; b++)
@@ -132,16 +137,12 @@ namespace TerraMir.Core
                 double mm = 0, sx = 0, sz = 0;
                 foreach (var p in Wp) { mm += TerraMath.JsHypot(p[0] - t[0], p[1] - t[1]); sx += p[0] - t[0]; sz += p[1] - t[1]; }
                 mm /= Wp.Count;
-                int ci = c % land.W, cj = (c - ci) / land.W; double h = Math.Atan2(sz, sx);
-                int tn = 0;
-                for (int b = -1; b <= 1; b++)
-                    for (int a = -1; a <= 1; a++)
-                        if ((a != 0 || b != 0) && land.Inb(ci + a, cj + b) && land.Obj[land.Idx(ci + a, cj + b)] == Flora.T_TREE) tn++;
+                double h = Math.Atan2(sz, sx);
                 if (tn > 4) continue;
                 int fi = (int)Math.Floor(t[0] + Math.Cos(h)), fj = (int)Math.Floor(t[1] + Math.Sin(h));
                 if (land.Inb(fi, fj) && land.Obj[land.Idx(fi, fj)] == Flora.T_TREE) continue;
                 Why[3]++;
-                double sc = Math.Abs(mm - 2.2) - Math.Min(30, Wp.Count) / 10.0 + .5 * tn + TerraMath.Hash(c * .37, 1.3);
+                double sc = Math.Abs(mm - 2.2) - Math.Min(30, Wp.Count) / 10.0 + .5 * tn + luck;
                 if (sc < bs) { bs = sc; bc = c; bt = t; bw = Wp; bd = Dp; bh = h; }
             }
             if (bc < 0) { Init = false; return false; }

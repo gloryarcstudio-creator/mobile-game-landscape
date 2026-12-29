@@ -81,7 +81,7 @@ namespace TerraMir.Core
             if (kkr.Init) { P.Add(new[] { kkr.P[0], kkr.P[1], 2 }); P.Add(new[] { kkr.B[0], kkr.B[1], 2 }); }
             if (skr.Init) P.Add(new[] { skr.X, skr.Z, 2 });
             if (fbt.Init) P.Add(new[] { fbt.C.X, fbt.C.Z, 2 });
-            double bs = 1e9; double[] best = null;
+            double bs = 1e9; double[] best = null; bool page = !Handwork.On(land);
             for (int j = PH3; j < land.H - 1; j++)
                 for (int i = 1; i < land.W - 1; i++)
                 {
@@ -92,17 +92,18 @@ namespace TerraMir.Core
                         if (!Shore(x, z)) continue;
                         Why[0]++;
                         if (P.Any(p => TerraMath.JsHypot(x - p[0], z - p[1]) < p[2])) continue;
-                        Why[1]++;
+                        Why[1]++; double luck = TerraMath.Hash(x * 1.3, z * 2.9);
                         for (int q = 0; q < 16; q++)
                         {
-                            double a = q * .3927, e = htc.Dir(x, z, a);
+                            // step U1083: only an edge with which this place could be the best is looked for; the page counts them all (Why)
+                            double most = bs - .01 * luck, a = q * .3927, e = page || most > .7 ? htc.Dir(x, z, a) : htc.Dir(x, z, a, .8 - most, .8 + most);
                             if (e < .4 || e > 1.4) continue;
                             Why[2]++;
                             double px = -Math.Sin(a), pz = Math.Cos(a);
                             double e1 = htc.Dir(x + px * .7, z + pz * .7, a), e2 = htc.Dir(x - px * .7, z - pz * .7, a);
                             if (e1 < 0 || e2 < 0 || Math.Abs(e1 - e) > .45 || Math.Abs(e2 - e) > .45) continue;
                             Why[3]++;
-                            double sc = Math.Abs(e - .8) + .2 * (Math.Abs(e1 - e) + Math.Abs(e2 - e)) + .01 * TerraMath.Hash(x * 1.3, z * 2.9);
+                            double sc = Math.Abs(e - .8) + .2 * (Math.Abs(e1 - e) + Math.Abs(e2 - e)) + .01 * luck;
                             if (sc < bs) { bs = sc; best = new[] { x, z, a, e }; }
                         }
                     }

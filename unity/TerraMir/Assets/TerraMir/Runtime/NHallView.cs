@@ -35,7 +35,7 @@ namespace TerraMir
             }
             if (fd == null || body == null || bel == null || end == null) { Debug.LogError("TerraMir: meshes.bytes has no people's hall meshes"); enabled = false; return; }
             mat = new Material(smooth);   // matNoSnow, and the flag's Lambert with vertex colours
-            if (View.Land.ArtRevision >= 455 && BuildingView.Soft) { bel = BuildingView.Figure("own_acc_bel", gamma); end = BuildingView.Figure("own_acc_end", gamma); player = new Figures(1, false, k => Strangers.Player); }
+            if (View.Land.ArtRevision >= 455 && BuildingView.Soft) { bel = BuildingView.Later("own_acc_bel", gamma); end = BuildingView.Later("own_acc_end", gamma); player = new Figures(1, false, k => Strangers.Player); }
             // the flag: its own copy of the cloth for each face, so that both are lit
             n = fd.n - fd.n % 3;
             bx = new float[n]; by = new float[n]; fv = new Vector3[2 * n]; fn = new Vector3[2 * n];

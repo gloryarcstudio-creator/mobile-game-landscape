@@ -78,6 +78,16 @@ namespace TerraMir.Core
             return edge;
         }
 
+        // step U1083: the same when only an edge from lo to hi is wanted (any other: -1). What lies before that stretch and in it is looked at first, and most ways to the sea are out of it
+        static readonly double[] STEPS = Enumerable.Range(0, 22).Select(k => { double r = .1; for (int n = 0; n < k; n++) r += .1; return r; }).ToArray();
+        internal double Dir(double x, double z, double a, double lo, double hi)
+        {
+            double c = Math.Cos(a), s = Math.Sin(a); int k = 0; while (k < STEPS.Length && STEPS[k] < lo) k++;
+            bool In(double r) => land.Inb((int)Math.Floor(x + c * r), (int)Math.Floor(z + s * r)); bool Wet(double r) => land.Below(x + c * r, z + s * r) < LandShape.WATER - .01;
+            if (k > 0 && (!In(STEPS[k - 1]) || Wet(STEPS[k - 1]))) return -1; while (k < STEPS.Length && STEPS[k] <= hi && In(STEPS[k]) && !Wet(STEPS[k])) k++; if (k == STEPS.Length || STEPS[k] > hi) return -1;
+            double e = Dir(x, z, a); return e >= lo && e <= hi ? e : -1;
+        }
+
         // htcSite()
         void Site()
         {

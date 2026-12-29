@@ -64,13 +64,15 @@ namespace TerraMir.Core
         }
 
         // srkGood(x, z): open ground, flat within .06
-        public bool Good(double x, double z)
+        public bool Good(double x, double z) => Good(x, z, 0, 1e9);
+        // step U1083: and no more than so far from the height y0, which is asked first: the height of a point takes most of the time
+        internal bool Good(double x, double z, double y0, double off)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.Underfoot(x, z);
+            double y = land.Underfoot(x, z); if (!(Math.Abs(y - y0) <= off)) return false;
             foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .06) return false;
             return true;
         }

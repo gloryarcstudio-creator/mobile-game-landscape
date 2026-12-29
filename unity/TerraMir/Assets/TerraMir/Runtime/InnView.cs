@@ -46,7 +46,7 @@ namespace TerraMir
             var b = Lin(0x10201c); b.a = .2f; blobMat.SetVector(ColorId, b);
             if (View.Land.ArtRevision >= 455 && BuildingView.Soft)
             {
-                hat = BuildingView.Figure("own_trv_hat", gamma); pack = BuildingView.Figure("own_trv_pack", gamma); mug = BuildingView.Figure("own_trv_mug", gamma); fiddle = BuildingView.Figure("own_trv_fiddle", gamma); bow = BuildingView.Figure("own_trv_bow", gamma); people = new Figures(Inn.COL.Length, false, Strangers.Guest);
+                hat = BuildingView.Later("own_trv_hat", gamma); pack = BuildingView.Later("own_trv_pack", gamma); mug = BuildingView.Later("own_trv_mug", gamma); fiddle = BuildingView.Later("own_trv_fiddle", gamma); bow = BuildingView.Later("own_trv_bow", gamma); people = new Figures(Inn.COL.Length, false, Strangers.Guest);
             }
             cols = new Vector4[Inn.COL.Length];
             for (int q = 0; q < cols.Length; q++) cols[q] = Lin(Inn.COL[q]);

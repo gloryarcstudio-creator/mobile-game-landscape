@@ -17,7 +17,7 @@ namespace TerraMir
             // «Начать мир заново» loads the scene again; this hook builds the new game then
             if (!hooked) { hooked = true; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => Boot(); }
             if (Object.FindFirstObjectByType<LandView>() != null) return;
-            IslandQuality.Apply(); Forge.Begin(); Hands.Clear();
+            IslandQuality.Apply(); Forge.Begin(); Hands.Clear(); Paints.Begin();
 
             var sky = Hex(0xbfe7f8);                                   // BIOMES.meadow.sky (setBiome at start)
             var view = new GameObject("TerraMir").AddComponent<LandView>();

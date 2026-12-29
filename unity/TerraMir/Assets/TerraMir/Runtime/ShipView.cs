@@ -31,7 +31,7 @@ namespace TerraMir
             }
             if (ship == null) { Debug.LogError("TerraMir: shipmesh.bytes lacks the ship"); enabled = false; return; }
             mat = new Material(smooth);
-            if (View.Land.ArtRevision >= 455) { merchant = BuildingView.Figure("shp_merchant", gamma); wave = BuildingView.Figure("shp_wave", gamma); helm = BuildingView.Figure("shp_helm", gamma); helmAway = BuildingView.Figure("shp_helm2", gamma); goods = BuildingView.Figure("shp_goods", gamma); }
+            if (View.Land.ArtRevision >= 455) { merchant = BuildingView.Later("shp_merchant", gamma); wave = BuildingView.Later("shp_wave", gamma); helm = BuildingView.Later("shp_helm", gamma); helmAway = BuildingView.Later("shp_helm2", gamma); goods = BuildingView.Later("shp_goods", gamma); }
         }
 
         void LateUpdate()

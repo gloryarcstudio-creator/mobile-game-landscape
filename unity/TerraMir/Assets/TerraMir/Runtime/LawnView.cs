@@ -25,7 +25,7 @@ namespace TerraMir
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); var with = Shader.Find("TerraMir/LawnLeaves"); leafy = new Material(with != null ? with : shader); leafy.SetTexture("_Fronds", Picture()); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
+            mat = new Material(shader); var with = Shader.Find("TerraMir/LawnLeaves"); leafy = new Material(with != null ? with : shader); leafy.SetTexture("_Fronds", Paints.Of("Fronds")); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -129,13 +129,6 @@ namespace TerraMir
             for (int k = 0; k < m.Pos.Length; k++) { var p = m.Pos[k]; var g = m.Nor[k]; var c = m.Col[k]; pos.Add(new Vector3(at.x + (p.x * co + p.z * si) * size, at.y + p.y * size, at.z + (p.z * co - p.x * si) * size)); nor.Add(new Vector3(g.x * co + g.z * si, g.y, g.z * co - g.x * si)); if (ash > 0) c = Color.Lerp(c, new Color(c.r * .30f + .02f, c.g * .24f + .012f, c.b * .22f + .012f, c.a), ash); col.Add(new Color(c.r * light, c.g * light, c.b * light, c.a)); root.Add(here); }
             foreach (int k in m.Tri) tri.Add(t + k); if (m.Card == null) return; carded = true; while (card.Count < t) card.Add(default); card.AddRange(m.Card);
         }
-        static Texture2D picture;
-        static Texture2D Picture()
-        {
-            if (picture != null) return picture; var from = Fronds.Picture(); var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]);
-            picture = new Texture2D(Fronds.WIDE * Fronds.KINDS, Fronds.HIGH, TextureFormat.RGBA32, true, true) { name = "Fronds", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; picture.SetPixels32(px); picture.Apply(true, true); return picture;
-        }
-
         void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); Shader.SetGlobalFloat(PartsId, 0); } if (mat != null) Destroy(mat); if (leafy != null) Destroy(leafy); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
     }
 }
