@@ -15,7 +15,7 @@ namespace TerraMir.Core
         public static bool Hall(string key) => Of(key) != null && key.EndsWith("_hall", StringComparison.Ordinal);
 
         // the corners whose place in the picture of the surfaces is not its plain corner: noted while a model is made
-        static List<(List<double> Pos, int Corner, double U, double V)> laid;
+        [ThreadStatic] static List<(List<double> Pos, int Corner, double U, double V)> laid;
         public static void Listen() => laid = new List<(List<double>, int, double, double)>();
         internal static void Lay(Sculpt m, int corner, double u, double v) => laid?.Add((m.Pos, corner, u, v));
         public static List<(int Corner, double U, double V)> Laid(List<double> pos) { var r = new List<(int, double, double)>(); if (laid != null) foreach (var q in laid) if (ReferenceEquals(q.Pos, pos)) r.Add((q.Corner, q.U, q.V)); laid = null; return r; }

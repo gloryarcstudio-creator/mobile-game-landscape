@@ -86,7 +86,7 @@ namespace TerraMir.Core
         static readonly List<double[]>[] DIRS = new List<double[]>[4]; static readonly List<int>[] TRIS = new List<int>[4];
         internal static void Ball(int times, out List<double[]> dirs, out List<int> tri)
         {
-            if (DIRS[times] != null) { dirs = DIRS[times]; tri = TRIS[times]; return; }
+            lock (DIRS) if (DIRS[times] != null) { dirs = DIRS[times]; tri = TRIS[times]; return; }      // models are made by several threads at once
             double g = (1 + Math.Sqrt(5)) / 2; var d = new List<double[]>(); foreach (var p in new[] { new[] { -1, g, 0 }, new[] { 1, g, 0 }, new[] { -1, -g, 0 }, new[] { 1, -g, 0 }, new[] { 0, -1, g }, new[] { 0, 1, g }, new[] { 0, -1, -g }, new[] { 0, 1, -g }, new[] { g, 0, -1 }, new[] { g, 0, 1 }, new[] { -g, 0, -1 }, new[] { -g, 0, 1 } }) d.Add(Unit(p));
             var t = new List<int> { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
             for (int k = 0; k < times; k++)
@@ -96,7 +96,7 @@ namespace TerraMir.Core
                 for (int q = 0; q < t.Count; q += 3) { int a = t[q], b = t[q + 1], c = t[q + 2], ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a); n.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca }); }
                 t = n;
             }
-            DIRS[times] = dirs = d; TRIS[times] = tri = t;
+            lock (DIRS) { DIRS[times] = dirs = d; TRIS[times] = tri = t; }
         }
 
         static double[] Unit(double[] p) { double l = Math.Sqrt(Rounding.Dot(p, p)); return new[] { p[0] / l, p[1] / l, p[2] / l }; }

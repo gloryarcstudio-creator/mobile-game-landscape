@@ -12,7 +12,7 @@ namespace TerraMir
         sealed class Under { public Mesh From; public Worksite Of; public int Key = -1; public Mesh Body, Gear, Bare; public int Ground, Stood; public bool Seen; }
         readonly Dictionary<Building, Under> under = new Dictionary<Building, Under>(); readonly Dictionary<Mesh, (Worksite Site, int[] Corner)> works = new Dictionary<Mesh, (Worksite, int[])>(); readonly List<Building> over = new List<Building>();
 
-        (Worksite Site, int[] Corner) WorkOf(Mesh m, string type) { if (works.TryGetValue(m, out var w)) return w; if (!m.isReadable) return works[m] = (null, null); var soup = Soup(m, out _, out var corner); return works[m] = (new Worksite(soup, type), corner); }
+        (Worksite Site, int[] Corner) WorkOf(Mesh m, string type) { if (works.TryGetValue(m, out var w)) return w; if (!m.isReadable) return works[m] = (null, null); var soup = Soup(Sheet.Of(m), out _, out var corner); return works[m] = (new Worksite(soup, type), corner); }
         static bool Larger(Building b) => b.Lvl > 1 && !b.NewTier;
 
         // the plot trodden bare, on the ground as it is now
@@ -32,7 +32,7 @@ namespace TerraMir
         // step U915: the same for those who build there (Core/Builders)
         public bool Plan(Building b, out Builders.Place p)
         {
-            p = default; if (!clads || b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) return false; var w = WorkOf(mesh, b.T).Site; if (w == null) return false; var at = Stand(b, out var way);
+            p = default; if (!clads || b.Done || b.Ruin || !(NameOf(b) is string called) || !Ready(called, out var mesh)) return false; var w = WorkOf(mesh, b.T).Site; if (w == null) return false; var at = Stand(b, out var way);
             var m = Matrix4x4.TRS(at, way * Quaternion.AngleAxis(-(float)w.Turned * Mathf.Rad2Deg, Vector3.up), Vector3.one); var x = m.MultiplyVector(Vector3.right); p = new Builders.Place { Of = w, Now = w.At(b.Prog, Larger(b)), X = at.x, Y = at.y, Z = -at.z, Cos = x.x, Sin = -x.z }; return true;
         }
         // where a building stands and how it is turned; a house on stilts stands on the water at least

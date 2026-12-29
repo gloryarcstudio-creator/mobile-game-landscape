@@ -60,10 +60,10 @@ namespace TerraMir
 
         // step U987: what a detail is drawn with: the garden's own models, or a decoration of the catalogue in a yard of the neighbours (Core/Homesteads)
         DecorView things;
-        int shaped; SiteView Houses => houses != null ? houses : houses = GetComponent<SiteView>();      // step U1064 (Core/Hamlets): the neighbours' houses take shape one after the other, a few frames apart
+        SiteView Houses => houses != null ? houses : houses = GetComponent<SiteView>();      // step U1064 (Core/Hamlets): the neighbours' houses take shape beside the game (Runtime/Making)
         bool Model(string kind, out Mesh mesh, out Material with)
         {
-            if (!Homesteads.Is(kind, out int t)) { with = null; if (!art.Meshes.TryGetValue(kind, out mesh)) return false; if (Time.frameCount >= shaped && Hamlets.Of(kind) != null && Houses != null && Houses.Shape("bld_" + kind)) shaped = Time.frameCount + 4; return true; }
+            if (!Homesteads.Is(kind, out int t)) { with = null; if (!art.Meshes.TryGetValue(kind, out mesh)) return false; if (Hamlets.Of(kind) != null && Houses != null) Houses.Ready("bld_" + kind); return true; }
             mesh = null; with = null; return (things != null || (things = GetComponent<DecorView>()) != null) && things.Show(t, out mesh, out with);
         }
         Mesh Capped(Mesh mesh) => Houses != null ? houses.Capped(mesh, Snowcaps.SMALL) : mesh;
@@ -75,7 +75,7 @@ namespace TerraMir
             flues.Clear(); foreach (var pair in batches)
             {
                 if (pair.Value.Count == 0 || Homesteads.Village(pair.Key) == "" || !art.Meshes.TryGetValue(pair.Key, out var mesh)) continue;
-                if (!flue.TryGetValue(pair.Key, out var o)) flue[pair.Key] = o = mesh.isReadable ? new OwnHouse(pair.Key, SiteView.Corners(mesh), new float[0]).Flue : null; if (o == null) continue;
+                if (!flue.TryGetValue(pair.Key, out var o)) flue[pair.Key] = o = mesh.isReadable ? new OwnHouse(pair.Key, SiteView.Corners(Sheet.Of(mesh)), new float[0]).Flue : null; if (o == null) continue;
                 foreach (var m in pair.Value) { var p = m.MultiplyPoint3x4(new Vector3((float)o[0], (float)o[1], -(float)o[2])); flues.Add(new double[] { p.x, p.y, -p.z }); }
             }
             return flues;

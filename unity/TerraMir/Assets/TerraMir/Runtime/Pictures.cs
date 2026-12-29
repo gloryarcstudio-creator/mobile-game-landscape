@@ -16,6 +16,7 @@ namespace TerraMir
         readonly Func<string, (Mesh mesh, Material mat)> what; readonly float down; float turn; RenderTexture sheet;
         // step U854: a thing that is turned round: from which side it is seen just now (the key must tell the sides apart), and as large from every side
         public float Turn { set => turn = value; } public bool Steady;
+        public Func<string, bool> Ready; const int AHEAD = 6;     // step U1082: false: what it shows is being made, the picture waits for it, and the next ones do not; for so many at a time
         public bool Boxed;     // only what is in the box round the mesh need be seen: a face, not all of the person (step U854, so it was before U834)
         public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE, bool stands = true) { all.Add(this); this.stands = stands; this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; stands: it throws a shadow on the ground; side: how many points
 
@@ -45,9 +46,9 @@ namespace TerraMir
 
         public void Update()
         {
-            for (int n = 0; n < 3 && asked.Count > 0; n++)
+            for (int n = 0, k = 0; n < 3 && k < asked.Count && k < AHEAD; n++)
             {
-                string key = asked[0]; asked.RemoveAt(0);
+                string key = asked[k]; if (Ready != null && !Ready(key)) { k++; n--; continue; } asked.RemoveAt(k);
                 if (done.TryGetValue(key, out var old) && old != null) { old.Release(); UnityEngine.Object.Destroy(old); }
                 done[key] = Draw(key);
             }

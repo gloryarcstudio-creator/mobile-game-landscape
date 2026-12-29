@@ -16,7 +16,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        sealed class Kind { public Mesh Mesh, Whole; public bool Raw; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(), Cold = new List<Matrix4x4>(); }   // Cold: those in the snow (step U962); placed (bare where there is one), whole
+        sealed class Kind { public Mesh Mesh, Whole; public bool Raw; public Sheet Bare, All, White; public bool Snowy; public Hands.Job Job; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(), Cold = new List<Matrix4x4>(); }   // Cold: those in the snow (step U962); placed (bare where there is one), whole
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat; bool clads;
@@ -55,7 +55,30 @@ namespace TerraMir
             mat = new Material(clad) { mainTexture = HeadlandArt.Woven, enableInstancing = true };
             // step U1066: a flower bed has three plantings; the other two are drawn like kinds of their own
             if (bed != null) { var on = new List<int>(); for (int k = 0; k < bed.Pos.Length / 3; k++) on.Add(k); for (int s = 1; s < Flowerbeds.SORTS; s++) { var m = BuildingView.ToMesh(BuildingView.Part(bed, on, Flowerbeds.Name(s)), gamma); kinds[BEDS - s] = new Kind { Mesh = m, Whole = m }; } }
-            foreach (var k in kinds.Values) k.Raw = true;
+            houses = View.GetComponent<SiteView>(); foreach (var k in kinds.Values) { k.Raw = true; houses.Raw.Add(k.Mesh); houses.Raw.Add(k.Whole); } Order();
+        }
+
+        // step U1082: the kinds that stand somewhere, at the start: made beside the game (Hands) while everything else begins
+        void Order()
+        {
+            var land = View.Land; if (!clads || land == null) return; var all = new HashSet<int>(); void One(int t, bool cold) { if (kinds.TryGetValue(t, out var k) && k.Raw) { all.Add(t); k.Snowy |= cold; } }
+            for (int c = 0; c < land.N; c++) { int t = land.Obj[c]; if (t < 10) continue; bool cold = land.Cold(c) && Snowcaps.Carries(t); if (t == Flowerbeds.KIND && Flowerbeds.At(c, land.W) is int sort && sort > 0) t = BEDS - sort; One(t, cold); if (t == 14) One(-1, cold); }
+            foreach (int t in all) Ask(t, kinds[t]);
+        }
+        void Ask(int t, Kind k)
+        {
+            if (!k.Raw || k.Job != null) return; bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma, roof = t != SLIDE, snowy = k.Snowy; var a = k.Bare = Sheet.Of(k.Mesh); var b = k.All = k.Whole != k.Mesh ? Sheet.Of(k.Whole) : null;
+            k.Job = Hands.Begin("decoration " + t, () => { Dress(a, roof, gamma); if (snowy) k.White = SiteView.Whitened(a, Snowcaps.SMALL, false); if (b != null) Dress(b, roof, gamma); });
+        }
+        void Land(int t, Kind k)
+        {
+            if (!k.Raw) return; Ask(t, k); k.Raw = false; if (Hands.Need(k.Job)) { Put(k.Bare, k.Mesh); if (k.All != null) Put(k.All, k.Whole); if (k.White != null) houses.Cap(k.Mesh, k.White); } k.Bare = k.All = k.White = null; k.Job = null;
+        }
+        void Put(Sheet made, Mesh m) { houses.Raw.Remove(m); houses.Thaw(m); Distant.Forget(m); made.Into(m); }
+        // whether it can be drawn; if not, it is being made, and nothing waits for it: one in a frame is ready
+        bool begun; int landed = -1; bool Ready(int t)
+        {
+            if (!kinds.TryGetValue(t, out var k) || !k.Raw) return true; Ask(t, k); if (begun && Forge.Beside && !Forge.Lens) { if (landed == Time.frameCount || !k.Job.Done) return false; landed = Time.frameCount; } Land(t, k); return true;
         }
 
         // step U863: a decoration gets its boards, leaves and round edges when it is first asked for
@@ -63,16 +86,15 @@ namespace TerraMir
         {
             if (!kinds.TryGetValue(t, out k))
             {
-                bool kept = Souvenirs.Is(t); if (!Statues.Is(t) && !kept) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); if (kept) Souvenirs.Model(t - Souvenirs.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Mesh { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m; } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
+                bool kept = Souvenirs.Is(t); if (!Statues.Is(t) && !kept) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); if (kept) Souvenirs.Model(t - Souvenirs.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Sheet { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m.Build(); } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
             }
-            if (!k.Raw) return true;
-            k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;
+            Land(t, k); return true;
         }
         Kind Of(int t) => Of(t, out var k) ? k : null;
         // step U882: a decoration to be shown somewhere else, on the deck of the trade ship: its whole model and what it is drawn with (false: not there yet)
-        public bool Show(int t, out Mesh mesh, out Material with) { mesh = Of(t)?.Whole; with = mat; return mesh != null && mat != null; }
+        public bool Show(int t, out Mesh mesh, out Material with) { with = mat; if (!begun && kinds.TryGetValue(t, out var k) && k.Raw) { Ask(t, k); mesh = k.Whole; } else mesh = Ready(t) ? Of(t)?.Whole : null; return mesh != null && mat != null; }
         readonly Dictionary<int, double> tall = new Dictionary<int, double>();
-        public double Tall(int t) => tall.TryGetValue(t, out double h) ? h : tall[t] = Of(t) is Kind k && k.Mesh != null ? k.Mesh.bounds.max.y : .55;      // how high a decoration stands (step U875)
+        public double Tall(int t) => tall.TryGetValue(t, out double h) ? h : begun && !Ready(t) ? kinds[t].Mesh.bounds.max.y : tall[t] = Of(t) is Kind k && k.Mesh != null ? k.Mesh.bounds.max.y : .55;      // how high a decoration stands (step U875)
 
         // step U867: painted by the player (Core/Dyes): a copy of the model with the part that gives it its colour in the new one. Those nobody has any more go once there are many
         readonly Dictionary<(int t, int dye), Kind> dyed = new Dictionary<(int, int), Kind>(); const int DYED = 40;
@@ -90,15 +112,15 @@ namespace TerraMir
         }
         void Drop(Kind k) { if (houses != null) houses.Thaw(k.Mesh); Distant.Forget(k.Mesh); if (k.Whole != k.Mesh) { Distant.Forget(k.Whole); Destroy(k.Whole); } Destroy(k.Mesh); }
         // step U1027 (Core/Handwork): what somebody works at is within their reach
-        static void Fit(Mesh m)
+        static void Fit(Sheet m)
         {
             string type = m.name.Replace("Building ", ""); if (!Handwork.Fits(type)) return; var v = m.vertices;
             for (int k = 0; k < v.Length; k++) { double x = v[k].x, y = v[k].y, z = -v[k].z; Handwork.Fit(type, ref x, ref y, ref z); v[k] = new Vector3((float)x, (float)y, -(float)z); }
-            m.vertices = v; m.RecalculateBounds();
+            m.vertices = v;
         }
-        static void Dress(Mesh m, bool roof)
+        // on any thread
+        static void Dress(Sheet m, bool roof, bool gamma)
         {
-            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             SiteView.Straighten(m); Fit(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip);
             var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m);   // step U728: round after that
             SiteView.Leaf(m, bushes); SiteView.Leaf(m, made, Dooryard.Sway);
@@ -115,6 +137,7 @@ namespace TerraMir
             foreach (var kv in kinds) { Put(kv.Key, kv.Value.Mats); Put(kv.Key, kv.Value.Cold); } foreach (var kv in dyed) { Put(kv.Key.t, kv.Value.Mats); Put(kv.Key.t, kv.Value.Cold); }
         }
 
+        readonly HashSet<int> waits = new HashSet<int>();      // step U1082: the kinds that stand there and are still being made
         void Place()
         {
             Placed++;
@@ -123,8 +146,8 @@ namespace TerraMir
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; var k = Of(sort > 0 ? BEDS - sort : t, dye); if (k == null) continue;
-                decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(t); var mats = cold ? k.Cold : k.Mats;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; if (sort > 0) t = BEDS - sort; if (!Ready(t)) { waits.Add(t); continue; } if (t == 14 && !Ready(-1)) { waits.Add(-1); continue; } var k = Of(t, dye); if (k == null) continue;
+                decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(land.Obj[c]); var mats = cold ? k.Cold : k.Mats;
                 if (t == 14)
                 {
                     mats.Add(At(x, y, z, 0, Vector3.one));
@@ -136,7 +159,8 @@ namespace TerraMir
 
         // step U697: a picture of each decoration for the catalogue
         Pictures pictures; Material paint;
-        public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(key);
+        public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330, side: 192) { Ready = Drawable }).Get(key);
+        bool Drawable(string key) { int at = key.IndexOf('#'); return !View.Decor.Kinds.TryGetValue(at > 0 ? key.Substring(0, at) : key, out var d) || Ready(d.t) && (d.t != 14 || Ready(-1)); }
         (Mesh, Material) Picture(string key)
         {
             int at = key.IndexOf('#'), dye = at > 0 ? int.Parse(key.Substring(at + 1)) : 0; if (at > 0) key = key.Substring(0, at); if (!View.Decor.Kinds.TryGetValue(key, out var d) || !(Of(d.t, dye) is Kind k)) return (null, null);
@@ -185,8 +209,10 @@ namespace TerraMir
         void LateUpdate()
         {
             pictures?.Update();
-            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen)
+            if (!begun) { Order(); foreach (var kv in kinds) if (kv.Value.Job != null) Land(kv.Key, kv.Value); } bool come = waits.Count > 0; if (come) { waits.RemoveWhere(t => Ready(t)); come = waits.Count == 0; }      // all are asked for before the first one is waited for
+            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen || come)
             { objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
+            begun = true;
             foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
             Rockers(); Swings();
             Ghost();
@@ -194,7 +220,7 @@ namespace TerraMir
         SiteView houses;
         void Draw(Kind k)
         {
-            Draw(k.Mesh, k.Mats); if (k.Cold.Count > 0) Draw(houses != null || (houses = View.GetComponent<SiteView>()) != null ? houses.Capped(k.Mesh, Snowcaps.SMALL) : k.Mesh, k.Cold);
+            Draw(k.Mesh, k.Mats); if (k.Cold.Count > 0) Draw(houses != null ? houses.Capped(k.Mesh, Snowcaps.SMALL) : k.Mesh, k.Cold);
         }
         void Draw(Mesh mesh, List<Matrix4x4> at)
         {

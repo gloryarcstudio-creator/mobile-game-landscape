@@ -19,7 +19,10 @@ namespace TerraMir
         public LandView View;
         readonly List<(BuildingMesh b, GameObject go, int site)> shown = new List<(BuildingMesh, GameObject, int)>();   // site: its number in Sites.List, -1 for the harbour
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
-        readonly Dictionary<GameObject, System.Action> late = new Dictionary<GameObject, System.Action>(); bool begun;      // ruins that have not been seen yet
+        // step U1082: a ruin, a house or a piece of the quay while its boards, stones and leaves are being made beside the game (Hands). What is seen at the start is asked for at once and is there in the first
+        // picture, a ruin on a land that is not open yet when it is first seen (step U1059), one in a frame
+        sealed class Making { public BuildingMesh B; public bool Local, Snowy; public Sheet S; public List<Quayside.Light> Lit = new List<Quayside.Light>(); public Hands.Job Job; }
+        readonly Dictionary<GameObject, Making> making = new Dictionary<GameObject, Making>(); readonly Dictionary<GameObject, List<Quayside.Light>> lights = new Dictionary<GameObject, List<Quayside.Light>>(); bool begun, gamma;
         GameObject boat, crates, boards, skipper; float boatScale = 1;
         readonly GameObject[] fishers = new GameObject[2]; readonly float[] fisherScale = { 1, 1 };
 
@@ -29,7 +32,7 @@ namespace TerraMir
             if (shader == null) { Debug.LogError("TerraMir: shader TerraMir/Smooth not found"); enabled = false; return; }
             var mat = new Material(shader);
             var art = View.GetComponent<HeadlandArt>();
-            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U692
             if (clad != null) mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
             var all = new List<BuildingMesh>();
@@ -48,12 +51,13 @@ namespace TerraMir
                 // the export's names and sizes of the boat (neighborBoat), its crates and the mended boardwalk
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
-                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null)
-                {
-                    void Shape() { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var house = Skiffs.Fishes(b.Type, b.N) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Skiffs.Fishing(b.Type, pos, nor, col, tri)) : Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayboards.Has(b.Type, b.N) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Quayboards.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(own, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); SiteView.Leaf(own, house); if (Tumbledown.Has(b) && Snowcaps.Lies(View.Land, b.I, b.J)) { var white = SiteView.Whitened(own, .04, true, null, (float)b.Matrix[13]); if (white != own) { go.GetComponent<MeshFilter>().sharedMesh = white; Destroy(own); } } if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
-                    if (Tumbledown.Has(b)) late[go] = Shape; else Shape();      // step U1059: a ruin takes shape when it is first seen, the way SiteView does it with a restored place
-                }
+                string landmark = b.Type == "hall" ? "hall" :
+                    b.Ruin && b.I==13 && b.J==8 && b.Type=="mill" ? "ruinMill" :
+                    b.Ruin && b.I==14 && b.J==17 && b.Type=="light" ? "ruinLight" : null;
+                if (clad != null && Tumbledown.Has(b)) landmark = null;      // step U1057
+                Mesh model = null; if (landmark != null && art != null) art.Meshes.TryGetValue(landmark, out model);
+                bool local = boatPart || fisher >= 0, made = clad != null && fisher < 0 && model == null; go.AddComponent<MeshFilter>().sharedMesh = model != null ? model : made ? new Mesh { name = (local ? "Boat " : "Building ") + b.Type } : local ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
+                if (made) making[go] = new Making { B = b, Local = local, Snowy = Tumbledown.Has(b) && Snowcaps.Lies(View.Land, b.I, b.J) };
                 if (fisher >= 0 && clad != null) Dressed(go, fisher, mat);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
@@ -62,21 +66,26 @@ namespace TerraMir
                 if (b.Type == "harbour6" && b.N == 2124) boards = go;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
-                string landmark = b.Type == "hall" ? "hall" :
-                    b.Ruin && b.I==13 && b.J==8 && b.Type=="mill" ? "ruinMill" :
-                    b.Ruin && b.I==14 && b.J==17 && b.Type=="light" ? "ruinLight" : null;
-                if (clad != null && Tumbledown.Has(b)) landmark = null;      // step U1057
-                if (landmark != null && art != null && art.Meshes.TryGetValue(landmark, out Mesh model))
-                {
-                    var filter = go.GetComponent<MeshFilter>();
-                    Destroy(filter.sharedMesh);
-                    filter.sharedMesh = model;
-                    go.transform.position = LandView.ToWorld(b.Matrix[12], b.Matrix[13], b.Matrix[14]);
-                    mr.sharedMaterial = art.Surface;
-                }
+                if (model != null) { go.transform.position = LandView.ToWorld(b.Matrix[12], b.Matrix[13], b.Matrix[14]); mr.sharedMaterial = art.Surface; }
+                if (making.TryGetValue(go, out var k) && Seen(b, go)) Ask(k);
                 shown.Add((b, go, b.I >= 0 ? site++ : -1));
             }
-            UpdateVisible();
+            if (clad == null) UpdateVisible();
+        }
+
+        void Ask(Making k) { if (k.Job == null) k.Job = Hands.Begin(k.B.Type, () => Shape(k)); }
+        // on any thread
+        void Shape(Making k)
+        {
+            var b = k.B; var m = k.S = k.Local ? Local(b, gamma) : Sheet.Of(Drafted(b, gamma, ROOF)); SiteView.Straighten(m);
+            var house = Skiffs.Fishes(b.Type, b.N) ? SiteView.Take(m, (type, p, c, rest, pos, nor, col, tri) => Skiffs.Fishing(b.Type, pos, nor, col, tri)) : Fishhouses.Which(b.Type) >= 0 ? SiteView.Take(m, (type, p, c, rest, pos, nor, col, tri) => Fishhouses.Strip(b, rest, pos, nor, col, tri)) : Quayboards.Has(b.Type, b.N) ? SiteView.Take(m, (type, p, c, rest, pos, nor, col, tri) => Quayboards.Strip(b, rest, pos, nor, col, tri)) : Tumbledown.Has(b) ? SiteView.Take(m, (type, p, c, rest, pos, nor, col, tri) => Tumbledown.Strip(b, rest, pos, nor, col, tri)) : null;
+            var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma); Round(m); SiteView.Leaf(m, bushes); SiteView.Leaf(m, house); if (k.Snowy) k.S = SiteView.Whitened(m, .04, true, null, (float)b.Matrix[13]) ?? m; if (b.Type.StartsWith("harbour")) SiteView.Kindle(m, gamma, k.Lit);
+        }
+        // on the main thread. False: it is still being made
+        bool Land(GameObject go, bool wait)
+        {
+            if (!making.TryGetValue(go, out var k)) return true; Ask(k); if (!wait && !k.Job.Done) return false; making.Remove(go); if (!Hands.Need(k.Job)) return true;
+            var m = go.GetComponent<MeshFilter>().sharedMesh; k.S.Into(m); Slim.Later(m); if (k.Lit.Count > 0) lights[go] = k.Lit; return true;
         }
 
         // step U696: soft light on what is round (Core/Creases); LandView turns it on for the U455 island
@@ -111,13 +120,13 @@ namespace TerraMir
         static void Three(List<float> to, Vector3 p) { to.Add(p.x); to.Add(p.y); to.Add(p.z); }
 
         // the same for a finished model with boards, thatch and stone on it (SiteView.Clad, which wants single triangles and so comes first)
-        internal static void Round(Mesh m)
+        internal static void Round(Sheet m)
         {
-            const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetUVs(1, on); if (v.Length == 0 || uv.Length != v.Length || on.Count != v.Length) return;
+            const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetOn(on); if (v.Length == 0 || uv.Length != v.Length || on.Count != v.Length) return;
             var of = bench ??= new Bench(); var loose = of.Loose; var joined = of.Joined; var ends = of.Ends; loose.Clear(); foreach (int k in m.triangles) { Three(loose, v[k]); Three(loose, nr[k]); Three(loose, new Vector3(col[k].r, col[k].g, col[k].b)); loose.Add(col[k].a); loose.Add(uv[k].x); loose.Add(uv[k].y); loose.Add(on[k].x); loose.Add(on[k].y); loose.Add(on[k].z); loose.Add(on[k].w); }
             joined.Clear(); ends.Clear(); Curves.Shape(loose, S, Rounding.MADE, 9, joined, ends, 14); int n = joined.Count / S; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; uv = new Vector2[n]; on.Clear();
             for (int k = 0, a = 0; k < n; k++, a += S) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], joined[a + 9]); uv[k] = new Vector2(joined[a + 10], joined[a + 11]); on.Add(new Vector4(joined[a + 12], joined[a + 13], joined[a + 14], joined[a + 15])); }
-            m.Clear(); if (n > 65535) m.indexFormat = IndexFormat.UInt32; m.vertices = v; m.normals = nr; m.colors = col; m.uv = uv; m.SetUVs(1, on); m.triangles = ends.ToArray(); m.RecalculateBounds();
+            m.Clear(); m.vertices = v; m.normals = nr; m.colors = col; m.uv = uv; m.SetOn(on); m.triangles = ends.ToArray();
         }
 
         // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
@@ -208,7 +217,8 @@ namespace TerraMir
         }
 
         // the geometry in its own coordinates (the boat moves, a restored place grows): z mirrored, as ToMesh does with world positions
-        public static Mesh LocalMesh(BuildingMesh b, bool gamma)
+        public static Mesh LocalMesh(BuildingMesh b, bool gamma) => Local(b, gamma).Build();
+        internal static Sheet Local(BuildingMesh b, bool gamma)
         {
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
@@ -226,26 +236,25 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             if (Soft) Soften(v, nr, n - n % 3, Creases.ANGLE, ROOF);
-            var m = new Mesh { name = "Boat " + b.Type };
-            m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
-            m.RecalculateBounds();
-            return m;
+            return new Sheet { name = "Boat " + b.Type, vertices = v, normals = nr, colors = col, triangles = tri };
         }
 
         // step U797: the panes and lanterns of the harbour's houses and quay that are seen now
-        readonly List<(GameObject go, List<Quayside.Light> lit)> lights = new List<(GameObject, List<Quayside.Light>)>();
-        public void Lights(List<Quayside.Light> into) { foreach (var (go, lit) in lights) if (go.activeSelf) into.AddRange(lit); }
+        public void Lights(List<Quayside.Light> into) { foreach (var (_, go, _) in shown) if (go.activeSelf && lights.TryGetValue(go, out var lit)) into.AddRange(lit); }
+
+        bool Seen(BuildingMesh b, GameObject go)
+        {
+            var bay = View.Folk != null ? View.Folk.Bay : null; return go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
+        }
 
         void UpdateVisible()
         {
-            var bay = View.Folk != null ? View.Folk.Bay : null;
             var list = View.Sites != null ? View.Sites.List : null; bool busy = false;
             foreach (var (b, go, site) in shown)
             {
-                bool on = go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
+                bool on = Seen(b, go);
                 if (on && b.Ruin && list != null && site >= 0 && site < list.Count && !list[site].Ruin) on = false;   // restored: SiteView draws it
-                System.Action shape = null; if (on && late.TryGetValue(go, out shape) && busy) on = false;
-                if (on && shape != null) { late.Remove(go); shape(); busy = begun; }      // all that is seen at the start, then one in a frame
+                if (on && making.ContainsKey(go)) { if (busy || !Land(go, !begun || !Forge.Beside || Forge.Lens)) on = false; else busy = begun; }      // all that is seen at the start, then one in a frame
                 if (go.activeSelf != on) go.SetActive(on);
             }
             begun = true;
@@ -275,7 +284,7 @@ namespace TerraMir
         // step U1079: who sits at the tiller while the boat is under way
         GameObject Aboard(GameObject go, Material mat)
         {
-            var man = new Mesh { name = "Boat skipper" }; var b = new SiteView.Bushes(); if (!Skiffs.Fishing("skipper", b.Pos, b.Nor, b.Col, b.Tri)) return null; SiteView.Leaf(man, b); var who = new GameObject("Skipper"); who.transform.SetParent(go.transform, false); who.AddComponent<MeshFilter>().sharedMesh = man; var mr = who.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true; who.SetActive(false); return who;
+            var its = new Sheet { name = "Boat skipper" }; var b = new SiteView.Bushes(); if (!Skiffs.Fishing("skipper", b.Pos, b.Nor, b.Col, b.Tri)) return null; SiteView.Leaf(its, b); var man = its.Build(); var who = new GameObject("Skipper"); who.transform.SetParent(go.transform, false); who.AddComponent<MeshFilter>().sharedMesh = man; var mr = who.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true; who.SetActive(false); return who;
         }
         void Dressed(GameObject go, int who, Material mat)
         {

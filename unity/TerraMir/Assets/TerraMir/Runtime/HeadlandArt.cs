@@ -76,9 +76,12 @@ namespace TerraMir
 
         // Step U841: the old places of the archipelago (Core/Antiquities). Each part is made when it is first drawn, one in a frame; null: not yet
         const int PARTS = 5; readonly Mesh[] relics = new Mesh[Mysteries.LIST.Length * PARTS], sights = new Mesh[Mysteries.LIST.Length * 2]; Mesh camp; int madeAt = -1;
+        sealed class Carving { public Hands.Job Job; public Sheet Of; public bool Landed; } readonly Dictionary<int, Carving> carving = new Dictionary<int, Carving>();
         public Mesh Relic(int place, Monuments.Of part)
         {
-            int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null || madeAt == Time.frameCount) return relics[at]; madeAt = Time.frameCount; string key = Mysteries.LIST[place].Key; return relics[at] = Shape(key, faded, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
+            // step U1082: each is made beside the game (Hands) and comes when it is ready; a picture that is being taken waits for it
+            int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null) return relics[at]; string key = Mysteries.LIST[place].Key; bool gamma = faded; if (!carving.TryGetValue(at, out var it)) { var c = it = new Carving(); c.Job = Hands.Begin(key, () => c.Of = Sketch(key, gamma, (p, n, l, t) => Monuments.Make(key, part, p, n, l, t))); carving[at] = c; }
+            if (it.Landed || Forge.Beside && !Forge.Lens && (madeAt == Time.frameCount || !it.Job.Done)) return null; madeAt = Time.frameCount; it.Landed = true; if (Hands.Need(it.Job) && it.Of != null) relics[at] = it.Of.Build(); it.Of = null; return relics[at];
         }
         readonly Dictionary<string, Mesh> tools = new Dictionary<string, Mesh>(); public Mesh Tool(string key) { if (!tools.TryGetValue(key, out var m)) tools[key] = m = Shape(key, faded, (p, n, c, t) => Monuments.Tool(key, p, n, c, t)); return m; }      // step U843
         Mesh arch, roses; public Mesh Arch(bool stone) { ref Mesh m = ref stone ? ref arch : ref roses; if (m == null && Carved != null && madeAt != Time.frameCount) { madeAt = Time.frameCount; m = Shape(Monuments.ARCH, faded, (p, n, c, t) => Monuments.Make(Monuments.ARCH, stone ? Monuments.Of.Stone : Monuments.Of.Wild, p, n, c, t)); } return m; }      // step U939
@@ -94,12 +97,13 @@ namespace TerraMir
         }
 
         internal delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
-        internal static Mesh Shape(string key, bool gamma, Shaping shape)
+        internal static Mesh Shape(string key, bool gamma, Shaping shape) => Sketch(key, gamma, shape)?.Build();
+        static Sheet Sketch(string key, bool gamma, Shaping shape)      // on any thread
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!shape(pos, nor, col, tri)) return null; int n = pos.Count / 3; var v = new Vector3[n]; var d = new Vector3[n]; var c = new Color[n]; var t = new int[tri.Count];
             for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); d[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); c[k] = Paint(col, k * 3, gamma); }
             for (int k = 0; k < t.Length; k += 3) { t[k] = tri[k]; t[k + 1] = tri[k + 2]; t[k + 2] = tri[k + 1]; }      // the space is mirrored
-            var m = new Mesh { name = key }; if (n > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.vertices = v; m.normals = d; m.colors = c; m.uv = new Vector2[n]; m.triangles = t; m.RecalculateBounds(); return m;
+            return new Sheet { name = key, vertices = v, normals = d, colors = c, uv = new Vector2[n], triangles = t };
         }
         static Color Paint(List<double> col, int k, bool gamma) { var q = new Color((float)col[k], (float)col[k + 1], (float)col[k + 2], 1); if (gamma) q = q.gamma; q.a = Festivities.Lit(col[k], col[k + 1], col[k + 2]) ? 0 : 1; return q; }
 

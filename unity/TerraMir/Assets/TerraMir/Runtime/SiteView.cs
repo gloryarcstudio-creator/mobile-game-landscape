@@ -47,7 +47,7 @@ namespace TerraMir
             if (models == null || smooth == null || blob == null) { Debug.LogError("TerraMir: meshes.bytes or the Smooth/Blob shaders are missing"); enabled = false; return; }
             gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in models.meshes)
-                if (d.name.StartsWith("bld_") || d.name.StartsWith("wm_") || d.name.StartsWith("sch_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);   // the windmill's cap and sails, the school's birch and bell too
+                if (d.name.StartsWith("bld_") || d.name.StartsWith("wm_") || d.name.StartsWith("sch_") || d.name == "scaffold") Lay(d.name, "Site " + d.name, () => Facets(d, gamma));   // the windmill's cap and sails, the school's birch and bell too
             foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "bld_sawmill", "bld_sawmill2", "bld_quarry", "bld_quarry2", "bld_fisher", "bld_fisher2", "bld_farm", "bld_farm2", "bld_store", "bld_store2", "bld_market", "bld_market2", "bld_bakery", "bld_tools", "bld_carpenter", "bld_weaver", "bld_office", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.bytes has no mesh " + n); enabled = false; return; }
             // the restored places as GEO.mill, GEO.garden ... and the mill's sails (bladesGeo), in their own coordinates
@@ -57,12 +57,12 @@ namespace TerraMir
                 foreach (var b in BuildingMesh.Read(restored.bytes))
                 {
                     if (b.Type == "blades") blades = BuildingView.LocalMesh(b, gamma);
-                    else meshes[MeshName(b.Type, b.I, b.J)] = BuildingView.LocalMesh(b, gamma);
+                    else Lay(MeshName(b.Type, b.I, b.J), "Boat " + b.Type, () => BuildingView.Local(b, gamma));
                 }
             // the forest, stone and stilt houses at levels 1 and 2, three variants each (step U100): GEO.bay_<style><level>_v<n>
             var houses = Resources.Load<TextAsset>("TerraMir/housemesh");
             if (houses == null) Debug.LogError("TerraMir: Resources/TerraMir/housemesh.bytes is missing");
-            else foreach (var b in BuildingMesh.Read(houses.bytes)) meshes[b.Type] = BuildingView.LocalMesh(b, gamma);
+            else foreach (var b in BuildingMesh.Read(houses.bytes)) Lay(b.Type, "Boat " + b.Type, () => BuildingView.Local(b, gamma));
             art = View.GetComponent<HeadlandArt>();
             if (art != null)
                 foreach (var item in art.Meshes)
@@ -74,7 +74,7 @@ namespace TerraMir
                         continue;
                     }
                     if (!item.Key.StartsWith("bld_")) continue;
-                    if (meshes.TryGetValue(item.Key, out var previous)) Destroy(previous);
+                    if (meshes.TryGetValue(item.Key, out var previous)) { unread.Remove(previous); Destroy(previous); }
                     meshes[item.Key] = item.Value;
                     painted.Add(item.Value);
                 }
@@ -83,95 +83,76 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
-                foreach (var m in meshes.Values) if (!painted.Contains(m)) raw.Add(m);
-                if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
-                foreach (var kv in meshes) if (painted.Contains(kv.Value) && (Fittings.Own(kv.Key) || Backs.Is(kv.Key))) raw.Add(kv.Value);
-                if (art.Meshes.TryGetValue("hall", out var hall)) { Reglaze(hall, "bld_hall"); Restock(hall, "bld_hall"); Veil(hall); }      // drawn from the first moment (BuildingView)
+                foreach (var m in meshes.Values) if (!painted.Contains(m)) Raw.Add(m);
+                if (blades != null) { var m = Sheet.Of(blades); var made = Take(m, Fittings.Strip); Clad(m, gamma); Leaf(m, made); m.Into(blades); }   // step U777
+                foreach (var kv in meshes) if (painted.Contains(kv.Value) && (Fittings.Own(kv.Key) || Backs.Is(kv.Key))) Raw.Add(kv.Value);
+                if (meshes.TryGetValue(LENDER, out var its) && painted.Contains(its)) lender = Sheet.Of(its); if (art.Meshes.TryGetValue("hall", out hall)) Raw.Add(hall);      // drawn by BuildingView from the first moment
                 clads = true;
             }
+            else { foreach (var kv in unread) kv.Value().Into(kv.Key); unread.Clear(); }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
-            if (haven && clads) { var b = Shaping(); var d = DockMesh.HavenModel(Into(b)); Leaf(meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma), Shaped(b)); b = Shaping(); d = DockMesh.HavenPicture(Into(b)); Leaf(meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma), Shaped(b)); }
+            if (haven && clads) foreach (string name in new[] { "bld_pier", "pic_pier" }) { Lay(name, name, null); Raw.Add(meshes[name]); }      // Pier makes them
             else if (haven) { var d = DockMesh.HavenModel(); meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma); d = DockMesh.HavenPicture(); meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma); }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
-        }
-
-        // step U863: a model gets its boards, bushes, windows and round edges when it is first asked for: a new settlement shows a handful of the hundred
-        readonly HashSet<Mesh> raw = new HashSet<Mesh>();
-        readonly Dictionary<Mesh, (float[] Walls, float[] Glass)> plain = new Dictionary<Mesh, (float[], float[])>();      // step U1061 (Core/Cottages): the houses as the scenes measure them, before their tiles and boards
-        const string LENDER = "bld_house_v1"; Mesh lender;      // step U1062: the house that lends its window (Core/Backs), as it was before its shutters were drawn anew
-        bool Model(string name, out Mesh m)
-        {
-            if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { Distant.Forget(m); Thaw(m); if (Cottages.Is(name) && painted.Contains(m)) { if (name == LENDER) lender = Copy(m, m.colors); Reglaze(m, name); plain[m] = (Corners(m), Panes(m)); Restock(m, name); Veil(m); } else if (painted.Contains(m)) { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
-            return true;
-        }
-        Mesh Model(string name) => Model(name, out var m) ? m : null;
-        internal bool Shape(string name) => meshes.TryGetValue(name, out var m) && raw.Contains(m) && Model(name, out _);      // step U1064: true: it has just been made
-        void Finish(Mesh m)
-        {
-            Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip);
-            var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma);
-            Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway);   // step U729: their barrels, pots and posts are round too
-            if (m.name.EndsWith(Customs.NAME, System.StringComparison.Ordinal)) { office = new List<Quayside.Light>(); Kindle(m, gamma, office, Herds.GLOWS); Kindle(m, gamma, office); }      // step U1077: the harbour office's windows and its lantern
-            int lamp = Quayside.Lamp(m.name.Substring(m.name.LastIndexOf(' ') + 1)); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) lamps[m] = lit; }
+            Order();
         }
 
         // step U741 (Core/Crops): the farm without the bars that stood for its rows, and the plants in their place; before the cladding, while every triangle has corners of its own
-        static Crops Field(Mesh m)
+        static Crops Field(Sheet m)
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; var p = new List<float>(v.Length * 3); var c = new List<float>(v.Length * 3); for (int k = 0; k < v.Length; k++) { p.Add(v[k].x); p.Add(v[k].y); p.Add(-v[k].z); c.Add(col[k].r); c.Add(col[k].g); c.Add(col[k].b); }
             // the corners of a triangle stand as on the page, only their order in it is turned (Flat), which a box does not mind
             var rows = new List<Crops.Row>(); var rest = new List<int>(); Crops.Bars(p, c, rows, rest); if (rows.Count == 0) return null; var field = new Crops(); field.Sow(rows);
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
-            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return field;
+            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; return field;
         }
-        static void Sow(Mesh m, Crops field, bool gamma)
+        static void Sow(Sheet m, Crops field, bool gamma)
         {
-            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on); var tri = new List<int>(m.triangles); int first = v.Count;
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetOn(on); var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < field.Sway.Count; k++)
             {
                 v.Add(LandView.ToWorld(field.Pos[k * 3], field.Pos[k * 3 + 1], field.Pos[k * 3 + 2])); nr.Add(LandView.ToWorld(field.Nor[k * 3], field.Nor[k * 3 + 1], field.Nor[k * 3 + 2])); var c = new Color((float)field.Col[k * 3], (float)field.Col[k * 3 + 1], (float)field.Col[k * 3 + 2], 1); if (gamma) c = c.gamma; c.a = 0; col.Add(c); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (float)field.Sway[k]));
             }
             for (int t = 0; t + 2 < field.Tri.Count; t += 3) { tri.Add(first + field.Tri[t]); tri.Add(first + field.Tri[t + 2]); tri.Add(first + field.Tri[t + 1]); }      // the space is mirrored
-            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetOn(on); m.SetTriangles(tri);
         }
 
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat, Veins, Grain; }
         // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
-        internal static void Straighten(Mesh m)
+        internal static void Straighten(Sheet m)
         {
             var v = m.vertices; if (m.triangles.Length != v.Length) return; var p = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; }
             var moved = Hips.Straighten(m.name.Substring(m.name.LastIndexOf(' ') + 1), p); if (moved == null) return; var nr = m.normals; moved.Sort(); foreach (int k in moved) v[k] = new Vector3(p[k * 3], p[k * 3 + 1], -p[k * 3 + 2]);
             for (int t = 0; t + 2 < moved.Count; t += 3) { int a = moved[t]; var f = Vector3.Cross(v[a + 1] - v[a], v[a + 2] - v[a]).normalized; if (Vector3.Dot(f, nr[a]) < 0) f = -f; nr[a] = nr[a + 1] = nr[a + 2] = f; }
-            m.vertices = v; m.normals = nr; m.RecalculateBounds();
+            m.vertices = v; m.normals = nr;
         }
         // step U786 (Core/Masonry): the round walls of towers in narrow strips, at the end of the mesh; what they are faced with is known then
-        static Masonry Turn(Mesh m, bool gamma)
+        static Masonry Turn(Sheet m, bool gamma)
         {
             string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); if (!Masonry.Is(type)) return null; var v = m.vertices; if (m.triangles.Length != v.Length) return null; var c = m.colors; var nr = m.normals; var p = new float[v.Length * 3]; var paint = new float[v.Length * 3];
             for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; var q = gamma ? c[k] : c[k].gamma; paint[k * 3] = q.r; paint[k * 3 + 1] = q.g; paint[k * 3 + 2] = q.b; } var wall = Masonry.Of(type, p, paint); if (wall == null) return null;
             var v2 = new List<Vector3>(); var n2 = new List<Vector3>(); var c2 = new List<Color>(); var old = m.triangles; var tri = new List<int>(v.Length); for (int t = 0; t + 2 < v.Length; t += 3) if (!wall.Gone.Contains(t / 3)) for (int k = 0; k < 3; k++) { tri.Add(tri.Count / 3 * 3 + old[t + k] - t); v2.Add(v[t + k]); n2.Add(nr[t + k]); c2.Add(c[t + k]); }
             for (int f = 0; f < wall.From.Count; f++) for (int k = 0; k < 3; k++) { int e = ((k == 0 ? 0 : 3 - k) + f * 3) * 3; v2.Add(LandView.ToWorld(wall.Pos[e], wall.Pos[e + 1], wall.Pos[e + 2])); n2.Add(LandView.ToWorld(wall.Nor[e], wall.Nor[e + 1], wall.Nor[e + 2])); tri.Add(tri.Count); c2.Add(c[wall.From[f] * 3]); }
-            m.Clear(); m.vertices = v2.ToArray(); m.normals = n2.ToArray(); m.colors = c2.ToArray(); m.triangles = tri.ToArray(); m.RecalculateBounds(); return wall;
+            m.Clear(); m.vertices = v2.ToArray(); m.normals = n2.ToArray(); m.colors = c2.ToArray(); m.triangles = tri.ToArray(); return wall;
         }
-        internal static Bushes Plant(Mesh m) { var coat = new Barks.Coat(); var b = Take(m, (type, p, c, rest, pos, nor, col, tri) => Crowns.Strip(type, p, c, rest, pos, nor, col, tri, coat)); if (b != null) b.Coat = coat; return b; }
+        internal static Bushes Plant(Sheet m) { var coat = new Barks.Coat(); var b = Take(m, (type, p, c, rest, pos, nor, col, tri) => Crowns.Strip(type, p, c, rest, pos, nor, col, tri, coat)); if (b != null) b.Coat = coat; return b; }
         internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
-        internal static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
+        internal static Bushes Take(Sheet m, Strips strip)      // step U776: the same for Core/Fittings
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Planks.Listen(); string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); bool some = strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, type.StartsWith("dec_") || type.StartsWith("bare_") ? .5 : 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; rest.Sort();      // step U1021: the leaves
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
-            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
+            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; return b;
         }
         // step U1024: a model that is made of nothing else (Core/Ornaments): what moves on a decoration
         internal static Mesh Make(string type)
         {
-            var b = new Bushes(); Leafage.Listen(); Planks.Listen(); bool some = Ornaments.Strip(type, new float[0], new float[0], new List<int>(), b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, .5); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; var m = new Mesh { name = "Building " + type }; Leaf(m, b); return m;
+            var b = new Bushes(); Leafage.Listen(); Planks.Listen(); bool some = Ornaments.Strip(type, new float[0], new float[0], new List<int>(), b.Pos, b.Nor, b.Col, b.Tri); b.Grain = Planks.Grain(b.Pos, .5); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return null; var m = new Sheet { name = "Building " + type }; Leaf(m, b); return m.Build();
         }
         // step U777: the same for a building painted by hand, which keeps its corners and its place in the picture of the surfaces
-        static void Restock(Mesh m, string type)
+        static void Restock(Sheet m, string type)
         {
             var v = m.vertices; var col = m.colors; var old = m.triangles; var p = new float[old.Length * 3]; var c = new float[old.Length * 3]; for (int k = 0; k < old.Length; k++) { int a = old[k]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; c[k * 3] = col[a].r; c[k * 3 + 1] = col[a].g; c[k * 3 + 2] = col[a].b; }
             var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); if (!some) return; rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
@@ -180,22 +161,22 @@ namespace TerraMir
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
             foreach (var (corner, u, w) in Hamlets.Laid(b.Pos)) uv[first + corner] = new Vector2((float)u, (float)w);      // step U1064: straw
             float rise = (float)Festivities.Rise(type); if (rise > 0) for (int k = 0; k < at.Count; k++) at[k] += new Vector3(0, rise, 0);      // step U789
-            m.Clear(); if (at.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            m.Clear(); m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(uv); m.SetTriangles(tri);
         }
         // step U1039 (Core/Joinery): curtains in the windows of the island's own houses; an alpha of .6 lets some of the evening's light through them, .1 (the gleam) nearly all; glass itself has 0
-        static void Veil(Mesh m)
+        static void Veil(Sheet m)
         {
             var p = Soup(m, out var glass, out _); var lit = new List<float>(); for (int t = 0; t < glass.Length; t++) if (glass[t]) for (int q = 0; q < 9; q++) lit.Add(p[t * 9 + q]); if (lit.Count == 0) return; var b = new Bushes(); var s = new Sculpt(b.Pos, b.Nor, b.Col, b.Tri); int seed = 0; foreach (var pane in OwnHouse.Glass(lit.ToArray())) if (Joinery.Glazed(pane)) Joinery.Veil(s, pane, seed++); if (b.Tri.Count == 0) return;
             var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); if (uv.Count != v.Count) return; var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], b.Col[k + 2] > b.Col[k] * 2 ? .1f : .6f)); uv.Add(Vector2.zero); }
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
-            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetTriangles(tri);
         }
         // step U880 (Core/Backs): windows on the walls that have none
-        void Reglaze(Mesh m, string name)
+        void Reglaze(Sheet m, string name)
         {
             var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var tri = new List<int>(m.triangles); int n = tri.Count; if (uv.Count != v.Count) return; var p = Soup(m, out var glass, out var corner);
-            string from = Backs.Lender(name); var its = m; Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { if (!Model(from, out its) || !painted.Contains(its)) return; if (Cottages.Is(name) && from == LENDER && lender != null) its = lender; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
+            string from = Backs.Lender(name); Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { var its = lender; if (its == null) return; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
             foreach (var w in Backs.Find(p, glass, window, from != null))
             {
                 var at = new Dictionary<int, int>(); int first = tri.Count;
@@ -206,10 +187,10 @@ namespace TerraMir
                 }
                 for (int k = first; k < tri.Count; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]);
             }
-            if (tri.Count == n) return; m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            if (tri.Count == n) return; m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetTriangles(tri);
         }
         // the corners of a model in the page's space, z mirrored and each triangle turned back; which of its vertices each is; which triangles are glass
-        static float[] Soup(Mesh m, out bool[] glass, out int[] corner)
+        static float[] Soup(Sheet m, out bool[] glass, out int[] corner)
         {
             var v = m.vertices; var c = m.colors; var t = m.triangles; var p = new float[t.Length * 3]; glass = new bool[t.Length / 3]; corner = new int[t.Length];
             for (int k = 0; k < t.Length; k++) { int a = corner[k] = t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; if (k % 3 == 0) glass[k / 3] = c[a].a < .05f; }
@@ -219,27 +200,27 @@ namespace TerraMir
         // step U775 (Core/Joinery): the planks, frames and sills of its doors and windows
         readonly Dictionary<Mesh, List<double[]>> panes = new Dictionary<Mesh, List<double[]>>();   // the windows as they are lit in the evening
         public List<double[]> Panes(Building b) => (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && panes.TryGetValue(m, out var lit) ? lit : null;
-        Bushes Fit(Mesh m)
+        static Bushes Fit(Sheet m, out List<double[]> panes)
         {
-            var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
+            panes = null; var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var b = new Bushes(); string full = m.name.Substring(m.name.LastIndexOf(' ') + 1), type = full.StartsWith("bld_") ? full.Substring(4) : full;
-            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); lit.AddRange(Fittings.Slits(type)); if (lit.Count > 0) panes[m] = lit;
+            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); lit.AddRange(Fittings.Slits(type)); if (lit.Count > 0) panes = lit;
             return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full) ? b : null;
         }
-        internal static void Leaf(Mesh m, Bushes b, System.Func<string, double, double, double, double> sway = null)
+        internal static void Leaf(Sheet m, Bushes b, System.Func<string, double, double, double, double> sway = null)
         {
-            if (b == null) return; string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = v.Count == 0 ? new List<Vector2>() : new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on);   // a tree's crown may be nothing but leaves
+            if (b == null) return; string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = v.Count == 0 ? new List<Vector2>() : new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetOn(on);   // a tree's crown may be nothing but leaves
             var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], 0)); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (sway == null ? 0 : (float)sway(type, b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])))); }
             void Wear(Barks.Coat coat, int stuff, int pale) { if (coat != null) for (int k = 0; k < coat.At.Count; k++) { int at = first + coat.At[k], what = coat.Pale[k] ? pale : stuff; var q = Cladding.STUFF[what]; uv[at] = new Vector2((float)coat.U[k], (float)coat.V[k]); on[at] = new Vector4(q.Col, q.Row, what, on[at].w); var paint = col[at]; paint.a = (float)q.Strength; col[at] = paint; } }
             Wear(b.Grain, Cladding.BOARDS, Cladding.BOARDS); Wear(b.Coat, Cladding.BARK, Cladding.BIRCH); Wear(b.Veins, Cladding.LEAF, Cladding.LEAVES);   // steps U1023, U1007, U1021
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }      // the space is mirrored
-            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetOn(on); m.SetTriangles(tri);
         }
 
         // step U692: the boards, tiles, plaster and stone of Core/Cladding over a mesh of single triangles
         static bool clads;                             // bridges, stairs and piers too
-        internal static void Clad(Mesh m, bool gamma, double fine = 1, bool roof = true, Masonry wall = null)
+        internal static void Clad(Sheet m, bool gamma, double fine = 1, bool roof = true, Masonry wall = null)
         {
             var v = m.vertices; var c = m.colors; var uv = new Vector2[v.Length]; var on = new List<Vector4>(v.Length); var p = new double[9]; var at = new double[6];
             int own = wall == null ? 0 : v.Length - wall.From.Count * 3; for (int t = 0; t + 2 < v.Length; t += 3)
@@ -249,7 +230,7 @@ namespace TerraMir
                 var paint = gamma ? c[t] : c[t].gamma; int what = Cladding.Face(p, paint.r, paint.g, paint.b, at, fine); if (what == Cladding.TILES && !roof) what = Cladding.NONE; if (fine < 1) what = Cladding.Suits(m.name, what); var s = Cladding.STUFF[what];
                 for (int k = 0; k < 3; k++) { uv[t + k] = new Vector2((float)at[k * 2], (float)at[k * 2 + 1]); on.Add(new Vector4(s.Col, s.Row, what, 1)); c[t + k].a = (float)s.Strength; }
             }
-            m.uv = uv; m.SetUVs(1, on); m.colors = c;
+            m.uv = uv; m.SetOn(on); m.colors = c;
         }
 
         // step U797: the panes and lanterns of a finished model shine in the evening (Core/Quayside, Shaders/Cladding); they are added to all, in the place of the model
@@ -265,9 +246,9 @@ namespace TerraMir
                 var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
             }
         }
-        internal static void Kindle(Mesh m, bool gamma, List<Quayside.Light> all, int lamp = 0)      // lamp: a lantern of this colour and nothing else
+        internal static void Kindle(Sheet m, bool gamma, List<Quayside.Light> all, int lamp = 0)      // lamp: a lantern of this colour and nothing else
         {
-            var c = m.colors; var on = new List<Vector4>(); m.GetUVs(1, on); if (on.Count != c.Length) return; var v = m.vertices; var tri = m.triangles; var at = new List<double>(tri.Length * 3); var kind = new List<int>(tri.Length / 3); var glass = new int[c.Length]; bool any = false;
+            var c = m.colors; var on = new List<Vector4>(); m.GetOn(on); if (on.Count != c.Length) return; var v = m.vertices; var tri = m.triangles; var at = new List<double>(tri.Length * 3); var kind = new List<int>(tri.Length / 3); var glass = new int[c.Length]; bool any = false;
             for (int k = 0; k < c.Length; k++) { var paint = gamma ? c[k] : c[k].gamma; if ((glass[k] = lamp == 0 ? Quayside.Glass(paint.r, paint.g, paint.b) : Quayside.Near(lamp, paint.r, paint.g, paint.b) ? Quayside.LANTERN : Quayside.NONE) != Quayside.NONE) any = true; } if (!any) return;
             for (int t = 0; t < tri.Length; t++) { var p = v[tri[t]]; at.Add(p.x); at.Add(p.y); at.Add(-p.z); if (t % 3 == 0) kind.Add(glass[tri[t]]); } var found = Quayside.Find(at, kind);
             for (int k = 0; k < c.Length; k++)
@@ -275,11 +256,12 @@ namespace TerraMir
                 if (glass[k] == Quayside.NONE) continue; Quayside.Light best = null; double near = 1e9; foreach (var l in found) { double d = (l.X - v[k].x) * (l.X - v[k].x) + (l.Y - v[k].y) * (l.Y - v[k].y) + (l.Z + v[k].z) * (l.Z + v[k].z); if (l.Kind == glass[k] && d < near) { near = d; best = l; } }
                 on[k] = new Vector4(on[k].x, on[k].y, 40, best == null || best.Kind == Quayside.LANTERN ? -1 : -1 - (float)Quayside.Turn(best.X, best.Y, best.Z)); if (glass[k] == Quayside.PANE) { var day = new Color((float)Quayside.BYDAY[0], (float)Quayside.BYDAY[1], (float)Quayside.BYDAY[2]); c[k] = gamma ? day.gamma : day; } c[k].a = 0;
             }
-            m.colors = c; m.SetUVs(1, on); all.AddRange(found);
+            m.colors = c; m.SetOn(on); all.AddRange(found);
         }
 
         // a non-indexed three.js mesh -> Unity, z mirrored, one normal per triangle (flatShading)
-        internal static Mesh Flat(MeshData d, bool gamma)
+        internal static Mesh Flat(MeshData d, bool gamma) => Facets(d, gamma).Build();
+        static Sheet Facets(MeshData d, bool gamma)
         {
             int n = d.n;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
@@ -296,11 +278,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             if (BuildingView.Soft) BuildingView.Soften(v, nr, n - n % 3, Creases.ANGLE, BuildingView.ROOF);
-            var m = new Mesh { name = "Site " + d.name };
-            if (n > 65535) m.indexFormat = IndexFormat.UInt32;
-            m.vertices = v; m.colors = col; m.normals = nr; m.triangles = tri;
-            m.RecalculateBounds();
-            return m;
+            return new Sheet { name = "Site " + d.name, vertices = v, colors = col, normals = nr, triangles = tri };
         }
 
         readonly Dictionary<int,string> houseBiomes = new Dictionary<int,string>();
@@ -327,10 +305,10 @@ namespace TerraMir
         {
             string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (walls.TryGetValue(n, out var w)) return w;
             if (!Model(n, out var m) || !m.isReadable) return null;
-            return walls[n] = plain.TryGetValue(m, out var was) ? was.Walls : Corners(m);
+            return walls[n] = plain.TryGetValue(m, out var was) ? was.Walls : Corners(Sheet.Of(m));
         }
         // the corners of a mesh, three for each triangle
-        internal static float[] Corners(Mesh m)
+        internal static float[] Corners(Sheet m)
         {
             var v = m.vertices; var t = m.triangles; var w = new float[t.Length * 3];
             for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
@@ -344,10 +322,10 @@ namespace TerraMir
         public OwnHouse Own(Building b)
         {
             if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
-            var w = Walls(b); if (w == null) return null; return own[m] = new OwnHouse(m.name, w, plain.TryGetValue(m, out var was) ? was.Glass : Panes(m));
+            var w = Walls(b); if (w == null) return null; return own[m] = new OwnHouse(m.name, w, plain.TryGetValue(m, out var was) ? was.Glass : Panes(Sheet.Of(m)));
         }
         // three corners for each triangle of glass
-        static float[] Panes(Mesh m)
+        static float[] Panes(Sheet m)
         {
             var w = Corners(m); var c = m.colors; var t = m.triangles; var glass = new List<float>(); for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .05f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]); return glass.ToArray();
         }
@@ -357,7 +335,7 @@ namespace TerraMir
         // the point over a building's roof, for the sign it carries (step U711); a building site is as high as it has grown, its scaffold at least
         public bool Above(Building b, out Vector3 top)
         {
-            top = default; if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m)) return false;
+            top = default; string called = NameOf(b); if (called == null || !(begun ? Ready(called, out var m) : Model(called, out m))) return false;
             top = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); if (Construction.Stilt(b)) top.y = Mathf.Max(top.y, (float)LandShape.WATER);
             float high = m.bounds.max.y; if (!b.Done && clads && WorkOf(m, b.T).Site is Worksite w) high = (float)w.Top(w.At(b.Prog, Larger(b))); else if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
@@ -378,21 +356,24 @@ namespace TerraMir
             return LandView.ToWorld(x + TerraMath.Wdx(x, z), level * LandShape.STEP, z + TerraMath.Wdz(x, z));   // levelY(h)
         }
 
+        // a building of a new game that is drawn by BuildingView: the hall and the ruins
+        bool Elsewhere(Building b, int q) => q < View.StartBuildings && (b.Ruin || !Construction.Kinds.TryGetValue(b.T, out var kind) || kind.Restore == null);
+
         void Update()
         {
-            pictures?.Update();   // step U482
+            if (!begun) Begin(); pictures?.Update();   // step U482
             var sites = View.Sites; var land = View.Land;
             float dt = Mathf.Min(Time.deltaTime, .05f);
             Building mill = null;
             for (int q = 1; q < sites.List.Count; q++)
             {
                 var b = sites.List[q];
-                if (q < View.StartBuildings && (b.Ruin || !Construction.Kinds.TryGetValue(b.T, out var sk) || sk.Restore == null)) continue;   // BuildingView draws it
+                if (Elsewhere(b, q)) continue;
                 if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (haven && b.T == "pier" && b.Done && b.Pop < 0 && dock != null) continue;          // step U784: the whole pier is made for its place (Core/Haven)
-                if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) continue;
-                var at = Stand(b, out var way);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
+                string called = NameOf(b); if (called == null) continue; var at = Stand(b, out var way);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
+                if (!Ready(called, out var mesh, b.Done ? SnowOn(b) : null)) { if (Below(b) is string low && Ready(low, out mesh)) Draws.One(Snowed(b, Coat(b, mesh)), Matrix4x4.TRS(at, way, Vector3.one), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true); continue; }      // step U1082: as it was until the larger one is made
                 if (!b.Done && Raise(b, mesh, Matrix4x4.TRS(at, way, Vector3.one))) continue;      // step U914
                 Vector3 scale;
                 if (!b.Done) scale = new Vector3(1, (float)(.1 + .9 * System.Math.Min(1, b.Prog)), 1);
@@ -424,7 +405,7 @@ namespace TerraMir
 
             // updateWindmill: the windmill's cap turned to the wind and its sails spinning (step U89)
             var wm = View.Windmill != null ? View.Windmill.Update(dt) : null;
-            if (wm != null && Model("wm_cap", out var capM) && Model("wm_sails", out var sailM))
+            if (wm != null && Ready("wm_cap", out var capM) && Ready("wm_sails", out var sailM))
             {
                 var wv = View.Windmill; var o = Evening.Origin(land, wm.I, wm.J);
                 wv.Cap(o, out double cx, out double cy, out double cz);
@@ -437,7 +418,7 @@ namespace TerraMir
             // updateSchool: the birch's crown beside the finished school, summer green (baked into sch_crown), and the bell on
             // its post, which swings when the lessons and the breaks begin (steps U90 and U648)
             var sb = sites.List.Find(x => x.T == "school" && x.Done && !x.Ruin);
-            if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && Model("sch_crown", out var crownM) && Model("sch_bell", out var bellM))
+            if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && Ready("sch_crown", out var crownM) && Ready("sch_bell", out var bellM))
             {
                 var so = Evening.Origin(land, sb.I, sb.J);
                 Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
@@ -450,12 +431,12 @@ namespace TerraMir
             if (stiltAcc != null) Draws.One(stiltAcc, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
             DrawStairs();
-            if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
-                Draws.One(Model("bld_office"), Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa) && Ready("bld_office", out var officeM))
+                Draws.One(officeM, Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
-            DrawRoom(); if (Chosen != null) Mark(Chosen); if (clads && View.Groundwork != null) foreach (var p in View.Groundwork.Orders) Plot(p);
-            if (GhostKind != null && (Model(GhostName(), out var gm) || Model(MeshName(GhostKind, GhostI, GhostJ), out gm)))
+            DrawRoom(); if (Chosen != null) { Mark(Chosen); if (Chosen.Done && !Chosen.Ruin) Ready(Higher(Chosen)); } if (clads && View.Groundwork != null) foreach (var p in View.Groundwork.Orders) Plot(p);
+            if (GhostKind != null && Ready(meshes.ContainsKey(GhostName()) ? GhostName() : MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
                 int i = GhostI, j = GhostJ;
                 double h = System.Math.Max(System.Math.Max(land.Heights[land.Idx(i, j)], land.Heights[land.Idx(i + 1, j)]),
@@ -574,8 +555,7 @@ namespace TerraMir
             if (stiltAcc != null) { Destroy(stiltAcc); stiltAcc = null; }
             if (key.Length == 0) return;
             Bushes shaped = haven && clads ? Shaping() : null; var d = DockMesh.StiltAccess(land, View.Sites, Into(shaped));
-            if (d.Tris > 0) stiltAcc = TriMesh(d.Pos, d.Col, "Stilt access", gamma);
-            if (shaped != null) { if (stiltAcc == null) stiltAcc = new Mesh { name = "Stilt access" }; Leaf(stiltAcc, Shaped(shaped)); }      // step U1080
+            if (d.Tris == 0 && shaped == null) return; var m = Tri(d.Pos, d.Col, "Stilt access", gamma); if (shaped != null) Leaf(m, Shaped(shaped)); stiltAcc = m.Build();      // step U1080
         }
 
         // refreshHarbor117(): the dock of the finished pier, built again when the pier or the drawn ground around it changes
@@ -604,9 +584,8 @@ namespace TerraMir
             if (dock != null) { Destroy(dock); dock = null; } PierLights.Clear();
             if (pier == null) return;
             Bushes shaped = haven && clads ? Shaping() : null; var d = haven ? DockMesh.Haven(land, View.Sites, pier.I, pier.J, key.EndsWith("o"), Into(shaped)) : DockMesh.Build(land, View.Sites, pier.I, pier.J);
-            if (d != null && d.Tris > 0) dock = TriMesh(d.Pos, d.Col, "Pier dock", gamma);
-            if (d != null && shaped != null) { if (dock == null) dock = new Mesh { name = "Pier dock" }; Leaf(dock, Shaped(shaped)); }      // step U1078
-            if (dock != null) { PierLights.Clear(); Kindle(dock, gamma, PierLights); if (haven) foreach (var l in PierLights) { double c = System.Math.Cos(d.Turn), s = System.Math.Sin(d.Turn), x = l.X, z = l.Z; l.X = d.Stands.X + x * c + z * s; l.Y += d.Stands.Y; l.Z = d.Stands.Z - x * s + z * c; } }
+            if (d != null && (d.Tris > 0 || shaped != null)) { var m = Tri(d.Pos, d.Col, "Pier dock", gamma); if (shaped != null) Leaf(m, Shaped(shaped)); Kindle(m, gamma, PierLights); dock = m.Build(); }      // step U1078
+            if (dock != null) { if (haven) foreach (var l in PierLights) { double c = System.Math.Cos(d.Turn), s = System.Math.Sin(d.Turn), x = l.X, z = l.Z; l.X = d.Stands.X + x * c + z * s; l.Y += d.Stands.Y; l.Z = d.Stands.Z - x * s + z * c; } }
             if (haven && d != null) dockAt = Matrix4x4.TRS(LandView.ToWorld(d.Stands.X, d.Stands.Y, d.Stands.Z), Quaternion.Euler(0, -(float)(d.Turn * Mathf.Rad2Deg), 0), Vector3.one);
         }
 
@@ -647,7 +626,7 @@ namespace TerraMir
         {
             var now = new HashSet<string>(); foreach (var one in all)
             {
-                string k = key(one); now.Add(k); if (!had.TryGetValue(k, out var m)) { var b = new Bushes(); Leafage.Listen(); Planks.Listen(); build(one, b); b.Grain = Planks.Grain(b.Pos, 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); m = had[k] = new Mesh { name = "Building way" }; Leaf(m, b); var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, Herds.GLOWS); if (lit.Count > 0) bridgeLights[m] = lit; }
+                string k = key(one); now.Add(k); if (!had.TryGetValue(k, out var m)) { var b = new Bushes(); Leafage.Listen(); Planks.Listen(); build(one, b); b.Grain = Planks.Grain(b.Pos, 1); b.Veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri); var made = new Sheet { name = "Building way" }; Leaf(made, b); var lit = new List<Quayside.Light>(); Kindle(made, gamma, lit, Herds.GLOWS); m = had[k] = made.Build(); if (lit.Count > 0) bridgeLights[m] = lit; }
             }
             foreach (var k in new List<string>(had.Keys)) if (!now.Contains(k)) { bridgeLights.Remove(had[k]); Destroy(had[k]); had.Remove(k); }
         }
@@ -689,7 +668,8 @@ namespace TerraMir
         }
 
         // triangles in prototype coordinates -> Unity, as Flat() does: z mirrored, the winding turned, one normal per triangle
-        static Mesh TriMesh(List<V3> pos, List<int> colors, string name, bool gamma)
+        static Mesh TriMesh(List<V3> pos, List<int> colors, string name, bool gamma) => Tri(pos, colors, name, gamma).Build();
+        static Sheet Tri(List<V3> pos, List<int> colors, string name, bool gamma)
         {
             int n = pos.Count, tris = colors.Count;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n];
@@ -703,17 +683,14 @@ namespace TerraMir
                 var c = Lin(colors[t]);
                 col[a] = col[a + 1] = col[a + 2] = gamma ? c.gamma : c;
             }
-            var m = new Mesh { name = name };
-            if (n > 65535) m.indexFormat = IndexFormat.UInt32;
-            m.vertices = v; m.colors = col; m.normals = nr; m.triangles = tri;
+            var m = new Sheet { name = name, vertices = v, colors = col, normals = nr, triangles = tri };
             if (clads) Clad(m, gamma);
-            m.RecalculateBounds();
             return m;
         }
 
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
         Pictures pictures; Material previewMat, previewPaint, previewPlain;
-        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(kind == "hall" ? "@hall" : Next(kind));
+        public Texture Preview(string kind) => Album.Get(kind == "hall" ? "@hall" : Next(kind));
         // step U898: the house that will be built, in its own colours: in the menu and under the finger
         readonly Dictionary<string, (int look, string key)> nexts = new Dictionary<string, (int, string)>();
         string Next(string kind)
@@ -727,23 +704,33 @@ namespace TerraMir
             var b = GhostOf; if (b != null) return MeshName(b.T, GhostI, GhostJ, b.Lvl, b.Style, b.T == "house" ? 1 + Construction.LookOf(b) : 0);
             int look = View.Sites.NextLook(GhostKind); return look == 0 ? MeshName(GhostKind, GhostI, GhostJ) : Built(GhostKind, GhostI, GhostJ, look);
         }
-        public Texture Wonder(int id) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@wonder" + id);      // step U793: a monument of the voyages
-        public Texture Place(int id, bool restored) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@place" + id + (restored ? "+" : ""));      // step U841: an old place of the archipelago
+        public Texture Wonder(int id) => Album.Get("@wonder" + id);      // step U793: a monument of the voyages
+        public Texture Place(int id, bool restored) => Album.Get("@place" + id + (restored ? "+" : ""));      // step U841: an old place of the archipelago
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
             string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
-            bool drawn = name[0] == '@' || meshes.ContainsKey(name); return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(!drawn ? b.T : Paintwork.Painted(b) ? portraitKey + CoatKey(b) : portraitKey);
+            bool drawn = name[0] == '@' || meshes.ContainsKey(name); return Album.Get(!drawn ? b.T : Paintwork.Painted(b) ? portraitKey + CoatKey(b) : portraitKey);
         }
         string portraitOf, portraitKey;
+        Pictures Album => pictures ??= new Pictures(Picture, 330, side: 192) { Ready = Drawable };
+        // the model a picture shows
+        string Shown(string kind)
+        {
+            if (haven && (kind == "pier" || kind == "@bld_pier")) return "pic_pier"; if (kind[0] == '@') return kind.Substring(1); string n = MeshName(kind, 0, 0, 1, null); return meshes.ContainsKey(n) ? n : MeshName(kind, 0, 0);
+        }
+        // step U1082: false: what it shows is still being made
+        bool Drawable(string kind)
+        {
+            if (kind.StartsWith("@wonder") || kind.StartsWith("@place")) return true; int cut = kind.IndexOf('#'); string n = Shown(cut > 0 ? kind.Substring(0, cut) : kind); bool There(string name) => !meshes.ContainsKey(name) || Ready(name);
+            return There(n) && (n != "bld_windmill" || There("wm_cap") && There("wm_sails")) && (n != "bld_school" || There("sch_crown") && There("sch_bell"));
+        }
         (Mesh, Material) Picture(string kind)
         {
             int wall = 0, roof = 0; if (kind.IndexOf('#') is int cut && cut > 0) { var c = kind.Substring(cut + 1).Split('.'); wall = int.Parse(c[0]); roof = int.Parse(c[1]); kind = kind.Substring(0, cut); }      // step U856: painted
             if (kind.StartsWith("@wonder")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Whole(kind[7] - '0') : null, previewPlain); }
             if (kind.StartsWith("@place")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Sight(kind[6] - '0', kind.EndsWith("+")) : null, previewPlain); }
-            if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
-            Mesh mesh; if (kind[0] == '@') { if (!Model(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
-            else if (!Model(MeshName(kind, 0, 0, 1, null), out mesh) && !Model(MeshName(kind, 0, 0), out mesh)) return (null, null);
+            if (!Model(Shown(kind), out var mesh) && (kind[0] != '@' || art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
             if (previewMat == null) { previewMat = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); previewPaint = Pictures.Paint(surface, false); }
             if (painted.Contains(mesh) || kind == "@hall") return (Coat(mesh, wall, roof), previewPaint); return (Entire(mesh, Coat(mesh, wall, roof)), previewMat);
@@ -766,7 +753,7 @@ namespace TerraMir
 
         void OnDestroy()
         {
-            if (dock != null) Destroy(dock); if (lender != null) Destroy(lender);
+            if (dock != null) Destroy(dock);
             pictures?.Destroy(); Strip();
             foreach (var e in entire) if (e.Value != null && e.Value != e.Key) Destroy(e.Value);
             if (previewMat != null) Destroy(previewMat);
