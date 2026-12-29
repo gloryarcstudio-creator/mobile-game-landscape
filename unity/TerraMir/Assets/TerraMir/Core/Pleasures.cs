@@ -68,7 +68,7 @@ namespace TerraMir.Core
         internal static bool Rings(Sculpt m, Sculpt.Part q)
         {
             if (Poles(m, q)) return true; double x = q.Mid(0), z = q.Mid(2);
-            if (q.Faces == 36 && q.Half(0) > .08) { Ornaments.Lathe(m, x, z, new[] { .098, .072, .101, .090, .094, .108, .070, .118, .064, .150, .056, .176, .034, .190, .026, .204 }, WOOD, 22, .16, .08); return true; }
+            if (q.Faces == 36 && q.Half(0) > .08) { Herds.Ringfoot(m, x, z); if (Math.Abs(x) < .1) Herds.Throwline(m, -.42, .42, .076, .235); return true; } if (q.Faces == 12 && q.Half(0) < .04 && q.Half(2) > .6) { Herds.Paling(m, q); return true; }      // step U1069 (Core/Ringyards)
             if (q.Faces == 36)
             {
                 double t = q.Hi[1]; Ornaments.Lathe(m, x, z, new[] { .024, .200, .023, .30, .021, t - .06, .019, t - .035, .013, t - .028, .013, t - .020, .024, t - .008, .029, t + .012, .024, t + .032, .010, t + .043, .0, t + .045 }, RED, 16, .22); foreach (double y in new[] { .245, .315 }) Ornaments.Lathe(m, x, z, new[] { .0245, y, .0250, y + .002, .0244, y + .026, .0236, y + .028 }, CHINA, 16, .1);
