@@ -25,7 +25,7 @@ namespace TerraMir
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); var with = Shader.Find("TerraMir/LawnLeaves"); leafy = new Material(with != null ? with : shader); leafy.SetTexture("_Fronds", Paints.Of("Fronds")); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden), Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
+            mat = new Material(shader); var with = Shader.Find("TerraMir/LawnLeaves"); leafy = new Material(with != null ? with : shader); leafy.SetTexture("_Fronds", Paints.Of("Fronds")); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden) { Alps = new Turf(land) }, Under = land.Under }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; parting = new Parting(land); part = Part; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -83,8 +83,8 @@ namespace TerraMir
         void Plant(Lawn.Sprig s, float young)
         {
             if (s.Kind >= Strewn.MARRAM) { Lay(s, young); return; }
-            Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young); bool flower = s.Kind != Lawn.GRASS;
-            void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, young + own)); }
+            Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young + (s.Crag ? .05f : 0)); bool flower = s.Kind != Lawn.GRASS;
+            void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, here.w + own)); }
             // step U1076: a blade was one straight triangle, five of them a paper crown. It is narrow at its foot, widest a little under its middle, bent there and pointed; some stand, the others lean out, lower
             int blades = flower ? 3 : 7;
             for (int k = 0; k < blades; k++)

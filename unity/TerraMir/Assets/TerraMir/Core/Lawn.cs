@@ -10,7 +10,7 @@ namespace TerraMir.Core
     {
         public const int SIDE = 6;                     // a patch is this many cells wide
         public const int GRASS = 0, DAISY = 1, BUTTERCUP = 2, CLOVER = 3, BELL = 4, POPPY = 5, CORNFLOWER = 6;
-        public struct Sprig { public double X, Y, Z, Size, Turn, Wood, Ash; public int Kind, Cell; }     // Wood: how much of the forest's darker green, 0 to 1; Cell: its cell in the patch; Ash: a stone of the volcano, 0 to 1 (step U972)
+        public struct Sprig { public double X, Y, Z, Size, Turn, Wood, Ash; public int Kind, Cell; public bool Crag; }     // Wood: how much of the forest's darker green, 0 to 1; Cell: its cell in the patch; Ash: a stone of the volcano, 0 to 1 (step U972); Crag: in the turf of the crags (step U1114)
 
         const double LOW = 1.12;                       // step U983: the meadows of the lowlands (Core/Turf.Dry) lie lower than any beach does elsewhere
         public const int MANY = 13;                           // flowers in a cell of a field (Core/Glades)
@@ -47,6 +47,7 @@ namespace TerraMir.Core
             {
                 int i = i0 + k % SIDE, j = j0 + k / SIDE, s = 0; if (i < land.W && j < land.H && (Grows(land.Idx(i, j)) || Bare != null && Bare.Lies(land.Idx(i, j)))) unchecked { s = 17 + land.Obj[land.Idx(i, j)]; for (int q = 0; q < 9; q++) { int a = i + q % 3 - 1, b = j + q / 3 - 1; s = s * 31 + (land.Inb(a, b) ? land.Heights[land.Idx(a, b)] : -9); } if (s == 0) s = 1; }
                 if (s != 0 && i < land.W && j < land.H && land.Heights[land.Idx(i, j)] == 2 && Grows(land.Idx(i, j))) unchecked { s = s * 31 + 3; }      // step U983: grass, or the beach since somebody has dug a pond beside it
+                if (s != 0 && land.Heights[land.Idx(i, j)] == 2 && Bare != null && Bare.Lies(land.Idx(i, j)) && Bare.Alpine(land.Idx(i, j))) unchecked { s = s * 31 + 7; }      // step U1114
                 if (s != 0 && land.Stream != null) unchecked { s = s * 31 + land.Stream.Key(land.Idx(i, j)); }   // step U891
                 if (s != 0 && land.Lava != null) unchecked { s = s * 31 + land.Lava.Key(land.Idx(i, j)); }       // step U972
                 if (s != 0 && Under != null && Under.Thorny(land.Idx(i, j))) unchecked { s = s * 31 + 1; }          // step U956

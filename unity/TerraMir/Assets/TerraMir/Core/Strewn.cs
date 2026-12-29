@@ -12,12 +12,16 @@ namespace TerraMir.Core
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .11, REACH = .14, DRY = LandShape.WATER + .17, SEA = 1.6, LOW = 1.5;       // as in Lawn; above the wash of the waves; so far from the water and so low lie its gifts
 
+        public Turf Alps;                              // step U1114: with it low grass and small bells grow in the turf of the crags as well
         readonly LandShape land; readonly Func<int, bool> green, hidden; readonly double[] weights = new double[4];
         public Strewn(LandShape land, Func<int, bool> green, Func<int, bool> hidden) { this.land = land; this.green = green; this.hidden = hidden; }
 
         static double Own(int c, int q) => Sculpt.Dice(c * .37 + 3.1, q * 1.7 + 9.3);
 
         public bool Lies(int c) => c >= 0 && c < land.N && !green(c) && LandShape.LevelY(land.Heights[c]) > LandShape.WATER && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Obj[c] != Flora.T_BOULDER && land.Obj[c] != Flora.T_ARCH && !hidden(c);
+
+        // whether the turf of the crags may grow in this cell: not on the beach (as Turf.Green for the meadows)
+        internal bool Alpine(int c) => Alps != null && (LandShape.LevelY(land.Heights[c]) > Turf.BEACH || land.Heights[c] == 2 && Alps.Dry(c) > .5);
 
         // whether there is water within so many cells of the place
         bool Near(double x, double z, double far)
@@ -36,6 +40,18 @@ namespace TerraMir.Core
             if (clump > (snow ? .62 : hill ? .60 : .52) && !shore) Some(snow ? STALKS : MARRAM, 1 + (int)(Own(c, 1) * 2.8), 20); else if (Own(c, 2) < .06) Some(snow ? STALKS : MARRAM, 1, 20);
             if (!snow && (heap > (hill ? .54 : .66) || Own(c, 3) < .05)) Some(PEBBLES, 1 + (int)(Own(c, 4) * 1.5), 60);
             if (shore) { if (Own(c, 5) < .42) Some(Own(c, 6) < .62 ? SHELL : WHELK, 1 + (int)(Own(c, 7) * 1.6), 100); if (Own(c, 8) < .10) Some(DRIFT, 1, 140); }
+            if (hill && Alpine(c)) Meadow();
+            // step U1114: between the slabs of the crags, where the shader draws turf
+            void Meadow()
+            {
+                double rock = weights[2], family = Lawn.Noise(i * .27 + 61, j * .27 + 23), sort = Lawn.Noise(i * .19 + 7, j * .19 + 57); int blades = 11, all = blades + (family > .50 ? 4 : 0);
+                for (int q = 0; q < all; q++)
+                {
+                    int s = 200 + q * 5; double x = i + Own(c, s), z = j + Own(c, s + 1); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < (land.Heights[c] == 2 ? 1.12 : Turf.BEACH + .04) || !Flat(x, z, y, REACH, .085)) continue;
+                    double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (Crags.Turf(wx, wz, rock) < .05) continue;
+                    into.Add(new Lawn.Sprig { X = wx, Y = y, Z = wz, Size = (q < blades ? .52 : .66) + .36 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Kind = q < blades ? Lawn.GRASS : sort > .5 ? Lawn.BELL : Lawn.BUTTERCUP, Cell = inPatch, Crag = true });
+                }
+            }
             void Some(int kind, int n, int seed)
             {
                 // step U953: what is wide needs a wide level place, or it hangs over the edge of a ledge. A stone looks for one in five places of its cell

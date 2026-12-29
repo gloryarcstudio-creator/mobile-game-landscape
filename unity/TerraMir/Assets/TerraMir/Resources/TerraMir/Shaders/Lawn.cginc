@@ -30,7 +30,8 @@ void vert(inout appdata_full v, out Input o)
     float wave = sin(_Breeze * 1.9 - dot(root.xz, float2(.62, -.41))), gust = .55 + .45 * sin(_Breeze * .37 + dot(root.xz, float2(.09, .13)));
     float bend = (wave * .5 + .5) * gust + .16 * sin(_Breeze * 5.1 + root.x * 5 + root.z * 9);
     v.vertex.xyz += float3(.062, -.012, .034) * bend * up * up * tall;
-    o.green = Meadow(root.xz, v.color.r) * float3(.120, .497, .051); o.flower = saturate(v.texcoord.w - 2 * step(1.5, v.texcoord.w));
+    float crag = step(.02, frac(v.texcoord.w)) * step(frac(v.texcoord.w), .1);      // step U1114: the mountain turf is duller than the meadow (Land.shader, alpine)
+    o.green = Meadow(root.xz, v.color.r) * float3(.120, .497, .051) * lerp(1, float3(.97, .71, 1.03), crag); o.flower = saturate(v.texcoord.w - 2 * step(1.5, v.texcoord.w) - .05 * crag);
     #ifdef LEAVES
     o.card = v.texcoord1.xyz;
     #endif

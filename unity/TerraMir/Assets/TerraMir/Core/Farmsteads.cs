@@ -97,7 +97,8 @@ namespace TerraMir.Core
             }
             if (q.Hi[1] < .025 && q.Half(0) > .7 && q.Half(2) > 1)
             {
-                double[] grazed = C(.300, .390, .110); Wornground(m, x, z, q.Half(0) + .030, q.Half(2) + .020, .0125, grazed, turf, 9061, (a, b) => b < -.36); for (int k = 0; k < 7; k++) { double t = k / 6.0; Hoofprint(m, -1.42 + .55 * t + (k % 2 == 0 ? .05 : -.05), .0140, .10 + .85 * t, -.55, grazed); }
+                // step U1114: a pale mat lay over the whole paddock; the meadow itself is there now, trodden bare at the trough and under the rack
+                double[] bare = C(.400, .285, .140); foreach (var (a, b, wide, deep, seed) in new[] { (-1.36, 1.40, .30, .36, 9061), (-1.30, -.02, .38, .24, 9062) }) Wornground(m, a, b, wide, deep, .0125, bare, turf, seed, (u, v) => false); for (int k = 0; k < 5; k++) { double t = k / 4.0; Hoofprint(m, -1.46 + .24 * t + (k % 2 == 0 ? .05 : -.05), .0140, 1.20 + .36 * t, -.55, bare); }
                 for (int k = 0; k < 26; k++) { double a = x + (Sculpt.Dice(k, 9063) * 2 - 1) * q.Half(0) * .88, b = z + (Sculpt.Dice(k, 9064) * 2 - 1) * q.Half(2) * .90; Courtyard.Tuft(m, a, .0080, b, .030 + .026 * Sculpt.Dice(k, 9065), 3, k % 3 == 0 ? C(.42, .44, .12) : turf, 9066 + k); } return true;
             }
             // the fence
