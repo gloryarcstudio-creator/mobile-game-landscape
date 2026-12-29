@@ -57,14 +57,14 @@ namespace TerraMir.Core
 
         static double[] C(params double[] c) => c;
         static double[] Mix(double[] a, double[] b, double t) { t = Math.Max(0, Math.Min(1, t)); return C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }
-        static readonly double[] OAK = { .47, .25, .10 }, OAKDARK = { .20, .095, .035 }, BARK = { .19, .105, .05 }, CUT = { .66, .43, .20 }, STONE = { .56, .54, .48 }, STONEDARK = { .11, .115, .11 },
+        static readonly double[] OAK = { .47, .25, .10 }, OAKDARK = { .20, .095, .035 }, STONE = { .56, .54, .48 }, STONEDARK = { .11, .115, .11 },
             BRONZE = { .58, .33, .10 }, PATINA = { .085, .235, .19 }, DEEP = { .09, .085, .06 }, GOLD = { 1.0, .62, .10 }, GOLDDARK = { .50, .22, .02 };
 
         // under: how deep its foot goes into the ground, so that it does not hang in the air on a slope
         public const double DEEP_IN = .55;
         public static void Model(int k, List<double> pos, List<double> nor, List<double> col, List<int> tri, double under = .06)
         {
-            var s = LIST[k]; var m = new Sculpt(pos, nor, col, tri); if (s.Of == Statue.Stuff.Wood) Stump(m, s.Wide, s.Up, k, under); else Foot(m, s, under); int own = m.Count; if (s.Key == "st_dolphin") Wave(m, s);
+            var s = LIST[k]; var m = new Sculpt(pos, nor, col, tri); if (s.Of == Statue.Stuff.Wood) Herds.Treestump(m, s.Wide, s.Up, k, under); else Foot(m, s, under); int own = m.Count; if (s.Key == "st_dolphin") Herds.Leapwave(m, s.Up, .26, PATINA, C(.42, .62, .54));
             double co = Math.Cos(s.Pitch), si = Math.Sin(s.Pitch); double up = s.Up + (s.Key == "st_dolphin" ? .385 : 0) - (s.Key == "st_owl" ? -.02 * s.Size : 0);
             foreach (var part in s.Parts)
             {
@@ -96,23 +96,14 @@ namespace TerraMir.Core
         }
         static double[] Mul(double[] c, double f) => C(c[0] * f, c[1] * f, c[2] * f);
 
-        // a stump with its bark, two roots' worth of swelling at the ground and the rings of its cut
-        static void Stump(Sculpt m, double r, double high, int seed, double under)
-        {
-            const int N = 22, U = 5; int from = m.Count, first = m.Tri.Count; double R(double w, double t) => r * (1 + .05 * Math.Sin(3 * w + seed) + .16 * (1 - t) * (1 - t) * (.6 + .4 * Math.Cos(5 * w + seed)));
-            for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, t = Math.Max(0, (u - 1) / (U - 1.0)), rough = k % 2 == 0 ? 1 : .955, a = R(w, t) * rough; m.Corner(C(Math.Cos(w) * a, u == 0 ? -under : high * (u - 1) / (U - 1.0), Math.Sin(w) * a), C(Math.Cos(w), 0, Math.Sin(w)), BARK, (k % 2 == 0 ? 1.2 : .72) * (.8 + .3 * t)); }
-            for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } m.Light(from, first);
-            double[] rings = { 0, .16, .18, .34, .36, .54, .56, .74, .76, .93, .96, 1 }; int top = m.Count; for (int q = 0; q < rings.Length; q++) for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, a = R(w, 1) * rings[q] * (k % 2 == 0 || q < rings.Length - 2 ? 1 : .96); m.Corner(C(Math.Cos(w) * a, high + (q == rings.Length - 1 ? -.004 : 0), Math.Sin(w) * a), C(0, 1, 0), q >= rings.Length - 2 ? BARK : CUT, q >= rings.Length - 2 ? 1.1 : q % 4 == 1 || q % 4 == 2 ? .72 : 1); }
-            for (int q = 0; q + 1 < rings.Length; q++) for (int k = 0; k < N; k++) { int a = top + q * N + k, b = top + q * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); }
-        }
-
         // a step and a block of stone with cut edges
         static void Foot(Sculpt m, Statue s, double under)
         {
-            bool gold = s.Of == Statue.Stuff.Gold; var c = gold ? C(.035, .20, .21) : s.Of == Statue.Stuff.Stone ? C(.33, .27, .19) : C(.36, .33, .29); double low = Math.Min(.07, s.Up * .4);
-            Block(m, s.Wide + .055, s.Deep + .055, -under, low, .014, Mul(c, .88), 3); Block(m, s.Wide, s.Deep, low, s.Up - .035, .008, c, 5); Block(m, s.Wide + .024, s.Deep + .024, s.Up - .035, s.Up, .010, gold ? C(.60, .52, .38) : Mul(c, 1.16), 7);
+            bool gold = s.Of == Statue.Stuff.Gold; var c = gold ? C(.035, .20, .21) : s.Of == Statue.Stuff.Stone ? C(.440, .360, .250) : C(.450, .410, .350); double low = Math.Min(.07, s.Up * .4);
+            Herds.Plinth(m, s.Wide, s.Deep, s.Up, low, under, c, gold);
             // the plate with the name, on the side the animal looks to
-            double y0 = low + (s.Up - .035 - low) * .22, y1 = low + (s.Up - .035 - low) * .80, w = Math.Min(.12, s.Wide * .55); Plate(m, w, y0, y1, s.Deep + .006, gold ? GOLD : BRONZE, .9); Plate(m, w - .012, y0 + .010, y1 - .010, s.Deep + .010, gold ? GOLDDARK : DEEP, 1); Plate(m, w * .62, (y0 + y1) / 2 + .008, (y0 + y1) / 2 + .015, s.Deep + .013, gold ? GOLD : BRONZE, 1.1); Plate(m, w * .42, (y0 + y1) / 2 - .015, (y0 + y1) / 2 - .008, s.Deep + .013, gold ? GOLD : BRONZE, 1.1);
+            double y0 = low + .036, y1 = s.Up - .058, w = Math.Min(.12, s.Wide * .55), high = y1 - y0; var shine = gold ? GOLD : BRONZE; Plate(m, w, y0, y1, s.Deep + .006, shine, .9); Plate(m, w - .009, y0 + .007, y1 - .007, s.Deep + .010, gold ? GOLDDARK : DEEP, 1);
+            Plate(m, w * .62, y0 + high * .30, y0 + high * .37, s.Deep + .013, shine, 1.1); Plate(m, w * .42, y0 + high * .18, y0 + high * .25, s.Deep + .013, shine, 1.1); Herds.Pawprint(m, 0, y0 + high * .66, s.Deep + .011, high * .24, shine);
         }
         static void Plate(Sculpt m, double w, double y0, double y1, double z, double[] c, double light) { var n = C(0, 0, 1); int q = m.Corner(C(-w, y0, z), n, c, light); m.Corner(C(w, y0, z), n, c, light); m.Corner(C(w, y1, z), n, c, light); m.Corner(C(-w, y1, z), n, c, light); m.Face(q, q + 1, q + 2); m.Face(q, q + 2, q + 3); }
         internal static void Block(Sculpt m, double x, double z, double y0, double y1, double cut, double[] c, int seed)
@@ -121,18 +112,6 @@ namespace TerraMir.Core
             double[] P(int k, double y, double inn) => C((k == 0 || k == 3 ? -1 : 1) * (x - inn), y, (k < 2 ? -1 : 1) * (z - inn));
             for (int k = 0; k < 4; k++) { int e = (k + 1) % 4; double own = .94 + .10 * Sculpt.Dice(k, seed); Quad(P(k, y0, 0), P(e, y0, 0), P(e, y1 - cut, 0), P(k, y1 - cut, 0), own); Quad(P(k, y1 - cut, 0), P(e, y1 - cut, 0), P(e, y1, cut), P(k, y1, cut), 1.12); }
             int t = m.Count; for (int k = 0; k < 4; k++) m.Corner(P(k, y1, cut), C(0, 1, 0), c, 1.04); m.Face(t, t + 1, t + 2); m.Face(t, t + 2, t + 3);
-        }
-
-        // the wave the dolphin leaps from
-        static void Wave(Sculpt m, Statue s)
-        {
-            const int N = 20, U = 7; int from = m.Count, first = m.Tri.Count;
-            for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++)
-                {
-                    double w = 2 * Math.PI * k / N, t = (double)u / U, r = (.205 - .145 * Math.Pow(t, .7)) * (1 + .10 * Math.Sin(4 * w + 5 * t)), y = s.Up + .26 * t; var at = C(Math.Cos(w) * r, y, Math.Sin(w) * r - .13 * t * t - .02);
-                    m.Corner(at, C(Math.Cos(w), .3, Math.Sin(w)), Mix(PATINA, C(.42, .62, .54), t * .6 + .4 * Math.Max(0, Math.Sin(4 * w + 5 * t))));
-                }
-            for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } m.Light(from, first);
         }
 
         // the firebird's tail: a fan of long feathers, each with an eye

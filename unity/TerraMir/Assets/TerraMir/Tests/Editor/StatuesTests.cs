@@ -33,6 +33,8 @@ namespace TerraMir.Tests
                 Assert.AreEqual(1, Math.Sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]), 1e-3, s.Key + " normal"); for (int q = 0; q < 3; q++) Assert.IsTrue(c[i + q] >= 0 && c[i + q] <= 1, s.Key + " colour");
             }
             Assert.Less(low, 0, "it stands in the ground, not on it"); int corners = p.Count; p.Clear(); n.Clear(); c.Clear(); t.Clear(); Statues.Model(k, p, n, c, t, Statues.DEEP_IN); Assert.AreEqual(corners, p.Count); double deep = 9; for (int i = 1; i < p.Count; i += 3) deep = Math.Min(deep, p[i]); Assert.AreEqual(-Statues.DEEP_IN, deep, 1e-6, "on a slope its foot goes down into the ground"); Assert.Greater(high, .35, s.Key); Assert.Less(high, 1.3, s.Key);
+            // step U1068: what is under the animal is flat where it stands, and no heavier than the animal needs
+            Assert.Less(t.Count / 3, 13000, s.Key); double wide = 0; for (int i = 0; i < p.Count; i += 3) if (Math.Abs(p[i + 1] - s.Up) < .001 && Math.Abs(n[i + 1] - 1) < .001) wide = Math.Max(wide, Math.Abs(p[i])); Assert.Greater(wide, s.Wide * .85, s.Key);
             // the animal stands on its foot: something of it is no higher than the top of the foot, nothing hangs far below
             Assert.Greater(high, s.Up + .15, s.Key);
         }
