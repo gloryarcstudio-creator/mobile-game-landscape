@@ -47,6 +47,7 @@ Shader "TerraMir/Land"
   #include "Crag.cginc"
   #include "Litter.cginc"
   #include "Drifts.cginc"
+  #include "Bank.cginc"
   // Step U1085: heads of flowers on the turf seen from afar, one in a cell (dense: cells to a step) at most and in so many of them, red or blue; pixel: how wide a dot of the screen is there
   float3 Posy(float3 ground,float2 uv,float3 red,float reds,float many,float pixel,float dense)
   {
@@ -132,6 +133,9 @@ Shader "TerraMir/Land"
    foot=max(foot,lerp(-1.,(lobe-.47-.17*rock)*1.05+(blade-.5)*.40-across*1.45,smoothstep(1.2,2.2,climb))); grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
    stone*=1.-.30*wild*smoothstep(-.20,-.02,hang);
    float layer=noise452(float2(p.y*3.3+macro*2.6,(p.x-p.z)*.31+7.)); stone*=lerp(1.,lerp(float3(.88,.84,.83),float3(1.20,1.13,1.02),smoothstep(.22,.78,layer)),wall_);
+   // step U1126 (Bank.cginc): between the meadows it is a bank of earth with stones in it; the crags, the snow and the sands have walls of their own
+   float earth=wall_*(1.-smoothstep(.06,.40,rock))*(1.-smoothstep(.02,.30,snow))*(1.-smoothstep(.05,.30,drySand));
+   UNITY_BRANCH if(earth>.01 && face>.02) stone=lerp(stone,Bank(p,grit/.41,rise,lobe,blade,macro,dot_)*(1.-.30*wild*smoothstep(-.20,-.02,hang)),earth);
    turf*=1.-.22*grown*face;
    bare=lerp(Fray(bare,-tufts*.55),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist

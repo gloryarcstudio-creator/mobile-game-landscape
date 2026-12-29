@@ -30,7 +30,9 @@ Shader "TerraMir/Stone"
             float3 w = pow(abs(n), 4); w /= max(.0001, w.x + w.y + w.z);
             float3 mineral = tex2D(_MainTex, p.zy * .52).rgb * w.x + tex2D(_MainTex, p.xz * .52 + .37).rgb * w.y + tex2D(_MainTex, p.xy * .52).rgb * w.z;
             float light = dot(mineral, float3(.3, .5, .2));
-            float3 stone = lerp(mineral, light * float3(1.06, 1.1, 1.12), max(rock * .75, _Grey)) * i.color.rgb * float3(1.05, 1.07, 1.06);
+            // step U1126: the banks between the meadows are of earth with grey stones in it, and what lies on the meadows is of that stone; in the dry lands it stays as red as the rock there
+            float3 local = lerp(mineral, light * float3(1.13, 1.02, .87), saturate(meadow * 1.4) * .80);
+            float3 stone = lerp(local, light * float3(1.06, 1.1, 1.12), max(rock * .75, _Grey)) * i.color.rgb * float3(1.05, 1.07, 1.06);
             float top = n.y + (light - .42) * .9;
             float moss = smoothstep(.58, .86, top) * meadow * smoothstep(1.35, 1.7, p.y) * smoothstep(-.35, .5, sin(p.x * 2.7 + 1.3 * sin(p.z * 2.1)) + sin(p.z * 3.1 + p.x));
             stone = lerp(stone, float3(.17, .36, .045) * (.55 + light), moss * .78);
