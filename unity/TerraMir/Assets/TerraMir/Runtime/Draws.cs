@@ -7,7 +7,7 @@ using TerraMir.Core;
 
 namespace TerraMir
 {
-    public static class Draws
+    public static partial class Draws
     {
         public static Notebook Book { get; private set; }
         public static bool Watching;
@@ -32,7 +32,7 @@ namespace TerraMir
         internal static void Sweep<T>(Dictionary<Mesh, T> of) { gone.Clear(); foreach (var m in of.Keys) if (m == null) gone.Add(m); foreach (var m in gone) of.Remove(m); gone.Clear(); }
         public static void Sweep()
         {
-            Sweep(wanted); Sweep(hewn); Sweep(winged); Sweep(shapes); Distant.Sweep(); Gaits.Forget();
+            Sweep(wanted); Sweep(hewn); Sweep(winged); Sweep(shapes); Prune(); Distant.Sweep(); Gaits.Forget();
             if (Flames != null) Flames.Sweep(); if (Puffs != null) Puffs.Sweep(); if (Drops != null) Drops.Sweep(); if (Ripples != null) Ripples.Sweep();
         }
 
@@ -209,6 +209,7 @@ namespace TerraMir
         static readonly Matrix4x4[] single = new Matrix4x4[1];
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
+            if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, n, null, cast, receive);      // step U1111
             if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n);
             if (n > 0 && Around != null && Carpets.Ground != null && Stands(mesh, out var body) && body.Lies)      // step U1101: each of them lies on ground of its own
             {
@@ -258,6 +259,7 @@ namespace TerraMir
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
+            if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, null, cast, receive);      // step U1111
             if (Forge.Lens) Forge.Wake(mesh); var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break; if (Around != null && Stands(mesh, out var body)) for (int k = 0; k < at.Count; k++) Stand(body, at[k]);
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
@@ -281,6 +283,7 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
+            if (Twigged(mesh, mat) is Mesh green) One(green, at, Twigs, layer, cam, 0, null, cast, receive);      // step U1111
             if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;

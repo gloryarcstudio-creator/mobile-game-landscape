@@ -16,19 +16,26 @@ namespace TerraMir.Core
         const double SPAN = .42;                                          // how large that picture is
         static bool Green(List<double> c, int k) => c[k * 3 + 1] > 1.2 * c[k * 3] && c[k * 3 + 1] > 1.35 * c[k * 3 + 2];
 
+        const double BETWEEN = .80;
+        // the leaves of a crown that lie in the sun are nearly yellow
+        static bool Leafy(List<double> c, int k) => c[k * 3 + 1] > 1.02 * c[k * 3] && c[k * 3 + 1] > 1.35 * c[k * 3 + 2];
+
         // how far to the side the leaf reaches so far along it, a share of the blade's
         static readonly double[] LOW = { .24, .86 }, HIGH = { .60, .84 };
 
         // the blades heard since Listen among these corners; which corners lie where on the picture of a leaf, or (Pale) on that of the leaves
-        public static Barks.Coat Refine(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        // twigs: they grow on the crowns and bushes instead of these leaves (step U1111); the corners of those that are gone stay behind
+        public static Barks.Coat Refine(List<double> pos, List<double> nor, List<double> col, List<int> tri, Greenery twigs = null)
         {
-            var all = heard; heard = null; if (all == null) return null; var mine = new Dictionary<int, int>(); var coat = new Barks.Coat();
+            var all = heard; heard = null; if (all == null) return null; var mine = new Dictionary<int, int>(); var coat = new Barks.Coat(); var crowns = twigs == null ? null : new Dictionary<int, int>(); int next = -1, many = 0; (int at, int many) ball = default; var balls = new List<(int at, int many)>();
             foreach (var (of, at, hearts) in all)
             {
-                if (!ReferenceEquals(of, pos) || at + Math.Max(hearts, 4) > pos.Count / 3 || !Green(col, at)) continue; if (hearts == 0) { mine[at] = -1; continue; }
+                if (ReferenceEquals(of, pos)) { if (hearts > 0) { next = at + hearts; many = 0; ball = (at, hearts); } else if (at == next) next += 4; else next = -1; }      // the leaves of a crown come right after its heart
+                if (!ReferenceEquals(of, pos) || at + Math.Max(hearts, 4) > pos.Count / 3 || !Green(col, at) && !(crowns != null && next >= 0 && Leafy(col, ball.at))) continue; if (hearts == 0) { if (crowns != null && next >= 0 && Leafy(col, ball.at)) { if (many == 0) balls.Add(ball); crowns[at] = many++; } else if (!Green(col, at)) continue; mine[at] = -1; continue; } if (!Green(col, at)) continue;
                 double w = at * 2.39996, co = Math.Cos(w) / SPAN, si = Math.Sin(w) / SPAN; for (int k = at; k < at + hearts; k++) coat.Add(k, pos[k * 3] * co + pos[k * 3 + 2] * si + pos[k * 3 + 1] * .30 / SPAN, pos[k * 3 + 1] * .95 / SPAN + (pos[k * 3 + 2] * co - pos[k * 3] * si) * .45, true);
             }
             for (int t = 0; t + 5 < tri.Count; t += 3) { int k = tri[t]; if (mine.ContainsKey(k) && tri[t + 1] == k + 2 && tri[t + 2] == k + 1 && tri[t + 3] == k && tri[t + 4] == k + 1 && tri[t + 5] == k + 3) mine[k] = t; }
+            if (crowns != null && crowns.Count > 0) { var own = new HashSet<int>(); foreach (var (of, at, hearts) in all) if (ReferenceEquals(of, pos)) for (int k = 0; k < Math.Max(hearts, 4); k++) own.Add(at + k); Grow(twigs, crowns, mine, own, balls, pos, nor, col, tri); }
             foreach (var (a, t) in mine)
             {
                 if (t < 0) continue; int e = a + 1, l = a + 2, r = a + 3; double[] At(int k) => new[] { pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2] }; double[] foot = At(a), tip = At(e), left = At(l), right = At(r), along = Sculpt.Less(tip, foot), side = Sculpt.Less(left, right); for (int i = 0; i < 3; i++) side[i] *= .5;
@@ -41,7 +48,20 @@ namespace TerraMir.Core
                 tri[t] = a; tri[t + 1] = l; tri[t + 2] = mid; tri[t + 3] = a; tri[t + 4] = mid; tri[t + 5] = r; foreach (int k in new[] { l, l2, mid, l2, e, mid, r, mid, r2, r2, mid, e }) tri.Add(k);
                 coat.Add(a, .5, .02); coat.Add(e, .5, .98); coat.Add(mid, .5, .45); coat.Add(l, .5 - .48 * LOW[1], LOW[0]); coat.Add(r, .5 + .48 * LOW[1], LOW[0]); coat.Add(l2, .5 - .48 * HIGH[1], HIGH[0]); coat.Add(r2, .5 + .48 * HIGH[1], HIGH[0]);
             }
-            return coat.At.Count == 0 ? null : coat;
+            if (crowns != null && crowns.Count > 0) tri.RemoveAll(k => k < 0); return coat.At.Count == 0 ? null : coat;
+        }
+
+        // step U1111: a twig in the place of every third leaf of a crown, and the two beside it go; where one would cover a blossom or a fruit, it lies close to the crown. The ball under them is darker, for more of it is seen
+        static void Grow(Greenery twigs, Dictionary<int, int> crowns, Dictionary<int, int> mine, HashSet<int> own, List<(int at, int many)> balls, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var bare = new Greenery.Bare(pos, col, k => own.Contains(k) || Green(col, k)); double[] Of(List<double> l, int k) => new[] { l[k * 3], l[k * 3 + 1], l[k * 3 + 2] };
+            foreach (var (at, many) in balls) for (int k = at * 3; k < (at + many) * 3; k++) col[k] *= BETWEEN;
+            // a crown in blossom has more of them, for those that lie close are smaller
+            var under = new HashSet<int>(); var thick = new HashSet<int>(); int ball = -1; foreach (var (a, k) in crowns) { if (k == 0) ball = a; if (bare.Under(Of(pos, a), Of(pos, a + 1), Sculpt.Unit(Of(nor, a)))) { under.Add(a); thick.Add(ball); } }
+            foreach (var (a, k) in crowns)
+            {
+                if (k == 0) ball = a; int t = mine[a]; if (t < 0) continue; double[] foot = Of(pos, a), tip = Of(pos, a + 1), n = Sculpt.Unit(Of(nor, a)); if (k % (thick.Contains(ball) ? 2 : Greenery.EVERY) == 0) twigs.Twig(foot, tip, n, Of(col, a), under.Contains(a)); mine[a] = -1; for (int q = 0; q < 6; q++) tri[t + q] = -1;
+            }
         }
     }
 }

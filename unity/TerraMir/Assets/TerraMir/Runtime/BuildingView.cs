@@ -85,7 +85,13 @@ namespace TerraMir
         bool Land(GameObject go, bool wait)
         {
             if (!making.TryGetValue(go, out var k)) return true; Ask(k); if (!wait && !k.Job.Done) return false; making.Remove(go); if (!Hands.Need(k.Job)) return true;
-            var m = go.GetComponent<MeshFilter>().sharedMesh; k.S.Into(m); Slim.Later(m); if (k.Lit.Count > 0) lights[go] = k.Lit; return true;
+            var m = go.GetComponent<MeshFilter>().sharedMesh; k.S.Into(m); Slim.Later(m); Foliate(go, m); if (k.Lit.Count > 0) lights[go] = k.Lit; return true;
+        }
+
+        // step U1111: the twigs of its trees are drawn by an object of their own that comes and goes with it
+        static void Foliate(GameObject go, Mesh m)
+        {
+            if (!(Draws.Green(m) is Mesh green) || Draws.Twigs == null) return; var its = new GameObject("Twigs"); its.transform.SetParent(go.transform, false); its.AddComponent<MeshFilter>().sharedMesh = green; var mr = its.AddComponent<MeshRenderer>(); mr.sharedMaterial = Draws.Twigs; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
         }
 
         // step U696: soft light on what is round (Core/Creases); LandView turns it on for the U455 island

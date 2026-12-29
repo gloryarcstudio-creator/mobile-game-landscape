@@ -23,7 +23,7 @@ namespace TerraMir
         internal static Mesh Copy(Mesh mesh, Color[] c)
         {
             var made = new Mesh { name = mesh.name, indexFormat = mesh.indexFormat }; made.vertices = mesh.vertices; made.normals = mesh.normals; made.colors = c; var uv = mesh.uv; if (uv.Length == c.Length) made.uv = uv;
-            var on = new List<Vector4>(); mesh.GetUVs(1, on); if (on.Count == c.Length) made.SetUVs(1, on); made.triangles = mesh.triangles; made.bounds = mesh.bounds; return made;
+            var on = new List<Vector4>(); mesh.GetUVs(1, on); if (on.Count == c.Length) made.SetUVs(1, on); made.triangles = mesh.triangles; made.bounds = mesh.bounds; Draws.Wear(made, mesh); return made;
         }
 
         // what can be painted on this building, or null

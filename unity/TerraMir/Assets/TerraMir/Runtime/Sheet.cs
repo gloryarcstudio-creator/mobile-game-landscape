@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace TerraMir
 {
-    public sealed class Sheet
+    public sealed partial class Sheet
     {
         public string name = "";
         public Vector3[] vertices = Array.Empty<Vector3>(), normals = Array.Empty<Vector3>(); public Color[] colors = Array.Empty<Color>(); public Vector2[] uv = Array.Empty<Vector2>(); public int[] triangles = Array.Empty<int>();
@@ -28,7 +28,7 @@ namespace TerraMir
         public void Into(Mesh m)
         {
             m.Clear(); m.indexFormat = vertices.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16; m.vertices = vertices; if (normals.Length > 0) m.normals = normals; if (colors.Length > 0) m.colors = colors;
-            if (snow != null) m.SetUVs(0, new List<Vector4>(snow)); else if (uv.Length > 0) m.uv = uv; if (on.Length > 0) m.SetUVs(1, new List<Vector4>(on)); m.triangles = triangles; m.RecalculateBounds();
+            if (snow != null) m.SetUVs(0, new List<Vector4>(snow)); else if (uv.Length > 0) m.uv = uv; if (on.Length > 0) m.SetUVs(1, new List<Vector4>(on)); m.triangles = triangles; m.RecalculateBounds(); Draws.Wear(m, Green);
         }
     }
 }

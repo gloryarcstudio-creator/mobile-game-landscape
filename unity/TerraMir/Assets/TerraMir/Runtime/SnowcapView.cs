@@ -21,7 +21,7 @@ namespace TerraMir
         {
             if (!clads || mesh == null || Raw.Contains(mesh)) return mesh; if (snowed.TryGetValue(mesh, out var made)) return made; if (!mesh.isReadable) return snowed[mesh] = mesh;
             // step U1082: the snow is laid beside the game, and the model stands bare for the few frames that takes
-            if (!whitening.TryGetValue(mesh, out var w)) { var of = Sheet.Of(mesh); var it = w = new Whitening(); it.Job = Hands.Begin(mesh.name, () => it.White = Whitened(of, below, house, fire)); whitening[mesh] = w; }
+            if (!whitening.TryGetValue(mesh, out var w)) { var of = Sheet.Of(mesh); if (Draws.Green(mesh) is Mesh twigs) of.Green = Sheet.Of(twigs); var it = w = new Whitening(); it.Job = Hands.Begin(mesh.name, () => it.White = Whitened(of, below, house, fire)); whitening[mesh] = w; }
             if (Forge.Beside && !Forge.Lens && !w.Job.Done) return mesh; whitening.Remove(mesh); Hands.Need(w.Job); return snowed[mesh] = w.White == null ? mesh : w.White.Build();
         }
         // the same model with snow on it; null: nothing of it keeps snow. ground: how high it stands, in a model that is not drawn round its own foot
@@ -31,7 +31,7 @@ namespace TerraMir
             var v = mesh.vertices; var d = mesh.normals; var pos = new float[v.Length * 3]; var nor = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { pos[k * 3] = v[k].x; pos[k * 3 + 1] = v[k].y - ground; pos[k * 3 + 2] = v[k].z; nor[k * 3] = d[k].x; nor[k * 3 + 1] = d[k].y; nor[k * 3 + 2] = d[k].z; }
             var col = mesh.colors; var way = new List<Vector4>(); mesh.GetOn(way); bool[] leaf = null; if (way.Count == v.Length && col.Length == v.Length) { leaf = new bool[v.Length]; for (int k = 0; k < v.Length; k++) leaf[k] = way[k].w >= 1 && (!house || way[k].z != Cladding.NONE) && col[k].g > 1.3f * col[k].r && col[k].g > 1.6f * col[k].b; }      // step U965: Leaf has marked them; step U1050: a green tile is none, the leaves of a house wear the picture of one (Core/Leafage)
             var on = Snowcaps.Lie(pos, nor, mesh.triangles, below, leaf); if (on == null) return null; if (fire != null) Snowcaps.Melt(pos, on, new double[] { fire.Value.x, fire.Value.y, fire.Value.z }, .21); var to = new List<Vector4>(v.Length); for (int k = 0; k < v.Length; k++) to.Add(new Vector4(uv[k].x, uv[k].y, on[k], 0));
-            var n = new Vector3[d.Length]; for (int k = 0; k < n.Length; k++) n[k] = new Vector3(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var made = new Sheet { name = mesh.name, vertices = v, normals = n, colors = col, triangles = mesh.triangles }; if (way.Count == v.Length) made.SetOn(way); made.SetSnow(to); return made;
+            var n = new Vector3[d.Length]; for (int k = 0; k < n.Length; k++) n[k] = new Vector3(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var made = new Sheet { name = mesh.name, vertices = v, normals = n, colors = col, triangles = mesh.triangles }; if (way.Count == v.Length) made.SetOn(way); made.SetSnow(to); made.Green = mesh.Green?.Frosted(); return made;
         }
         internal void Cap(Mesh of, Sheet white) { Thaw(of); snowed[of] = white == null ? of : white.Build(); }      // step U1082: made beside the game
         // the painted model it was made of goes

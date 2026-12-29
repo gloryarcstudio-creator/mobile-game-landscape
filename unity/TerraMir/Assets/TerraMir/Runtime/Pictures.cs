@@ -71,7 +71,7 @@ namespace TerraMir
             cmd.SetViewProjectionMatrices(view, proj);
             if (stands && dark == null) { dark = new Material(mat); dark.SetFloat("_Shade", .2f); }
             if (stands) cmd.DrawMesh(mesh, shade, dark, 0, 0);
-            cmd.DrawMesh(mesh, Matrix4x4.identity, mat, 0, 0);
+            cmd.DrawMesh(mesh, Matrix4x4.identity, mat, 0, 0); if (Draws.Green(mesh) is Mesh twigs && Draws.Twigs != null) cmd.DrawMesh(twigs, Matrix4x4.identity, Draws.Twigs, 0, 0);      // step U1111
             Graphics.ExecuteCommandBuffer(cmd);
             cmd.Release();
             var rt = new RenderTexture(side, side, 0, RenderTextureFormat.ARGB32) { name = "Preview " + key };
@@ -90,7 +90,7 @@ namespace TerraMir
         // Step U834: where to look from, so that the thing and its shadow just fill the picture: by its own corners, not by the box round it
         static Vector3 Stand(Mesh mesh, Bounds b, Quaternion rot, Matrix4x4 shade, bool steady, bool boxed)
         {
-            const float FULL = .95f; float tan = Mathf.Tan(FIELD * .5f * Mathf.Deg2Rad) * FULL; var back = Quaternion.Inverse(rot); Vector3[] all = mesh.isReadable && !steady && !boxed ? mesh.vertices : null;
+            const float FULL = .95f; float tan = Mathf.Tan(FIELD * .5f * Mathf.Deg2Rad) * FULL; var back = Quaternion.Inverse(rot); Vector3[] all = mesh.isReadable && !steady && !boxed ? mesh.vertices : null; if (all != null && Draws.Green(mesh) is Mesh twigs) { int n = all.Length; var more = twigs.vertices; System.Array.Resize(ref all, n + more.Length); more.CopyTo(all, n); }
             if (steady) { all = new Vector3[32]; float wide = Mathf.Max(b.extents.x, b.extents.z); for (int k = 0; k < 32; k++) all[k] = new Vector3(b.center.x + wide * Mathf.Cos(k * Mathf.PI / 8), k < 16 ? b.min.y : b.max.y, b.center.z + wide * Mathf.Sin(k * Mathf.PI / 8)); }
             if (all == null || all.Length == 0) { all = new Vector3[8]; for (int k = 0; k < 8; k++) all[k] = b.center + Vector3.Scale(b.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); }
             // a corner at x, z of the view is inside when |x − cx| ≤ (z − cz) tan: the four edges of the picture, each pushed out to the farthest corner
