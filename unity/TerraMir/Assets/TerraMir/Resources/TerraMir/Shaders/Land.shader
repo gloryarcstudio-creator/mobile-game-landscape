@@ -46,6 +46,7 @@ Shader "TerraMir/Land"
   float4 Luck(float2 p) { float4 q=frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
   #include "Crag.cginc"
   #include "Litter.cginc"
+  #include "Drifts.cginc"
   // Step U1085: heads of flowers on the turf seen from afar, one in a cell (dense: cells to a step) at most and in so many of them, red or blue; pixel: how wide a dot of the screen is there
   float3 Posy(float3 ground,float2 uv,float3 red,float reds,float many,float pixel,float dense)
   {
@@ -135,6 +136,7 @@ Shader "TerraMir/Land"
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
    float3 ground=lerp(turf,stone,bare);
    float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
+   UNITY_BRANCH if(snow>.3 && face<.5) powder=lerp(powder,Drifts(powder,uv,macro,lobe,blade,dot_),smoothstep(.3,.8,snow)*(1.-smoothstep(.1,.5,face)));      // step U1116
    // Step U1073: on a terrace's wall the snow hangs over the edge as a thick cap with a shaded rim, a drift leans at the foot, and between them stands bare stone in layers. It was a grey sheet.
    float cap=(lobe-.32)*.78+(macro+.1)*.25-(1.-rise)*1.05+.07, drift=(.50-lobe)*.62+.06-across*1.05, lying=wall_*max(smoothstep(-.015,.02,cap),smoothstep(-.03,.05,drift));
    powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70*(1.-lying*.8));
@@ -160,10 +162,11 @@ Shader "TerraMir/Land"
    // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
    shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
    // in the dry lands sand trickles over the edge of a terrace and lies at its foot, and the wall between is bare sandstone (step U1075; it was half of each everywhere)
+   sand=lerp(sand,dot(sand,float3(.34,.33,.33))*float3(1.10,1.02,.92),smoothstep(.05,.5,zones.b)*.88);      // step U1116: under the snow the beach is pale too, no orange rim round a white land
    float beach=shore, naked=(1.-lying)*smoothstep(.06,.30,face); shore=max(shore,drySand*(1.-lerp(face*.45,naked,wall_)));
    ground=lerp(ground,stone,naked*wall_*smoothstep(.10,.45,drySand));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
-   shore*=1.-snow*smoothstep(.95,1.35,p.y);
+   float cold=snow*smoothstep(.95,1.35,p.y); shore*=1.-Crisp(cold,(lobe-.5)*.70+(blade-.5)*.40+macro*.55);
    ground=lerp(ground,sand,shore);
    // Step U983: a field of flowers (Core/Glades) from too far for single ones. Whole flowers, never a tint: red over green is brown. Step U1085: heads of flowers, each with its petals, its heart and its shade
    // on the turf, where flat blots of colour lay; they come as those of Core/Lawn go (Lawn.cginc), and the farther they are the wider, never thinner than a dot

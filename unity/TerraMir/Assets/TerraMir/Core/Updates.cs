@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1116, "@paw", "Следы на снегу", "Ветер намёл низкие сугробы, по снегу тянутся следы лисы и лося, а берег снежной земли побелел."),
             New(1115, "@land", "Под деревьями джунглей", "В джунглях появились тёмные влажные ложбинки, мох, опавшие листья и лепестки цветов."),
             New(1114, "@land", "Трава в горах", "Между горными плитами растёт низкая трава, в ней колокольчики и лютики, а в загоне у конюшни снова луг."),
             New(1113, "@land", "Горные луга", "Каменистые земли больше не жёлтые: там серые плиты со мхом в трещинах и низкая горная трава."),
