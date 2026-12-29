@@ -98,7 +98,11 @@ Shader "TerraMir/Land"
    turf=lerp(float3(.14,.49,.082),turf, .68+.32*detail);
    turf*=Meadow(uv,jungle)*fine.x;                      // step U739
    mineral*=fine.y;
-   turf=lerp(turf,mineral*float3(.74,.82,.77),rock*.82);
+   float lobe=noise452(uv*3.1+float2(11.,3.)), blade=noise452(uv*8.3);
+   // Step U1092: where the meadows end at the foot of the crags grass and stone were one half each of the same dot, a sheet of olive marble. Now the stone comes out of the turf in plates, few and small at first,
+   // and the last of the turf lies between them in cushions, a little shade at their edge.
+   float plate=Crisp(rock,(lobe-.5)*1.15+(blade-.5)*.42+macro*.8+(dot(mineral,float3(.33,.34,.33))-.41)*.9); plate=lerp(plate,smoothstep(0.,1.,(plate-.5)*2.8+.5+(1.-fine.x)*1.6),near); float rim=plate*(1.-plate)*4.;
+   turf=lerp(turf*(1.-.16*rim),mineral*float3(.74,.82,.77)*(1.-.20*rim),plate*lerp(.90,.82,rock));
    float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock);
    // A warm sediment band along the lower terraces and cooler stone on the upper headlands.
    float strata = .5+.5*sin(p.y*4.6+.7*sin(p.x*.62-p.z*.41));
@@ -109,7 +113,6 @@ Shader "TerraMir/Land"
    float brow=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across))); stone*=brow;
    float tips = smoothstep(.18,.70,upright)*(1.-smoothstep(.76,.97,upright));
    float bare=saturate(face-tips*(.083+.083*macro));
-   float lobe=noise452(uv*3.1+float2(11.,3.)), blade=noise452(uv*8.3);
    float tufts=((turf.g-.30)*1.9+(lobe-.5)*1.15+(blade-.5)*.75)*detail;
    // Step U1072: a wall was one brown sheet from end to end. The turf hangs down it in tongues, here longer and there shorter (what is noise on the map runs down a wall in stripes), moss grows at its foot, and
    // the stone lies in lighter and darker layers.
