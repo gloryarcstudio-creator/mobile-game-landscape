@@ -340,6 +340,12 @@ namespace TerraMir
             float high = m.bounds.max.y; if (!b.Done && clads && WorkOf(m, b.T).Site is Worksite w) high = (float)w.Top(w.At(b.Prog, Larger(b))); else if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
 
+        // step U1088: half of its width and depth, for the dust that rolls out from under it (OvationView)
+        public bool Reach(Building b, out float x, out float z)
+        {
+            x = z = 1; string called = NameOf(b); if (called == null || !Ready(called, out var m)) return false; x = Mathf.Clamp(m.bounds.extents.x, .5f, 3); z = Mathf.Clamp(m.bounds.extents.z, .5f, 3); return true;
+        }
+
         // step U969: the crowns of the trees that belong to a building, for ViewLine
         public void Into(ViewLine sight)
         {
