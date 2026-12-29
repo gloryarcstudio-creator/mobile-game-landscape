@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1108, "@land", "Камни на склоне", "Валуны и груды камней лежат по наклону земли и больше не висят краем над водой и обрывом."),
             New(1107, "@land", "Кромка прибоя", "На берегу кружевная пена и мокрый песок, а жители и дети больше не стоят в море по пояс."),
             New(1106, "@paw", "Жители бухты", "Садовые угри, актинии, португальский кораблик, морская змея и водомерка нарисованы заново."),
             New(1105, "@paw", "Риф в бухте", "В бухте у Дымной горы вырос риф: на камнях кусты, столы, веера и губки, а рыбки проплывают над ними."),

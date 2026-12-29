@@ -22,6 +22,7 @@ namespace TerraMir.Core
             public double Rot;       // turn around y, radians (three.js rotation.y)
             public double Scale;
             public int Cell;
+            public double A, B;      // how much it rises along x and z: a heap of stones on a slope (step U1108, Core/Scree)
         }
 
         // The tree kind of cell c: bayRegion of the cell's corner, and in meadows a third are birches,
@@ -47,7 +48,13 @@ namespace TerraMir.Core
             int i = c % land.W, j = c / land.W;
             double r1 = Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = Hash(i + 13, j + 29);
             double x = land.StandX(i, j, r1), z = land.StandZ(i, j, r2);
-            return new Inst { X = x + Wdx(x, z), Y = land.SampleY(x, z) - .012, Z = z + Wdz(x, z), Rot = r3 * 6.28, Scale = (.85 + r3 * .4) * scaleMul, Cell = c };
+            var at = new Inst { X = x + Wdx(x, z), Y = land.SampleY(x, z) - .012, Z = z + Wdz(x, z), Rot = r3 * 6.28, Scale = (.85 + r3 * .4) * scaleMul, Cell = c };
+            return land.Scree != null && land.Obj[c] == T_BOULDER ? Lying(land, at, .85 + r3 * .4) : at;
+        }
+        // step U1108: a boulder lies on its slope with all its stones; one that shrinks away stays as it lay
+        static Inst Lying(LandShape land, Inst at, double whole)
+        {
+            var s = land.Scree.Lying(at.Cell, new Scree.Stone { Kind = StoneKind(land, at.Cell), X = at.X, Y = at.Y, Z = at.Z, Rot = at.Rot, Size = whole }); at.X = s.X; at.Y = s.Y; at.Z = s.Z; at.Rot = s.Rot; at.A = s.A; at.B = s.B; return at;
         }
 
         // step U874: where that stands, on the drawn map: trees, bushes and stones stand a little beside the middle of their cell, everything else in it. The ring of a touch lies there
@@ -92,7 +99,7 @@ namespace TerraMir.Core
         {
             double sc = Math.Max(.001, 1 - d.T);
             if (d.Type == T_TREE) { at = Place(land, d.C, sc * land.Young(d.C)); return TreeZone(d.C, land.W, land.ArtRevision); }
-            if (d.Type == T_BOULDER) { at = Place(land, d.C, sc); return land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"; }
+            if (d.Type == T_BOULDER) { at = Place(land, d.C, sc); if (land.Scree != null && land.Obj[d.C] != T_BOULDER) at = Lying(land, at, at.Scale / sc); return land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"; }
             at = Place(land, d.C, sc * 1.15); return Picked(land, d.C);
         }
         // a bush without its berries: that of its land (step U963)

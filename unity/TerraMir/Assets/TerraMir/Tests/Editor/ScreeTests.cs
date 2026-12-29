@@ -40,6 +40,42 @@ namespace TerraMir.Tests
             var s = land.Scree = Box(); s.Lay(1, new List<Scree.Stone>()); Assert.AreEqual(1, s.Count); s.Lay(0, new List<Scree.Stone>()); Assert.AreEqual(0, s.Count); Assert.AreEqual(0, land.Kerb(i + .5, j + .5)); Assert.IsTrue(s.Knows("boulder")); Assert.IsFalse(s.Knows("bench"));
         }
 
+        // step U1108: three blocks like boxes, each its own piece: one in the middle, two beside it
+        static void Heap(Scree s, string kind)
+        {
+            var pos = new List<float>(); var tri = new List<int>(); foreach (var (x, z, h) in new[] { (0f, 0f, .3f), (.42f, .1f, .16f), (-.3f, -.36f, .14f) })
+            {
+                int from = pos.Count / 3; for (int k = 0; k < 8; k++) { pos.Add(x + (k % 2 * 2 - 1) * h); pos.Add(k / 4 * h * 1.6f); pos.Add(z + (k / 2 % 2 * 2 - 1) * h); }
+                foreach (int k in new[] { 0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7, 0, 4, 1, 1, 4, 5, 2, 3, 6, 3, 7, 6, 0, 2, 4, 2, 6, 4, 1, 5, 3, 3, 5, 7 }) tri.Add(from + k);
+            }
+            s.Add(kind, pos.ToArray(), tri.ToArray());
+        }
+
+        [Test]
+        public void AHeapHasTheGroundUnderEachOfItsStones()
+        {
+            var s = new Scree(land); foreach (string kind in new[] { "cragA", "cragB", "cragC", "bluff" }) Heap(s, kind); int all = 0, hung = 0, went = 0;
+            foreach (var d in HeadlandPlanting.Sample(land, lands).Where(d => s.Knows(d.Kind)))
+            {
+                var was = new Scree.Stone { Kind = d.Kind, X = d.X, Y = d.Y, Z = d.Z, Rot = d.Turn, Size = d.Size }; var now = s.Seat(was); all++; if (s.Hangs(was) > Scree.GAP) hung++; else Assert.AreEqual(was, now, "what lies well stays as it is");
+                Assert.LessOrEqual(s.Hangs(now), Scree.GAP + 1e-9, $"{d.Kind} at {d.X:0.00}, {d.Z:0.00}"); Assert.LessOrEqual(Math.Sqrt(now.A * now.A + now.B * now.B), Scree.LEANS + 1e-9); double far = Math.Sqrt((now.X - d.X) * (now.X - d.X) + (now.Z - d.Z) * (now.Z - d.Z)); Assert.LessOrEqual(far, Scree.STEP * 2.9); if (far > 0) went++;
+                TerraMath.Unwarp(now.X, now.Z, out double u, out double v); int c = land.Idx((int)Math.Floor(u), (int)Math.Floor(v)); Assert.AreEqual(0, land.Bld[c]);
+            }
+            Assert.Greater(all, 40); Assert.Greater(hung, all / 4, "without that they hung"); Assert.Greater(went, 5);
+        }
+
+        [Test]
+        public void ABoulderOfTheMapLiesTheSameForAllWhoAsk()
+        {
+            var s = new Scree(land); foreach (string kind in new[] { "boulder", "graniteBoulder", "snowBoulder" }) Heap(s, kind); int leans = 0; var before = Enumerable.Range(0, land.N).Where(c => land.Obj[c] == Flora.T_BOULDER).ToDictionary(c => c, c => Flora.Place(land, c, 1)); land.Scree = s; Assert.Greater(before.Count, 20);
+            foreach (var (c, was) in before)
+            {
+                var at = Flora.Place(land, c, 1); Assert.AreEqual(at, Flora.Place(land, c, 1)); Assert.AreEqual(at.X, Flora.Place(land, c, .5).X, "while it shrinks away too"); Assert.AreEqual(was.Scale * .5, Flora.Place(land, c, .5).Scale, 1e-9); if (at.A != 0 || at.B != 0) leans++;
+                var foot = Flora.Foot(land, c); Assert.AreEqual(at.X, foot.X); Assert.AreEqual(at.Z, foot.Z);
+            }
+            Assert.Greater(leans, 5); s.Lay(0, before.Keys.Select(c => Flora.Place(land, c, 1)).Select(p => new Scree.Stone { Kind = "boulder", X = p.X, Y = p.Y, Z = p.Z, Rot = p.Rot, Size = p.Scale, A = p.A, B = p.B })); Assert.AreEqual(before.Count, s.Count);
+        }
+
         [Test]
         public void AWayRoundAStoneMayBeLongerThanRoundABush()
         {

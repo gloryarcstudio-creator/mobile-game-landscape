@@ -246,7 +246,13 @@ namespace TerraMir
 
         // Unity matrix for a placed object: the prototype's rotation.y turns the other way once z is mirrored
         public static Matrix4x4 ToMatrix(Flora.Inst p) =>
-            Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(0, -(float)(p.Rot * Mathf.Rad2Deg), 0), Vector3.one * (float)p.Scale);
+            Slanted(LandView.ToWorld(p.X, p.Y, p.Z), p.Rot, p.Scale, p.A, p.B);
+        // step U1108: what lies on a slope rises with it, by a along x and by b along z
+        public static Matrix4x4 Slanted(Vector3 at, double rot, double size, double a, double b)
+        {
+            var m = Matrix4x4.TRS(at, Quaternion.Euler(0, -(float)(rot * Mathf.Rad2Deg), 0), Vector3.one * (float)size); if (a == 0 && b == 0) return m; float u = (float)a, v = -(float)b;
+            m.m10 += u * m.m00 + v * m.m20; m.m11 += u * m.m01 + v * m.m21; m.m12 += u * m.m02 + v * m.m22; return m;
+        }
 
         // step U683: what stands on the land, for ViewLine; a crown begins a third of the way up
         public int Placed { get; private set; }
@@ -274,7 +280,7 @@ namespace TerraMir
                 if (k.Mats.Length != kv.Value.Count) k.Mats = new Matrix4x4[kv.Value.Count];
                 for (int q = 0; q < kv.Value.Count; q++) { int c = kv.Value[q].Cell; unchecked { uint h = (uint)c * 2654435761u; stand += (h ^ h >> 15) * 2246822519u; } k.Mats[q] = ToMatrix(kv.Value[q]); if (View.Land.Obj[c] == Flora.T_TREE && View.Folk.GrowS[c] < 1) saplings.Add((k, q, c)); }
             }
-            if (View.Land.Scree != null) { heap.Clear(); foreach (string key in HEAPS) if (all.TryGetValue(key, out var l)) foreach (var p in l) heap.Add(new Scree.Stone { Kind = key, X = p.X, Y = p.Y, Z = p.Z, Rot = p.Rot, Size = p.Scale }); View.Land.Scree.Lay(0, heap); }
+            if (View.Land.Scree != null) { heap.Clear(); foreach (string key in HEAPS) if (all.TryGetValue(key, out var l)) foreach (var p in l) heap.Add(new Scree.Stone { Kind = key, X = p.X, Y = p.Y, Z = p.Z, Rot = p.Rot, Size = p.Scale, A = p.A, B = p.B }); View.Land.Scree.Lay(0, heap); }
             if (moved || stand != standing || Placed == 0) { standing = stand; Placed++; }      // step U938: a bush with berries is as high as one without: nobody has to look again at what hides what
         }
 

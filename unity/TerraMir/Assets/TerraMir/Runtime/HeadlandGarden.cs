@@ -105,7 +105,11 @@ namespace TerraMir
                 {
                     if(Shrubs.InBrook(item.Kind,item.X,item.Z,item.Size,view.Brook?.Pts)) continue;   // step U774
                     if(!batches.TryGetValue(item.Kind,out var batch)) batches[item.Kind]=batch=new List<Matrix4x4>();
-                    if(land.Scree!=null && land.Scree.Knows(item.Kind)) heap.Add(new Scree.Stone {Kind=item.Kind,X=item.X,Y=item.Y,Z=item.Z,Rot=item.Turn,Size=item.Size});      // step U970
+                    if(land.Scree!=null && land.Scree.Knows(item.Kind))      // step U970; U1108: a heap of stones lies as the ground does
+                    {
+                        var st=new Scree.Stone {Kind=item.Kind,X=item.X,Y=item.Y,Z=item.Z,Rot=item.Turn,Size=item.Size}; if(land.ArtRevision>=455) st=land.Scree.Lying(-1-heap.Count,st); heap.Add(st);
+                        batch.Add(FloraView.Slanted(LandView.ToWorld(st.X,st.Y,st.Z),st.Rot,st.Size,st.A,st.B)); continue;
+                    }
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));
                 }

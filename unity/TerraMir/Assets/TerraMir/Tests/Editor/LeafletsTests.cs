@@ -45,10 +45,10 @@ namespace TerraMir.Tests
         }
 
         [Test]
-        public void ASeedKeepsItsNut()
+        public void ASeedIsARoundNutWithAWing()
         {
             var p = new List<float>(); var c = new List<float>(); Box(p, c, 0, 0, 0, .027, .022, .038, .19, .08, .03); Box(p, c, .056, 0, .004, .095, .004, .034, .46, .16, .03); Box(p, c, .014, 0, -.006, .022, .004, .014, .25, .08, .02); var m = Of("kl_seed", p, c);
-            CollectionAssert.AreEqual(Enumerable.Range(0, 36), m.Rest); Assert.Greater(m.Hi(0), .10); Assert.Greater(m.Lo(0), -.01, "the wing begins at the nut");
+            CollectionAssert.IsEmpty(m.Rest, "step U1108: the nut is drawn round, as large as it was"); Assert.Greater(m.Hi(0), .10); Assert.AreEqual(-.0135, m.Lo(0), .003); Assert.AreEqual(-.011, m.Lo(1), .003);
         }
 
         [Test]

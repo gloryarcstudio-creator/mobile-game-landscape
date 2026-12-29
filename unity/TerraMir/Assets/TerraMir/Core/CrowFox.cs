@@ -54,7 +54,7 @@ namespace TerraMir.Core
         public readonly double[] CrowM = new double[16], CheeseM = new double[16], FoxM = new double[16];
         public readonly double[][] WingM = { new double[16], new double[16] };
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
-        double rx, rz, rs = 1, rth, rgy;            // the raycast rock (kryRM's matrix)
+        double rx, rz, rs = 1, rth, rgy, ra, rb;            // the raycast rock (kryRM's matrix)
 
         public CrowFox(LandShape land, Lands lands, Construction sites, int seed = 300)
         {
@@ -97,7 +97,7 @@ namespace TerraMir.Core
         {
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
             x = land.StandX(i, j, r1); z = land.StandZ(i, j, r2); s = .85 + r3 * .4; th = r3 * 6.28;
-            wx = TerraMath.Wdx(x, z); wz = TerraMath.Wdz(x, z); gy = land.SampleY(x, z) - .012;
+            wx = TerraMath.Wdx(x, z); wz = TerraMath.Wdz(x, z); gy = land.SampleY(x, z) - .012; ra = rb = 0; if (land.Scree != null) { var at = Flora.Place(land, land.Idx(i, j), 1); th = at.Rot; gy = at.Y; ra = at.A; rb = at.B; TerraMath.Unwarp(at.X, at.Z, out x, out z); wx = at.X - x; wz = at.Z - z; }      // step U1108
             rx = x + wx; rz = z + wz; rs = s; rth = th; rgy = gy;
         }
 
@@ -130,7 +130,7 @@ namespace TerraMir.Core
                 double tt = qdn / ddn, py = oy - tt;
                 double hx = ox, hz = oz;
                 // back to the world
-                double Wx = rx + rs * (cs * hx + sn * hz), Wy = rgy + rs * py, Wz = rz + rs * (-sn * hx + cs * hz);
+                double Wx = rx + rs * (cs * hx + sn * hz), Wz = rz + rs * (-sn * hx + cs * hz), Wy = rgy + rs * py + ra * (Wx - rx) + rb * (Wz - rz);
                 double dist = TerraMath.JsHypot(Wx - x, Wy - (gy + 4), Wz - z);
                 if (dist > 8) continue;
                 if (dist < best) { best = dist; by = Wy; }

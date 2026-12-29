@@ -35,7 +35,7 @@ namespace TerraMir.Core
                 case Kind.Leaf: case Kind.Oak: Leaf(m, first, kind == Kind.Oak, flat.Count > 1 ? Other(flat, first).Col : null); return true;
                 case Kind.Cut: Cut(m, first, Other(flat, first)?.Col ?? first.Col); return true;
                 case Kind.Petal: Petal(m, first); return true;
-                case Kind.Key: Wing(m, first); foreach (var b in all) if (!b.Flat) Keep(b); return true;
+                case Kind.Key: Wing(m, first); foreach (var b in all) if (!b.Flat) { var half = new double[3]; for (int i = 0; i < 3; i++) half[i] = Math.Abs(b.L[i]) * b.Long + Math.Abs(b.W[i]) * b.Wide + Math.Abs(b.T[i]) * b.Thin; Fowl.Ball(m, b.O, half, b.Col, 12, 8); } return true;      // step U1108: a round nut
                 case Kind.Feather: Feather(m, first, flat.Count > 1 ? Other(flat, first).Col : null); return true;
                 case Kind.Grass: foreach (var b in all) Stalk(m, b, false, null); return true;
                 case Kind.Blade: Stalk(m, first, true, flat.Count > 1 ? Other(flat, first).Col : null); return true;
