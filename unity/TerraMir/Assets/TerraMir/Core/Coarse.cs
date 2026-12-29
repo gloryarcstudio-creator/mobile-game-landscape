@@ -10,7 +10,10 @@ namespace TerraMir.Core
     {
         public const int WORTH = 240;                                       // a model with fewer triangles stays as it is
         public static readonly double[] CELLS = { 180, 120, 80, 54, 36, 24, 16, 10 };            // so many cubes lie along the model in its copies
-        public const double POINTS = 2.2;                                   // a cube is never larger than this in the picture
+        public const double POINTS = 2.2, MOST = 3.4, FINE = .0072, LEAN = 1.45;      // a cube is never larger than this in the picture; on a screen with finer points (so many to the inch times FINE) it may be larger, up to MOST; a phone that is too slow takes LEAN times that
+        // step U1071: how large it may be now (Runtime/IslandQuality). A telephone's points are a third as large as a monitor's: what is two of them wide there nobody sees here
+        public static double Cube = POINTS;
+        public static double Sized(double dpi, bool lean) => (dpi > 0 ? Math.Max(POINTS, Math.Min(MOST, dpi * FINE)) : POINTS) * (lean ? LEAN : 1);
         public const double GAIN = .75;                                     // a copy is kept when it has fewer triangles than this share of the finer one
 
         public sealed class Copy
@@ -22,7 +25,7 @@ namespace TerraMir.Core
         }
 
         // which copy is fine enough for a model that is so many points long in the picture; -1: none, the model itself
-        public static int Level(double points) { int k = -1; while (k + 1 < CELLS.Length && points < CELLS[k + 1] * POINTS) k++; return k; }
+        public static int Level(double points) { int k = -1; while (k + 1 < CELLS.Length && points < CELLS[k + 1] * Cube) k++; return k; }
 
         // what must not mix besides colours: the stuff of the cladding, and the place in the texture (many models have all their paints in one picture, a patch for each)
         const int MARKS = 1 << 20; public static int Mark(int stuff, double u, double v) => (stuff & 63) | ((int)Math.Floor(u * 32) & 127) << 6 | ((int)Math.Floor(v * 32) & 127) << 13;

@@ -56,6 +56,7 @@ namespace TerraMir
             Beat();
             Shader.SetGlobalFloat("_GroundFine", Level==ECONOMY||Eased(Easing.Sharp)?0:1);      // step U881: grass, sand and rock drawn finer on a walk
             Size(Auto?(float)Keeper.Scale:1);
+            Coarse.Cube=high?Coarse.POINTS:Coarse.Sized(Application.isMobilePlatform?Screen.dpi*Sharpness:0, Level==ECONOMY||Eased(Easing.Lean));      // step U1071
             Changed?.Invoke(high);
         }
     }

@@ -23,6 +23,13 @@ namespace TerraMir.Tests
             var w = Play(.010, .040, 200); Assert.AreEqual(.7, w.Scale); Assert.Greater(w.PerSecond, 46);
         }
 
+        // step U1071: too many triangles: the simpler models are tried first and are enough, the picture stays sharp
+        [Test]
+        public void WhereTheModelsAreTooHeavyOnlyTheyBecomeSimpler()
+        {
+            var s = new Smoothness(); for (double t = 0; t < 120;) { double dt = (s.Taken & Easing.Lean) != 0 ? .018 : .026; s.Frame(dt); t += dt; } Assert.AreEqual(Easing.Lean, s.Taken); Assert.AreEqual(1, s.Scale); Assert.Greater(s.PerSecond, 50);
+        }
+
         [Test]
         public void WhatDoesNotHelpIsGivenBack()
         {

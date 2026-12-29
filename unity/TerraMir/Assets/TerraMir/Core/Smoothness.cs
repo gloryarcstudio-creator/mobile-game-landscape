@@ -5,14 +5,14 @@ using System;
 
 namespace TerraMir.Core
 {
-    [Flags] public enum Easing { None = 0, Sharp = 1, Shadows = 2, Plain = 4, Sharper = 8, Calm = 16 }      // the picture 15 % smaller; short coarse shadows; no colour pass; 30 % smaller; thirty frames a second
+    [Flags] public enum Easing { None = 0, Sharp = 1, Shadows = 2, Plain = 4, Sharper = 8, Calm = 16, Lean = 32 }      // the picture 15 % smaller; short coarse shadows; no colour pass; 30 % smaller; thirty frames a second; models drawn with fewer triangles (step U1071)
 
     public sealed class Smoothness
     {
         public const double SLOW = .0215, WINDOW = 4, SETTLE = 1.5, START = 10, JUMP = .25, HELPS = .95, STEADY = .031, AGAIN = 240;    // seconds: a frame that is too slow (under 47 a second); how long is measured; not measured after a
                                                                                                              // change and after the start; a frame longer than this is a stop, no pace; how much better a change must make it; from which pace on
                                                                                                              // thirty a second are kept anyway; after which time what did not help is tried once more
-        static readonly Easing[] ORDER = { Easing.Sharp, Easing.Shadows, Easing.Plain, Easing.Sharper };
+        static readonly Easing[] ORDER = { Easing.Lean, Easing.Sharp, Easing.Shadows, Easing.Plain, Easing.Sharper };
         public Easing Taken { get; private set; }
         public double Pace { get; private set; }                               // seconds a frame in the last window, 0 before the first
         public int PerSecond => Pace > 0 ? (int)Math.Round(1 / Pace) : 0;

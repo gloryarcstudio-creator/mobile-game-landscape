@@ -49,6 +49,15 @@ namespace TerraMir.Tests
             var o = Coarse.Make(p.ToArray(), n.ToArray(), null, null, new[] { one.Concat(two).ToArray(), two.ToArray() }, .25); Assert.AreEqual(2, o.Tri.Count); Assert.AreEqual(o.Tri[0].Count, 2 * o.Tri[1].Count); Assert.Greater(o.Tri[1].Count, 0);
         }
 
+        // step U1071
+        [Test]
+        public void AFineScreenAndASlowPhoneTakeCoarserCopies()
+        {
+            Assert.AreEqual(Coarse.POINTS, Coarse.Cube); foreach (double dpi in new[] { 0.0, -1, 96, 160, 300 }) Assert.AreEqual(Coarse.POINTS, Coarse.Sized(dpi, false), 1e-9, "a screen of " + dpi); Assert.AreEqual(3.0, Coarse.Sized(420, false), .05); Assert.AreEqual(Coarse.MOST, Coarse.Sized(560, false)); Assert.AreEqual(Coarse.Sized(420, false) * Coarse.LEAN, Coarse.Sized(420, true), 1e-9);
+            double was = 0; for (double dpi = 100; dpi < 700; dpi += 20) { double c = Coarse.Sized(dpi, false); Assert.GreaterOrEqual(c, was); was = c; if (dpi >= 300) Assert.Less(c / dpi * 25.4, .20, "a fifth of a millimetre at most"); }
+            try { int fine = Coarse.Level(300); Coarse.Cube = 4.4; Assert.Greater(Coarse.Level(300), fine); } finally { Coarse.Cube = Coarse.POINTS; }
+        }
+
         [Test]
         public void TheSmallerTheCoarser()
         {

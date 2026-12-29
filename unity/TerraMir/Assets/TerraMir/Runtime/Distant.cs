@@ -10,6 +10,7 @@ namespace TerraMir
 {
     public static class Distant
     {
+        public static TimeSpan Spent; public static int Made;      // how long the copies took, for the stand
         public static bool Works = true, Beside = true;      // Beside false: at once (pictures of the stand)
         const int A_FRAME = 2, LIMB = 120, CORNERS = 4000;      // LIMB: step U861, an arm or a hand is light, but a hundred residents have two hundred of each
         public sealed class Copies
@@ -51,6 +52,7 @@ namespace TerraMir
         }
         static void Make(Work w)
         {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 int n = w.V.Length; var p = new float[n * 3]; for (int k = 0; k < n; k++) { p[k * 3] = w.V[k].x; p[k * 3 + 1] = w.V[k].y; p[k * 3 + 2] = w.V[k].z; }
@@ -61,7 +63,7 @@ namespace TerraMir
                 for (int k = 0; k < w.Made.Length; k++) { var o = Coarse.Make(p, d, c, stuff, w.Tri, w.Long / Coarse.CELLS[k]); if (o.Triangles == 0 || o.Triangles > was * Coarse.GAIN) continue; w.Made[k] = o; was = o.Triangles; }
             }
             catch (Exception e) { w.Fault = e; }
-            lock (gate) done.Enqueue(w);
+            lock (gate) { done.Enqueue(w); Spent += clock.Elapsed; Made++; }
         }
         static void Take()
         {
