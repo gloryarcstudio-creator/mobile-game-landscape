@@ -32,7 +32,7 @@ namespace TerraMir
         internal static void Sweep<T>(Dictionary<Mesh, T> of) { gone.Clear(); foreach (var m in of.Keys) if (m == null) gone.Add(m); foreach (var m in gone) of.Remove(m); gone.Clear(); }
         public static void Sweep()
         {
-            Sweep(wanted); Sweep(hewn); Sweep(winged); Sweep(shapes); Prune(); Distant.Sweep(); Gaits.Forget();
+            Sweep(wanted); Sweep(shady); Sweep(hewn); Sweep(winged); Sweep(shapes); Prune(); Distant.Sweep(); Gaits.Forget();
             if (Flames != null) Flames.Sweep(); if (Puffs != null) Puffs.Sweep(); if (Drops != null) Drops.Sweep(); if (Ripples != null) Ripples.Sweep();
         }
 
@@ -209,7 +209,7 @@ namespace TerraMir
         static readonly Matrix4x4[] single = new Matrix4x4[1];
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, n, null, cast, receive);      // step U1111
+            cast = Shade(mesh, mat, at, n, cast, receive); if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, n, null, cast, receive);      // step U1111
             if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n);
             if (n > 0 && Around != null && Carpets.Ground != null && Stands(mesh, out var body) && body.Lies)      // step U1101: each of them lies on ground of its own
             {
@@ -240,7 +240,7 @@ namespace TerraMir
         static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly MaterialPropertyBlock[] block = new MaterialPropertyBlock[ROOMS.Length];      // the length of a block's array cannot be changed: one for each
         public static void Coloured(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
         {
-            if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
+            cast = Shade(mesh, mat, at, n, cast, receive); if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
             var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude, least = float.MaxValue; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
             for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) { kept[k] = at[i]; keptTint[k] = tint[i]; least = Mathf.Min(least, size[k] = Points(at[i], mid, round)); k++; }
             if (k == 0 || !Forge.Up(mesh)) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, mat, kept, keptTint, k, id, cast, receive); return; }
@@ -259,7 +259,7 @@ namespace TerraMir
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, null, cast, receive);      // step U1111
+            cast = Shade(mesh, mat, at, cast, receive); if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, null, cast, receive);      // step U1111
             if (Forge.Lens) Forge.Wake(mesh); var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break; if (Around != null && Stands(mesh, out var body)) for (int k = 0; k < at.Count; k++) Stand(body, at[k]);
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
@@ -283,7 +283,7 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Twigged(mesh, mat) is Mesh green) One(green, at, Twigs, layer, cam, 0, null, cast, receive);      // step U1111
+            if (cam == null) cast = Shade(mesh, mat, at, cast, receive); if (Twigged(mesh, mat) is Mesh green) One(green, at, Twigs, layer, cam, 0, null, cast, receive);      // step U1111
             if (Turfed(mesh, mat) is Mesh lawn) One(lawn, at, Turf, layer, cam, 0, null, ShadowCastingMode.Off, receive);      // step U1112
             if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }

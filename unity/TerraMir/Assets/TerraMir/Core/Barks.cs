@@ -58,7 +58,7 @@ namespace TerraMir.Core
         }
 
         // step U1007: the wood of a tree beside a house or in a decoration, for a model that is drawn with the tiles of Core/Cladding: on[k] says which corner it is and where it lies on the picture of bark
-        public sealed class Coat { public readonly List<int> At = new List<int>(); public readonly List<double> U = new List<double>(), V = new List<double>(); public readonly List<bool> Pale = new List<bool>(); public void Add(int at, double u, double v, bool pale = false) { At.Add(at); U.Add(u); V.Add(v); Pale.Add(pale); } }
+        public sealed class Coat { public readonly List<int> At = new List<int>(); public readonly List<double> U = new List<double>(), V = new List<double>(); public readonly List<bool> Pale = new List<bool>(); public void Add(int at, double u, double v, bool pale = false) { At.Add(at); U.Add(u); V.Add(v); Pale.Add(pale); } public void Finer(int from, double by) { for (int k = from; k < At.Count; k++) { U[k] *= by; V[k] *= by; } } }
         public static bool Birch(double[] c) => c[0] > .6 && c[1] > .6 && c[2] > .5;
         internal static void Coated(Sculpt m, Coat coat, int rings, int sides, Func<double, double[]> line, Func<double, double, double> thick, double[] col, Func<double, double> light, int one)
         {

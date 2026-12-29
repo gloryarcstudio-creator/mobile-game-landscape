@@ -348,7 +348,7 @@ namespace TerraMir.Core
             }
         }
 
-        // a low bush of small dark leaves with bunches of red berries, out of the snow
+        // a low bush of small glossy leaves, dark green and here and there bronze, with bunches of red berries, out of the snow; step U1117: the leaves are oval and folded along their middle, the berries round
         static void Cowberry(Sculpt m, int which)
         {
             int n = 9 + which; for (int k = 0; k < n; k++)
@@ -357,15 +357,20 @@ namespace TerraMir.Core
                 var foot = On(0); var tip = On(1); int a0 = m.Corner(C(foot[0] - si * .004, foot[1], foot[2] + co * .004), C(0, 1, 0), C(.16, .09, .05)), b0 = m.Corner(C(foot[0] + si * .004, foot[1], foot[2] - co * .004), C(0, 1, 0), C(.16, .09, .05)), e0 = m.Corner(tip, C(0, 1, 0), C(.20, .12, .06)); m.Face(a0, b0, e0);
                 for (int q = 0; q < 6; q++)
                 {
-                    double t = .38 + .125 * q, a = w + (q % 2 == 0 ? 1.1 : -1.1) + .3 * own, ca = Math.Cos(a), sa = Math.Sin(a), l = .040; var p = On(t); var up = C(ca * .35, 1, sa * .35); var leaf = C(.035, .17, .05);
-                    int c = m.Corner(p, up, leaf, .8 * light), u = m.Corner(C(p[0] + ca * l * .55 - sa * .013, p[1] + .010, p[2] + sa * l * .55 + ca * .013), C(up[0] - sa * .4, 1, up[2] + ca * .4), leaf, 1.1 * light), v = m.Corner(C(p[0] + ca * l * .55 + sa * .013, p[1] + .010, p[2] + sa * l * .55 - ca * .013), C(up[0] + sa * .4, 1, up[2] - ca * .4), leaf, 1.25 * light), e = m.Corner(C(p[0] + ca * l, p[1] + .004, p[2] + sa * l), up, leaf, 1.4 * light); m.Face(c, u, v); m.Face(u, e, v);
+                    double t = .38 + .125 * q, a = w + (q % 2 == 0 ? 1.1 : -1.1) + .3 * own, dice = Sculpt.Dice(k * 7 + q, which + 91); Oval(On(t), Math.Cos(a), Math.Sin(a), .034 + .012 * dice, dice < .20 ? C(.200, .085, .030) : dice < .42 ? C(.085, .175, .035) : C(.030, .150, .050), light * (.85 + .3 * Sculpt.Dice(k * 7 + q, which + 92)));
                 }
-                if (k % 2 == which % 2) for (int q = 0; q < 3; q++) { double a = 2.1 * q + k, r = .0115; Berry(C(tip[0] + Math.Cos(a) * .012, tip[1] - .004 + .007 * q, tip[2] + Math.Sin(a) * .012), r); }
+                if (k % 2 == which % 2) for (int q = 0; q < 3; q++) { double a = 2.1 * q + k, r = .0105 + .002 * Sculpt.Dice(k + q, which + 93); Berry(C(tip[0] + Math.Cos(a) * .013, tip[1] - .004 + .008 * q, tip[2] + Math.Sin(a) * .013), r); }
+            }
+            // l: how long; two halves that rise from the middle, each with its own light
+            void Oval(double[] p, double ca, double sa, double l, double[] c, double light)
+            {
+                double[] At(double u, double v) => C(p[0] + ca * l * u - sa * l * v, p[1] + l * (.42 * u - .34 * u * u + .30 * Math.Abs(v)), p[2] + sa * l * u + ca * l * v);
+                foreach (int s in new[] { -1, 1 }) { var up = C(ca * .25 + sa * s * .45, 1, sa * .25 - ca * s * .45); double own = light * (s < 0 ? .92 : 1.18); int a = m.Corner(At(0, 0), up, c, own * .80), b = m.Corner(At(.32, .25 * s), up, c, own), d = m.Corner(At(.72, .22 * s), up, c, own * 1.12), e = m.Corner(At(1, 0), up, c, own * 1.30), f = m.Corner(At(.55, 0), up, c, own * 1.25); m.Face(a, b, f); m.Face(b, d, f); m.Face(d, e, f); }
             }
             void Berry(double[] at, double r)
             {
-                var red = C(.70, .025, .03); int from = m.Count; m.Corner(C(at[0], at[1] + r, at[2]), C(0, 1, 0), red, 1.25); for (int s = 0; s < 5; s++) { double a = 2 * Math.PI * s / 5; m.Corner(C(at[0] + Math.Cos(a) * r, at[1], at[2] + Math.Sin(a) * r), C(Math.Cos(a), .15, Math.Sin(a)), red, .95); } m.Corner(C(at[0], at[1] - r, at[2]), C(0, -1, 0), red, .7);
-                for (int s = 0; s < 5; s++) { int a = from + 1 + s, b = from + 1 + (s + 1) % 5; m.Face(from, a, b); m.Face(from + 6, a, b); }
+                const int N = 6; var red = C(.62, .022, .028); int from = m.Count; m.Corner(C(at[0], at[1] + r, at[2]), C(0, 1, 0), red, 1.45); foreach (int row in new[] { 0, 1 }) for (int s = 0; s < N; s++) { double a = 2 * Math.PI * (s + .5 * row) / N, y = row == 0 ? .52 : -.38, f = Math.Sqrt(1 - y * y); m.Corner(C(at[0] + Math.Cos(a) * r * f, at[1] + r * y, at[2] + Math.Sin(a) * r * f), C(Math.Cos(a) * f, y, Math.Sin(a) * f), red, row == 0 ? 1.12 : .74); }
+                m.Corner(C(at[0], at[1] - r, at[2]), C(0, -1, 0), red, .5); int end = from + 1 + 2 * N; for (int s = 0; s < N; s++) { int q = (s + 1) % N, a = from + 1 + s, b = from + 1 + q, d = from + 1 + N + s, e = from + 1 + N + q; m.Face(from, b, a); m.Face(a, b, d); m.Face(b, e, d); m.Face(d, e, end); }
             }
         }
 

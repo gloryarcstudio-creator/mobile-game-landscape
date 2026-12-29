@@ -757,5 +757,13 @@ namespace TerraMir.Tests
             lands.Open[7] = false; Step(t + .05);
             Assert.IsFalse(bo.Init); Assert.IsFalse(bo.Shown); Assert.AreEqual(0.0, bo.K); Assert.IsFalse(bo.Visit(), "no tree");
         }
+
+        // step U1118: the chameleon's acacia grew in its crown
+        [Test]
+        public void NoOtherTreeGrowsInItsCrown()
+        {
+            Step(90); Assert.IsTrue(bo.Site()); double x = bo.X, z = bo.Z; bo.Room = (a, b) => TerraMath.JsHypot(a - x, b - z) >= 1.7;
+            if (bo.Site()) Assert.GreaterOrEqual(TerraMath.JsHypot(bo.X - x, bo.Z - z), 1.7); bo.Room = (a, b) => false; Assert.IsFalse(bo.Site()); Assert.IsFalse(bo.Init); bo.Room = null; Assert.IsTrue(bo.Site()); Assert.AreEqual(x, bo.X); Assert.AreEqual(z, bo.Z);
+        }
     }
 }

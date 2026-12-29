@@ -10,7 +10,7 @@ namespace TerraMir
     {
         static Material twigs; public static Material Twigs      // what they are drawn with
         {
-            get { if (twigs != null) return twigs; var s = Shader.Find("TerraMir/Foliage"); if (s == null) return null; twigs = new Material(s) { name = "Twigs", enableInstancing = true, hideFlags = HideFlags.HideAndDontSave }; twigs.SetTexture("_Corolla", Paints.Of("Corolla")); return twigs; }
+            get { if (twigs != null) return twigs; var s = Shader.Find("TerraMir/Foliage"); if (s == null) return null; twigs = new Material(s) { name = "Twigs", enableInstancing = true, hideFlags = HideFlags.HideAndDontSave }; twigs.SetTexture("_Corolla", Paints.Of("Corolla")); twigs.SetTexture("_Bark", Paints.Of("Bark")); return twigs; }
         }
         static readonly Dictionary<Mesh, Mesh> greens = new Dictionary<Mesh, Mesh>(); static readonly HashSet<Mesh> worn = new HashSet<Mesh>();
 
@@ -46,6 +46,7 @@ namespace TerraMir
         {
             if (g == null || !g.Any) return; Green ??= new Sheet { name = "Sprigs of " + name }; var s = Green; int first = s.vertexCount, n = g.Pos.Count / 3; var v = new List<Vector3>(s.vertices); var nr = new List<Vector3>(s.normals); var col = new List<Color>(s.colors); var card = new List<Vector4>(); s.GetOn(card); var tri = new List<int>(s.triangles);
             for (int k = 0; k < n; k++) { v.Add(LandView.ToWorld(g.Pos[k * 3], g.Pos[k * 3 + 1], g.Pos[k * 3 + 2])); nr.Add(LandView.ToWorld(g.Nor[k * 3], g.Nor[k * 3 + 1], g.Nor[k * 3 + 2])); col.Add(new Color((float)g.Col[k * 3], (float)g.Col[k * 3 + 1], (float)g.Col[k * 3 + 2], 1)); card.Add(Vector4.zero); }
+            for (int k = 0; k < g.Bark.At.Count; k++) card[first + g.Bark.At[k]] = new Vector4((float)g.Bark.U[k], (float)g.Bark.V[k], Barks.CARD, 0);      // step U1118
             for (int k = 0; k < g.Card.At.Count; k++) card[first + g.Card.At[k]] = new Vector4((float)g.Card.U[k], (float)g.Card.V[k], Corollas.CARD, 0); for (int t = 0; t + 2 < g.Tri.Count; t += 3) { tri.Add(first + g.Tri[t]); tri.Add(first + g.Tri[t + 2]); tri.Add(first + g.Tri[t + 1]); }
             s.SetVertices(v); s.SetNormals(nr); s.SetColors(col); s.SetOn(card); s.SetTriangles(tri); Trim();
         }

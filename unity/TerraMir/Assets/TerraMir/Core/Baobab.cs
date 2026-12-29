@@ -41,6 +41,7 @@ namespace TerraMir.Core
         public readonly int[] Why = new int[5];     // BAO.why: land 7 cells, good, far, open, no tree near
         // drawn while Shown: the three.js matrices (16 numbers, column by column) of the tree, the NFlower open flowers, the NBud buds,
         // the NBat bats and their NWing wings
+        public Func<double, double, bool> Room;     // step U1118: whether no other tree has that place already (null: not asked)
         public bool Shown;
         public int NFlower, NBud, NBat, NWing;
         public readonly double[] TreeM = new double[16];
@@ -120,7 +121,7 @@ namespace TerraMir.Core
                     if (land.Region[land.Idx(i, j)] != 7) continue;
                     Why[0]++;
                     double x = i + .5, z = j + .5;
-                    if (!nkt.Good(x, z)) continue;
+                    if (!nkt.Good(x, z) || Room != null && !Room(x, z)) continue;
                     Why[1]++;
                     if (!mng.Far(x, z) || !Far(x, z)) continue;
                     Why[2]++;

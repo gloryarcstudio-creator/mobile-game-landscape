@@ -9,7 +9,10 @@ namespace TerraMir.Core
     public static class Leafage
     {
         [ThreadStatic] static List<(List<double> pos, int at, int hearts)> heard;
-        public static void Listen() { heard = new List<(List<double>, int, int)>(); Sods.Listen(); }
+        [ThreadStatic] static Greenery grown;
+        // step U1118: twigs: whoever shapes a tree of a scene may put its wood and its sprigs right there
+        internal static Greenery Twigs => grown;
+        public static void Listen(Greenery twigs = null) { heard = new List<(List<double>, int, int)>(); grown = twigs; Sods.Listen(); }
         internal static void Heard(Sculpt m, int at) => heard?.Add((m.Pos, at, 0));
         // the dark ball under the leaves, all the corners from this one on: it shows between them, and wears a picture of more leaves
         internal static void Heart(Sculpt m, int from) => heard?.Add((m.Pos, from, m.Count - from));
@@ -27,7 +30,7 @@ namespace TerraMir.Core
         // twigs: they grow on the crowns and bushes instead of these leaves (step U1111); the corners of those that are gone stay behind
         public static Barks.Coat Refine(List<double> pos, List<double> nor, List<double> col, List<int> tri, Greenery twigs = null)
         {
-            var all = heard; heard = null; if (all == null) return null; var mine = new Dictionary<int, int>(); var coat = new Barks.Coat(); var crowns = twigs == null ? null : new Dictionary<int, int>(); int next = -1, many = 0; (int at, int many) ball = default; var balls = new List<(int at, int many)>();
+            var all = heard; heard = null; grown = null; if (all == null) return null; var mine = new Dictionary<int, int>(); var coat = new Barks.Coat(); var crowns = twigs == null ? null : new Dictionary<int, int>(); int next = -1, many = 0; (int at, int many) ball = default; var balls = new List<(int at, int many)>();
             foreach (var (of, at, hearts) in all)
             {
                 if (ReferenceEquals(of, pos)) { if (hearts > 0) { next = at + hearts; many = 0; ball = (at, hearts); } else if (at == next) next += 4; else next = -1; }      // the leaves of a crown come right after its heart

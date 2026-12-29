@@ -13,6 +13,7 @@ namespace TerraMir.Core
         // a bough: through these points, so thick at each, its bark in long furrows
         static void Limb(Sculpt m, double[][] at, double[] wide, double[] c, int seed, int sides = 8)
         {
+            if (Leafage.Twigs is Greenery g) { g.Wood(at, wide, c, sides + 1, seed, t => .92 + .10 * t, null, wide[0] > .03 ? 1.6 : 2.6); return; }      // step U1118
             // rounded between its points, or it breaks like a stick
             var p = new List<double[]>(); var w = new List<double>(); int n = at.Length;
             for (int k = 0; k + 1 < n; k++) for (int q = 0; q < 3; q++)
@@ -26,6 +27,8 @@ namespace TerraMir.Core
         // the flat crown of an acacia: wide low cushions of small leaves, the upper ones lighter
         static void Umbrella(Sculpt m, IEnumerable<(double x, double y, double z, double wide, double high)> pads, int seed)
         {
+            // step U1118: with sprigs the size of an acacia's, on a flat dark heart
+            if (Leafage.Twigs is Greenery g) { foreach (var (x, y, z, wide, high) in pads) { seed++; double deep = wide * (.86 + .2 * Sculpt.Dice(seed, 3)), k = .84 + .32 * Sculpt.Dice(seed, 7); Orb(m, C(x, y - high * .10, z), wide * .80, high * .55, deep * .80, t => Lit(THORNLEAF, .30 + .10 * t), 11, 6); g.Cushion(C(x, y, z), C(wide, high, deep), Math.Min(.085, .030 + wide * .24), seed, Lit(THORNLEAF, .62 * k), Lit(C(.215, .420, .065), k)); } return; }
             foreach (var (x, y, z, wide, high) in pads) { seed++; Crowns.Clump(m, C(x, y, z), C(wide, high, wide * (.86 + .2 * Sculpt.Dice(seed, 3))), Lit(THORNLEAF, .84 + .32 * Sculpt.Dice(seed, 7)), seed); }
         }
 
@@ -44,7 +47,7 @@ namespace TerraMir.Core
         static void ChameleonTree(Sculpt m)
         {
             Limb(m, new[] { C(.020, -.030, .006), C(.008, .120, -.004), C(-.020, .270, .004), C(-.030, .420, -.006), C(-.062, .560, .004), C(-.080, .690, .010) }, new[] { .040, .030, .026, .022, .017, .010 }, THORNBARK, 11, 10);
-            foreach (double w in new[] { .5, 2.5, 4.4 }) m.Stick(new[] { C(.016 + .010 * Math.Cos(w), .060, .010 * Math.Sin(w)), C(.018 + .048 * Math.Cos(w), .008, .046 * Math.Sin(w)), C(.020 + .085 * Math.Cos(w), -.020, .080 * Math.Sin(w)) }, new[] { .020, .015, .006 }, THORNBARK, t => .82 + .1 * t, 6);
+            foreach (double w in new[] { .5, 2.5, 4.4 }) Wooden(m, new[] { C(.016 + .010 * Math.Cos(w), .060, .010 * Math.Sin(w)), C(.018 + .048 * Math.Cos(w), .008, .046 * Math.Sin(w)), C(.020 + .085 * Math.Cos(w), -.020, .080 * Math.Sin(w)) }, new[] { .020, .015, .006 }, THORNBARK, t => .82 + .1 * t, 6);
             Limb(m, new[] { C(-.020, .290, .002), C(.012, .372, .004), C(.062, .428, .002), C(.150, .441, .004), C(.240, .447, -.002), C(.330, .453, .004), C(.415, .470, -.004) }, new[] { .015, .018, .0175, .0165, .0150, .0120, .0050 }, THORNBARK, 13, 9);
             Limb(m, new[] { C(.325, .452, .003), C(.352, .478, .030), C(.392, .498, .046) }, new[] { .0080, .0060, .0030 }, THORNBARK, 17, 6);
             Limb(m, new[] { C(-.028, .430, -.004), C(-.004, .560, -.050), C(.020, .660, -.085) }, new[] { .015, .012, .007 }, THORNBARK, 19, 7); Limb(m, new[] { C(-.045, .500, 0), C(-.110, .590, .055), C(-.170, .668, .080) }, new[] { .014, .010, .006 }, THORNBARK, 23, 7);
@@ -58,7 +61,7 @@ namespace TerraMir.Core
         static void LeopardTree(Sculpt m)
         {
             Limb(m, new[] { C(.050, -.060, .020), C(.020, .150, -.010), C(-.020, .330, .010), C(-.010, .500, 0), C(-.060, .680, .005), C(-.150, .840, -.005), C(-.300, 1.020, .004), C(-.400, 1.170, 0) }, new[] { .108, .080, .070, .066, .052, .044, .034, .020 }, THORNBARK, 61, 13);
-            foreach (double w in new[] { .3, 1.7, 2.9, 4.1, 5.3 }) m.Stick(new[] { C(.03 + .03 * Math.Cos(w), .130, .03 * Math.Sin(w)), C(.04 + .11 * Math.Cos(w), .015, .11 * Math.Sin(w)), C(.05 + .20 * Math.Cos(w), -.050, .19 * Math.Sin(w)) }, new[] { .042, .034, .012 }, THORNBARK, t => .80 + .12 * t, 7);
+            foreach (double w in new[] { .3, 1.7, 2.9, 4.1, 5.3 }) Wooden(m, new[] { C(.03 + .03 * Math.Cos(w), .130, .03 * Math.Sin(w)), C(.04 + .11 * Math.Cos(w), .015, .11 * Math.Sin(w)), C(.05 + .20 * Math.Cos(w), -.050, .19 * Math.Sin(w)) }, new[] { .042, .034, .012 }, THORNBARK, t => .80 + .12 * t, 7);
             Limb(m, new[] { C(-.015, .380, .004), C(.060, .462, .002), C(.200, .496, .004), C(.400, .504, -.004), C(.600, .500, .004), C(.780, .506, 0), C(.900, .540, -.010) }, new[] { .050, .056, .052, .046, .039, .030, .011 }, THORNBARK, 67, 11);
             Limb(m, new[] { C(.740, .505, 0), C(.830, .545, .060), C(.930, .600, .100) }, new[] { .020, .014, .006 }, THORNBARK, 71, 7);
             Limb(m, new[] { C(-.030, .600, .003), C(-.050, .780, .100), C(-.130, .960, .200), C(-.230, 1.110, .260) }, new[] { .044, .034, .024, .012 }, THORNBARK, 73, 9); Limb(m, new[] { C(-.120, .800, 0), C(-.330, .930, -.080), C(-.560, 1.060, -.170), C(-.700, 1.130, -.215) }, new[] { .036, .027, .019, .010 }, THORNBARK, 79, 8);
@@ -122,7 +125,7 @@ namespace TerraMir.Core
             Limb(m, new[] { C(.004, -.020, 0), C(-.006, .110, .006), C(.008, .230, -.004), C(-.004, .360, .004), C(.004, .450, 0), C(0, .500, 0) }, new[] { .0200, .0150, .0130, .0105, .0085, .0060 }, DRYTWIG, 121, 8);
             Limb(m, new[] { C(.004, .285, -.002), C(.045, .335, .004), C(.085, .372, -.004), C(.118, .418, .002) }, new[] { .0085, .0070, .0052, .0022 }, DRYTWIG, 123, 6); Limb(m, new[] { C(.082, .370, -.003), C(.112, .372, -.024), C(.135, .385, -.040) }, new[] { .0040, .0030, .0014 }, DRYTWIG, 127, 5);
             Limb(m, new[] { C(-.002, .390, .003), C(.004, .425, .034), C(-.006, .478, .066) }, new[] { .0065, .0050, .0018 }, DRYTWIG, 129, 6); Limb(m, new[] { C(.002, .190, 0), C(-.040, .235, -.024), C(-.066, .292, -.030) }, new[] { .0070, .0050, .0018 }, DRYTWIG, 131, 6);
-            foreach (double w in new[] { .8, 2.9, 5.0 }) m.Stick(new[] { C(.006 * Math.Cos(w), .030, .006 * Math.Sin(w)), C(.030 * Math.Cos(w), .004, .030 * Math.Sin(w)), C(.050 * Math.Cos(w), -.012, .050 * Math.Sin(w)) }, new[] { .0110, .0080, .0030 }, DRYTWIG, t => .8, 5); Skirt(m, 0, 0, .045, .075, 14, 133);
+            foreach (double w in new[] { .8, 2.9, 5.0 }) Wooden(m, new[] { C(.006 * Math.Cos(w), .030, .006 * Math.Sin(w)), C(.030 * Math.Cos(w), .004, .030 * Math.Sin(w)), C(.050 * Math.Cos(w), -.012, .050 * Math.Sin(w)) }, new[] { .0110, .0080, .0030 }, DRYTWIG, t => .8, 5); Skirt(m, 0, 0, .045, .075, 14, 133);
         }
 
         // the pied kingfisher looks for fish from a twig that stands in the shallows between a few leaves of reed; its tip is .36 high
