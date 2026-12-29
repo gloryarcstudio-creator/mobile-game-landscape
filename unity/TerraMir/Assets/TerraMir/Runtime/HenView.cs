@@ -4436,6 +4436,20 @@ namespace TerraMir
             Draws.Instanced(krlFishMesh, 0, mzvMat, krlFM, kr.NFish, krlFProps, ShadowCastingMode.Off, true);
         }
 
+        // step U1102: the water in the bowl of the warm spring (Core/Hotspring, Shaders/Spring); it trembles more while the spring gurgles
+        Mesh springWater; Material springMat; float springBoil; static readonly string[] DOMES = { "_Dome0", "_Dome1", "_Dome2", "_Dome3", "_Dome4", "_Dome5", "_Dome6" };
+        void Springs(WarmSpring tk, in Matrix4x4 at)
+        {
+            if (springWater == null)
+            {
+                var shader = Shader.Find("TerraMir/Spring"); if (shader == null) return; springMat = new Material(shader) { renderQueue = 3001 }; var (pos, uv, tri) = Herds.Springwater(); var p = new Vector3[pos.Length / 3]; var q = new Vector2[p.Length]; var up = new Vector3[p.Length];
+                for (int k = 0; k < p.Length; k++) { p[k] = new Vector3(pos[k * 3], pos[k * 3 + 1], -pos[k * 3 + 2]); q[k] = new Vector2(uv[k * 2], -uv[k * 2 + 1]); up[k] = Vector3.up; } System.Array.Reverse(tri); springWater = new Mesh { name = "Warm spring", vertices = p, normals = up, uv = q, triangles = tri }; springWater.RecalculateBounds();
+            }
+            springBoil = Mathf.MoveTowards(springBoil, tk.Gurgle > 0 ? 1 : 0, Time.deltaTime * 1.2f); springMat.SetFloat("_Flow", Mathf.Repeat(Time.time, 400)); springMat.SetFloat("_Boil", springBoil); 
+            double co = System.Math.Cos(tk.PoolAt[3]), si = System.Math.Sin(tk.PoolAt[3]); for (int k = 0; k < DOMES.Length; k++) { if (k >= tk.NBubble) { springMat.SetVector(DOMES[k], new Vector4(9, 9, 0, 0)); continue; } var o = tk.BubbleAt[k]; double x = o[0] - tk.PoolAt[0], z = o[2] - tk.PoolAt[2]; Herds.Springspot(x * co - z * si, x * si + z * co, out double u, out double v); springMat.SetVector(DOMES[k], new Vector4((float)u, -(float)v, (float)(o[3] * .042 / Herds.SPRINGWIDE), 0)); }
+            Draws.One(springWater, at, springMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
         // updateTkl414's drawing (z mirrored: turned about y the other way): the pool (matFlat, its own colours), the steam's puffs
         // and the bubbles on the water. No shadows cast, as in the prototype
         void SpringSteam()
@@ -4446,7 +4460,8 @@ namespace TerraMir
             if (tk.PoolShown)
             {
                 var o = tk.PoolAt;
-                Draws.One(tklPoolMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                var at = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one); Draws.One(tklPoolMesh, at, mat, 0, null, 0, null, View.Land.ArtRevision >= 455 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+                if (View.Land.ArtRevision >= 455) Springs(tk, at);
             }
             if (Fluffy) for (int k = 0; k < tk.NPuff; k++) { var o = tk.PuffAt[k]; smokeView.Soft(o[0], o[1], o[2], tk.Whole[k], tk.Part[k], Color.white, .5f * (float)tk.K, k + 5); if (Asked) tklSM[k] = Spot(o); if (k == tk.NPuff - 1) Draws.Seen(tklSteamMesh, tklSM, tk.NPuff); }
             else if (tk.NPuff > 0)
@@ -4454,7 +4469,7 @@ namespace TerraMir
                 for (int k = 0; k < tk.NPuff; k++) { var o = tk.PuffAt[k]; tklSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
                 Draws.Instanced(tklSteamMesh, 0, tklSteamMat != null ? tklSteamMat : mat, tklSM, tk.NPuff, null, ShadowCastingMode.Off, false);
             }
-            if (tk.NBubble > 0)
+            if (tk.NBubble > 0 && springWater == null)      // step U1102: the water of the spring has its own (Springs)
             {
                 for (int k = 0; k < tk.NBubble; k++) { var o = tk.BubbleAt[k]; tklBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
                 Draws.Instanced(tklBubbleMesh, 0, tklBubbleMat != null ? tklBubbleMat : mat, tklBM, tk.NBubble, null, ShadowCastingMode.Off, false);

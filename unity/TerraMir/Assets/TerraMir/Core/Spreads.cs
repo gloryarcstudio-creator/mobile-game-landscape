@@ -26,7 +26,7 @@ namespace TerraMir.Core
         };
         public static bool Is(string model, out bool round) => KINDS.TryGetValue(model, out round);
         public static IEnumerable<string> Names => KINDS.Keys;
-        public static bool Lies(string model) => KINDS.ContainsKey(model) && model != "rs_thr_canvas";      // step U1101: it follows the ground (Carpet); the canvas of the threshers stays flat, for the sheaves and the grain lie on it as on a table
+        public static bool Lies(string model) => KINDS.ContainsKey(model) && model != "rs_thr_canvas" && model != "tkl_pool";      // step U1101: it follows the ground (Carpet); the canvas of the threshers stays flat, for the sheaves and the grain lie on it as on a table, and so does the bowl of the warm spring (Core/Hotspring)
 
         // it lies here in this frame
         public void Tell(double x, double y, double z, double cos, double sin, double half, double wide, bool round)

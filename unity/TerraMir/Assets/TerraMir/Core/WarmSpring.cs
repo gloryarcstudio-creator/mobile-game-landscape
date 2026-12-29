@@ -36,7 +36,7 @@ namespace TerraMir.Core
         public readonly List<Puff> P = new List<Puff>();
         // drawn: the pool while PoolShown at PoolAt [x, y, z, turn]; NPuff puffs at PuffAt and NBubble bubbles at BubbleAt
         // [x, y, z, width, height, depth]
-        public bool PoolShown;
+        public bool PoolShown; double lift;      // step U1102: water stands level: where the ground beside the spring is higher than in its middle, the whole spring stands higher
         public int NPuff, NBubble;
         public readonly double[] PoolAt = new double[4];
         public readonly double[][] PuffAt = new double[N][], BubbleAt = new double[7][];
@@ -86,7 +86,7 @@ namespace TerraMir.Core
                     bs = Math.Abs(dc - 7.5); best = new[] { x, z };
                 }
             C = best; Sites++; P.Clear();
-            if (best != null) Ry = TerraMath.Hash(Math.Floor(best[0]), Math.Floor(best[1])) * 6.283;
+            if (best != null) { Ry = TerraMath.Hash(Math.Floor(best[0]), Math.Floor(best[1])) * 6.283; lift = Lift(best[0], best[1]); }
             return best != null;
         }
 
@@ -94,6 +94,11 @@ namespace TerraMir.Core
 
         // tklGurgle()
         public bool Bubble() { Gurgle = 2.2; Gt = 30 + Rand() * 30; Gurgles++; return true; }
+
+        double Lift(double x, double z)
+        {
+            if (land.ArtRevision < 455) return 0; double y = land.StandY(x, z), px = x + TerraMath.Wdx(x, z), pz = z + TerraMath.Wdz(x, z), most = 0; for (int k = 0; k < 16; k++) most = Math.Max(most, land.Below(px + .55 * Math.Cos(k * Math.PI / 8), pz + .55 * Math.Sin(k * Math.PI / 8)) - y); return Math.Max(0, Math.Min(.07, most - .008));
+        }
 
         // tklPuff(big)
         void Blow(bool big)
@@ -119,7 +124,7 @@ namespace TerraMir.Core
             }
             if ((Chk -= d) <= 0) { Chk = 3; if (C == null || !Good(C[0], C[1])) Site(); }
             if (C == null) { PoolShown = false; NPuff = NBubble = 0; K = 0; return; }
-            double x = C[0], z = C[1], y = land.StandY(x, z), px = x + TerraMath.Wdx(x, z), pz = z + TerraMath.Wdz(x, z);
+            double x = C[0], z = C[1], y = land.StandY(x, z) + lift, px = x + TerraMath.Wdx(x, z), pz = z + TerraMath.Wdz(x, z);
             bool far = TerraMath.JsHypot(x - CamX(), z - CamZ()) > 60;
             PoolShown = !far;
             if (!far) { PoolAt[0] = px; PoolAt[1] = y + .005; PoolAt[2] = pz; PoolAt[3] = Ry; }
