@@ -17,6 +17,7 @@ Shader "TerraMir/Foliage"
         _Corolla ("Blossom and leaf", 2D) = "white" {}
         _Whole ("Reach of a bush that goes as a whole, 0 for a tree", Float) = 0
         _Frond ("Its boughs are the fronds of a palm", Float) = 0
+        _Leafy ("How often the painted leaves come again on a crown, a metre", Float) = 1
         _Shades ("How far each tree has a shade of its own", Float) = 0
         _Crown ("A tree that goes as a whole: its leaves from (x) up to (y), how wide (z), 0: it is cut", Vector) = (0, 0, 0, 0)
     }
@@ -37,6 +38,7 @@ Shader "TerraMir/Foliage"
         float _Whole;    // step U957: on a walk a bush so wide right before the lens is not cut but fades by dots, all of it
         float4 _Crown;   // step U969: the same for a tree when the camera is in its crown or right before it: from inside, what the lens had not cut away hung there like a green sack
         float _Frond;    // step U1090: 1: the boughs are a palm's fronds (Core/Pinnate)
+        float _Leafy;
         float _Shades;   // step U1002: from blue-green to golden green, by the place where the tree stands
         float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
 
@@ -142,8 +144,14 @@ Shader "TerraMir/Foliage"
             else if (IN.sprig.z > 2.5)
             {
                 // An opaque canopy keeps its outline as the camera moves between near and distant meshes.
-                float painted = tex2D(_Canopy, IN.sprig.xy).g;
-                c *= (.64 + .71 * painted) * lerp(.965, 1.035, IN.canopyTone);
+                // step U1109: the leaves were drawn by the mesh's own places in the picture, which on most of the crown are pulled out into streaks. Now the picture lies on it from three sides, twice: leaves above leaves and the dark between them
+                float3 w = pow(abs(normalize(IN.leafNorm)), 6); w /= max(.001, w.x + w.y + w.z);
+                float3 at = IN.leafPos * _Leafy, more = at * 1.63 + float3(.37, .61, .19);
+                float3 over = tex2D(_Canopy, at.zy).rgb * w.x + tex2D(_Canopy, at.xz).rgb * w.y + tex2D(_Canopy, at.xy).rgb * w.z;
+                float3 under = tex2D(_Canopy, more.zy).rgb * w.x + tex2D(_Canopy, more.xz).rgb * w.y + tex2D(_Canopy, more.xy).rgb * w.z;
+                float high = saturate((over.r - over.g) * 12 + 1), low = saturate((under.r - under.g) * 12 + 1);
+                float painted = lerp(lerp(.70, .52 + .50 * under.g, low), .26 + 1.02 * over.g, high);
+                c *= painted * lerp(.965, 1.035, IN.canopyTone);
                 c *= lerp(float3(1, 1, 1), lerp(float3(.74, .90, 1.16), float3(1.26, 1.04, .72), IN.canopyTone), _Shades);
             }
             else if (IN.sprig.z > 1.5)

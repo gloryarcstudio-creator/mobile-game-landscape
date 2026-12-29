@@ -189,7 +189,7 @@ namespace TerraMir
             return ToMesh(new MeshData { name = name, n = pos.Count / 3, pos = Of(pos), nor = Of(nor), col = Of(col), twig = twig.ToArray(), idx = tri.ToArray() }, gamma);
         }
         // step U1006: the picture on their trunks (Core/Barks); barked: the trees wear it
-        static bool barked; static MeshData Worn(MeshData d, bool far) => !barked ? d : far ? Barks.Wear(d, true) : Sprigs.Crown(Barks.Wear(d, false));
+        static bool barked; static MeshData Worn(MeshData d, bool far) => !barked ? d : Sprigs.Crown(Barks.Wear(d, far), far);
         // step U1020: a palm's frond and its wood (Core/Pinnate) in the places of a fir's bough and of the other trees' bark
         static Material Palmy(Material foliage)
         {
