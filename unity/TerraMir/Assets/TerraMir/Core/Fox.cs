@@ -38,7 +38,7 @@ namespace TerraMir.Core
         }
 
         // foxOk(c): open meadow (hareOk with nothing on it)
-        public bool Ok(int c) => c >= 0 && hares.Ok(c) && land.Obj[c] == 0;
+        public bool Ok(int c) => c >= 0 && hares.Ok(c) && land.Obj[c] == 0 && land.Green(c);      // step U1081: on grass, not on the sand beside the fishers' quay
 
         public bool MouseShown => Shown && Ms == 2;   // foxMs336.count
         public double Size => Math.Max(.001, G) * SCALE;
