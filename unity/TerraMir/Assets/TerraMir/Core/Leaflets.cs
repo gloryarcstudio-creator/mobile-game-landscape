@@ -35,7 +35,7 @@ namespace TerraMir.Core
                 case Kind.Leaf: case Kind.Oak: Leaf(m, first, kind == Kind.Oak, flat.Count > 1 ? Other(flat, first).Col : null); return true;
                 case Kind.Cut: Cut(m, first, Other(flat, first)?.Col ?? first.Col); return true;
                 case Kind.Petal: Petal(m, first); return true;
-                case Kind.Key: Wing(m, first); foreach (var b in all) if (!b.Flat) { var half = new double[3]; for (int i = 0; i < 3; i++) half[i] = Math.Abs(b.L[i]) * b.Long + Math.Abs(b.W[i]) * b.Wide + Math.Abs(b.T[i]) * b.Thin; Fowl.Ball(m, b.O, half, b.Col, 12, 8); } return true;      // step U1108: a round nut
+                case Kind.Key: Wing(m, first); foreach (var b in all) if (!b.Flat) { var half = new double[3]; for (int i = 0; i < 3; i++) half[i] = Math.Abs(b.L[i]) * b.Long + Math.Abs(b.W[i]) * b.Wide + Math.Abs(b.T[i]) * b.Thin; for (int i = 0; i < 3; i++) half[i] *= .88; Fowl.Ball(m, b.O, half, NUT, 12, 8); } return true;      // step U1108: a round nut
                 case Kind.Feather: Feather(m, first, flat.Count > 1 ? Other(flat, first).Col : null); return true;
                 case Kind.Grass: foreach (var b in all) Stalk(m, b, false, null); return true;
                 case Kind.Blade: Stalk(m, first, true, flat.Count > 1 ? Other(flat, first).Col : null); return true;
@@ -106,11 +106,18 @@ namespace TerraMir.Core
             Sheet(m, b, at, FIVE, s => new[] { Half(s), Half(s) }, (s, v) => b.Long * (.20 * v * v * (.4 + s) * Half(s) + .26 * s * s - (v == 0 && s > .9 ? .05 : 0) + .05 * Math.Sin(v * 5 + s * 4)), (s, v) => Dim(b.Col, .72 + .34 * Math.Min(1, s * 1.8) - (v == 0 ? .08 : 0) - (Math.Abs(v) == 1 ? .04 : 0)));
         }
         // the papery wing of a maple seed: a stout straight front edge, from which veins run to the round back edge
+        // Step U1127: the wing of a maple seed. It was a hard orange blade with stripes across it, a carrot; now it is dry skin the colour of straw, thick along its front edge, broad and round at its far end, and its
+        // veins leave the front edge and bend outwards
+        static readonly double[] SKIN = { .640, .520, .245 }, VEIN = { .430, .305, .110 }, NUT = { .330, .270, .085 };
         static void Wing(Sculpt m, Board b)
         {
-            b.Long *= 1.12; b.Wide *= 1.25; if (Rounding.Dot(b.L, b.O) < 0) Turn(b.L); double[] at = { 0, .10, .2, .3, .4, .5, .6, .7, .8, .89, .96, 1 }, over = { -1, -.4, .45, .8, 1 }; var rib = Dim(b.Col, .55);
-            Sheet(m, b, at, over, s => { double w = Math.Sin(Math.PI * Math.Min(1, .12 + .88 * Math.Pow(s, 1.5))); return new[] { s < .9 ? .62 + .2 * s : .80 - (s - .9) * 5, s < 1 ? Math.Max(-.2, 1.25 * Math.Pow(Math.Max(0, w), .7) - .25) : .1 }; },
-                (s, v) => b.Wide * (.16 * Math.Sin(s * 3) + (v >= .8 ? .10 : 0)), (s, v) => v >= .8 ? rib : Array.IndexOf(at, s) % 2 == 1 ? Dim(b.Col, .84) : Dim(b.Col, 1.22 - .1 * v));
+            const int LONG = 18, WIDE = 6; double l = b.Long * 1.12, w = b.Wide * 1.75; if (Rounding.Dot(b.L, b.O) < 0) Turn(b.L);
+            double End(double s) => s < .80 ? 1 : Math.Sqrt(Math.Max(.0016, 1 - (s - .80) * (s - .80) / .0416)); double Soft(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
+            Trinkets.Sheet(m, LONG, WIDE, (s, t) =>
+            {
+                double front = (.50 + .26 * s) * End(s), back = -(.02 + 1.12 * Soft(s / .72)) * End(s), across = front + (back - front) * t, along = -1 + 2 * s + .30 * t * t * s * (1 - s), rise = .16 * Math.Sin(s * 3) + .13 * Math.Pow(1 - t, 5) * End(s) + .035 * Math.Cos(Math.PI * LONG * s) * t * (1 - t) * 4;
+                var q = new double[3]; for (int i = 0; i < 3; i++) q[i] = b.O[i] + b.L[i] * l * along + b.W[i] * w * across + b.T[i] * b.Wide * rise; return q;
+            }, (s, t) => t < .10 ? VEIN : Mix(SKIN, VEIN, ((int)Math.Round(s * LONG) % 2 == 0 ? .62 * (1 - .55 * t) : 0) + .25 * (1 - Soft(s * 3))), .82);
         }
         static void Feather(Sculpt m, Board b, double[] quill)
         {

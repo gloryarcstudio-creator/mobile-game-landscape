@@ -9,7 +9,7 @@ float Cobbles(float3 q,float many,out float3 to,out float4 own)
  for(int k=0;k<8;k++)
  {
   float3 o=base+float3(k%2,(k/2)%2,k/4); float4 luck=Luck(o.xz+o.y*float2(17.3,41.7)); if(frac(luck.x*7.31+luck.w*3.17)>many) continue;
-  float3 r=q-o-.5-(luck.xyz-.5)*.52; float d=length(r)/(.20+.24*luck.w); if(d<best) { best=d; to=r; own=luck; }
+  float3 r=q-o-.5-(luck.xyz-.5)*.52; float d=length(r)/(.15+.31*luck.w*luck.w); if(d<best) { best=d; to=r; own=luck; }
  }
  return best;
 }
@@ -22,11 +22,11 @@ float3 Bank(float3 p,float grain,float under,float lobe,float blade,float macro,
  float clear=1.-smoothstep(.022,.060,pixel); float3 to; float4 own; float3 warp=float3(lobe-.5,(blade-.5)*.4,.5-lobe)*.16;
  UNITY_BRANCH if(clear>.01)
  {
-  float d=Cobbles(p*float3(8.3,10.5,8.3)+warp,.10+.62*smoothstep(.52,.70,lying),to,own), soft=max(pixel*14.,.05), on=1.-smoothstep(1.-soft,1.+soft*.4,d); float3 look=to/max(length(to),.001);
+  float d=Cobbles(float3(p.x*.77+p.z*.51+p.y*.38,p.y*1.18-p.x*.31,p.z*.79-p.x*.55+p.y*.23)*8.9+warp,.10+.62*smoothstep(.52,.70,lying),to,own), soft=max(pixel*14.,.05), on=1.-smoothstep(1.-soft,1.+soft*.4,d); float3 look=to/max(length(to),.001);
   loam*=1.-.42*(1.-smoothstep(.95,1.45,d))*clear; float3 pebble=lerp(float3(.36,.30,.235),float3(.50,.44,.355),own.x)*(.78+.34*look.y+.16*(look.x-look.z))*(.7+.3*grain); loam=lerp(loam,pebble,on*clear);
  }
  {
-  float d=Cobbles(p*float3(2.9,3.9,2.9)+warp,.44,to,own)+(blade-.5)*.14, soft=max(pixel*5.,.022), on=1.-smoothstep(1.-soft,1.+soft*.3,d); float3 look=to/max(length(to),.001);
+  float d=Cobbles(float3(p.x*.83+p.z*.49,p.y*1.3+p.x*.22,p.z*.85-p.x*.47)*2.9+warp,.56,to,own)+(blade-.5)*.14, soft=max(pixel*5.,.022), on=1.-smoothstep(1.-soft,1.+soft*.3,d); float3 look=to/max(length(to),.001);
   float3 rock=lerp(lerp(float3(.315,.290,.255),float3(.430,.375,.300),own.x),float3(.350,.255,.190),smoothstep(.72,.90,own.y))*(.80+.36*look.y+.20*(look.x-look.z)*.7)*(.55+.45*grain)*(1.-.22*smoothstep(.72,1.,d));
   loam*=1.-.46*(1.-smoothstep(.94,1.30,d+look.y*.16)); loam=lerp(loam,rock,on);
  }

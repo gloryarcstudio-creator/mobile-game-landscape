@@ -137,7 +137,8 @@ Shader "TerraMir/Land"
    float earth=wall_*(1.-smoothstep(.06,.40,rock))*(1.-smoothstep(.02,.30,snow))*(1.-smoothstep(.05,.30,drySand));
    UNITY_BRANCH if(earth>.01 && face>.02) stone=lerp(stone,Bank(p,grit/.41,rise,lobe,blade,macro,dot_)*(1.-.30*wild*smoothstep(-.20,-.02,hang)),earth);
    turf*=1.-.22*grown*face;
-   bare=lerp(Fray(bare,-tufts*.55),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
+   float sharp=1.-smoothstep(.03,.12,dot_);      // how near the ground is: single blades are seen (step U1127)
+   bare=lerp(lerp(Fray(bare,-tufts*.55),smoothstep(.38,.62,(bare-.5)*2.6+.5-(tufts*.75+(blade-.5)*.4)*4.*bare*(1.-bare)),sharp),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
    float3 ground=lerp(turf,stone,bare);
    float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
@@ -165,9 +166,13 @@ Shader "TerraMir/Land"
    float4 inland=tex2D(_Inland,float2(p.x,-p.z)*_MapScale.xy);
    shore*=1.-smoothstep(.12,.88,inland.r)*smoothstep(1.0,1.12,p.y);
    // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
-   shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
+   // step U1127: in tufts, but the two were still half and half over a hand's breadth, like a stain. The turf ends in blades now, has some thickness and throws a narrow shade on the sand
+   float edge=(shore-.5)*2.6+.5+(-tufts*1.15+(.5-blade)*.55)*4.*shore*(1.-shore), steep=smoothstep(.30,.75,face), mat=(1.-steep)*(1.-smoothstep(.3,.8,snow));
+   float shade=mat*sharp*smoothstep(.50,.60,edge)*(1.-smoothstep(.60,.98,edge));
+   shore=lerp(lerp(Fray(shore,-tufts),smoothstep(.40,.60,edge),sharp),shore,steep);
    // in the dry lands sand trickles over the edge of a terrace and lies at its foot, and the wall between is bare sandstone (step U1075; it was half of each everywhere)
    sand=lerp(sand,dot(sand,float3(.34,.33,.33))*float3(1.10,1.02,.92),smoothstep(.05,.5,zones.b)*.88);      // step U1116: under the snow the beach is pale too, no orange rim round a white land
+   sand*=1.-.26*shade;
    float beach=shore, naked=(1.-lying)*smoothstep(.06,.30,face); shore=max(shore,drySand*(1.-lerp(face*.45,naked,wall_)));
    ground=lerp(ground,stone,naked*wall_*smoothstep(.10,.45,drySand));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
