@@ -6,7 +6,7 @@ static class Pick
 {
     public static void Tell(Camera cam)
     {
-        string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
+        string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; { var spring = UnityEngine.Object.FindAnyObjectByType<TerraMir.LandView>()?.WarmSpring; if (spring != null) Console.WriteLine($"PICK spring {spring.PoolShown} {spring.PoolAt[0]:0.00},{spring.PoolAt[2]:0.00}"); } var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
         foreach (var at in say.Split(';'))
         {
             var p = at.Split(',').Select(q => float.Parse(q, CultureInfo.InvariantCulture)).ToArray(); var o = t.position; var d = (t.forward + t.right * (wide * (2 * p[0] - 1)) + t.up * (up * (1 - 2 * p[1]))).normalized; var hits = new List<(float far, string what)>();
@@ -15,7 +15,7 @@ static class Pick
                 if (m == null || m.V == null) return; var b = m.bounds; var mid = a.MultiplyPoint3x4(b.center); float size = Mathf.Sqrt(Math.Max(a.m00 * a.m00 + a.m10 * a.m10 + a.m20 * a.m20, Math.Max(a.m01 * a.m01 + a.m11 * a.m11 + a.m21 * a.m21, a.m02 * a.m02 + a.m12 * a.m12 + a.m22 * a.m22))), r = b.extents.magnitude * size * 1.05f + .01f;
                 var to = mid - o; float along = Vector3.Dot(to, d); if ((to - d * along).sqrMagnitude > r * r || along < -r) return; float best = 1e9f;
                 for (int s = 0; s < m.subMeshCount; s++) { var tri = m.GetTriangles(s); for (int k = 0; k + 2 < tri.Length; k += 3) { float f = Hit(o, d, a.MultiplyPoint3x4(m.V[tri[k]]), a.MultiplyPoint3x4(m.V[tri[k + 1]]), a.MultiplyPoint3x4(m.V[tri[k + 2]])); if (f > 0 && f < best) best = f; } }
-                if (best < 1e8f) { var h = o + d * best; hits.Add((best, $"{m.name}  {more}  hit at {h.x:0.00},{h.y:0.00},{-h.z:0.00}, the model stands at {a.m03:0.00},{a.m13:0.00},{-a.m23:0.00}")); }
+                if (best < 1e8f) { var h = o + d * best; hits.Add((best, $"{m.name}  {more}  hit at {h.x:0.000},{h.y:0.000},{-h.z:0.000} (ground {TerraMir.Carpets.Ground?.Invoke(h.x, -h.z):0.000}), the model stands at {a.m03:0.00},{a.m13:0.00},{-a.m23:0.00}")); }
             }
             foreach (var q in Rec.Draws) for (int k = 0; k < q.n; k++) Try(q.mesh, q.at[k], $"[{k} of {q.n}] {q.mat?.shader?.name}");
             foreach (var q in Engine.All.OfType<MeshRenderer>().ToArray()) if (!q.dead && q.enabled && q.gameObject.activeInHierarchy && q.sharedMaterial != null) Try(q.GetComponent<MeshFilter>()?.sharedMesh, q.transform.localToWorldMatrix, $"({q.gameObject.name}) {q.sharedMaterial.shader?.name}");

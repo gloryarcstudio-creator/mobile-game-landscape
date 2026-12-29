@@ -25,7 +25,7 @@ namespace TerraMir
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); Carpets.Clear(); }
 
         // step U864: what is remembered of meshes that are gone (grass made anew, painted walls, pictures) is let go once a minute, and their coarse copies with it (PaceView)
         static readonly List<Mesh> gone = new List<Mesh>();
@@ -79,13 +79,13 @@ namespace TerraMir
         // step U890 (Core/Bystanders): the animals drawn this frame stand where they are drawn, and those that can go round them. A body is as long and as thick as the model, along its longer side
         public static Bystanders Around;                        // set with the notebook, which knows which models are animals; null in the world of the page's tests
         public static Spreads Spread;                          // step U899: what lies on the grass; set by Runtime/LawnView
-        struct Shape { public Vector3 Mid, Along; public float Half, Thick; public bool Flat, Round; }
+        struct Shape { public Vector3 Mid, Along; public float Half, Thick; public bool Flat, Round, Lies; }
         static readonly Dictionary<Mesh, Shape?> shapes = new Dictionary<Mesh, Shape?>();
         static bool Stands(Mesh mesh, out Shape shape)
         {
             shape = default; if (mesh == null || Forge.Sleeps(mesh)) return false; if (shapes.TryGetValue(mesh, out var known)) { if (known == null) return false; shape = known.Value; return true; }
             string n = mesh.name; foreach (var f in FROM) if (n.StartsWith(f, System.StringComparison.Ordinal)) { n = n.Substring(f.Length); break; }
-            if (Spreads.Is(n, out bool round)) { var f = mesh.bounds; bool along = f.size.x > f.size.z; shape = new Shape { Flat = true, Round = round, Mid = f.center, Along = along ? Vector3.right : Vector3.forward, Half = Mathf.Max(f.extents.x, f.extents.z), Thick = Mathf.Min(f.extents.x, f.extents.z) }; shapes[mesh] = shape; return true; }
+            if (Spreads.Is(n, out bool round)) { var f = mesh.bounds; bool along = f.size.x > f.size.z; shape = new Shape { Flat = true, Lies = Spreads.Lies(n), Round = round, Mid = f.center, Along = along ? Vector3.right : Vector3.forward, Half = Mathf.Max(f.extents.x, f.extents.z), Thick = Mathf.Min(f.extents.x, f.extents.z) }; shapes[mesh] = shape; return true; }
             bool animal = n.EndsWith("_body", System.StringComparison.Ordinal); if (!animal) { var l = Book.Of(n); if (l != null) foreach (int k in l) animal |= Calls.Has(Book.List[k].k); }
             if (!animal || Bystanders.Told(n)) { shapes[mesh] = null; return false; } var b = mesh.bounds; bool wide = b.size.x > b.size.z; float thick = Mathf.Min(b.size.x, b.size.z);
             shape = new Shape { Mid = b.center, Along = wide ? Vector3.right : Vector3.forward, Half = (Mathf.Max(b.size.x, b.size.z) - thick) / 2, Thick = thick }; shapes[mesh] = shape; return true;
@@ -206,9 +206,15 @@ namespace TerraMir
         }
         static bool Stirred(in Matrix4x4 m) { float x = m.m03 - stirAt.x, z = m.m23 - stirAt.z; return x * x + z * z < stirR * stirR; }
 
+        static readonly Matrix4x4[] single = new Matrix4x4[1];
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n);
+            if (n > 0 && Around != null && Carpets.Ground != null && Stands(mesh, out var body) && body.Lies)      // step U1101: each of them lies on ground of its own
+            {
+                if (n == 1) mesh = Carpets.Of(mesh, at[0]);
+                else if (props == null) { for (int k = 0; k < n; k++) { var laid = Carpets.Of(mesh, at[k]); single[0] = at[k]; if (looked != Time.frameCount) Aim(); if ((all || Seen(at[k], mesh.bounds.center, mesh.bounds.extents.magnitude, cast != ShadowCastingMode.Off)) && Forge.Up(laid)) Graphics.DrawMeshInstanced(laid, part, Of(mesh, mat), single, 1, null, cast, receive); } return; }
+            }
             if (stirs && at != stirred && n <= stirred.Length) for (int k = 0; k < n; k++) if (Stirred(at[k])) { System.Array.Copy(at, stirred, n); for (; k < n; k++) if (Stirred(at[k])) stirred[k] = stir * at[k]; at = stirred; }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
@@ -275,7 +281,7 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) Stand(body, at);
+            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }

@@ -235,6 +235,13 @@ namespace TerraMir.Core
         // cut one way everywhere, a terrace that runs from corner to corner had an edge of teeth.
         public bool CutAcross(int v) => Land.ArtRevision >= 455 && Math.Abs(Layer[v] - Layer[v + NX + 1]) + .004 < Math.Abs(Layer[v + 1] - Layer[v + NX]);
 
+        // step U1101: the height of the net itself under a point of the picture. In a narrow crease the ground as it is reckoned (LandShape.Below) lies up to a twentieth of a cell under the triangles that are drawn
+        public double Drawn(double x, double z)
+        {
+            TerraMath.Unwarp(x, z, out double gx, out double gz); for (int k = 0; k < 3; k++) (gx, gz) = (x - Wdx(gx, gz), z - Wdz(gx, gz)); double u = Math.Max(0, Math.Min(NX - 1.001, gx * S)), w = Math.Max(0, Math.Min(NZ - 1.001, gz * S)); int a = (int)u, b = (int)w, v = b * NX + a; u -= a; w -= b; double h = Hgt[v], e = Hgt[v + 1], s = Hgt[v + NX], o = Hgt[v + NX + 1];
+            if (CutAcross(v)) return u >= w ? h + u * (e - h) + w * (o - e) : h + w * (s - h) + u * (o - s); return u + w <= 1 ? h + u * (e - h) + w * (s - h) : o + (1 - u) * (s - o) + (1 - w) * (e - o);
+        }
+
         // A few rows are done by the one who asks, the whole land by every core: no row looks at what another one writes.
         const int MANY = 60000;
         void HeightsByAll(int a0, int a1, int b0, int b1) => System.Threading.Tasks.Parallel.For(b0, b1 + 1, b => Heights(b, a0, a1));

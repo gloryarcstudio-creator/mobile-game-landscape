@@ -49,7 +49,7 @@ namespace TerraMir.Core
         // pnPut: on the ground, or `up` over the middle's
         double[] Lay(double lx, double lz, double r, double sx, double s = 1, double up = double.NaN)
         {
-            var p = In(lx, lz); return M4.Mul(M4.T(p[0] + TerraMath.Wdx(p[0], p[1]), (double.IsNaN(up) ? land.StandY(p[0], p[1]) : Gy + up) + .004, p[1] + TerraMath.Wdz(p[0], p[1])), M4.RY(Ry + r), M4.S(sx, s, s));
+            var p = In(lx, lz); return M4.Mul(M4.T(p[0] + TerraMath.Wdx(p[0], p[1]), (double.IsNaN(up) ? land.StandY(p[0], p[1]) : land.ArtRevision >= 455 ? land.StandY(p[0], p[1]) + up + Carpet.OVER : Gy + up) + .004, p[1] + TerraMath.Wdz(p[0], p[1])), M4.RY(Ry + r), M4.S(sx, s, s));
         }
         void Carry() { Basket.Add(Held(0, .12, .03, .02)); Roll.Put(Held(1, 0, .2, .12, Math.PI / 2), M4.S(.045, .36, .045)); }
         void Spread(double open)
