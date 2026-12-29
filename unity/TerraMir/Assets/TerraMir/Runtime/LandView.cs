@@ -565,6 +565,8 @@ namespace TerraMir
         {
             var s = SightNow(); return s == null ? far : s.Open(x, y, z, ux, uy, uz, far, .2, Tallness(), walled ??= c => Land.Bld[c] > 0 && Land.Bld[c] <= Sites.List.Count && System.Array.IndexOf(ViewLine.AIRY, Sites.List[Land.Bld[c] - 1].T) < 0);
         }
+        // step U1097: the ground or the water at a place as drawn
+        public double Floor(double x, double z) { TerraMath.Unwarp(x, z, out double gx, out double gz); return Land.Inb((int)System.Math.Floor(gx), (int)System.Math.Floor(gz)) ? System.Math.Max(LandShape.WATER, Land.SampleY(gx, gz)) : double.NaN; }
         public bool Barred(double x, double y, double z, double ux, double uz) { var s = SightNow(); return s != null && s.Barred(x, y, z, ux, uz); }      // step U1091
         public double Post(double x, double y, double z, out double px, out double pz) { px = pz = 0; var s = SightNow(); return s == null ? 9 : s.Post(x, y, z, out px, out pz); }
         public double Over(double x, double z, double r) { var s = SightNow(); return s == null ? LandShape.WATER : s.Over(x, z, r, Tallness()); }      // step U907

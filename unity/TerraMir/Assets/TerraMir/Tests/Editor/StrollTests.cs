@@ -91,6 +91,28 @@ namespace TerraMir.Tests
             Begin(among); double most = 0; Go(4, 0, () => most = Math.Max(most, s.Pitch)); Assert.Less(most, .75);
         }
 
+        // step U1097: down a ledge: the camera comes after them over its edge or stays before it, but never goes through the ground
+        [TestCase(.5)] [TestCase(.9)] [TestCase(1.3)] [TestCase(2.6)]
+        public void ItNeverGoesThroughTheGround(double drop)
+        {
+            double Land(double px, double pz) => pz < 4 ? 1 + drop : pz > 4.25 ? 1 : 1 + drop * (4.25 - pz) / .25; x = z = rot = 0; s = new Stroll { Ground = Land }; s.Begin(0, 1 + drop, 0, 0); s.Pose(eye, at); double was = eye[1], fast = 0, lifted = 0, nearest = 9; Assert.AreEqual(0, s.Lift, "level ground");
+            for (double t = 0; t < 12; t += DT)
+            {
+                z += DT; s.Update(DT, x, Land(x, z), z, rot); s.Pose(eye, at); double l = Math.Sqrt((at[0] - eye[0]) * (at[0] - eye[0]) + (at[1] - eye[1]) * (at[1] - eye[1]) + (at[2] - eye[2]) * (at[2] - eye[2])), sink = (eye[1] - at[1]) / l * .2 + .085, fore = .2 * (at[2] - eye[2]) / l;
+                foreach (double q in new[] { 0, .5, 1 }) Assert.Greater(eye[1] - sink * q, Land(eye[0], eye[2] + fore * q), "at " + t); fast = Math.Max(fast, Math.Abs(eye[1] - was) / DT); was = eye[1]; lifted = Math.Max(lifted, s.Lift); nearest = Math.Min(nearest, s.Dist);
+            }
+            if (drop < .6) Assert.AreEqual(0, lifted, "there is room enough"); if (drop == .9 || drop == 1.3) Assert.Greater(lifted, .02); if (drop > 2) Assert.Greater(lifted, 1.5, "it stays above and looks down after them"); Assert.Greater(nearest, 3, "not nearer"); Assert.Less(fast, 9); Assert.Less(s.Lift, .02, "down again"); Assert.AreEqual(Stroll.DIST, s.Dist, .3);
+        }
+
+        // step U1097: a high wall along the way, and the finger turns the camera into it: it comes nearer, it does not climb it
+        [Test]
+        public void TurnedIntoAWallItComesNearer()
+        {
+            double Land(double px, double pz) => px < 1.4 ? 1 : px > 1.7 ? 4 : 1 + 10 * (px - 1.4); x = z = rot = 0; s = new Stroll { Ground = Land }; s.Begin(0, 1, 0, 0); double was = s.Dist, leap = 0;
+            Go(3, 0, () => { s.Turn(-DT * .6, 0); s.Pose(eye, at); Assert.Greater(eye[1] - .1, Land(eye[0], eye[2])); Assert.LessOrEqual(s.Lift, .61); leap = Math.Max(leap, Math.Abs(s.Dist - was)); was = s.Dist; });
+            Assert.Less(s.Dist, 1.7); Assert.Greater(s.Dist, 1); Assert.Less(eye[0], 1.5); Assert.Less(leap, .3, "in no leap");
+        }
+
         // step U1017: when a child has gone home the walk goes on with whoever is near
         [Test]
         public void WhoeverIsNearTakesTheirPlace()

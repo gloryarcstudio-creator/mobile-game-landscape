@@ -18,6 +18,7 @@ Shader "TerraMir/Fire"
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            #include "Beside.cginc"
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; float4 uv : TEXCOORD0; float spread : TEXCOORD2; UNITY_FOG_COORDS(1) };
@@ -28,6 +29,7 @@ Shader "TerraMir/Fire"
                 v2f o;
                 float own = length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22));
                 o.uv = float4(v.uv.x * 2 - 1, v.uv.y, own, smoothstep(.30, .75, -UnityObjectToViewPos(float4(0, 0, 0, 1)).z));      // step U912: a flame right before the lens of a walk hides nothing
+                if (_LeafSight.w > 0) o.uv.w *= .12 + .88 * Aside(mul(unity_ObjectToWorld, float4(0, v.vertex.y * .5, 0, 1)).xyz);      // step U1097: nor does one between the camera and whoever it goes with
                 o.pos = UnityObjectToClipPos(v.vertex);
                 // the quad leans back with the camera; its depth is that of a flame standing upright, or a bank behind the fire would cut its top off
                 float high = length(float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21));

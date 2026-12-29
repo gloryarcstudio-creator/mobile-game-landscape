@@ -11,12 +11,13 @@ float Dots(float3 at)
 }
 
 // step U909: 0 on the way from the camera to whoever a walk goes with, 1 beside it, by dots between
-float Beside(float3 at)
+float Aside(float3 at)
 {
     float3 way = _LeafSight.xyz - _WorldSpaceCameraPos, to = at - _WorldSpaceCameraPos; float part = dot(to, way) / max(.01, dot(way, way)), off = length(to - way * part) / _LeafSight.w;
     float kept = max(smoothstep(.75, 1.25, off / max(.3, min(1, part))), smoothstep(-.36, -.10, (part - 1.) * length(way) / _LeafSight.w));
-    return kept - Dots(at);
+    return kept;
 }
+float Beside(float3 at) { return Aside(at) - Dots(at); }
 
 // step U1091: the post (Core/Posts) that the camera of a walk glides past: where it stands (x, z), how far round it all goes with it (its flag, its pot), how much of it is gone. Not the ground it stands on
 float4 _PostSight;

@@ -81,7 +81,7 @@ namespace TerraMir
         public void WalkWith(System.Action<double[]> at, System.Func<double, double, double, double, double, double, double, double> open, Company with = null)
         {
             walkAt = at; at(feet); double from = with == null ? double.NaN : with.From(Walk == null ? yaw : Walk.Yaw), far = Walk == null ? 0 : System.Math.Sqrt((feet[0] - Walk.X) * (feet[0] - Walk.X) + (feet[2] - Walk.Z) * (feet[2] - Walk.Z)); bool first = Walk == null, over = !first && far < LEAPS;
-            Moves++; Stay(); Follow = null; strolls = false; two = grab = false; if (first) { Walk = new Stroll { Open = open, Barred = View.Barred }; if (Draws.Around != null) Walk.Hidden = Draws.Around.Hide; } Walk.Ahead = with != null && with.High ? 0 : 1; Walk.Bower = with != null && with.Perched; if (with != null) Walk.Fit(0, with.Dist, with.Pitch, with.Lowest, 12); else if (first || walkWith != null) Walk.Fit(); walkWith = with;
+            Moves++; Stay(); Follow = null; strolls = false; two = grab = false; if (first) { Walk = new Stroll { Open = open, Barred = View.Barred, Ground = View.Floor }; if (Draws.Around != null) Walk.Hidden = Draws.Around.Hide; } Walk.Ahead = with != null && with.High ? 0 : 1; Walk.Bower = with != null && with.Perched; if (with != null) Walk.Fit(0, with.Dist, with.Pitch, with.Lowest, 12); else if (first || walkWith != null) Walk.Fit(); walkWith = with;
             if (over) { blend = 1; Walk.Over(feet[0], feet[2], feet[3], from); return; }
             Blend(); if (!first) { onward = true; arch = Mathf.Min(16, (float)far * .3f); blendFor = Mathf.Min(2.6f, BLEND + (float)far * .03f); } Walk.Begin(feet[0], feet[1], feet[2], feet[3], from);
         }

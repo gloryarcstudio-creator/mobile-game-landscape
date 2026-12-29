@@ -23,6 +23,33 @@ namespace TerraMir.Core
         // step U894: how much the others who stand about hide of a place (the last three) from an eye (the first three), 0 to 1 (Core/Bystanders.Hide)
         public Func<double, double, double, double, double, double, double> Hidden = (ex, ey, ez, x, y, z) => 0;
 
+        // step U1097: the ground at a place, NaN where it is not known. The camera follows softly, so that at a ledge it went through the ground for a while: the land had a hole there and what lies under it was seen.
+        // Now it is lifted over the edge of a ledge, and before a wall that is higher than LIP it comes nearer at once; but what it has under it already is no wall, when they go down from there it stays above.
+        // LENS: how far before the eye the picture begins; CONE: how steeply it rises towards an edge; under: the ground right under the eye in the last frame
+        public Func<double, double, double> Ground; const double LENS = .27, LIP = .6, CONE = 2.2, SINKS = 3; static readonly double[] RINGS = { 0, .14, .27, .42, .60 }; double under = double.NegativeInfinity; public double Lift { get; private set; }
+
+        // how much higher the eye has to be at that distance; wall: more than a ledge stands in the lens
+        double Need(double dist, out bool wall, out double top)
+        {
+            double c = Math.Cos(Pitch), ex = X + dist * c * Math.Sin(Yaw), ey = Y + dist * Math.Sin(Pitch), ez = Z + dist * c * Math.Cos(Yaw), fx = -Math.Sin(Yaw), fz = -Math.Cos(Yaw), high = Math.Max(0, dist * Math.Sin(Pitch) + Lift), clear = .14 + .20 * high / Math.Sqrt(high * high + dist * dist * c * c), most = 0; wall = false; top = double.NegativeInfinity;
+            foreach (double r in RINGS) for (int k = 0; k < (r == 0 ? 1 : 10); k++)
+                {
+                    double w = Math.PI * k / 5, a = r * Math.Cos(w), b = r * Math.Sin(w), g = Ground(ex + fx * a + fz * b, ez + fz * a - fx * b); if (double.IsNaN(g)) continue;      // what lies behind the eye is not in the picture so soon
+                    double need = g + clear - ey, off = Math.Max(0, Math.Sqrt((a < 0 ? 4 * a * a : a * a) + b * b) - LENS); if (need > LIP && g > under + .10) { wall |= off <= 0; continue; } if (r == 0) top = g; most = Math.Max(most, need - off * CONE);
+                }
+            return most;
+        }
+        void Over(double dt)
+        {
+            double need = Need(Dist, out bool wall, out double top);
+            if (wall)
+            {
+                double free = low * .6, shut = Dist; for (double d = Dist - .1; d > free; d -= .1) { Need(d, out bool there, out _); if (!there) { free = d; break; } shut = d; }
+                for (int k = 0; k < 5; k++) { double d = (free + shut) / 2; Need(d, out bool there, out _); if (there) shut = d; else free = d; } Dist = free; need = Need(Dist, out _, out top);
+            }
+            under = top; Lift = Math.Max(need, Lift * Math.Exp(-SINKS * dt)); if (Lift < 1e-4) Lift = 0;
+        }
+
         // step U877: with whom: the height of the head over the feet, from how far and how high; quick: how closely the camera keeps up. Without anything: a resident
         public void Fit(double head = HEAD, double dist = DIST, double pitch = PITCH, double lowest = LOWEST, double quick = 7)
         {
@@ -32,7 +59,7 @@ namespace TerraMir.Core
         // feet at x, y, z; rot: which way they face; from: on which side the camera begins, where it is not behind them
         public void Begin(double x, double y, double z, double rot, double from = double.NaN)
         {
-            X = x; Y = y + head; Z = z; wasX = x; wasZ = z; fleet = 0; Leash(x, z, rot, from); hand = stood = turns = lifts = 0; begun = true; ahead = Ahead; Yaw = aim = goalYaw = Wrap(double.IsNaN(from) ? rot + Math.PI : from); goalPitch = Pitch = wantPitch; Look(Yaw, true); Yaw = goalYaw; Pitch = goalPitch; Dist = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch)));
+            X = x; Y = y + head; Z = z; wasX = x; wasZ = z; fleet = 0; Leash(x, z, rot, from); hand = stood = turns = lifts = 0; begun = true; ahead = Ahead; Yaw = aim = goalYaw = Wrap(double.IsNaN(from) ? rot + Math.PI : from); goalPitch = Pitch = wantPitch; Look(Yaw, true); Yaw = goalYaw; Pitch = goalPitch; Dist = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch))); Lift = 0; under = double.NegativeInfinity; if (Ground != null) Over(0);
         }
         // someone else: the camera goes over to them
         public void Over(double x, double z, double rot, double from = double.NaN) { wasX = x; wasZ = z; fleet = 0; Leash(x, z, rot, from); aim = Wrap(double.IsNaN(from) ? rot + Math.PI : from); hand = stood = next = 0; }
@@ -51,7 +78,7 @@ namespace TerraMir.Core
             if ((next -= dt) <= 0) { next = EACH; Look(hand > 0 ? Yaw : aim, hand <= 0); goalPitch = Rise(Yaw); }
             double soft = 1 - Math.Exp(-5 * dt), most = Dist < 1.3 ? FASTEST * 1.6 : FASTEST; turns += ((hand > 0 ? 0 : Math.Max(-most, Math.Min(most, 1.2 * Wrap(goalYaw - Yaw)))) - turns) * (hand > 0 ? 1 : soft); Yaw = Wrap(Yaw + turns * dt);      // it starts and stops softly
             if (hand > 0) { lifts = 0; Pitch += (goalPitch - Pitch) * (1 - Math.Exp(-9 * dt)); } else { lifts += (Math.Max(-FASTEST, Math.Min(FASTEST, 1.6 * (goalPitch - Pitch))) - lifts) * (1 - Math.Exp(-6.4 * dt)); Pitch += lifts * dt; }
-            double to = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch))); Dist += (to - Dist) * (1 - Math.Exp((to < Dist ? -6 : -1.6) * dt));
+            double to = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch))); Dist += (to - Dist) * (1 - Math.Exp((to < Dist ? -6 : -1.6) * dt)); if (Ground != null) Over(dt);
         }
 
         // whether it can go round to there without coming close
@@ -114,7 +141,7 @@ namespace TerraMir.Core
         // where the eye is and what it looks at: a little over the head, so that the way ahead is seen and not only a back; from high up at the head itself
         public void Pose(double[] eye, double[] at)
         {
-            double c = Math.Cos(Pitch); eye[0] = X + Dist * c * Math.Sin(Yaw); eye[1] = Y + Dist * Math.Sin(Pitch); eye[2] = Z + Dist * c * Math.Cos(Yaw);
+            double c = Math.Cos(Pitch); eye[0] = X + Dist * c * Math.Sin(Yaw); eye[1] = Y + Dist * Math.Sin(Pitch) + Lift; eye[2] = Z + Dist * c * Math.Cos(Yaw);
             at[0] = X; at[1] = Y + ahead * OVER * Math.Max(0, 1 - Pitch / .9) * Math.Min(1, Dist / DIST); at[2] = Z;
         }
         public static double Wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
