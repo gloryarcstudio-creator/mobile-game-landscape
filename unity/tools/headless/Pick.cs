@@ -6,7 +6,9 @@ static class Pick
 {
     public static void Tell(Camera cam)
     {
-        string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; { var spring = UnityEngine.Object.FindAnyObjectByType<TerraMir.LandView>()?.WarmSpring; if (spring != null) Console.WriteLine($"PICK spring {spring.PoolShown} {spring.PoolAt[0]:0.00},{spring.PoolAt[2]:0.00}"); } var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
+        // FIND=lct_strip,sng_trail (step U1104): where on the map the models with these names are drawn in this frame
+        string find = Environment.GetEnvironmentVariable("FIND"); if (!string.IsNullOrEmpty(find)) foreach (string name in find.Split(',')) { var at = new List<string>(); foreach (var q in Rec.Draws) if (q.mesh?.name != null && q.mesh.name.Contains(name)) for (int k = 0; k < q.n; k++) at.Add($"{q.at[k].m03:0.00},{-q.at[k].m23:0.00}"); if (at.Count > 0) Console.WriteLine($"FIND {name}: {at.Count}  {string.Join("  ", at.Distinct().Take(4))}"); }
+        string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
         foreach (var at in say.Split(';'))
         {
             var p = at.Split(',').Select(q => float.Parse(q, CultureInfo.InvariantCulture)).ToArray(); var o = t.position; var d = (t.forward + t.right * (wide * (2 * p[0] - 1)) + t.up * (up * (1 - 2 * p[1]))).normalized; var hits = new List<(float far, string what)>();
