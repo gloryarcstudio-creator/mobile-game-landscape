@@ -45,6 +45,7 @@ Shader "TerraMir/Land"
   }
   float4 Luck(float2 p) { float4 q=frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
   #include "Crag.cginc"
+  #include "Litter.cginc"
   // Step U1085: heads of flowers on the turf seen from afar, one in a cell (dense: cells to a step) at most and in so many of them, red or blue; pixel: how wide a dot of the screen is there
   float3 Posy(float3 ground,float2 uv,float3 red,float reds,float many,float pixel,float dense)
   {
@@ -103,6 +104,7 @@ Shader "TerraMir/Land"
    // Step U1113 (Crag.cginc): where the meadows end at the foot of the crags the first slabs lie in the turf, few and small, and higher up there are more and more of them.
    float grit=dot(mineral,float3(.33,.34,.33));
    float dot_=length(fwidth(uv));
+   UNITY_BRANCH if(jungle>.02) turf=Litter(turf,uv,jungle,lobe,blade,dot_);      // step U1115
    UNITY_BRANCH if(rock>.06)
    {
     float over=lerp(smoothstep(.34,.72,noise452(uv*.62+float2(23.,4.))*.7+noise452(uv*1.7)*.3)*.62,1.,1.-smoothstep(.10,.72,rock));
