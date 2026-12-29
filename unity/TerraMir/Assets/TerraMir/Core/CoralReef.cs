@@ -59,6 +59,10 @@ namespace TerraMir.Core
         // Step U672: the island U455 has no lagoon in its atoll (the middle is dry land), so the reef lies in the cove between the volcano
         // and the sand spit, the widest shallow water of the warm land. Null: the page's lagoon.
         public Func<int, bool> Bay;
+        // Step U1105: the reef grows in heads (Core/Reefbeds), and the single corals are young ones round them. A head takes a cell for itself: the animals neither live there nor swim there (it is not one of the Cells)
+        public bool Beds; public List<Reefbeds.Head> Heads = new List<Reefbeds.Head>();
+        public Func<double, double, bool> Lived;                                        // whether somebody's home is there already (a clam, an anemone, the moray's rock): no young coral is drawn within it, though the animals still know the place
+        public readonly List<double[]> Young = new List<double[]>();                    // x, z on the page's grid, y, kind, size: those the animals know, one of each three in the shallows
         public static bool Cove(LandShape land, int c)
         {
             int i = c % land.W, j = c / land.W;
@@ -83,13 +87,14 @@ namespace TerraMir.Core
             double sx = 0, sz = 0; int w = land.W;
             foreach (int c in a) { sx += c % w + .5; sz += Math.Floor((double)c / w) + .5; }
             Lc = a.Count > 0 ? new[] { sx / a.Count, sz / a.Count } : new double[] { 0, 0 };
+            if (Beds) { Heads = Reefbeds.Lay(land, a); Cells = a.FindAll(c => !Heads.Exists(h => land.Idx((int)h.X, (int)h.Z) == c)); }
             PlaceCorals();
         }
 
         // krlPlaceCorals()
         void PlaceCorals()
         {
-            NCoral[0] = NCoral[1] = NCoral[2] = 0; int w = land.W;
+            NCoral[0] = NCoral[1] = NCoral[2] = 0; int w = land.W; if (Beds) { Grow(); return; }
             foreach (int c in Cells)
             {
                 int i = c % w, j = c / w;
@@ -106,6 +111,26 @@ namespace TerraMir.Core
                     CoralCol[kind][NCoral[kind]] = COL[(int)Math.Floor(TerraMath.Hash(i * 2.9 + q * 3, j * 5.1) * COL.Length) % COL.Length];
                     NCoral[kind]++;
                 }
+            }
+        }
+
+        void Grow()
+        {
+            Young.Clear();
+            void Put(double x, double z, double size, double seed, bool own = true)
+            {
+                double H(double n) => TerraMath.Hash(x * 7.3 + seed + n, z * 5.1 + n * 2.3); double y = land.SampleY(x, z), pick = H(3); int kind = pick < .5 ? 0 : pick < .8 ? 1 : 2, n = NCoral[kind]; if (y > LandShape.WATER - .30 || n >= MAXC) return; if (own) Young.Add(new[] { x, z, y, kind, size * (.75 + .5 * H(5)) }); if (Lived != null && Lived(x, z)) return;
+                var o = CoralAt[kind][n]; o[0] = x + TerraMath.Wdx(x, z); o[1] = y - .01; o[2] = z + TerraMath.Wdz(x, z); o[3] = 6.283 * H(4); o[4] = 0; o[5] = size * (.75 + .5 * H(5)); CoralCol[kind][n] = COL[(int)(H(6) * COL.Length) % COL.Length]; NCoral[kind]++;
+            }
+            foreach (var h in Heads) for (int k = 0; k < Reefbeds.YOUNG; k++)
+            {
+                double a = 6.2832 * (k + .7 * TerraMath.Hash(h.X * 7.3 + k, h.Z)) / Reefbeds.YOUNG, r = Reefbeds.WIDE * h.Size * (1.02 + .38 * TerraMath.Hash(h.X, h.Z * 5.1 + k)); Put(h.X + r * Math.Cos(a), h.Z + r * Math.Sin(a), .85, k);
+            }
+            // in the shallows, where no head has room, three together here and there
+            foreach (int c in Cells)
+            {
+                int i = c % land.W, j = c / land.W; double x = i + .3 + .4 * TerraMath.Hash(i * 2.3, j * 1.7), z = j + .3 + .4 * TerraMath.Hash(i * 1.3, j * 4.1), depth = LandShape.WATER - land.SampleY(x, z); if (depth < .3 || depth > 1.2) continue;
+                for (int k = 0; k < 3; k++) { double a = 2.0944 * k + 6.283 * TerraMath.Hash(i, j * 7.7); Put(x + .085 * Math.Cos(a), z + .085 * Math.Sin(a), k == 0 ? 1.15 : .75, k * 3.3, k == 0); }
             }
         }
 
@@ -180,6 +205,7 @@ namespace TerraMir.Core
                         }
                     }
                     double fl = land.SampleY(f.X, f.Z) + .06, top = LandShape.WATER - .07;
+                    if (Beds) fl = Math.Max(fl, Math.Min(top - .09, fl + Reefbeds.Over(Heads, f.X, f.Z)));
                     if (top - fl < .05) continue;
                     double y = fl + (top - fl) * (.45 + .25 * Math.Sin(t * .7 + f.Ph) * m), fs = kk * (1.3 + .25 * Math.Sin(f.Ph));
                     var o = FishAt[n]; o[0] = f.X + TerraMath.Wdx(f.X, f.Z); o[1] = y; o[2] = f.Z + TerraMath.Wdz(f.X, f.Z); o[3] = f.H + Math.Sin(t * 9 + f.Ph) * .18 * m; o[4] = 0; o[5] = fs;

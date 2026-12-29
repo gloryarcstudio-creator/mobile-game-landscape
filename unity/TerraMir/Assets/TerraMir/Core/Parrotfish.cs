@@ -64,7 +64,8 @@ namespace TerraMir.Core
         void Corals()
         {
             var L = new List<Coral>(); int w = land.W;
-            foreach (int c in reef.Cells)
+            if (reef.Beds) foreach (var o in reef.Young) { if (o[2] <= LandShape.WATER - .22) L.Add(new Coral { X = o[0], Z = o[1], Y = o[2], Top = o[2] + TOP[(int)o[3]] * o[4] }); }      // step U1105
+            else foreach (int c in reef.Cells)
             {
                 int i = c % w, j = c / w;
                 for (int q = 0; q < 3; q++)

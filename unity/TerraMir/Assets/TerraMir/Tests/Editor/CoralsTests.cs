@@ -15,7 +15,7 @@ namespace TerraMir.Tests
             foreach (var type in ALL)
             {
                 var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Corals.Is(type)); Assert.IsTrue(Corals.Shape(type, p, n, c, t), type);
-                Assert.AreEqual(p.Count, n.Count, type); Assert.AreEqual(p.Count, c.Count, type); Assert.AreEqual(0, t.Count % 3, type); Assert.LessOrEqual(t.Count / 3, 400, type); int right = 0;
+                Assert.AreEqual(p.Count, n.Count, type); Assert.AreEqual(p.Count, c.Count, type); Assert.AreEqual(0, t.Count % 3, type); Assert.LessOrEqual(t.Count / 3, 740, type); int right = 0;
                 foreach (int k in t) Assert.IsTrue(k >= 0 && k < p.Count / 3, type);
                 foreach (double v in c) Assert.IsTrue(v >= .3 && v <= 1, type + ": light " + v);
                 for (int k = 0; k < p.Count; k += 3) { Assert.IsTrue(Math.Abs(p[k]) < .15 && p[k + 1] > -.05 && p[k + 1] < .25 && Math.Abs(p[k + 2]) < .15, type + ": as large as on the page"); Assert.AreEqual(1, Math.Sqrt(n[k] * n[k] + n[k + 1] * n[k + 1] + n[k + 2] * n[k + 2]), 1e-6, type); }

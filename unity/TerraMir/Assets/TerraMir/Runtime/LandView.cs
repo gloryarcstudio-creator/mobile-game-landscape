@@ -501,6 +501,14 @@ namespace TerraMir
         // step U750: the climate of the lands for one more material (the boulders'); false: not known yet
         public bool Climate(Material m) { if (biomeMap == null) return false; m.SetTexture("_Biomes", biomeMap); m.SetVector("_MapScale", new Vector4(1f / Land.W, 1f / Land.H, 0, 0)); return true; }
 
+        // step U1105: whether an animal of the reef lives at a place
+        bool ReefHome(double x, double z)
+        {
+            bool At(bool there, double hx, double hz, double r) => there && TerraMath.JsHypot(hx - x, hz - z) < r;
+            return ClownFish != null && At(ClownFish.Init, ClownFish.X, ClownFish.Z, .30) || MorayEel != null && At(MorayEel.Init, MorayEel.Rx, MorayEel.Rz, .55) || GiantClam != null && At(GiantClam.Init, GiantClam.X, GiantClam.Z, .40) || Seahorses != null && At(Seahorses.Init, Seahorses.X, Seahorses.Z, .30)
+                || GobyShrimp != null && At(GobyShrimp.Init, GobyShrimp.X, GobyShrimp.Z, .22) || MantisShrimp != null && At(MantisShrimp.Init, MantisShrimp.X, MantisShrimp.Z, .22) || Triggerfish != null && At(Triggerfish.Init, Triggerfish.X, Triggerfish.Z, .30);
+        }
+
         void OnDestroy()
         {
             if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap); if (inlandMap != null) Destroy(inlandMap);
@@ -1284,7 +1292,7 @@ namespace TerraMir
             SmokingHill = new SmokingHill(Land, Lands) { Eve = () => EveningView.Eve, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U289
             if (volcano != null) SmokingHill.Lake = () => volcano.Top;   // step U972
             CoralReef = new CoralReef(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U290
-            if (Land.ArtRevision >= 455) CoralReef.Bay = c => CoralReef.Cove(Land, c);   // step U672
+            if (Land.ArtRevision >= 455) { CoralReef.Bay = c => CoralReef.Cove(Land, c); CoralReef.Beds = true; CoralReef.Lived = ReefHome; }   // step U672; step U1105: the reef's heads
             WarmSpring = new WarmSpring(Land, Lands) { WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U291
             HermitCrabs = new HermitCrabs(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U292
             FieryBrook = new FieryBrook(Land, Lands) { Front = Volcano.On(Land), Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U293

@@ -4417,11 +4417,19 @@ namespace TerraMir
 
         // updateKrl413's drawing (z mirrored): the corals of each kind and the fish, each in its colour (SmoothTint). No shadows cast,
         // as in the prototype
+        readonly Matrix4x4[] reefM = new Matrix4x4[Reefbeds.MOST];
         void ReefFish()
         {
             var kr = View.CoralReef;
             if (kr == null || krlMeshes[0] == null || krlMeshes[1] == null || krlMeshes[2] == null || krlFishMesh == null || mzvMat == null) return;
             kr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (kr.CoralsShown && kr.Beds)      // step U1105: the heads of the reef
+                for (int kd = 0; kd < Reefbeds.KINDS; kd++)
+                {
+                    int n = 0; if (!Found(Reefbeds.Name(kd), out var head)) continue;
+                    foreach (var h in kr.Heads) if (h.Kind == kd) reefM[n++] = Matrix4x4.TRS(LandView.ToWorld(h.X + TerraMath.Wdx(h.X, h.Z), h.Y, h.Z + TerraMath.Wdz(h.X, h.Z)), Quaternion.FromToRotation(Vector3.up, new Vector3((float)h.Nx, 1, -(float)h.Nz)) * Quaternion.AngleAxis(-(float)h.Turn * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)h.Size);
+                    if (n > 0) Draws.Instanced(head, 0, mat, reefM, n, null, ShadowCastingMode.Off, true);
+                }
             if (kr.CoralsShown)
                 for (int kd = 0; kd < 3; kd++)
                 {

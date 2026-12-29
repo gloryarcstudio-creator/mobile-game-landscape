@@ -163,6 +163,8 @@ namespace TerraMir.Core
             ["own_clm_lead"] = ClimberLead, ["own_clm_mate"] = ClimberMate, ["own_clm_leadhead"] = ClimberLeadHead, ["own_clm_matehead"] = ClimberMateHead, ["own_clm_uparm"] = ClimberUpArm, ["own_clm_forearm"] = ClimberForeArm, ["own_clm_hand"] = ClimberHand, ["own_clm_thigh"] = ClimberThigh, ["own_clm_shin"] = ClimberShin, ["own_clm_boot"] = ClimberBoot, ["own_clm_rope"] = ClimbingRope, ["own_clm_flag"] = SummitFlag,      // step U949 (Core/Climbers)
             ["rs_cab_head"] = CabbageHead, ["rs_cab_cut"] = CutCabbage, ["rs_cab_tub"] = TubCabbage, ["rs_cab_knife"] = CabbageKnife, ["rs_ski_red"] = RedSki, ["rs_ski_blue"] = BlueSki, ["rs_ski_pole"] = SkiPole, ["rs_ski_track"] = SkiTrack, ["own_buoy_red"] = RedBuoy, ["own_buoy_green"] = GreenBuoy, ["rs_pmk_green"] = GreenGourd, ["rs_pmk_ripe"] = RipeGourd,
             ["rs_bsk_flowers"] = BasketFlowers, ["rs_bsk_berries"] = BasketBerries, ["rs_bsk_apples"] = BasketApples,
+            // step U1105 (Core/Reefbeds)
+            ["mrn_rock"] = Morayrock, ["own_reef_0"] = Reefhead(0), ["own_reef_1"] = Reefhead(1), ["own_reef_2"] = Reefhead(2), ["own_reef_3"] = Reefhead(3),
             // step U1104 (Core/Springhead)
             ["odp_stone"] = Dipperstone, ["kpc_stone"] = Hammerstone, ["kpc_nut"] = PalmNut, ["cmp_fig"] = ChimpsFig, ["wtn_egg"] = TernsEgg,
             ["trt_egg"] = TurtlesEgg, ["tcn_berry"] = ToucansBerry, ["kln_stone"] = OttersClam, ["brd_seed"] = ChipmunksSeed, ["ppz_seed"] = FlycatchersSeed, ["gr_twig"] = NestTwig,

@@ -62,6 +62,7 @@ namespace TerraMir.Core
             Rx = best % w + .5; Rz = Math.Floor((double)best / w) + .5; Fy = land.SampleY(Rx, Rz); Dep = LandShape.WATER - Fy;
             double dx = reef.Lc[0] - Rx, dz = reef.Lc[1] - Rz;
             Hd = TerraMath.JsHypot(dx, dz) > .5 ? Math.Atan2(dz, dx) : TerraMath.Hash(best % w, (double)best / w) * 6.283;
+            if (reef.Beds) Hd = Reefbeds.Clear(land, reef.Heads, Rx, Rz, .60 * SIZE, Hd);      // step U1105: it looks out past the heads of the reef
             Init = true;
         }
 
