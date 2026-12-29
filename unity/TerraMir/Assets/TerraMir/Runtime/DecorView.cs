@@ -162,6 +162,7 @@ namespace TerraMir
             else if (t == Pens.T_HUTCH) { var pens = View.GetComponent<PenView>(); if (Bare(pens != null && pens.Rabbit(0) != null)) { Put(pens.Rabbit(0), .12f, 0, -.16f, 150); Put(pens.Rabbit(2), -.14f, 0, -.22f, 205); Put(pens.Rabbit(3), .10f, 0, .16f, 60); } }      // step U1037
             else if (t == Folk.T_TELESCOPE) { var tube = View.GetComponent<PastimeView>(); if (Bare(tube != null && tube.Tube != null)) { Mesh yoke = null; bool made = Moving("spyglass", out var glass, out _) && Moving("scopeyoke", out yoke, out _); if (made) Put(yoke, 0, .37f, 0); Put(made ? glass : tube.Tube, 0, .37f, 0, 0, 1, 1, 28.6f); } }
             else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
+            else if (t == PumpkinPatch.T_PUMPKINS) for (int k = 0; k < PumpkinPatch.SPOTS.Length; k++) { var s = PumpkinPatch.SPOTS[k]; Put(Part("rs_pmk_ripe"), (float)s[0], .092f, -(float)s[1], k * 130, (float)s[2], (float)s[2]); }      // step U1067
             else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
             else if (t == Kids.T_SEESAW && play != null) Put(Moving("sawplank", out var plank, out _) ? plank : play.Beam, 0, .22f, 0);
             var o = L.Count > 1 ? Join(L) : whole; if (o != whole || dye == 0) composed[id] = o; return o;

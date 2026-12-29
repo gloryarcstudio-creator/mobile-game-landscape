@@ -11,7 +11,7 @@ namespace TerraMir.Core
         static double[] C(params double[] c) => c;
         static readonly double[] CREAM = { .92, .82, .62 }, RED = { .66, .07, .05 }, GOLD = { .92, .62, .16 }, IRON = { .05, .08, .10 }, SOIL = { .125, .062, .028 }, LEAF = { .11, .36, .07 }, DARK = { .035, .018, .010 }, WOOD = { .22, .12, .055 };
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_24", "dec_29", "dec_30", "dec_37", "dec_39", "dec_40", "dec_42", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_24", "dec_29", "dec_30", "dec_39", "dec_42", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -31,10 +31,9 @@ namespace TerraMir.Core
                 case "dec_24": RoseArch(m); break;
                 case "dec_29": Haystack(m); break;
                 case "dec_30": Skep(m); break;
-                case "dec_37": Vines(m); break;
                 case "dec_42": Nest(m); break;
                 case "dec_43": Ornaments.Put(m, s => Firs.Make("fir", false, s.Pos, s.Nor, s.Col, s.Tri), C(0, 0, 0), .365); break;
-                case "dec_44": Hammock(m); break;
+                case "dec_44": Hammock(m); foreach (int e in new[] { -1, 1 }) Herds.Slingpost(m, .420 * e); break;
                 case "dec_49": Letters(m); break;
                 case "dec_55": Barrow(m); Herds.Barrowbox(m); break;
                 case "dec_61": Tent(m); break;
@@ -60,13 +59,12 @@ namespace TerraMir.Core
                 case "dec_21": case "dec_55": return true;                                                   // step U1066: with their flowers
                 case "dec_29": return q.Half(1) < .39;                                                        // all but the pole
                 case "dec_30": return q.Mid(1) > .24 || q.Mid(1) < .06;                                       // the stand stays
-                case "dec_37": return q.Faces == 12 && q.Half(1) < .01;
                 case "dec_24": case "dec_42": case "dec_43": return true;
-                case "dec_44": return Math.Abs(q.Mid(0)) < .40;
+                case "dec_44": return true;
                 case "dec_49": return q.Mid(1) > .5;
                 case "dec_61": return q.Mid(1) < .5 || q.Mid(1) > .9;
                 case "rs_wnd_stem": case "rs_wnd_head": case "rs_wnd_pin": return true;
-                case "rs_wnd_vane": return q.Col[0] > .3;
+                case "rs_wnd_vane": return true;
                 case "cartop": return q.Faces != 64 && q.Faces != 20;
             }
             return false;
@@ -251,11 +249,6 @@ namespace TerraMir.Core
             Ornaments.Bar(m, C(-.103, .060, -.096), C(.103, .060, -.096), .0075, shaft, 5);
         }
 
-        static void Vines(Sculpt m)
-        {
-            double[][][] ways = { new[] { C(-.27, .100, -.20), C(-.17, .118, -.13), C(-.08, .104, -.07), C(.02, .116, .0), C(.13, .104, .08), C(.27, .100, .21) }, new[] { C(.26, .100, -.22), C(.15, .118, -.12), C(.09, .104, -.05), C(.0, .118, .02), C(-.10, .104, .12), C(-.24, .100, .22) } };
-            foreach (var way in ways) { m.Stick(way, new[] { .004, .008, .009, .009, .008, .004 }, C(.10, .30, .06), t => 1, 6); for (int k = 1; k < 5; k++) { var o = way[k]; var curl = new double[7][]; var thin = new double[7]; for (int j = 0; j < 7; j++) { double w = j * 1.15 + k; curl[j] = C(o[0] + .030 * Math.Cos(w) * (j / 6.0) + j * .004, o[1] + .008 + j * .006, o[2] + .030 * Math.Sin(w) * (j / 6.0)); thin[j] = .0025; } m.Stick(curl, thin, C(.22, .46, .12), t => 1, 4); } }
-        }
 
         static void Hammock(Sculpt m)
         {
@@ -332,6 +325,9 @@ namespace TerraMir.Core
             double[] tin = { .85, .50, .10 }; m.Stick(new[] { C(-.030, .092, 0), C(.005, .076, 0), C(.045, .078, 0), C(.074, .104, 0), C(.086, .140, 0), C(.090, .156, 0) }, new[] { .012, .030, .032, .023, .014, .014 }, tin, t => .92 + .16 * t, 8); Fittings.Ball(m, C(.090, .160, 0), .0165, tin, 8, 5); m.Stick(new[] { C(.103, .160, 0), C(.124, .155, 0) }, new[] { .006, .001 }, C(.95, .70, .20), t => 1, 5);
             for (int k = 0; k < 3; k++) Ornaments.Egg(m, C(.078 + k * .012, .180 - k * .002, 0), C(.008, .012, .004), RED, 7, 4); Ornaments.Egg(m, C(.102, .143, 0), C(.005, .010, .004), RED, 6, 4); for (int s = -1; s <= 1; s += 2) { Fittings.Ball(m, C(.096, .164, s * .0145), .0032, C(.02, .02, .02), 5, 3); Ornaments.Egg(m, C(.030, .088, s * .026), C(.034, .018, .008), C(.72, .38, .07), 9, 5); }
             for (int k = 0; k < 5; k++) { double w = 1.75 + k * .27, r = .085 + .018 * Math.Sin(k * 1.1); m.Stick(new[] { C(-.022, .092, 0), C(-.030 + Math.Cos(w) * r * .55, .092 + Math.Sin(w) * r * .85, (k - 2) * .004), C(-.034 + Math.Cos(w) * r * 1.02 - .010, .088 + Math.Sin(w) * r, (k - 2) * .006), C(-.040 + Math.Cos(w) * r * 1.2 - .016, .070 + Math.Sin(w) * r * .8, (k - 2) * .007) }, new[] { .008, .010, .008, .002 }, k % 2 == 0 ? C(.62, .30, .06) : tin, t => .95 + .2 * t, 5); }
+            // step U1067: the arrow itself, a rod with a flat gilded head in place of two black boxes
+            Ornaments.Bar(m, C(-.222, 0, 0), C(.226, 0, 0), .0085, IRON, 7); foreach (double x in new[] { -.060, .130 }) Fittings.Ball(m, C(x, 0, 0), .0145, tin, 8, 5);
+            foreach (int s in new[] { -1, 1 }) { int f = m.Count; var g = C(0, 0, s); m.Corner(C(.290, 0, 0), g, tin, 1.1); m.Corner(C(.200, .052, 0), g, tin, .95); m.Corner(C(.222, 0, .010 * s), g, tin, 1.15); m.Corner(C(.200, -.052, 0), g, tin, .85); if (s > 0) { m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); } else { m.Face(f, f + 2, f + 1); m.Face(f, f + 3, f + 2); } }
             Ornaments.Bar(m, C(.030, .01, 0), C(.030, .056, 0), .006, IRON, 5); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 3; k++) { double x = -.215 + k * .030; Petal(m, C(x + .040, s * .008, 0), C(-1, s * 1.15, 0), C(0, 0, 1), .070, .014, 0, C(.50, .06, .04), C(.72, .12, .07), .5, 0, 2); }
         }
 

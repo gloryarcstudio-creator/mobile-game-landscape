@@ -24,19 +24,17 @@ namespace TerraMir.Tests
         [TestCase("dec_24", 372 * 3, 3600, .09)]   // two hoops instead of one
         [TestCase("dec_29", (80 + 80 + 20 + 2 * 12) * 3, 1800, .13)]   // stalks lie further round it
         [TestCase("dec_30", (160 + 3 * 20 + 3 * 12) * 3, 1800, .07)]
-        [TestCase("dec_37", 3 * 12 * 3, 1200, .06)]
         [TestCase("dec_39", 4 * 12 * 3, 800, .02)]
-        [TestCase("dec_40", 12 * 3, 200, .03)]
         [TestCase("dec_42", 152 * 3, 1900, .07)]   // the ends of the twigs
         [TestCase("dec_43", 84 * 3, 1700, .055)]
-        [TestCase("dec_44", 6 * 12 * 3, 2200, .08)]
+        [TestCase("dec_44", 10 * 12 * 3, 4300, .09)]
         [TestCase("dec_49", 3 * 12 * 3, 700, .02)]
         [TestCase("dec_55", 252 * 3, 3400, .16)]
         [TestCase("dec_61", (3 * 14 + 2 * 12) * 3, 1500, .07)]
         [TestCase("rs_wnd_stem", 132, 900, .16)]   // larger leaves, and all round the stalk: up to .21 from it
         [TestCase("rs_wnd_head", 576, 2600, .06)]
         [TestCase("rs_wnd_pin", 204, 1400, .06)]      // step U1036: eight sheets
-        [TestCase("rs_wnd_vane", 2 * 12 * 3, 1300, .10)]
+        [TestCase("rs_wnd_vane", 4 * 12 * 3, 1500, .10)]
         [TestCase("cartop", 1308 - (64 + 20) * 3, 9000, .06)]
         public void TheNewStandsWhereTheOldStood(string type, int gone, int most, double beyond)
         {
@@ -54,7 +52,7 @@ namespace TerraMir.Tests
         public void OthersStandAsTheyAre()
         {
             var (p, c) = Of("dec_12"); var none = new List<double>(); Assert.IsFalse(Trinkets.Strip("dec_12", p, c, new List<int>(), none, none, none, new List<int>())); Assert.IsEmpty(none);
-            foreach (int kind in new[] { 11, 19, 21, 24, 29, 30, 37, 39, 40, 42, 43, 44, 49, 55, 61 }) Assert.IsFalse(Ornaments.Is("dec_" + kind) || Fittings.Is("dec_" + kind), "in one list only: " + kind);
+            foreach (int kind in new[] { 11, 19, 21, 24, 29, 30, 39, 42, 43, 44, 49, 55, 61 }) Assert.IsFalse(Ornaments.Is("dec_" + kind) || Fittings.Is("dec_" + kind), "in one list only: " + kind);
         }
 
         // step U781

@@ -26,17 +26,7 @@ namespace TerraMir.Core
         internal static void Gardenbed(Sculpt m, int sort)
         {
             int seed = 6601 + 40 * sort; double In = BEDHALF - .034;
-            // the frame: two boards lying one on the other on each side, and a post with a round head at each corner
-            foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 2; k++)
-            {
-                double y = .024 + .048 * k, light = k == 0 ? .96 : 1.14; Lightboard(m, C(0, y, s * (BEDHALF - .016)), C(BEDHALF - .024, .0232, .0125), Lit(HONEYWOOD, light), seed + 3 * k + s); Lightboard(m, C(s * (BEDHALF - .016), y, 0), C(.0125, .0232, BEDHALF - .024), Lit(HONEYWOOD, light * .94), seed + 9 + 3 * k + s);
-            }
-            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) Ornaments.Put(m, q => Turn(q, new[,] { { .0230, 0 }, { .0230, .1060 }, { .0150, .1120 }, { .0215, .1260 }, { 0, .1420 } }, 7, (k, w) => Lit(PORCHWOOD, k < 2 ? .92 : 1.12)), C(a * (BEDHALF - .016), 0, b * (BEDHALF - .016)), 1);
-            // the earth, heaped towards the middle, with clods
-            const int N = 7; int from = m.Count; double Heap(double x, double z) { double u = Math.Max(Math.Abs(x), Math.Abs(z)) / In; return .078 + .030 * (1 - u * u); }
-            for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++) { double x = In * (2.0 * i / N - 1), z = In * (2.0 * j / N - 1), d = Sculpt.Dice(i * 9 + j, seed); bool rim = i == 0 || j == 0 || i == N || j == N; m.Corner(C(x + (rim ? 0 : .02 * (d - .5)), Heap(x, z) + (rim ? 0 : .010 * (d - .5)), z), Sculpt.Unit(C(x * .5 + .5 * (d - .5), 1, z * .5 + .5 * (Sculpt.Dice(i * 9 + j, seed + 1) - .5))), POTEARTH, .9 + .7 * d); }
-            for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { int a = from + j * (N + 1) + i; m.Face(a, a + N + 1, a + 1); m.Face(a + 1, a + N + 1, a + N + 2); }
-
+            Boardframe(m, BEDHALF, BEDHALF, BEDTOP, seed); var Heap = Earthbed(m, In, In, .078, .030, seed);
             // leaves all over it, low and slanting outwards
             for (int k = 0; k < 170; k++)
             {

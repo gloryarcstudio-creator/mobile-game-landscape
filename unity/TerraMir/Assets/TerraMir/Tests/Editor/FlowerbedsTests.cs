@@ -42,5 +42,30 @@ namespace TerraMir.Tests
         {
             var (pos, _, col, tri) = Made("dec_31"); Assert.Less(tri.Count / 3, 4200); double top = 0; for (int k = 0; k < pos.Count; k += 3) { top = Math.Max(top, pos[k + 1]); Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 2] * pos[k + 2]), .26); Assert.Greater(pos[k + 1], -.02); } Assert.Greater(top, .44); Assert.Less(top, .62);
         }
+
+        // step U1067 (Core/Allotment)
+        [TestCase("dec_16", 5000, .46, 1.05)] [TestCase("dec_20", 2300, .20, .96)] [TestCase("dec_25", 3900, .34, .40)] [TestCase("dec_37", 2300, .39, .24)] [TestCase("dec_40", 1700, .34, .20)]
+        public void TheOthersStandWithinTheirCell(string type, int most, double wide, double high)
+        {
+            var (pos, nor, col, tri) = Made(type); Assert.Less(tri.Count / 3, most, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); double top = 0;
+            for (int k = 0; k < pos.Count; k += 3) { Assert.Less(Math.Max(Math.Abs(pos[k]), Math.Abs(pos[k + 2])), wide, type); Assert.Greater(pos[k + 1], -.06, type); top = Math.Max(top, pos[k + 1]); } Assert.Less(top, high, type); Assert.Greater(top, high * .6, type);
+            foreach (var l in new[] { pos, nor, col }) foreach (double x in l) Assert.IsFalse(double.IsNaN(x) || double.IsInfinity(x), type);
+        }
+
+        // the cherry is painted by its blossoms' hue (Core/Dyes), its bark, leaves and the hearts of the flowers are not
+        [Test]
+        public void TheCherryIsPaintedByItsBlossoms()
+        {
+            var (_, _, col, _) = Made("dec_16"); float Shown(double x) => (float)(x <= .0031308 ? 12.92 * x : 1.055 * Math.Pow(Math.Min(1, x), 1 / 2.4) - .055); int pink = 0, painted = 0;
+            for (int k = 0; k < col.Count; k += 3) { float r = Shown(col[k]), g = Shown(col[k + 1]), b = Shown(col[k + 2]); bool blossom = col[k] > .5 && col[k + 1] > .2 && col[k + 2] > col[k + 1]; if (blossom) pink++; if (Dyes.New(16, 2, ref r, ref g, ref b) && blossom) painted++; } Assert.Greater(pink, 1500); Assert.Greater(painted, pink * .97);
+        }
+
+        // where Core/PumpkinPatch lays its pumpkins there is earth, not a leaf on a stalk; and the sunflowers' stalks begin in it
+        [Test]
+        public void ThePumpkinsLieOnTheEarth()
+        {
+            double Earth(string type, double x, double z) { var (pos, _, col, _) = Made(type); double best = 9, y = 0; for (int k = 0; k < pos.Count; k += 3) if (col[k] < .16 && col[k + 1] < .085 && col[k + 2] < .045) { double d = Math.Abs(pos[k] - x) + Math.Abs(pos[k + 2] - z); if (d < best) { best = d; y = pos[k + 1]; } } return y; }
+            foreach (var s in PumpkinPatch.SPOTS) Assert.AreEqual(.092, Earth("dec_37", s[0], s[1]), .016); foreach (var s in WindDecor.BED) Assert.AreEqual(.062, Earth("dec_40", s[0], s[1]), .014);
+        }
     }
 }
