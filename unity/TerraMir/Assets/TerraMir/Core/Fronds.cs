@@ -1,13 +1,13 @@
 // Step U1016: the leaves of what grows low in the jungle (Core/Undergrowth). A fern was a comb with six teeth, a monstera a fan of boards. Now their leaves are cards with a picture on them, made by code: the frond of a
 // fern with its many leaflets, the monstera's leaf with slits and holes, the caladium's heart, whose coloured middle runs out along the veins into a green rim, and the long leaf of the heliconia, torn here and there.
-// Red is how light a place is, green how much it is a pale rib, blue how much the green rim, alpha what there is. The colour comes from the plant. Shaders/LawnLeaves reads it.
+// Step U1120: and the bract of the torch ginger, waxy, with a pale hem. Red is how light a place is, green how much it is a pale rib (of a bract: its hem), blue how much the green rim, alpha what there is. The colour comes from the plant. Shaders/LawnLeaves reads it.
 using System;
 
 namespace TerraMir.Core
 {
     public static class Fronds
     {
-        public const int FERN = 0, MONSTERA = 1, HEART = 2, LONG = 3, KINDS = 4, WIDE = 128, HIGH = 256; public const float CARD = 1;      // four pictures side by side; the third number beside the place in the picture
+        public const int FERN = 0, MONSTERA = 1, HEART = 2, LONG = 3, BRACT = 4, KINDS = 5, WIDE = 128, HIGH = 256; public const float CARD = 1;      // five pictures side by side; the third number beside the place in the picture
         const double INSET = .016;      // so far from its edge a card ends
         // where a place of a leaf lies in the picture: across from -1 to 1, along from its foot 0 to its tip 1
         public static void At(int kind, double s, double t, out double u, out double v) { u = (kind + .5 + s * (.5 - INSET)) / KINDS; v = INSET / 2 + t * (1 - INSET); }
@@ -26,7 +26,7 @@ namespace TerraMir.Core
                 int kind = i / WIDE; double light = 0, rib = 0, rim = 0, there = 0; for (int q = 0; q < FINE * FINE; q++)
                 {
                     double s = ((i % WIDE + (q % FINE + .5) / FINE) / WIDE * 2 - 1) / (1 - 2 * INSET), t = ((j + (q / FINE + .5) / FINE) / HIGH - INSET / 2) / (1 - INSET), l = 0, r = 0, g = 0; if (t < 0 || t > 1 || Math.Abs(s) > 1) continue;
-                    if (!(kind == FERN ? Fern(s, t, ref l, ref r) : kind == MONSTERA ? Slit(s, t, ref l, ref r) : kind == HEART ? Heart(s, t, ref l, ref r, ref g) : Long(s, t, ref l, ref r))) continue; there++; light += l; rib += r; rim += g;
+                    if (!(kind == FERN ? Fern(s, t, ref l, ref r) : kind == MONSTERA ? Slit(s, t, ref l, ref r) : kind == HEART ? Heart(s, t, ref l, ref r, ref g) : kind == BRACT ? Bract(s, t, ref l, ref r) : Long(s, t, ref l, ref r))) continue; there++; light += l; rib += r; rim += g;
                 }
                 int o = (j * WIDE * KINDS + i) * 4; if (there > 0) { light /= there; rib /= there; rim /= there; } else light = .5; px[o] = Byte(light); px[o + 1] = Byte(rib); px[o + 2] = Byte(rim); px[o + 3] = Byte(there / (FINE * FINE));
             }
@@ -65,6 +65,14 @@ namespace TerraMir.Core
             double u = (t - STALK) / (1 - STALK) * 1.50, v = s * .80, a = Math.Atan2(v, u), d = Math.Sqrt(u * u + v * v), r = d / (Edge(a) * (1 + .018 * Math.Sin(a * 17))); if (r > 1) return false;
             double near = 1; int q = 0; for (int k = 0; k < VEIN.Length; k++) { double bend = VEIN[k] * (1 - .16 * r), off = Math.Abs(Math.Abs(a) - bend) * Math.Max(.05, d); if (off < near) { near = off; q = k; } }
             double line = Soft(.050 * (1.25 - .8 * r), .012, near); double reach = r + .16 * Soft(0, .20, near) - .10 * line + .05 * (Dice(Math.Floor(s * 15), Math.Floor(t * 28)) - .5); rim = Soft(.62, .80, reach); rib = .5 * line * rim * (1 - .5 * r); light = .52 + .16 * line * (1 - rim) + .16 * Math.Min(1, near / .16) * (Math.Abs(a) > VEIN[q] ? 1 : -.4) + .08 * (s > 0 ? 1 : -1) + .06 * r; return true;
+        }
+
+        // a bract of the torch ginger: narrow at its foot, broad and round above, with a small point; fine lines run along it, and its hem is pale, broadest at the tip
+        static bool Bract(double s, double t, ref double light, ref double rib)
+        {
+            double side = Math.Abs(s), wide = t < .58 ? .40 + .57 * Soft(-.05, .58, t) : .97 * Math.Pow(Math.Max(0, 1 - Math.Pow((t - .58) / .42, 2.3)), .60); if (t > .93) wide = Math.Max(wide, .16 * Math.Pow(Math.Max(0, (1 - t) / .07), .7)); if (side > wide) return false;
+            double r = side / Math.Max(.05, wide), line = .5 + .5 * Math.Cos((s / (.45 + .55 * Soft(0, .6, t))) * 2 * Math.PI * 4.5); light = .40 + .22 * Soft(0, .5, t) + .05 * line * Soft(1, .7, r) + .13 * (1 - r) * Soft(1, .3, t) - .10 * Soft(.10, 0, side) * Soft(.95, .4, t) + .03 * (s > 0 ? 1 : -1);
+            rib = Math.Max(Soft(.80 - .10 * t, .97, r) * Soft(.25, .6, t), Soft(.80, .99, t + .05 * line)); return true;
         }
 
         // the leaf of a banana's kin: a strong pale rib, many fine veins that leave it almost straight, the rim torn along some of them

@@ -26,6 +26,7 @@ Shader "TerraMir/LawnLeaves"
             float3 c = lerp(grass, IN.color.rgb, IN.flower); float4 leaf = tex2D(_Fronds, IN.card.xy); float card = step(.5, IN.card.z);
             clip(leaf.a - .40 * card);
             float3 own = lerp(lerp(c, float3(.05, .25, .06), leaf.b), float3(.42, .56, .17), leaf.g) * (.24 + 1.30 * leaf.r);
+            float bract = card * step(.8, IN.card.x); own = lerp(own, lerp(c, float3(.98, .80, .76), leaf.g * .85) * (.30 + 1.10 * leaf.r), bract);      // step U1120
             o.Albedo = lerp(c, own, card); o.Emission = o.Albedo * (.05 * card); o.Alpha = 1; o.Gloss = 1;
         }
         ENDCG

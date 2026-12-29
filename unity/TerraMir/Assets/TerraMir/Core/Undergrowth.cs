@@ -143,9 +143,9 @@ namespace TerraMir.Core
             }
         }
         // the stalk of a large leaf, to where its blade begins
-        static void Stem(Sculpt m, double w, double from, double reach, double rise, double[] c, double light, double thick = 1)
+        static void Stem(Sculpt m, double w, double from, double reach, double rise, double[] c, double light, double thick = 1, bool plain = false)
         {
-            double co = Math.Cos(w), si = Math.Sin(w); m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach * .45), rise * .55, si * (from + reach * .45)), C(co * (from + reach), rise, si * (from + reach)) }, new[] { .011 * thick, .009 * thick, .006 * thick }, c, t => light * (.75 + .25 * t), 4);
+            double co = Math.Cos(w), si = Math.Sin(w); if (plain) m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach), rise, si * (from + reach)) }, new[] { .010 * thick, .006 * thick }, c, t => light * (.75 + .25 * t), 3); else m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach * .45), rise * .55, si * (from + reach * .45)), C(co * (from + reach), rise, si * (from + reach)) }, new[] { .011 * thick, .009 * thick, .006 * thick }, c, t => light * (.75 + .25 * t), 4);
         }
 
         static void Fern(Sculpt m, Barks.Coat cards, int which)
@@ -181,7 +181,7 @@ namespace TerraMir.Core
         {
             int n = 5 + which % 2; for (int k = 0; k < n; k++)
             {
-                double own = Sculpt.Dice(k, which + 31), w = 2.4 * k + which * 1.1, size = .88 + .24 * own, light = 1.0 + .26 * own; Stem(m, w, .012, .035, .10 + .05 * own, C(.06, .27, .045), light);
+                double own = Sculpt.Dice(k, which + 31), w = 2.4 * k + which * 1.1, size = .88 + .24 * own, light = 1.0 + .26 * own; Stem(m, w, .012, .035, .10 + .05 * own, C(.06, .27, .045), light, 1, true);
                 Card(m, cards, Fronds.LONG, w, .012, .035, .10 + .05 * own, .32 * size, .072 * size, 1.25, 1.05 + .5 * own, 4, C(.045, .23, .034), C(.12, .40, .052), light, .24);
             }
             for (int k = 0; k < 1 + which % 2; k++)      // the bracts, one on this side and one on that, the lowest the largest
@@ -190,9 +190,15 @@ namespace TerraMir.Core
                 double[] On(double t) => C(co * (.02 + .10 * t * t), high * t, si * (.02 + .10 * t * t)); m.Stick(new[] { On(0), On(.5), On(1) }, new[] { .008, .007, .003 }, Mix(red, C(.10, .30, .05), .5), t => .8 + .3 * t, 4);
                 for (int q = 0; q < 6; q++)
                 {
-                    double t = .45 + .105 * q, side = q % 2 == 0 ? 1 : -1, l = .078 * (1.05 - .09 * q); var p = On(t); double ox = -si * side, oz = co * side; var nor = C(ox * .3 + co * .4, .9, oz * .3 + si * .4);
-                    int a = m.Corner(C(p[0], p[1] - .012, p[2]), C(ox, -.2, oz), red, .82), b = m.Corner(C(p[0] + ox * l * .35 + co * .014, p[1] + .022, p[2] + oz * l * .35 + si * .014), nor, red, 1.12), d = m.Corner(C(p[0] + ox * l * .35 - co * .014, p[1] + .022, p[2] + oz * l * .35 - si * .014), nor, red, 1.0), e = m.Corner(C(p[0] + ox * l, p[1] + l * .72, p[2] + oz * l), nor, tip, 1.05);
-                    m.Face(a, b, e); m.Face(a, e, d); m.Face(b, d, e); m.Face(a, d, b);
+                    // step U1120: each a little boat that bends up to its point, red along its keel and golden at its rims (they were four-sided spikes)
+                    double t = .45 + .105 * q, side = q % 2 == 0 ? 1 : -1, l = .084 * (1.05 - .09 * q); var p = On(t); double ox = -si * side, oz = co * side; int was = -1; var rim = Mix(red, tip, .16);
+                    for (int z = 0; z < 3; z++)
+                    {
+                        double f = z * .36, deep = (z == 0 ? .015 : z == 1 ? .022 : .016) * (l / .084), half = z == 0 ? .005 : z == 1 ? .0135 : .009, u = l * f, y = l * (.10 * f + .62 * Math.Pow(f, 1.8)); int a = m.Corner(C(p[0] + ox * u, p[1] + y - deep * .5, p[2] + oz * u), Sculpt.Unit(C(ox * .4, .8, oz * .4)), red, 1.0);
+                        foreach (int e in new[] { 1, -1 }) m.Corner(C(p[0] + ox * u + co * half * e, p[1] + y + deep * .5, p[2] + oz * u + si * half * e), Sculpt.Unit(C(ox * .2 + co * .7 * e, .75, oz * .2 + si * .7 * e)), z == 2 ? Mix(rim, tip, .55) : rim, e > 0 ? 1.22 : 1.08);
+                        if (was >= 0) { m.Face(was, was + 1, a + 1); m.Face(was, a + 1, a); m.Face(was, a, a + 2); m.Face(was, a + 2, was + 2); } was = a;
+                    }
+                    int end = m.Corner(C(p[0] + ox * l, p[1] + l * .74, p[2] + oz * l), Sculpt.Unit(C(ox * .3, 1, oz * .3)), tip, 1.10); m.Face(was, was + 1, end); m.Face(was, end, was + 2);
                 }
             }
         }
@@ -262,18 +268,36 @@ namespace TerraMir.Core
         static void Torch(Sculpt m, Barks.Coat cards, int which)
         {
             var foot = C(.035, .150, .030); var tip = C(.120, .400, .060); var deep = which == 1 ? C(.82, .16, .22) : which == 2 ? C(.86, .42, .44) : C(.74, .045, .20); var pale = which == 1 ? C(.96, .60, .50) : which == 2 ? C(.96, .90, .80) : C(.93, .38, .52); var stem = C(.10, .26, .05);
-            for (int k = 0; k < 7; k++) { double own = Sculpt.Dice(k, which + 131); double light = 1.0 + .30 * own; Stem(m, 2.4 * k + which, .012, .022, .045 + .030 * own, foot, light, .6); Card(m, cards, Fronds.LONG, 2.4 * k + which, .012, .022, .045 + .030 * own, .215 + .050 * own, .036, 1.25 - .35 * own, 1.15, 4, foot, tip, light, .22); }
+            for (int k = 0; k < 7; k++) { double own = Sculpt.Dice(k, which + 131); double light = 1.0 + .30 * own; Stem(m, 2.4 * k + which, .012, .022, .045 + .030 * own, foot, light, .6, true); Card(m, cards, Fronds.LONG, 2.4 * k + which, .012, .022, .045 + .030 * own, .215 + .050 * own, .036, 1.25 - .35 * own, 1.15, 3, foot, tip, light, .22); }
             for (int f = 0; f < 3; f++)
             {
                 double own = Sculpt.Dice(f, which + 141), w = 2.2 * f + which * 1.3, co = Math.Cos(w), si = Math.Sin(w), lean = .030 + .045 * own, h = f == 0 ? .345 : .235 + .070 * own, size = f == 0 ? 1.1 : .86 + .2 * own, x = co * (.012 + lean), z = si * (.012 + lean), light = .90 + .16 * own;
                 for (int s = 0; s < 2; s++) { double r = .0045, ax = s == 0 ? -si * r : co * r, az = s == 0 ? co * r : si * r; var n = Sculpt.Unit(C(s == 0 ? co : -si, .5, s == 0 ? si : co)); int a = m.Corner(C(co * .012 - ax, -.01, si * .012 - az), n, stem, .8), b = m.Corner(C(co * .012 + ax, -.01, si * .012 + az), n, stem, .8), d = m.Corner(C(x + ax, h, z + az), n, stem), e = m.Corner(C(x - ax, h, z - az), n, stem); m.Face(a, b, d); m.Face(a, d, e); }
-                foreach (var (many, up, r, steep, l, half, at) in new[] { (7, .000, .006, -.15, .050, .0150, .0), (6, .008, .009, .65, .046, .0135, .35), (5, .018, .007, 1.10, .042, .0110, .7), (3, .026, .003, 1.40, .038, .0090, 1.0) })
-                    for (int k = 0; k < many; k++)
+                Bloom(m, cards, C(x, h, z), size, f == 2 && which != 1, own * 3 + f, deep, pale, light);
+            }
+        }
+
+        // Step U1120: the flower of the torch ginger. It was a star of paper kites; now it is a cup of waxy bracts (Fronds.BRACT) in four rings: the outer ones bow down, the next stand out, the inner ones close round the
+        // heart. A bud is still shut: only the inner rings, longer, with a few small bracts below.
+        static void Bloom(Sculpt m, Barks.Coat cards, double[] at, double size, bool bud, double turn, double[] deep, double[] pale, double light)
+        {
+            var open = new[] { (7, .000, .004, .45, 1.55, .058, .0205, .00), (6, .006, .006, .85, 1.10, .052, .0190, .50), (5, .012, .006, 1.22, .55, .046, .0165, .25), (3, .016, .003, 1.46, -.25, .040, .0155, .60) };
+            var shut = new[] { (5, .000, .004, .75, 1.20, .030, .0130, .00), (5, .006, .005, 1.36, -.15, .046, .0160, .50), (4, .012, .004, 1.52, -.30, .050, .0145, .20) };
+            // the small true flowers in the middle, golden
+            if (!bud) { int top = m.Corner(C(at[0], at[1] + .046 * size, at[2]), C(0, 1, 0), C(.96, .74, .20), light), rim = m.Count; for (int s = 0; s < 5; s++) { double a = 2 * Math.PI * s / 5 + turn; m.Corner(C(at[0] + Math.Cos(a) * .0125 * size, at[1] + .036 * size, at[2] + Math.Sin(a) * .0125 * size), Sculpt.Unit(C(Math.Cos(a) * .5, 1, Math.Sin(a) * .5)), C(.90, .50, .10), light); } for (int s = 0; s < 5; s++) m.Face(top, rim + s, rim + (s + 1) % 5); }
+            int ring = 0; var rings = bud ? shut : open; foreach (var (many, up, r, steep, droop, l, half, shift) in rings)
+            {
+                double inner = (double)ring++ / (rings.Length - 1); for (int k = 0; k < many; k++)
+                {
+                    double own = Sculpt.Dice(k + ring * 9, turn), a = 2 * Math.PI * (k + shift) / many + turn + .22 * (own - .5), ca = Math.Cos(a), sa = Math.Sin(a), bright = light * (.92 + .16 * own) * (1 - .14 * inner), u = r, y = up, s0 = steep + .24 * (own - .5); int rows = inner > 0 || bud ? 2 : 3, was = -1;
+                    for (int q = 0; q <= rows; q++)
                     {
-                        // one bract: narrow at its foot, a rounded point; its sides stand up a little
-                        double a = 2 * Math.PI * (k + at) / many + own * 3, ca = Math.Cos(a), sa = Math.Sin(a), cs = Math.Cos(steep), sn = Math.Sin(steep); double[] P(double t, double s) { double u = (r + l * t * cs) * size, y = h + (up + l * t * sn + .006 * Math.Abs(s)) * size, b = half * s * size; return C(x + ca * u - sa * b, y, z + sa * u + ca * b); }
-                        var g = Sculpt.Unit(C(-ca * sn * .8 + ca * .3, cs + .5, -sa * sn * .8 + sa * .3)); int p0 = m.Corner(P(0, 0), g, deep, .80 * light), p1 = m.Corner(P(.58, 1), g, Mix(deep, pale, .45), light), p2 = m.Corner(P(1, 0), g, pale, 1.06 * light), p3 = m.Corner(P(.58, -1), g, Mix(deep, pale, .45), .94 * light); m.Face(p0, p1, p2); m.Face(p0, p2, p3);
+                        double t = (double)q / rows, tilt = s0 - droop * t * t, nu = -Math.Sin(tilt), ny = Math.Cos(tilt); if (ny < 0) { nu = -nu; ny = -ny; } var col = Mix(deep, pale, .10 + .75 * t * t); int first = m.Count;
+                        // seen as a round thing: its bracts take the light from where they look to and from above
+                        for (int s = -1; s <= 1; s += 2) { int c = m.Corner(C(at[0] + (ca * u - sa * half * s) * size, at[1] + (y + half * .22) * size, at[2] + (sa * u + ca * half * s) * size), Sculpt.Unit(C(ca * (.55 + nu * .4) - sa * .35 * s, ny * .6 + .55 + .45 * inner, sa * (.55 + nu * .4) + ca * .35 * s)), col, bright); Fronds.At(Fronds.BRACT, s, t, out double pu, out double pv); cards.Add(c, pu, pv); }
+                        if (was >= 0) { m.Face(was, was + 1, first); m.Face(was + 1, first + 1, first); } was = first; double next = s0 - droop * Math.Pow(t + .5 / rows, 2); u += Math.Cos(next) * l / rows; y += Math.Sin(next) * l / rows;
                     }
+                }
             }
         }
 
