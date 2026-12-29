@@ -96,8 +96,16 @@ Shader "TerraMir/Land"
    float brow=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across))); stone*=brow;
    float tips = smoothstep(.18,.70,upright)*(1.-smoothstep(.76,.97,upright));
    float bare=saturate(face-tips*(.083+.083*macro));
-   float tufts=((turf.g-.30)*1.9+(noise452(uv*3.1+float2(11.,3.))-.5)*1.15+(noise452(uv*8.3)-.5)*.75)*detail;
-   bare=lerp(Fray(bare,-tufts*.55),bare,rock);
+   float lobe=noise452(uv*3.1+float2(11.,3.)), blade=noise452(uv*8.3);
+   float tufts=((turf.g-.30)*1.9+(lobe-.5)*1.15+(blade-.5)*.75)*detail;
+   // Step U1072: a wall was one brown sheet from end to end. The turf hangs down it in tongues, here longer and there shorter (what is noise on the map runs down a wall in stripes), moss grows at its foot, and
+   // the stone lies in lighter and darker layers.
+   float rise=max(across,1.-smoothstep(.02,.07,level));      // on a tread the level is a whole number, and a hair above it or below: both are the upper end
+   float hang=(lobe-.45)*1.0+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise), foot=(.40-lobe)*.85+(blade-.5)*.42-across*1.35, wild=step_*(1.-rock)*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
+   stone*=1.-.30*wild*smoothstep(-.20,-.02,hang);
+   float layer=noise452(float2(p.y*3.3+macro*2.6,(p.x-p.z)*.31+7.)); stone*=lerp(1.,lerp(float3(.88,.84,.83),float3(1.20,1.13,1.02),smoothstep(.22,.78,layer)),step_);
+   turf*=1.-.22*grown*face;
+   bare=lerp(Fray(bare,-tufts*.55),bare,rock); bare*=1.-grown*.94;
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
    float3 ground=lerp(turf,stone,bare);
    float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
