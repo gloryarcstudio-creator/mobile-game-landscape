@@ -24,8 +24,8 @@ namespace TerraMir.Core
         {
             int from = m.Count, first = m.Tri.Count, n = row.GetLength(0); bool Same(int a, int b) => Math.Abs(row[a, 0] - row[b, 0]) < 1e-9 && Math.Abs(row[a, 1] - row[b, 1]) < 1e-9;
             for (int k = 0; k < n; k++) { int a = k > 0 && !Same(k, k - 1) ? k - 1 : k, b = k < n - 1 && !Same(k, k + 1) ? k + 1 : k; double dr = row[b, 0] - row[a, 0], dy = row[b, 1] - row[a, 1]; for (int q = 0; q < around; q++) { double w = 2 * Math.PI * q / around, r = row[k, 0] * (swell == null ? 1 : swell(k, w)); m.Corner(C(r * Math.Cos(w), row[k, 1], r * Math.Sin(w) * deep), C(dy * Math.Cos(w), -dr, dy * Math.Sin(w)), paint(k, w)); } }
-            for (int k = 0; k < n - 1; k++) for (int q = 0; q < around; q++) { int a = from + k * around + q, b = from + k * around + (q + 1) % around; m.Face(a, b, a + around); m.Face(b, b + around, a + around); }
-            m.Light(from, first);
+            for (int k = 0; k < n - 1; k++) for (int q = 0; q < around; q++) { int a = from + k * around + q, b = from + k * around + (q + 1) % around; m.Lay(a, b, a + around); m.Lay(b, b + around, a + around); }
+            m.Settle(first); m.Light(from, first); m.Own(first);
         }
 
         // a blade or a board: the skin of Sail with walls round its rim
@@ -33,11 +33,13 @@ namespace TerraMir.Core
         {
             Sail(m, nu, nv, at, half, paint); var way = new List<double[]>(); for (int k = 0; k <= nu; k++) way.Add(C((double)k / nu, 0, 0)); for (int k = 1; k <= nv; k++) way.Add(C(1, (double)k / nv, 0)); for (int k = nu - 1; k >= 0; k--) way.Add(C((double)k / nu, 1, 0)); for (int k = nv - 1; k >= 0; k--) way.Add(C(0, (double)k / nv, 0));
             double[] G(double s, double t) { s = Math.Max(.03, Math.Min(.97, s)); t = Math.Max(.03, Math.Min(.97, t)); const double e = .02; return Sculpt.Unit(Rounding.Cross(Sculpt.Less(at(s + e, t), at(s - e, t)), Sculpt.Less(at(s, t + e), at(s, t - e)))); }
+            int from = m.Count, first = m.Tri.Count;
             for (int k = 1; k < way.Count; k++)
             {
                 double[] a = way[k - 1], b = way[k], p = at(a[0], a[1]), q = at(b[0], b[1]), gp = G(a[0], a[1]), gq = G(b[0], b[1]), mid = C((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), inner = at(mid[0] + (.5 - mid[0]) * .1, mid[1] + (.5 - mid[1]) * .1); var o = Sculpt.Less(C((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), inner); var g = Rounding.Cross(Sculpt.Less(q, p), gp); if (Rounding.Dot(g, o) < 0) g = C(-g[0], -g[1], -g[2]);
-                double hp = half(a[0], a[1]), hq = half(b[0], b[1]); int f = m.Count; m.Corner(Plus(p, gp, hp), g, paint(a[0], a[1], 0)); m.Corner(Plus(p, gp, -hp), g, paint(a[0], a[1], 0)); m.Corner(Plus(q, gq, hq), g, paint(b[0], b[1], 0)); m.Corner(Plus(q, gq, -hq), g, paint(b[0], b[1], 0)); m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2);
+                double hp = half(a[0], a[1]), hq = half(b[0], b[1]); int f = m.Count; m.Corner(Plus(p, gp, hp), g, paint(a[0], a[1], 0)); m.Corner(Plus(p, gp, -hp), g, paint(a[0], a[1], 0)); m.Corner(Plus(q, gq, hq), g, paint(b[0], b[1], 0)); m.Corner(Plus(q, gq, -hq), g, paint(b[0], b[1], 0)); m.Lay(f, f + 1, f + 2); m.Lay(f + 1, f + 3, f + 2);
             }
+            m.Settle(first, true); m.Light(from, first);      // its walls run as its skin does, whichever way the rim of a pointed blade seemed to look
         }
 
         // a squared piece of wood: h its half measures, its edges worn light, the grain along its longest side in so many strips

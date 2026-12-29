@@ -22,8 +22,8 @@ namespace TerraMir.Core
         // one shape of a resident with its colour, a limb turned about its joint
         static void Limb(Sculpt m, MeshData d, double[] tint, double[] joint, double forward, double side)
         {
-            int from = m.Count; double cf = Math.Cos(forward), sf = Math.Sin(forward), cs = Math.Cos(side), ss = Math.Sin(side); double[] Turned3(double x, double y, double z) { double u = y * cf + z * sf, v = -y * sf + z * cf; return C(x * cs - u * ss, u * cs + x * ss, v); }
-            for (int k = 0; k < d.n; k++) { var p = Turned3(d.pos[k * 3], d.pos[k * 3 + 1], d.pos[k * 3 + 2]); var n = Turned3(d.nor[k * 3], d.nor[k * 3 + 1], d.nor[k * 3 + 2]); double q = 1 - d.own[k]; m.Corner(C(p[0] + joint[0], p[1] + joint[1], p[2] + joint[2]), n, C(d.col[k * 3] * (1 + (tint[0] - 1) * q), d.col[k * 3 + 1] * (1 + (tint[1] - 1) * q), d.col[k * 3 + 2] * (1 + (tint[2] - 1) * q))); } for (int k = 0; k < d.idx.Length; k += 3) m.Face(from + d.idx[k], from + d.idx[k + 1], from + d.idx[k + 2]);
+            int from = m.Count, first = m.Tri.Count; double cf = Math.Cos(forward), sf = Math.Sin(forward), cs = Math.Cos(side), ss = Math.Sin(side); double[] Turned3(double x, double y, double z) { double u = y * cf + z * sf, v = -y * sf + z * cf; return C(x * cs - u * ss, u * cs + x * ss, v); }
+            for (int k = 0; k < d.n; k++) { var p = Turned3(d.pos[k * 3], d.pos[k * 3 + 1], d.pos[k * 3 + 2]); var n = Turned3(d.nor[k * 3], d.nor[k * 3 + 1], d.nor[k * 3 + 2]); double q = 1 - d.own[k]; m.Corner(C(p[0] + joint[0], p[1] + joint[1], p[2] + joint[2]), n, C(d.col[k * 3] * (1 + (tint[0] - 1) * q), d.col[k * 3 + 1] * (1 + (tint[1] - 1) * q), d.col[k * 3 + 2] * (1 + (tint[2] - 1) * q))); } for (int k = 0; k < d.idx.Length; k += 3) m.Lay(from + d.idx[k], from + d.idx[k + 1], from + d.idx[k + 2]); m.Settle(first);
         }
         // a whole resident: which clothes, which hair (-1: none, a hat covers it), the colours of cloth, legs, hair
         internal static void Somebody(Sculpt m, int garb, int hair, double[] cloth, double[] legs, double[] locks, Manner how)

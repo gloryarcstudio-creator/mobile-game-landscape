@@ -168,6 +168,7 @@ namespace TerraMir.Core
             // step U882 (Core/ShipCompany)
             ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_goods"] = ShipGoods,
         };
+        public static IEnumerable<string> Names => MADE.Keys;      // step U1099
         public static bool Is(string type) => MADE.ContainsKey(type) || Airborne(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { if (Airborne(type)) { aloft = true; try { MADE[Grounded(type)](new Sculpt(pos, nor, col, tri)); } finally { aloft = false; } } else MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
 
@@ -205,9 +206,9 @@ namespace TerraMir.Core
             public void Draw(Sculpt m, int around, int steps, Func<double, double, double[]> paint)
             {
                 int from = m.Count, first = m.Tri.Count, rings = (N - 1) * steps + 1; for (int k = 0; k < rings; k++) for (int q = 0; q < around; q++) { double u = (double)k / steps, w = 2 * Math.PI * (q + .5 * (k % 2)) / around; m.Corner(At(u, w), Out(u, w), paint(u, w)); }
-                for (int k = 1; k < rings; k++) for (int q = 0; q < around; q++) { int a = from + (k - 1) * around, b = a + around, n = (q + 1) % around; if (k % 2 == 1) { m.Face(a + q, a + n, b + q); m.Face(a + n, b + n, b + q); } else { m.Face(a + q, a + n, b + n); m.Face(a + q, b + n, b + q); } }
-                for (int e = 0; e < 2; e++) { double u = e == 0 ? 0 : N - 1; var r = Row(u); var o = Row(e == 0 ? .3 : N - 1.3); double dz = r[0] - o[0], dy = r[1] - o[1], l = Math.Max(1e-9, Math.Sqrt(dz * dz + dy * dy)), more = .45 * r[2]; int tip = m.Corner(C(0, r[1] + dy / l * more, r[0] + dz / l * more), C(0, dy / l, dz / l), paint(u, Math.PI / 2)), ring = from + (e == 0 ? 0 : rings - 1) * around; for (int q = 0; q < around; q++) m.Face(tip, ring + q, ring + (q + 1) % around); }
-                m.Light(from, first);
+                for (int k = 1; k < rings; k++) for (int q = 0; q < around; q++) { int a = from + (k - 1) * around, b = a + around, n = (q + 1) % around; if (k % 2 == 1) { m.Lay(a + q, a + n, b + q); m.Lay(a + n, b + n, b + q); } else { m.Lay(a + q, a + n, b + n); m.Lay(a + q, b + n, b + q); } }
+                for (int e = 0; e < 2; e++) { double u = e == 0 ? 0 : N - 1; var r = Row(u); var o = Row(e == 0 ? .3 : N - 1.3); double dz = r[0] - o[0], dy = r[1] - o[1], l = Math.Max(1e-9, Math.Sqrt(dz * dz + dy * dy)), more = .45 * r[2]; int tip = m.Corner(C(0, r[1] + dy / l * more, r[0] + dz / l * more), C(0, dy / l, dz / l), paint(u, Math.PI / 2)), ring = from + (e == 0 ? 0 : rings - 1) * around; for (int q = 0; q < around; q++) m.Lay(tip, ring + (q + 1 - e) % around, ring + (q + e) % around); }
+                m.Settle(first); m.Light(from, first); m.Own(first);
             }
         }
 

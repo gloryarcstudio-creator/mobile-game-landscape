@@ -91,7 +91,7 @@ namespace TerraMir.Core
         static void Limb(Sculpt m, double foot, double thick, double[] fur, double[] sock, double from, double[] claw, double bend = 0, double top = .012)
         {
             const int S = 9; double[,] row = { { top, 0, 1.0 }, { -.10 * foot, 0, 1.25 }, { -.35 * foot, bend * .3, 1.05 }, { -.60 * foot, -bend * .5, .78 }, { -.84 * foot, 0, .70 }, { -.95 * foot, .15 * thick, .82 } }; int at = m.Count, first = m.Tri.Count, n = row.GetLength(0); for (int k = 0; k < n; k++) for (int q = 0; q < S; q++) { double w = 2 * Math.PI * q / S; m.Corner(C(Math.Cos(w) * row[k, 2] * thick * .92, row[k, 0], row[k, 1] + Math.Sin(w) * row[k, 2] * thick * 1.08), C(Math.Cos(w), 0, Math.Sin(w)), Mix(fur, sock, Ease(from - .12, from + .12, -row[k, 0] / foot))); }
-            for (int k = 1; k < n; k++) for (int q = 0; q < S; q++) { int a = at + (k - 1) * S + q, b = at + (k - 1) * S + (q + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); } m.Light(at, first);
+            for (int k = 1; k < n; k++) for (int q = 0; q < S; q++) { int a = at + (k - 1) * S + q, b = at + (k - 1) * S + (q + 1) % S; m.Lay(a, b, a + S); m.Lay(b, b + S, a + S); } m.Settle(first); m.Light(at, first); m.Own(first);
             Ball(m, 0, -foot + thick * .42, thick * .40, thick * .95, thick * .42, thick * 1.25, sock); for (int k = -1; k <= 1; k++) { Ball(m, k * thick * .56, -foot + thick * .32, thick * (1.50 - .15 * Math.Abs(k)), thick * .33, thick * .32, thick * .44, sock); if (claw != null) m.Stick(new[] { C(k * thick * .58, -foot + thick * .32, thick * 1.80), C(k * thick * .62, -foot + thick * .06, thick * 2.10) }, new[] { thick * .10, thick * .03 }, claw, t => 1, 4); }
         }
 

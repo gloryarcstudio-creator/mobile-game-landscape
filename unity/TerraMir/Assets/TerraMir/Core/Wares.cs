@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 double t = u / (double)U, w = 2 * Math.PI * k / A, r = u == 0 ? .86 : Math.Pow(Math.Max(0, 1 - Math.Pow(t, 2.6)), .5), px = Math.Cos(w) * r * a, pz = Math.Sin(w) * r * b; double cut = 0; for (int s = -1; s <= 1; s++) cut = Math.Max(cut, Math.Max(0, 1 - Math.Abs(px - s * a * .42 + pz * .35) / (a * .13))); if (t < .55) cut = 0;
                 var c = new double[3]; double pale = Math.Min(1, cut * .95 + Math.Max(0, .28 - t) * 1.5); for (int i = 0; i < 3; i++) c[i] = crust[i] + (flour[i] - crust[i]) * pale; m.Corner(C(x + px * Math.Cos(turn) - pz * Math.Sin(turn), y + h * t * (1 - .10 * cut), z + px * Math.Sin(turn) + pz * Math.Cos(turn)), C(px, .1, pz), c, .90 + .22 * t);
             }
-            for (int u = 0; u < U; u++) for (int k = 0; k < A; k++) { int i = from + u * A + k, j = from + u * A + (k + 1) % A; m.Face(i, j, i + A); m.Face(j, j + A, i + A); } m.Light(from, first);
+            for (int u = 0; u < U; u++) for (int k = 0; k < A; k++) { int i = from + u * A + k, j = from + u * A + (k + 1) % A; m.Lay(i, j, i + A); m.Lay(j, j + A, i + A); } m.Settle(first); m.Light(from, first); m.Own(first);
         }
 
         // a joiner's plane with its iron and its horn, on the board it has just shaved, and two curls beside it

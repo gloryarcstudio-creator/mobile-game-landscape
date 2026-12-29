@@ -71,17 +71,18 @@ Shader "TerraMir/Water"
             float4 Chance(float2 p) { float4 q = frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q += dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
             // Step U1084: a wave of the open sea that breaks for a moment: a white crest bent like a bow, a torn trail of foam behind it, then nothing. One in a cell of the sea at most, and at another place of it each
             // time. gust: how ruffled the sea is there; grain: a picture that tears the foam (its third colour is the net of light: lace).
-            float Whitecap(float2 p, float t, float gust, float3 grain, float pixel)
+            float Whitecap(float2 p, float t, float gust, float2 along, float2 across, float pixel)
             {
                 const float2 CELL = float2(2.1,2.3); float2 q = float2(dot(p,float2(.995,.10)),dot(p,float2(-.10,.995)))/CELL; q.x += .5*frac(.5*floor(q.y))*2.; float2 id = floor(q);
                 float when = t*.105+7.*Chance(id+3.7).x, age = frac(when); float4 luck = Chance(id+17.*frac(floor(when)*.618)+floor(when)*float2(3.,5.));
                 float swells = smoothstep(0.,.09,age)*(1.-smoothstep(.20,.46,age)); swells *= smoothstep(-.10,.10,.10+.62*smoothstep(-.16,.18,gust)-luck.w); if (swells <= 0.) return 0.;
+                float3 grain = tex2Dgrad(_Ripples,.61*p-.03*t,.61*along,.61*across).rgb, fine = tex2Dgrad(_Ripples,1.9*p.yx+.02*t,1.9*along.yx,1.9*across.yx).rgb;
                 float2 o = (q-id-.5-(luck.xy-.5)*float2(.34,.34))*CELL; o.x -= 1.1*age-.25;
                 float span = .30+.40*luck.z, v = o.y/span, body = saturate(1.-v*v), bow = o.x+.30*span*v*v*(1.4-luck.z)+.022*sin(o.y*13.+luck.x*6.3), back = max(0.,-bow)/(.13+.16*luck.z+.42*age);
-                // a bright edge in front; behind it a veil under which the foam opens into lace, and is gone
-                float full = saturate(1.-back); full *= body*swells;
-                float edge = 1.-smoothstep(0.,.018*sqrt(body)+pixel,-bow-(.010+.062*grain.x)*body*swells), lace = smoothstep(.62-.62*full,.98-.62*full,grain.z+(grain.y-.5)*.8+.12)*smoothstep(.02,.26,full);
-                return max(edge*smoothstep(0.,.25,body*swells),lace*(.30+.45*full)+.30*full*full)*(1.-smoothstep(0.,.010+pixel,bow));
+                // a bright edge in front, frayed behind (step U1099: it was a ribbon as if cut out); behind it a veil under which the foam opens into lace, and is gone
+                float full = saturate(1.-back); full *= body*swells; bow += (fine.x-.5)*.08*span;
+                float front = saturate(1.+bow/((.030+.110*grain.x)*body*swells+.001+pixel)), edge = smoothstep(.10,.75,front*(1.35+1.6*(fine.y-.5))), net = max(grain.z*(.72+.56*fine.x),.9*fine.z), lace = smoothstep(.56-.60*full,1.04-.60*full,net+(grain.y-.5)*.7+.06)*smoothstep(.02,.34,full);
+                return max(edge*smoothstep(0.,.25,body*swells),lace*(.10+.34*full)*(.35+1.3*fine.y)+.46*full*full*(.35+1.3*grain.y))*(1.-smoothstep(0.,.014+pixel,bow));
             }
             fixed4 frag(v2f i) : SV_Target
             {
@@ -163,7 +164,7 @@ Shader "TerraMir/Water"
                 {
                     float gust = 1.1*lane.x+.9*wind.x+.35*lane.y;
                     c.rgb *= 1.+open*clamp(gust,-.45,.55)*float3(.90,.58,.24);
-                    float wide = length(fwidth(wp)), caps = Whitecap(wp,t,gust,tex2Dgrad(_Ripples,.61*wp-.03*t,.61*along,.61*across).rgb,wide)*open*(1.-smoothstep(.09,.22,wide));
+                    float wide = length(fwidth(wp)), caps = Whitecap(wp,t,gust,along,across,wide)*open*smoothstep(1.6,3.2,under)*(1.-smoothstep(.09,.22,wide));
                     c.rgb = lerp(c.rgb, Dusky(float3(.79,.90,.92)*(1.-_Night), .45)*(1.-.30*_Moonlit.w), .74*caps);
                     float3 back = float3(-view.x,view.y,-view.z);
                     float lit = _SeaDay.w*open*(.05+.95*pow(saturate(dot(back,_SeaDay.xyz)),6.))*smoothstep(-.12,.42,gust);

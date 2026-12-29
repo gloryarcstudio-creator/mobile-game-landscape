@@ -120,7 +120,12 @@ namespace TerraMir.Core
                 bool x = wall < 2; double at = wall == 0 ? z1 : wall == 1 ? z0 : wall == 2 ? x0 : x1, from = (x ? x0 : z0) - past, to = (x ? x1 : z1) + past; int n = 0; for (double y = y0 + r + (x ? 0 : step / 2); y < y1 + r * .4; y += step, n++)
                 {
                     var cut = new List<double[]>(); foreach (var h in holes) if ((int)h[0] == wall && y + r * .7 > h[3] && y - r * .7 < h[4]) cut.Add(h); cut.Sort((p, q) => p[1].CompareTo(q[1])); double begin = from; void Lay(double a, double b) { if (b - a > .03) Loglaid(m, x ? C(a, y, at) : C(at, y, a), x ? C(b, y, at) : C(at, y, b), r * (.96 + .06 * Sculpt.Dice(n, seed + wall)), rgb, seed + wall * 40 + n * 3 + (int)(a * 7)); }
-                    foreach (var h in cut) { Lay(begin, h[1]); begin = h[2]; } Lay(begin, to);
+                    foreach (var h in cut)
+                    {
+                        Lay(begin, h[1]); begin = h[2]; bool under = y < h[3]; double free = under ? h[3] - (y - r) : y > h[4] ? y + r - h[4] : 0; if (free < r * .6) continue;      // step U1099: over a window and under its sill the bare wall was seen: a thinner log fills what is left of the row
+                        double at0 = under ? y - r + free / 2 : y + r - free / 2; Loglaid(m, x ? C(h[1] - .006, at0, at) : C(at, at0, h[1] - .006), x ? C(h[2] + .006, at0, at) : C(at, at0, h[2] + .006), free * .49, rgb, seed + wall * 40 + n * 3 + 1);
+                    }
+                    Lay(begin, to);
                 }
             }
         }
