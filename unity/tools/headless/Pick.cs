@@ -1,0 +1,30 @@
+using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using UnityEngine;
+
+// PICK=X,Y[;X,Y…] (step U1101): what is seen at a place of the picture (0 to 1 from its upper left corner): the models that lie there one behind the other, with their names, shaders and where they are on the map.
+// For "what is that brown thing?": the triangles are looked at, not only the boxes round them. The vertex shaders' own movements (wind, legs) are not in it.
+static class Pick
+{
+    public static void Tell(Camera cam)
+    {
+        string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
+        foreach (var at in say.Split(';'))
+        {
+            var p = at.Split(',').Select(q => float.Parse(q, CultureInfo.InvariantCulture)).ToArray(); var o = t.position; var d = (t.forward + t.right * (wide * (2 * p[0] - 1)) + t.up * (up * (1 - 2 * p[1]))).normalized; var hits = new List<(float far, string what)>();
+            void Try(Mesh m, Matrix4x4 a, string more)
+            {
+                if (m == null || m.V == null) return; var b = m.bounds; var mid = a.MultiplyPoint3x4(b.center); float size = Mathf.Sqrt(Math.Max(a.m00 * a.m00 + a.m10 * a.m10 + a.m20 * a.m20, Math.Max(a.m01 * a.m01 + a.m11 * a.m11 + a.m21 * a.m21, a.m02 * a.m02 + a.m12 * a.m12 + a.m22 * a.m22))), r = b.extents.magnitude * size * 1.05f + .01f;
+                var to = mid - o; float along = Vector3.Dot(to, d); if ((to - d * along).sqrMagnitude > r * r || along < -r) return; float best = 1e9f;
+                for (int s = 0; s < m.subMeshCount; s++) { var tri = m.GetTriangles(s); for (int k = 0; k + 2 < tri.Length; k += 3) { float f = Hit(o, d, a.MultiplyPoint3x4(m.V[tri[k]]), a.MultiplyPoint3x4(m.V[tri[k + 1]]), a.MultiplyPoint3x4(m.V[tri[k + 2]])); if (f > 0 && f < best) best = f; } }
+                if (best < 1e8f) { var h = o + d * best; hits.Add((best, $"{m.name}  {more}  hit at {h.x:0.00},{h.y:0.00},{-h.z:0.00}, the model stands at {a.m03:0.00},{a.m13:0.00},{-a.m23:0.00}")); }
+            }
+            foreach (var q in Rec.Draws) for (int k = 0; k < q.n; k++) Try(q.mesh, q.at[k], $"[{k} of {q.n}] {q.mat?.shader?.name}");
+            foreach (var q in Engine.All.OfType<MeshRenderer>().ToArray()) if (!q.dead && q.enabled && q.gameObject.activeInHierarchy && q.sharedMaterial != null) Try(q.GetComponent<MeshFilter>()?.sharedMesh, q.transform.localToWorldMatrix, $"({q.gameObject.name}) {q.sharedMaterial.shader?.name}");
+            Console.WriteLine($"PICK {at}:"); foreach (var (far, what) in hits.OrderBy(h => h.far).Take(7)) Console.WriteLine($"  {far:0.00}  {what}");
+        }
+    }
+
+    static float Hit(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 e = b - a, f = c - a, p = Vector3.Cross(d, f); float det = Vector3.Dot(e, p); if (Math.Abs(det) < 1e-9f) return -1; var s = o - a; float u = Vector3.Dot(s, p) / det; if (u < 0 || u > 1) return -1; var q = Vector3.Cross(s, e); float v = Vector3.Dot(d, q) / det; return v < 0 || u + v > 1 ? -1 : Vector3.Dot(f, q) / det;
+    }
+}

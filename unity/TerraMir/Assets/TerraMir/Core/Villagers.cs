@@ -200,7 +200,7 @@ namespace TerraMir.Core
         // where the body is drawn; the others are told of it
         void Done(Man m, double hop)
         {
-            var f = m.F; f.Y = land.StandY(f.X, f.Z) + hop + f.SitY; Folk.Drawn(f, out double x, out double y, out double z); M4.Yxz(x, y, z, f.RotX, f.Rot, f.RotZ, 1, body); land.Around.Tell(this, x, y, z, 0, 1, 0, .24, true);
+            var f = m.F; f.Y = land.StandY(f.X, f.Z) + hop + f.SitY; Folk.Drawn(f, out double x, out double y, out double z); M4.Yxz(x, y, z, f.RotX, f.Rot, f.RotZ, 1, body); { bool on = m.Walks && m.Greet <= 0; land.Around.Tell(this, x, y, z, on ? Math.Sin(f.Rot) : 0, on ? Math.Cos(f.Rot) : 1, 0, .24, true, on ? SPEED * Elbows.SOON : 0); }
         }
 
         // a thing at x, y, z of the body, leant by a; where the right hand has it and the left one (null: that hand is free); own: these are points of the thing, not of the body

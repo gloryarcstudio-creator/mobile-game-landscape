@@ -29,7 +29,7 @@ static class Huddle
     static void Look(Mesh m, Matrix4x4[] at, int n)
     {
         if (mixed && PROPS.TryGetValue(Bare(m), out float foot)) { if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } for (int k = 0; k < n; k++) { var q = at[k]; props.Add((Bare(m), new Vector3(q.m03, q.m13, q.m23), foot * Mathf.Sqrt(q.m00 * q.m00 + q.m10 * q.m10 + q.m20 * q.m20))); } return; }
-        if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } string s = people.Contains(m) ? "resident" : Of(m); if (s == null || n == 0) return; if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); var b = m.bounds; float w = b.size.x, d = b.size.z; if (Math.Max(w, d) <= 0) return; bool wide = w > d; float thick = Math.Min(w, d), half = (Math.Max(w, d) - thick) / 2;
+        if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } if (people.Contains(m)) return; string s = Of(m); if (s == null || n == 0) return; if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); var b = m.bounds; float w = b.size.x, d = b.size.z; if (Math.Max(w, d) <= 0) return; bool wide = w > d; float thick = Math.Min(w, d), half = (Math.Max(w, d) - thick) / 2;
         for (int k = 0; k < n; k++)
         {
             var q = at[k]; float size = Mathf.Sqrt(q.m00 * q.m00 + q.m10 * q.m10 + q.m20 * q.m20); if (size * thick < LEAST) continue; var along = wide ? new Vector3(half, 0, 0) : new Vector3(0, 0, half);
@@ -71,9 +71,20 @@ static class Huddle
         }
     }
 
+    // step U1100: residents by where the game says they are drawn, with the scene they are in: their figures have had other models since U818, and were not found any more
+    static void Residents()
+    {
+        if (town == null) town = UnityEngine.Object.FindFirstObjectByType<LandView>(); if (town?.Folk == null) return;
+        foreach (var f in town.Folk.People)
+        {
+            if (f.Swim) continue; Folk.Drawn(f, out double x, out double y, out double z); var at = new Vector3((float)x, (float)y + .15f, -(float)z); string s = "resident " + (town.Doings.SceneOf?.Invoke(f)?.GetType().Name ?? (f.Rest ? "rest" : f.State));
+            if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); l.Add(new Bar { A = at, M = at, B = at, Thick = .2f });
+        }
+    }
+
     static void Count()
     {
-        if (mixed && frame % 10 == 0) Mixed(); props.Clear();
+        if (mixed && frame % 10 == 0) { Residents(); Mixed(); } props.Clear();
         foreach (var (s, l) in now)
         {
             if (l.Count < 2) { l.Clear(); continue; } if (!kinds.TryGetValue(s, out var k)) kinds[s] = k = new Kind { Name = s }; k.Times++; int most = 0;

@@ -18,7 +18,7 @@ namespace TerraMir.Core
         // the colours to choose from: of the clothes, the hair, a kerchief, the skin
         public static readonly int[] CLOTHS = { 0xd9694f, 0xc7773a, 0xe0b24a, 0x6c8f3f, 0x4fa58c, 0x4f86c6, 0x7a5ea8, 0xd98fb3, 0xb23a48, 0x38507e, 0xefe6d2, 0x5b5048 };
         public static readonly int[] TINTS = { 0x2a1d16, 0x4a2e1c, 0x6b4a34, 0x8a5a2e, 0xa8481f, 0xc48a42, 0xd8ae5c, 0xc9c6c0 };
-        public static readonly int[] KERCHIEFS = { 0xf4ecdc, 0xc9483a, 0xe9b93f, 0x6c8f3f, 0x3f7fb0, 0x7a5ea8, 0xd98fb3, 0x5b5048 };
+        public static readonly int[] KERCHIEFS = { 0xf4ecdc, 0xc9483a, 0xe9b93f, 0x6c8f3f, 0x4fa58c, 0x3f7fb0, 0x7a5ea8, 0xd98fb3, 0x5b5048 };
         public static readonly int[] SKINS = { 0xf6d6b4, 0xf0c9a0, 0xe3b184, 0xc99467, 0x9a6a45, 0x6f4a32 };
 
         static readonly Dictionary<int, Suit> own = new Dictionary<int, Suit>(); static int Key(int k, bool kid) => kid ? -1 - k : k;

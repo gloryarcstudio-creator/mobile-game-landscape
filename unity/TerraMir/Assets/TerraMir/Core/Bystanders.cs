@@ -8,8 +8,8 @@ namespace TerraMir.Core
 {
     public sealed class Bystanders
     {
-        // Whose: what moves it aside itself, or null for one that never gives way; Person: a resident
-        public struct Body { public double X, Y, Z, Sin, Cos, Half, Thick; public object Whose; public bool Person; }
+        // Whose: what moves it aside itself, or null for one that never gives way; Person: a resident; Ahead: so far before it, along Sin and Cos, it will be in a moment (step U1100): the others leave its way
+        public struct Body { public double X, Y, Z, Sin, Cos, Half, Thick, Ahead; public object Whose; public bool Person; }
         public const double HIGH = .3;                                  // whoever is so much higher or lower is on a roof, on a bridge or in the air
         const int MOST = 2048;                                          // when nobody calls Next
         Body[] last = new Body[128], now = new Body[128]; int n, m;
@@ -18,9 +18,9 @@ namespace TerraMir.Core
 
         public void Next() { (last, now) = (now, last); n = m; m = 0; for (int k = 0; k < now.Length; k++) now[k].Whose = null; }
 
-        public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false)
+        public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false, double ahead = 0)
         {
-            if (m >= MOST || whose == null && !person && Twice(x, y, z, sin, cos, half * 2 + thick)) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Whose = whose, Person = person };
+            if (m >= MOST || whose == null && !person && Twice(x, y, z, sin, cos, half * 2 + thick)) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Ahead = ahead, Whose = whose, Person = person };
         }
 
         // step U1007: an animal whose scene has told of it is told of once more when it is drawn, unless its model is in the list below. Impalas, zebras, wild dogs, reindeer and iguanas were not in it: each gave way to
@@ -48,8 +48,8 @@ namespace TerraMir.Core
         // what the body at x, z has to give way to the k-th: how far it is in it, and the direction out; 0: not at all. share: how much of the way is its own to go
         public double In(int k, object whose, double x, double y, double z, double sin, double cos, double half, double thick, out double nx, out double nz, out double share)
         {
-            nx = nz = share = 0; ref var b = ref last[k]; if (ReferenceEquals(b.Whose, whose) || Math.Abs(b.Y - y) > HIGH) return 0; double ux = x - b.X, uz = z - b.Z, room = (thick + b.Thick) / 2, reach = half + b.Half + room; if (ux > reach || ux < -reach || uz > reach || uz < -reach) return 0;
-            double d = Between(ux, uz, sin, cos, half, b.Sin, b.Cos, b.Half, room, out nx, out nz); if (d >= room) return 0; share = b.Whose == null ? 1 : b.Thick / (thick + b.Thick); return room - d;
+            nx = nz = share = 0; ref var b = ref last[k]; if (ReferenceEquals(b.Whose, whose) || Math.Abs(b.Y - y) > HIGH) return 0; double far = b.Ahead / 2, ux = x - b.X - b.Sin * far, uz = z - b.Z - b.Cos * far, its = b.Half + far, room = (thick + b.Thick) / 2, reach = half + its + room; if (ux > reach || ux < -reach || uz > reach || uz < -reach) return 0;
+            double d = Between(ux, uz, sin, cos, half, b.Sin, b.Cos, its, room, out nx, out nz); if (d >= room) return 0; share = b.Whose == null ? 1 : b.Thick / (thick + b.Thick); return room - d;
         }
 
         // step U894: how much of a place at x, y, z (the body of the one a walk goes with) somebody hides from an eye, 0 to 1. Whoever is at the place itself is the one who is looked at

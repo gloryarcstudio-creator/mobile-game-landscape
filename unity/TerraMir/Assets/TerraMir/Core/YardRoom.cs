@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public sealed class YardRoom
     {
-        public const double MOST = .45, PACE = .35;      // cells; cells a second
+        public const double MOST = .45, PACE = .35, HURRY = .95;      // cells; cells a second; and when somebody comes along who will not wait (step U1100)
         sealed class Beast { public double X, Y, Z, R, DX, DZ, DY; public bool Here, Still; }
         readonly Dictionary<int, Beast> all = new Dictionary<int, Beast>(); readonly List<Beast> near = new List<Beast>(); readonly Func<double, double, double> ground; readonly Bystanders round;
         readonly Func<double, double, double> kerb;
@@ -20,15 +20,15 @@ namespace TerraMir.Core
             near.Clear(); foreach (var q in all.Values) { if (q.Here) near.Add(q); else q.DX = q.DZ = q.DY = 0; q.Here = false; }
             foreach (var q in near)
             {
-                double px = 0, pz = 0;
+                double px = 0, pz = 0; bool hurry = false;
                 foreach (var o in near)
                 {
                     if (o == q || q.Still) continue; double x = q.X + q.DX - o.X - o.DX, z = q.Z + q.DZ - o.Z - o.DZ, room = q.R + o.R; if (x > room || x < -room || z > room || z < -room || Math.Abs(q.Y - o.Y) > .35) continue; double d = Math.Sqrt(x * x + z * z); if (d >= room) continue;
                     if (d < 1e-4) { double w = q.X * 7 + q.R * 40 + near.IndexOf(q) * 2.4; x = Math.Sin(w); z = Math.Cos(w); } else { x /= d; z /= d; } double part = o.Still ? 1 : o.R / room; px += x * (room - d) * part; pz += z * (room - d) * part;      // the smaller one gives way more
                 }
-                if (round != null && !q.Still) for (int k = 0; k < round.Count; k++) { double deep = round.In(k, this, q.X + q.DX, q.Y + q.DY, q.Z + q.DZ, 0, 1, 0, q.R * 2, out double nx, out double nz, out double share); px += nx * deep * share; pz += nz * deep * share; }      // step U890
+                if (round != null && !q.Still) for (int k = 0; k < round.Count; k++) { double deep = round.In(k, this, q.X + q.DX, q.Y + q.DY, q.Z + q.DZ, 0, 1, 0, q.R * 2, out double nx, out double nz, out double share); if (deep > 0) { px += nx * deep * share; pz += nz * deep * share; hurry |= round[k].Ahead > 0; } }      // step U890
                 double tx = q.DX + px, tz = q.DZ + pz; if (px == 0 && pz == 0) { double back = Math.Max(0, 1 - dt * .4); tx *= back; tz *= back; } double far = Math.Sqrt(tx * tx + tz * tz); if (far > MOST) { tx *= MOST / far; tz *= MOST / far; }
-                double sx = tx - q.DX, sz = tz - q.DZ, s = Math.Sqrt(sx * sx + sz * sz), go = PACE * dt; if (s > go) { tx = q.DX + sx * go / s; tz = q.DZ + sz * go / s; }
+                double sx = tx - q.DX, sz = tz - q.DZ, s = Math.Sqrt(sx * sx + sz * sz), go = (hurry ? HURRY : PACE) * dt; if (s > go) { tx = q.DX + sx * go / s; tz = q.DZ + sz * go / s; }
                 double up = ground(q.X + tx, q.Z + tz) - ground(q.X, q.Z); if (Math.Abs(up) > .09) { double k = Math.Max(0, 1 - dt * 4); tx = q.DX * k; tz = q.DZ * k; up = ground(q.X + tx, q.Z + tz) - ground(q.X, q.Z); if (Math.Abs(up) > .2) tx = tz = up = 0; }
                 q.DX = tx; q.DZ = tz; q.DY = up;
             }

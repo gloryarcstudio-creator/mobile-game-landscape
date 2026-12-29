@@ -10085,7 +10085,7 @@ namespace TerraMir
             foreach (var h in cats.List)
             {
                 if (h.B == null || !h.Ok) continue;
-                cats.Pose(h, out double x, out double y, out double z); own++; if (h.Ht == null) room?.Of(own, ref x, ref y, ref z, .08);   // step U890
+                cats.Pose(h, out double x, out double y, out double z); own++; if (h.Ht == null) room?.Of(own, ref x, ref y, ref z, .11);   // step U890
                 var ht = h.Ht; float sz = (float)Cats.Size(h);
                 var body = ht == null ? Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * sz)
                     : Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(h.Rot + ht[5]) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ht[1] * Mathf.Rad2Deg, Vector3.right), new Vector3(sz, sz * (float)ht[2], sz));

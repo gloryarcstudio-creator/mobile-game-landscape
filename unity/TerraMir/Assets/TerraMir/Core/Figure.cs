@@ -84,7 +84,7 @@ namespace TerraMir.Core
 
         // what the k-th resident or child looks like, always the same: the names go in turn (Мила, Тихон, Ива …), so does the look
         public struct Look { public bool Dress; public int Hair, HairCol, Skin, Legs, Garb; }
-        static readonly int[] SKIN = { 0xf0c9a0, 0xf6d6b4, 0xe3b184, 0xf0c9a0, 0xc99467 }, LOCKS = { 0x4a2e1c, 0x8a5a2e, 0xd8ae5c, 0x2a1d16, 0xa8481f, 0x6b4a34, 0xc48a42 }, CLOTH = { 0xf4ecdc, 0xc9483a, 0x3f7fb0, 0xe9b93f }, LEGS = { 0x46587a, 0x6d5a44, 0x4a5b3c, 0x5e4a68, 0x82705a }, SOCKS = { 0xf0e6d6, 0x8a5a4a, 0x5a6a8c };
+        static readonly int[] SKIN = { 0xf0c9a0, 0xf6d6b4, 0xe3b184, 0xf0c9a0, 0xc99467 }, LOCKS = { 0x4a2e1c, 0x8a5a2e, 0xd8ae5c, 0x2a1d16, 0xa8481f, 0x6b4a34, 0xc48a42 }, CLOTH = { 0x4fa58c, 0xc9483a, 0x3f7fb0, 0xe9b93f }, LEGS = { 0x46587a, 0x6d5a44, 0x4a5b3c, 0x5e4a68, 0x82705a }, SOCKS = { 0xf0e6d6, 0x8a5a4a, 0x5a6a8c };
         const int GREY = 0xc9c6c0;
         static readonly int[] HERS = { FigureShape.LONG, FigureShape.KERCHIEF, FigureShape.BUN, FigureShape.PLAITS, FigureShape.LONG, FigureShape.BUN, FigureShape.KERCHIEF }, HIS = { 0, FigureShape.BEARD, 0, FigureShape.BALD, 0, FigureShape.BEARD, 0 };
         public static Look Of(int k, bool child) => Wardrobe.Worn(k, child, Born(k, child));

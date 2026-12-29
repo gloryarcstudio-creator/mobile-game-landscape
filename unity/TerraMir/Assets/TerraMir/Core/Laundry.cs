@@ -80,6 +80,7 @@ namespace TerraMir.Core
         void Draw(double t)                            // ldItems
         {
             Line.Add(M4.Xyz(X + TerraMath.Wdx(X, Z), Gy, Z + TerraMath.Wdz(X, Z), 0, Ry, 0));
+            if (Wash != null) land.Around.Tell(null, X + TerraMath.Wdx(X, Z), Gy, Z + TerraMath.Wdz(X, Z), Math.Cos(Ry), -Math.Sin(Ry), Herds.ROPE_END, .07);      // step U1100: nobody stands in the line, and whoever comes along goes round its posts
             double c = Math.Cos(Ry), s = Math.Sin(Ry), wind = Math.Min(1.2, Wind), along = Math.Sin(WindA()) * s + Math.Cos(WindA()) * c, wx = TerraMath.Wdx(X, Z), wz = TerraMath.Wdz(X, Z);
             for (int k = 0; k < 5; k++)
             {
@@ -123,7 +124,7 @@ namespace TerraMir.Core
                 double gx = X + c * AT[k] + s * Side * .21, gz = Z + -s * AT[k] + c * Side * .21, mv = Math.Min(1, dt * 6); f.X += (gx - f.X) * mv; f.Z += (gz - f.Z) * mv; f.Rot = Math.Atan2(-s * Side, -c * Side); f.RotX = p > .25 && p < .8 ? -.14 : 0;
                 if (p > .7 && p - dt / each <= .7 && NearCam(C)) Beep(hang ? 1500 : 1250, .03, .003, "square");
                 double q = Math.Min(1, Math.Max(0, (p - .35) / .4)); Hung[k] = hang ? Math.Max(Hung[k], q) : Math.Min(Hung[k], 1 - q);
-                double bs = hang ? -.44 : .44; Basket.Add(M4.Xyz(X + c * bs + s * Side * .26 + TerraMath.Wdx(X, Z), Gy, Z + -s * bs + c * Side * .26 + TerraMath.Wdz(X, Z), 0, Ry, 0));
+                double bs = hang ? -.44 : .44; Basket.Add(M4.Xyz(X + c * bs + s * Side * .26 + TerraMath.Wdx(X, Z), Wash != null ? land.StandY(X + c * bs + s * Side * .26, Z - s * bs + c * Side * .26) : Gy, Z + -s * bs + c * Side * .26 + TerraMath.Wdz(X, Z), 0, Ry, 0));
                 if (!(U > .3 + 5 * each + .2)) return;
                 f.RotX = 0; bool near = NearCam(C);
                 if (hang)
