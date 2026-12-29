@@ -16,13 +16,13 @@ namespace TerraMir.Tests
         static string Told(double[] p) => string.Join(" ", p.Select(v => v.ToString("0.000")));
         static bool Shade(Shape s, int k, int rgb) { double r = Evening.ToSrgb(s.C[k * 3]) * 255 / (rgb >> 16 & 255), g = Evening.ToSrgb(s.C[k * 3 + 1]) * 255 / (rgb >> 8 & 255), b = Evening.ToSrgb(s.C[k * 3 + 2]) * 255 / (rgb & 255); return Math.Abs(r - g) < .004 && Math.Abs(b - g) < .004 && r > .45 && r < 1.12; }
 
-        [TestCase("bld_inn", 9000, 32000)]
+        [TestCase("bld_inn", 9000, 36000)]        // step U1112: with a kerb
         [TestCase("bld_windmill", 9000, 17500)]
         [TestCase("wm_cap", 2500, 9000)]
         public void Shapes(string type, int least, int most)
         {
             var s = Of(type); Assert.That(s.T.Count / 3, Is.InRange(least, most)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN)); Assert.IsTrue(s.C.All(v => v >= 0 && v <= 1)); for (int k = 0; k < s.N.Count; k += 3) Assert.AreEqual(1, Math.Sqrt(s.N[k] * s.N[k] + s.N[k + 1] * s.N[k + 1] + s.N[k + 2] * s.N[k + 2]), .02);
-            if (type != "wm_cap") foreach (var p in s.All) if (Math.Abs(p[0]) > 2 || Math.Abs(p[2]) > 2 || p[1] < -.05) Assert.Fail(Told(p));
+            if (type != "wm_cap") foreach (var p in s.All) if (Math.Abs(p[0]) > (p[1] < .20 ? 2.06 : 2) || Math.Abs(p[2]) > (p[1] < .20 ? 2.10 : 2) || p[1] < (type == "bld_inn" && (Math.Abs(p[0]) > 1.6 || p[2] > 1.7) ? -.17 : -.05)) Assert.Fail(Told(p));
         }
 
         // no wedge of the page is left under the tiles, and a player's brush finds the colour of the roof in them

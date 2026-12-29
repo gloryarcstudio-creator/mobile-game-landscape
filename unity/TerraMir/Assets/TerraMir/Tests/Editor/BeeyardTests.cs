@@ -20,7 +20,7 @@ namespace TerraMir.Tests
         static Shape Boats { get { if (boats != null) return boats; var b = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(q => q.name == "bld_boats"); boats = new Shape(); Assert.IsTrue(Fittings.Strip("bld_boats", b.pos, b.col, boats.Rest, boats.P, boats.N, boats.C, boats.T)); return boats; } }
         static string Told(double[] p) => string.Join(" ", p.Select(v => v.ToString("0.000"))); static bool Within(double[] p, double x0, double x1, double y0, double y1, double z0, double z1) => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1 && p[2] > z0 && p[2] < z1;
 
-        [TestCase(true, 25000, 45000)]
+        [TestCase(true, 25000, 49000)]        // step U1112: with stones along the path
         [TestCase(false, 12000, 30000)]
         public void Shapes(bool bees, int least, int most)
         {

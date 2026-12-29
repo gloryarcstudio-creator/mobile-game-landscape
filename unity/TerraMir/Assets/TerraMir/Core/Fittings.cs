@@ -46,6 +46,9 @@ namespace TerraMir.Core
             new Banner { Type = "fort", X = .218, Y = 2.82, Z = -.75, Long = .42, High = .22, Bands = new[] { C(.90, .82, .64), C(.03, .23, .26), C(.90, .82, .64) } },
         };
 
+        static bool Path(Sculpt.Part q, double x, double z) => q.Faces == 12 && q.Half(1) < .02 && q.Hi[1] < .07 && q.Half(2) > .9 && Math.Abs(q.Mid(0) - x) < .02 && Math.Abs(q.Mid(2) - z) < .02;
+        // step U1112: the kerb round the paved yard before a house, whose paving Core/Masonry lays
+        static void Forecourt(Sculpt m, string type, Sculpt.Part q, double[] c) { var plan = Courtyard.Of(type); if (plan.Slab(q)) Courtyard.Kerb(m, plan, c); }
         // what comes in the place of this part; false: it stays (and may have got something beside it)
         static bool Instead(Sculpt m, string type, Sculpt.Part q)
         {
@@ -61,14 +64,14 @@ namespace TerraMir.Core
                     if (q.Faces == 12 && At(.81, 1.36, -.5)) { Flag(m, FLAGS[1]); return true; } if (q.Faces == 12 && At(.05, .335, .62)) { Chart(m); return false; } if (q.Faces == 9 && At(-.3, .25, .383)) { Doorway(m); return true; }
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs
                 case "tower": Herds.Watching(m, type, q); if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return Herds.Watchtower(m, q);      // step U1043 (Core/Lookouts)
-                case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return Herds.Slipway(m, q) || Herds.Shiphall(m, q); if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;      // step U993 (Core/Boathouse): the ship on its slip
+                case "shipyard": Forecourt(m, type, q, C(.44, .41, .35)); if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return Herds.Slipway(m, q) || Herds.Shiphall(m, q); if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;      // step U993 (Core/Boathouse): the ship on its slip
                 case "fort": if (q.Faces == 12 && At(.38, 2.82, -.75)) { if (q.Half(1) > .05) Flag(m, FLAGS[3]); return true; } return Garrison.Instead(m, q);      // step U794
                 case "mill": if (q.Faces == 30) Herds.Millstead(m); if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
-                case "school": return Herds.Schoolhouse(m, q);      // step U1053 (Core/Schoolhouse)
+                case "school": Forecourt(m, type, q, C(.54, .47, .33)); return Herds.Schoolhouse(m, q);      // step U1053 (Core/Schoolhouse)
                 case "sch_bell": return Herds.Schoolbell(m, q);
-                case "nhall": return Herds.Commonhouse(m, q);      // step U1050 (Core/Townhalls)
+                case "nhall": Forecourt(m, type, q, C(.52, .45, .32)); return Herds.Commonhouse(m, q);      // step U1050 (Core/Townhalls)
                 case "stable": if (Herds.Stablehouse(m, q) || Herds.StableYard(m, q)) return true; return Herds.Paddock(m, q);      // steps U990 (Core/Teamster), U1055 (Core/Farmsteads)
-                case "inn": return Herds.InnTable(m, q) || Herds.Innhouse(m, q);           // steps U991 (Core/Strangers), U1052 (Core/Hostelry)
+                case "inn": Forecourt(m, type, q, C(.50, .42, .31)); return Herds.InnTable(m, q) || Herds.Innhouse(m, q);           // steps U991 (Core/Strangers), U1052 (Core/Hostelry)
                 case "windmill": return Herds.Millyard(m, q) || Herds.Smockmill(m, q);      // steps U994 (Core/Millyard), U1052 (Core/Hostelry)
                 case "wm_cap": return Herds.Millcap(m, q);
                 case "office": return Herds.Harbouroffice(m, q);                               // step U1077 (Core/Customs)
@@ -85,7 +88,7 @@ namespace TerraMir.Core
                     if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return Herds.Rangerhouse(m, q); Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } return Herds.Skydome(m, q);      // step U1044 (Core/Restorations)
                 case "pavil": return Herds.Pavilion(m, q); case "oldq": return Herds.Stonecrane(m, q);
-                case "manor": return Herds.Manorhouse(m, q);      // step U1047 (Core/Estates)
+                case "manor": if (Path(q, 0, .95)) Courtyard.Lined(m, -.75, .75, .36, 1.86, .05, C(.52, .48, .38), 1); return Herds.Manorhouse(m, q);      // step U1047 (Core/Estates)
                 case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return Herds.Teremhouse(m, q);      // step U1048 (Core/Terem)       // step U787; the paving itself: Core/Masonry
                 case "birdst": Herds.Watching(m, type, q);                                                  // step U1010
                     if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return Herds.Birdstation(m, q);
@@ -95,7 +98,7 @@ namespace TerraMir.Core
                 case "teahouse": return Pleasures.Tea(m, q);
                 case "feastgrove": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } return Festivities.Grove(m, q) | Herds.Festivewood(m, q);      // step U789
                 case "dyefair": if (Festivities.Floor(q)) { Festivities.Frame(m); Herds.Festivefloor(m, q); return true; } return Festivities.Fair(m, q) | Herds.Festivewood(m, q);
-                case "apiary": if (!Courtyard.Slab(q)) return Herds.Beeyard(m, q); Courtyard.Lawn(m, q.Col); return true;      // step U1054 (Core/Beeyard)
+                case "apiary": if (Path(q, -.75, .60)) Courtyard.Lined(m, -1, -.5, -.58, 1.80, .06, C(.46, .41, .31), 2); if (!Courtyard.Slab(q)) return Herds.Beeyard(m, q); Courtyard.Lawn(m, q.Col); return true;      // step U1054 (Core/Beeyard)
                 case "sawmill": if (Herds.Sawhouse(m, q)) return true; if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }

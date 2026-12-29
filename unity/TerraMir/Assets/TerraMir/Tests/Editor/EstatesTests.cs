@@ -16,7 +16,7 @@ namespace TerraMir.Tests
         static Shape Of(string type) { if (MADE.TryGetValue(type, out var s)) return s; var (p, c) = OLD[type]; s = new Shape { Page = (float[])p.Clone() }; Hips.Straighten(type, s.Page); Assert.IsTrue(Fittings.Strip(type, s.Page, c, s.Rest, s.P, s.N, s.C, s.T), type); return MADE[type] = s; }
         static bool Has(Shape s, int k, int rgb) { double r = Evening.ToSrgb(s.C[k * 3]) * 255 / (rgb >> 16 & 255), g = Evening.ToSrgb(s.C[k * 3 + 1]) * 255 / (rgb >> 8 & 255), b = Evening.ToSrgb(s.C[k * 3 + 2]) * 255 / (rgb & 255); return Math.Abs(r - g) < .004 && Math.Abs(b - g) < .004 && r > .5; }
 
-        [TestCase("manor", 9000, 27500)] [TestCase("terem", 9000, 31000)]        // four times the ground of a workshop; the kerb round the yard is a sixth of it
+        [TestCase("manor", 9000, 31000)] [TestCase("terem", 9000, 31000)]        // four times the ground of a workshop; the kerb round the yard is a sixth of it
         public void Shapes(string type, int least, int most)
         {
             var s = Of(type); int n = s.Count; Assert.AreEqual(s.P.Count, s.N.Count); Assert.AreEqual(s.P.Count, s.C.Count); Assert.IsTrue(s.T.All(k => k >= 0 && k < n)); Assert.That(s.T.Count / 3, Is.InRange(least, most)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN));

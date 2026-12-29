@@ -21,14 +21,26 @@ namespace TerraMir
         internal static void Wear(Mesh copy, Mesh of) { if (Green(of) is Mesh g) greens[copy] = g; }
         static void Bare(Mesh old) { foreach (var g in greens.Values) if (ReferenceEquals(g, old)) return; Object.Destroy(old); }
         // the twigs of models that are gone (Sweep)
-        static void Prune() { worn.Clear(); foreach (var g in greens.Values) worn.Add(g); Sweep(greens); foreach (var g in greens.Values) worn.Remove(g); foreach (var g in worn) if (g != null) Object.Destroy(g); worn.Clear(); }
+        static void Prune() { worn.Clear(); foreach (var g in greens.Values) worn.Add(g); Sweep(greens); foreach (var g in greens.Values) worn.Remove(g); foreach (var g in worn) if (g != null) Object.Destroy(g); worn.Clear(); Mow(); }
+        // step U1112 (Core/Sods): the lawn of a model, drawn with the land's own material; set by LandView
+        public static Material Turf; static readonly Dictionary<Mesh, Mesh> lawns = new Dictionary<Mesh, Mesh>();
+        public static Mesh Lawn(Mesh of) => lawns.Count > 0 && of != null && lawns.TryGetValue(of, out var g) ? g : null;
+        internal static void Lay(Mesh of, Sheet lawn) { if (lawns.TryGetValue(of, out var old)) { lawns.Remove(of); if (old != null) Object.Destroy(old); } if (lawn != null) lawns[of] = lawn.Build(); }
+        static readonly List<Mesh> bare = new List<Mesh>(); static void Mow() { bare.Clear(); foreach (var kv in lawns) if (kv.Key == null) bare.Add(kv.Key); foreach (var k in bare) { if (lawns[k] != null) Object.Destroy(lawns[k]); lawns.Remove(k); } bare.Clear(); }
+        static Mesh Turfed(Mesh of, Material mat) => lawns.Count == 0 || Turf == null || mat == null || mat.renderQueue >= 3000 ? null : Lawn(of);
         // whatever is see-through, a building that is only being placed, is drawn without them
         static Mesh Twigged(Mesh of, Material mat) => greens.Count == 0 || mat == null || mat.renderQueue >= 3000 || Twigs == null ? null : Green(of);
     }
 
     public sealed partial class Sheet
     {
-        internal Sheet Green;                                   // its twigs
+        internal Sheet Green, Lawn;                             // its twigs; its sod
+        // a sheet that the land's shader takes for level ground without a mark or a path on it
+        internal void Turf(List<double> at)
+        {
+            int n = at.Count / 3; var v = new Vector3[n]; var up = new Vector3[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(at[k * 3], at[k * 3 + 1], at[k * 3 + 2]); up[k] = Vector3.up; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
+            Lawn = new Sheet { name = "Trodden lawn of " + name, vertices = v, normals = up, colors = new Color[n], uv = new Vector2[n], triangles = tri };
+        }
         // the twigs of these bushes join those that are there
         internal void Grow(Greenery g)
         {

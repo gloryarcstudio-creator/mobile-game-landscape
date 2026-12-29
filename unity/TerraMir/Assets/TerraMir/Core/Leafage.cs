@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public static class Leafage
     {
         [ThreadStatic] static List<(List<double> pos, int at, int hearts)> heard;
-        public static void Listen() => heard = new List<(List<double>, int, int)>();
+        public static void Listen() { heard = new List<(List<double>, int, int)>(); Sods.Listen(); }
         internal static void Heard(Sculpt m, int at) => heard?.Add((m.Pos, at, 0));
         // the dark ball under the leaves, all the corners from this one on: it shows between them, and wears a picture of more leaves
         internal static void Heart(Sculpt m, int from) => heard?.Add((m.Pos, from, m.Count - from));

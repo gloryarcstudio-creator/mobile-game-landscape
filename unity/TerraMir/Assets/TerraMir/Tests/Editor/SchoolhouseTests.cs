@@ -16,13 +16,13 @@ namespace TerraMir.Tests
         static string Told(double[] p) => string.Join(" ", p.Select(v => v.ToString("0.000")));
         static bool Shade(Shape s, int k, int rgb) { double r = Evening.ToSrgb(s.C[k * 3]) * 255 / (rgb >> 16 & 255), g = Evening.ToSrgb(s.C[k * 3 + 1]) * 255 / (rgb >> 8 & 255), b = Evening.ToSrgb(s.C[k * 3 + 2]) * 255 / (rgb & 255); return Math.Abs(r - g) < .004 && Math.Abs(b - g) < .004 && r > .45 && r < 1.12; }
 
-        [TestCase("bld_school", 8000, 24000)]
-        [TestCase("bld_shipyard", 14000, 33000)]
+        [TestCase("bld_school", 8000, 27000)]        // step U1112: with the kerb of its yard, whose stones go down into the slope
+        [TestCase("bld_shipyard", 14000, 37000)]
         [TestCase("sch_bell", 300, 1200)]
         public void Shapes(string type, int least, int most)
         {
             var s = Of(type); Assert.That(s.T.Count / 3, Is.InRange(least, most)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN)); Assert.IsTrue(s.C.All(v => v >= 0 && v <= 1)); for (int k = 0; k < s.N.Count; k += 3) Assert.AreEqual(1, Math.Sqrt(s.N[k] * s.N[k] + s.N[k + 1] * s.N[k + 1] + s.N[k + 2] * s.N[k + 2]), .02);
-            if (type != "sch_bell") foreach (var p in s.All) if (Math.Abs(p[0]) > 2 || Math.Abs(p[2]) > 2.1 || p[1] < -.05) Assert.Fail(Told(p));
+            if (type != "sch_bell") foreach (var p in s.All) if (Math.Abs(p[0]) > (p[1] < .20 ? 2.06 : 2) || Math.Abs(p[2]) > 2.1 || p[1] < (Math.Abs(p[0]) > 1.6 || Math.Abs(p[2]) > 1.6 ? -.17 : -.05)) Assert.Fail(Told(p));
         }
 
         // no wedge of the page is left under the tiles, and a player's brush finds the colour of the roof in them
@@ -38,7 +38,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheChildrenRunIn()
         {
-            var s = Of("bld_school"); foreach (var p in s.All) if (Math.Abs(p[0]) < .27 && p[2] > -.18 && p[2] < 1.9 && p[1] > .18 && p[1] < .74) Assert.Fail("in the way: " + Told(p)); foreach (var p in s.All) if (TerraMath.JsHypot(p[0] - 1.62, p[2] - .45) > .11 && TerraMath.JsHypot(p[0] - 1.62, p[2] - .45) < .50 && p[1] < .70 && p[2] > -.05) Assert.Fail("round the tree: " + Told(p));
+            var s = Of("bld_school"); foreach (var p in s.All) if (Math.Abs(p[0]) < .27 && p[2] > -.18 && p[2] < 1.9 && p[1] > .18 && p[1] < .74) Assert.Fail("in the way: " + Told(p)); foreach (var p in s.All) if (TerraMath.JsHypot(p[0] - 1.62, p[2] - .45) > .11 && TerraMath.JsHypot(p[0] - 1.62, p[2] - .45) < .50 && p[1] < .70 && p[1] > .11 && p[2] > -.05) Assert.Fail("round the tree: " + Told(p));
             var bell = Of("sch_bell"); double wide = bell.All.Max(p => Math.Abs(p[0])), low = -bell.All.Min(p => p[1]); Assert.That(wide, Is.InRange(.06, .08)); Assert.That(low, Is.InRange(.14, .18)); foreach (var p in s.All) if (Math.Abs(p[0] - .66) < wide + .004 && TerraMath.JsHypot(p[1] - .955, p[2] - .55) < low + .004 && p[1] < .955) Assert.Fail("the bell strikes " + Told(p));
         }
 

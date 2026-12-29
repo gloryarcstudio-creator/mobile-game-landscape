@@ -91,7 +91,8 @@ namespace TerraMir
         // step U1111: the twigs of its trees are drawn by an object of their own that comes and goes with it
         static void Foliate(GameObject go, Mesh m)
         {
-            if (!(Draws.Green(m) is Mesh green) || Draws.Twigs == null) return; var its = new GameObject("Twigs"); its.transform.SetParent(go.transform, false); its.AddComponent<MeshFilter>().sharedMesh = green; var mr = its.AddComponent<MeshRenderer>(); mr.sharedMaterial = Draws.Twigs; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+            void Add(string name, Mesh of, Material with, ShadowCastingMode cast) { if (of == null || with == null) return; var its = new GameObject(name); its.transform.SetParent(go.transform, false); its.AddComponent<MeshFilter>().sharedMesh = of; var mr = its.AddComponent<MeshRenderer>(); mr.sharedMaterial = with; mr.shadowCastingMode = cast; mr.receiveShadows = true; }
+            Add("Twigs", Draws.Green(m), Draws.Twigs, ShadowCastingMode.On); Add("Lawn", Draws.Lawn(m), Draws.Turf, ShadowCastingMode.Off);      // step U1112
         }
 
         // step U696: soft light on what is round (Core/Creases); LandView turns it on for the U455 island

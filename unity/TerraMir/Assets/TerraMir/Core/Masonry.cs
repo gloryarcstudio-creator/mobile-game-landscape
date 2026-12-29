@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class Masonry
     {
-        public static readonly string[] TYPES = { "light", "mill", "obs", "fort", "pavil", "terem", "birdst" };
+        public static readonly string[] TYPES = { "light", "mill", "obs", "fort", "pavil", "terem", "birdst", "bld_nhall", "bld_shipyard", "bld_school", "bld_inn" };
         public static bool Is(string type) => Array.IndexOf(TYPES, type) >= 0;
         const double LEAST = .25, SAME = .004; const int AROUND = 36;       // rings narrower than that stay; so many strips at least
 
@@ -21,7 +21,7 @@ namespace TerraMir.Core
         // p: the corners of the model, three to a triangle; paint: their colours as painted (sRGB); null: there is no such wall
         public static Masonry Of(string type, float[] p, float[] paint)
         {
-            if (!Is(type)) return null; var r = new Masonry(); foreach (var q in Sculpt.Split(p, paint)) if (Courtyard.Paved(type)) { if (Courtyard.Slab(q)) r.Yard(paint, q); } else { if (q.Faces >= 30) r.Roof(p, paint, q); if (q.Faces >= 32) r.Part(p, paint, q); } return r.Gone.Count > 0 ? r : null;
+            if (!Is(type)) return null; var r = new Masonry(); foreach (var q in Sculpt.Split(p, paint)) if (Courtyard.Paved(type)) { var plan = Courtyard.Of(type); if (plan.Slab(q)) r.Yard(paint, q, plan); } else { if (q.Faces >= 30) r.Roof(p, paint, q); if (q.Faces >= 32) r.Part(p, paint, q); } return r.Gone.Count > 0 ? r : null;
         }
 
         void Part(float[] p, float[] paint, Sculpt.Part q)
@@ -62,14 +62,14 @@ namespace TerraMir.Core
             }
         }
         // step U787 (Core/Courtyard): a paved yard with round corners on a wall that goes down into the slope
-        void Yard(float[] paint, Sculpt.Part q)
+        void Yard(float[] paint, Sculpt.Part q, Courtyard.Plan plan)
         {
-            int k0 = q.At[0], n = Courtyard.AROUND, turns = 0; for (int t = 0; t + 2 < q.At.Count; t += 3) Gone.Add(q.At[t] / 3); var from = new List<int>(Gone); var side = new Ring { Y = Courtyard.TOP }; double way = 0, size = Cladding.STUFF[Cladding.STONE].Size;
+            int k0 = q.At[0], n = Courtyard.AROUND, turns = 0; for (int t = 0; t + 2 < q.At.Count; t += 3) Gone.Add(q.At[t] / 3); var from = new List<int>(Gone); var side = new Ring { Y = plan.Top }; double way = 0, size = Cladding.STUFF[Cladding.STONE].Size;
             void Add(int what, params double[][] c) { foreach (var p in c) { Pos.Add(p[0]); Pos.Add(p[1]); Pos.Add(p[2]); Uv.Add(p[3]); Uv.Add(p[4]); Nor.Add(p[5]); Nor.Add(p[6]); Nor.Add(p[7]); } From.Add(from[turns++ % from.Count]); What.Add(what); }
             double flags = Cladding.STUFF[Cladding.FLAGS].Size; double[] Top(double x, double z) => new[] { x, side.Y, z, 8 + x / flags, 8 - z / flags, 0, 1, 0 };
             for (int k = 0; k < n; k++)
             {
-                double[] a = Courtyard.Edge(k), b = Courtyard.Edge(k + 1); double dx = b[0] - a[0], dz = b[1] - a[1], l = Math.Sqrt(dx * dx + dz * dz); Add(Cladding.FLAGS, Top(0, 0), Top(b[0], b[1]), Top(a[0], a[1]));
+                double[] a = Courtyard.Edge(k, plan), b = Courtyard.Edge(k + 1, plan); double dx = b[0] - a[0], dz = b[1] - a[1], l = Math.Sqrt(dx * dx + dz * dz); Add(Cladding.FLAGS, Top(plan.X, plan.Z), Top(b[0], b[1]), Top(a[0], a[1]));
                 double[] Low(double[] p, double y, double u) => new[] { p[0] + p[2] * (y < 0 ? .05 : 0), y, p[1] + p[3] * (y < 0 ? .05 : 0), 8 + u / size, 8 + y / size, p[2], 0, p[3] }; double y1 = side.Y, y0 = -Courtyard.DEEP; Add(Cladding.STONE, Low(a, y0, way), Low(a, y1, way), Low(b, y1, way + l)); Add(Cladding.STONE, Low(a, y0, way), Low(b, y1, way + l), Low(b, y0, way + l)); way += l;
             }
         }

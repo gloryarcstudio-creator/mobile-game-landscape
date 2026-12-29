@@ -284,6 +284,7 @@ namespace TerraMir
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             if (Twigged(mesh, mat) is Mesh green) One(green, at, Twigs, layer, cam, 0, null, cast, receive);      // step U1111
+            if (Turfed(mesh, mat) is Mesh lawn) One(lawn, at, Turf, layer, cam, 0, null, ShadowCastingMode.Off, receive);      // step U1112
             if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;

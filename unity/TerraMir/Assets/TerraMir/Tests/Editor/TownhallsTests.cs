@@ -18,8 +18,8 @@ namespace TerraMir.Tests
         [TestCase("bld_stable")]
         public void Shapes(string type)
         {
-            var s = Of(type); Assert.That(s.T.Count / 3, Is.InRange(5000, type == "bld_stable" ? 32000 : 19000), "from step U1055 with its yard, its paddock and three bales"); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN)); Assert.IsTrue(s.C.All(v => v >= 0 && v <= 1)); for (int k = 0; k < s.N.Count; k += 3) Assert.AreEqual(1, Math.Sqrt(s.N[k] * s.N[k] + s.N[k + 1] * s.N[k + 1] + s.N[k + 2] * s.N[k + 2]), .02);
-            double[] Edge(int i) { var v = Enumerable.Range(0, s.Page.Length / 3).Select(k => (double)s.Page[k * 3 + i]).ToList(); return new[] { v.Min(), v.Max() }; } for (int i = 0; i < 3; i += 2) { Assert.Greater(s.All.Min(p => p[i]), Edge(i)[0] - .02); Assert.Less(s.All.Max(p => p[i]), Edge(i)[1] + .02); } Assert.AreEqual(Edge(1)[1], s.All.Max(p => p[1]), .13); Assert.Greater(s.All.Min(p => p[1]), -.05);
+            var s = Of(type); Assert.That(s.T.Count / 3, Is.InRange(5000, type == "bld_stable" ? 32000 : 25000), "from step U1055 with its yard, its paddock and three bales; from step U1112 the hall with a kerb"); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(double.IsNaN)); Assert.IsTrue(s.C.All(v => v >= 0 && v <= 1)); for (int k = 0; k < s.N.Count; k += 3) Assert.AreEqual(1, Math.Sqrt(s.N[k] * s.N[k] + s.N[k + 1] * s.N[k + 1] + s.N[k + 2] * s.N[k + 2]), .02);
+            double[] Edge(int i) { var v = Enumerable.Range(0, s.Page.Length / 3).Select(k => (double)s.Page[k * 3 + i]).ToList(); return new[] { v.Min(), v.Max() }; } for (int i = 0; i < 3; i += 2) { Assert.Greater(s.All.Min(p => p[i]), Edge(i)[0] - (type == "bld_nhall" ? .10 : .02)); Assert.Less(s.All.Max(p => p[i]), Edge(i)[1] + (type == "bld_nhall" ? .10 : .02)); } Assert.AreEqual(Edge(1)[1], s.All.Max(p => p[1]), .13); Assert.Greater(s.All.Min(p => p[1]), type == "bld_nhall" ? -.17 : -.05);
         }
 
         // no wedge of the page is left under the tiles, and the tiles have the shades by which a player's paint knows them

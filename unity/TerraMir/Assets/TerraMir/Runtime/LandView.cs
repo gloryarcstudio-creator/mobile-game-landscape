@@ -1604,7 +1604,7 @@ namespace TerraMir
             var landShader = Shader.Find("TerraMir/Land");
             var waterShader = Shader.Find("TerraMir/Water");
             if (landShader == null || waterShader == null) Debug.LogError("TerraMir: shaders TerraMir/Land or TerraMir/Water not found");
-            landMat = new Material(landShader != null ? landShader : Shader.Find("Standard"));
+            landMat = new Material(landShader != null ? landShader : Shader.Find("Standard")); Draws.Turf = landShader != null ? landMat : null;      // step U1112
             waterMat = new Material(waterShader != null ? waterShader : Shader.Find("Standard"));
 
             BindBiomeMap(); landMat.SetFloat("_Terraces", Land.ArtRevision >= 452 ? (float)LandShape.STEP : 0);   // step U892
