@@ -96,6 +96,8 @@ namespace TerraMir.Tests
             {
                 Assert.LessOrEqual(Math.Abs(p[i]), .5, s.Key + " x"); Assert.LessOrEqual(Math.Abs(p[i + 2]), .5, s.Key + " z"); low = Math.Min(low, p[i + 1]); high = Math.Max(high, p[i + 1]); Assert.AreEqual(1, Math.Sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]), 1e-3, s.Key + " normal"); for (int q = 0; q < 3; q++) Assert.IsTrue(c[i + q] >= 0 && c[i + q] <= 1, s.Key + " colour");
             }
+            // step U1070: whoever put a present on a slope sees it stand in the ground, and its picture in the catalogue has just as many corners
+            var deep = new List<double>(); Souvenirs.Model(k, deep, new List<double>(), new List<double>(), new List<int>(), Souvenirs.DEEP_IN); Assert.AreEqual(p.Count, deep.Count, s.Key); double under = 9; for (int i = 1; i < deep.Count; i += 3) under = Math.Min(under, deep[i]); Assert.Less(under, -.30, s.Key + " reaches deep enough"); Assert.Less(t.Count / 3, 24000, s.Key);
             Assert.Less(low, 0, "it stands in the ground, not on it"); Assert.Greater(high, .35, s.Key); Assert.Less(high, 1.3, s.Key); Assert.Less(s.Says.Length, 62); Assert.IsTrue(s.Says.EndsWith(".")); Assert.IsTrue(s.T <= byte.MaxValue && Souvenirs.Is(s.T) && !Statues.Is(s.T)); Assert.AreEqual(k, Souvenirs.Of(s.Key)); Assert.IsFalse(decor.Set.kinds.Any(d => d.t == s.T || d.k == s.Key));
         }
 

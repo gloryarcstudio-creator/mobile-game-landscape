@@ -62,16 +62,7 @@ namespace TerraMir.Core
         }
         static void Ball(Sculpt m, double x, double y, double z, double r, Func<double, double[]> col, double flat = 1, int sides = 14) { const int U = 8; var line = new double[U + 1][]; for (int u = 0; u <= U; u++) { double w = Math.PI * u / U - Math.PI / 2; line[u] = C(Math.Max(1e-4, Math.Cos(w) * r), y + Math.Sin(w) * r * flat); } Turned(m, line, u => col((double)u / U), sides, x, z); }
         // a stone: a ball pressed flat, its sides knocked about
-        static void Stone(Sculpt m, double x, double y, double z, double r, double flat, double[] c, int seed, double long_ = 1, double turn = 0)
-        {
-            const int N = 9, U = 5; int from = m.Count, first = m.Tri.Count; double ct = Math.Cos(turn), st = Math.Sin(turn);
-            for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++)
-                {
-                    double t = (double)u / U, w = 2 * Math.PI * (k + .35 * Sculpt.Dice(k, seed)) / N, h = t * 2 - 1, wide = Math.Pow(Math.Max(0, 1 - Math.Pow(Math.Abs(h), 3.2)), .5) * (1 + .22 * (Sculpt.Dice(k * 3 + 1, seed) - .5)), px = Math.Cos(w) * r * wide * long_, pz = Math.Sin(w) * r * wide;
-                    m.Corner(C(x + px * ct - pz * st, y + h * r * flat, z + px * st + pz * ct), C(Math.Cos(w + turn), h, Math.Sin(w + turn)), Mul(c, .80 + .30 * t + .14 * (Sculpt.Dice(k, seed + u) - .5)));
-                }
-            for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } m.Light(from, first);
-        }
+        static void Stone(Sculpt m, double x, double y, double z, double r, double flat, double[] c, int seed, double long_ = 1, double turn = 0) => Herds.Keepstone(m, x, y, z, r, flat, c, seed, long_, turn);      // step U1070 (Core/Giftwork)
         // a flat piece of the corners p, seen from both sides
         static void Sheet(Sculpt m, double[] c, double light, params double[][] p)
         {
@@ -85,12 +76,7 @@ namespace TerraMir.Core
             m.Stick(line, wide, c, t => 1, sides);
         }
         // a small flower: petals round a middle, looking up
-        static void Flower(Sculpt m, double x, double y, double z, double r, double[] c, int seed)
-        {
-            double lean = (Sculpt.Dice(seed, 3) - .5) * .7, side = (Sculpt.Dice(seed, 5) - .5) * .7; Rod(m, C(x - lean * .05, y - .07, z - side * .05), C(x, y, z), .006, .004, MOSS, 4); double[] P(double a, double far, double up) => C(x + Math.Cos(a) * far, y + up + lean * Math.Cos(a) * far + side * Math.Sin(a) * far, z + Math.Sin(a) * far);
-            for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + Sculpt.Dice(seed, 9)) / 5; Sheet(m, c, .92 + .16 * (k % 2), P(w, r * .15, .004), P(w - .50, r * .72, .010), P(w, r, .002), P(w + .50, r * .72, .010)); }
-            Ball(m, x, y + .008, z, r * .26, t => GOLDEN, .7, 6);
-        }
+        static void Flower(Sculpt m, double x, double y, double z, double r, double[] c, int seed) => Herds.Keepflower(m, x, y, z, r, c, seed);
 
         // the two that shine in the evening: how far beside the middle and how high
         public static bool Shines(int t, out double beside, out double up) { bool lamp = t == FIRST + 9; beside = lamp ? LAMP_X : 0; up = lamp ? LAMP_Y : BEACON_Y; return lamp || t == FIRST + 3; }
@@ -114,12 +100,13 @@ namespace TerraMir.Core
             Stone(m, 0, -under * .5 + .03, 0, .33, .22 + under * .9, Mul(STONE, .9), 3); Stone(m, .17, .07, .10, .15, .55, STONE, 5, 1.2); Stone(m, -.19, .06, .08, .14, .6, SLATE, 8, 1.1, .8); Stone(m, .02, .08, -.16, .17, .6, STONE, 12, 1.25);
             // it leans back a little and to the side
             double[] L(double x, double y, double z) { double a = .20, b = .26, y1 = y * Math.Cos(b) - z * Math.Sin(b), z1 = y * Math.Sin(b) + z * Math.Cos(b), x2 = x * Math.Cos(a) - y1 * Math.Sin(a), y2 = x * Math.Sin(a) + y1 * Math.Cos(a); return C(x2 + .05, y2 + .13, .07 - z1); }
-            Rod(m, L(0, 0, 0), L(0, .62, 0), .034, .024, IRON, 10); Rod(m, L(-.20, .54, 0), L(.20, .54, 0), .024, .024, OAK, 8); foreach (int s in new[] { -1, 1 }) Ball(m, L(.20 * s, .54, 0)[0], L(.20 * s, .54, 0)[1], L(.20 * s, .54, 0)[2], .031, t => OAK, 1, 8);
+            Rod(m, L(0, 0, 0), L(0, .62, 0), .034, .024, IRON, 14); m.Stick(new[] { L(-.21, .54, 0), L(-.10, .54, 0), L(0, .54, 0), L(.10, .54, 0), L(.21, .54, 0) }, new[] { .021, .027, .030, .027, .021 }, OAK, t => .92 + .10 * Math.Sin(t * 23), 12); foreach (double e in new[] { -.125, -.050, .050, .125 }) m.Stick(new[] { L(e - .009, .54, 0), L(e + .009, .54, 0) }, new[] { .0315, .0315 }, IRON, t => 1.6, 14); foreach (int s in new[] { -1, 1 }) Ball(m, L(.20 * s, .54, 0)[0], L(.20 * s, .54, 0)[1], L(.20 * s, .54, 0)[2], .031, t => OAK, 1, 8);
             var arm = new List<double[]>(); var wide = new List<double>(); for (int k = 0; k <= 14; k++) { double w = Math.PI * (.10 + .80 * k / 14); arm.Add(L(-Math.Cos(w) * .24, .235 - Math.Sin(w) * .24, 0)); wide.Add(.017 + .017 * Math.Sin(Math.PI * k / 14)); } m.Stick(arm, wide, IRON, t => .95 + .3 * Math.Abs(t - .5), 8);
-            foreach (int s in new[] { -1, 1 }) Sheet(m, IRON, 1.5, L(.175 * s, .165, 0), L(.285 * s, .175, 0), L(.262 * s, .325, 0), L(.165 * s, .235, 0));
-            var up = Sculpt.Unit(Sculpt.Less(L(0, 1, 0), L(0, 0, 0))); var x_ = Sculpt.Unit(Sculpt.Less(L(1, 0, 0), L(0, 0, 0))); var z_ = Rounding.Cross(x_, up); Hoop(m, L(0, .675, 0), .052, .0125, z_, up, IRON, 16); 
+            foreach (int s in new[] { -1, 1 }) { var fluke = new[] { C(.176, .150, 0), C(.232, .142, 0), C(.300, .166, 0), C(.306, .200, 0), C(.262, .345, 0), C(.246, .345, 0), C(.176, .262, 0), C(.166, .200, 0) }; for (int k = 0; k < fluke.Length; k++) fluke[k] = L(fluke[k][0] * s, fluke[k][1], 0); Herds.Forgedplate(m, fluke, Sculpt.Unit(Sculpt.Less(L(0, 0, 1), L(0, 0, 0))), .011, IRON); }
+            Herds.Keepstar(m, C(.235, .128, .130), Sculpt.Unit(C(.35, 1, .25)), .050, C(.86, .30, .06)); Herds.Keepstar(m, C(-.245, .118, .150), Sculpt.Unit(C(-.3, 1, .5)), .034, C(.80, .20, .16));
+            var up = Sculpt.Unit(Sculpt.Less(L(0, 1, 0), L(0, 0, 0))); var x_ = Sculpt.Unit(Sculpt.Less(L(1, 0, 0), L(0, 0, 0))); var z_ = Rounding.Cross(x_, up); Hoop(m, L(0, .675, 0), .052, .0125, z_, up, IRON, 24, 8);
             // the rope through its ring, wound down the shank and off over the stones
-            var rope = new List<double[]>(); for (int k = 0; k <= 34; k++) { double t = k / 34.0, w = t * Math.PI * 2 * 3.2; rope.Add(L(Math.Sin(w) * .044, .50 - .26 * t, Math.Cos(w) * .044)); } var end = rope[rope.Count - 1]; rope.Add(C(end[0] + .07, .19, end[2] + .06)); rope.Add(C(.24, .155, .17)); rope.Add(C(.31, .05, .22)); rope.Add(C(.27, .012, .31)); rope.Add(C(.13, .012, .35)); var rw = new double[rope.Count]; for (int k = 0; k < rw.Length; k++) rw[k] = .0125; m.Stick(rope, rw, ROPE, t => .95, 5);
+            var rope = new List<double[]>(); for (int k = 0; k <= 34; k++) { double t = k / 34.0, w = t * Math.PI * 2 * 3.2; rope.Add(L(Math.Sin(w) * .044, .50 - .26 * t, Math.Cos(w) * .044)); } var end = rope[rope.Count - 1]; rope.Add(C(end[0] + .07, .19, end[2] + .06)); rope.Add(C(.24, .155, .17)); rope.Add(C(.31, .05, .22)); rope.Add(C(.27, .012, .31)); rope.Add(C(.13, .012, .35)); Herds.Keeprope(m, rope, .0135, ROPE, 60);
         }
 
         static void Helm(Sculpt m, double under)
@@ -152,6 +139,7 @@ namespace TerraMir.Core
             foreach (double z in new[] { -.20, .16 }) foreach (int s in new[] { -1, 1 }) Rod(m, C(s * .20, -under, z), C(s * .13, .13, z), .024, .020, DARK, 6);      // the props it stands on
             // soil heaped to the rim, and what grows there
             { const int A = 9; int from = m.Count, first = m.Tri.Count; for (int i = 0; i <= S; i++) for (int k = 0; k <= A; k++) { double t = .03 + .90 * i / S, q = 2.0 * k / A - 1; m.Corner(C(q * Math.Max(0, Half(t) - .018), Rim(t) - .045 + .035 * (1 - q * q), -.44 + .92 * t), C(0, 1, 0), Mul(SOIL, .8 + .6 * Sculpt.Dice(i, k))); } for (int i = 0; i < S; i++) for (int k = 0; k < A; k++) { int a = from + i * (A + 1) + k; m.Face(a, a + 1, a + A + 1); m.Face(a + 1, a + A + 2, a + A + 1); } m.Light(from, first); }
+            for (int k = 0; k < 120; k++) { double t = .05 + .84 * ((k * .618034) % 1), q = (Sculpt.Dice(k, 51) - .5) * 1.8, w = 2 * Math.PI * Sculpt.Dice(k, 52); Crowns.Blade(m, C(q * Math.Max(0, Half(t) - .03), Rim(t) - .030 + .030 * (1 - q * q), -.44 + .92 * t), Sculpt.Unit(C(Math.Cos(w), .75, Math.Sin(w))), Sculpt.Unit(C(-Math.Cos(w) * .5, 1, -Math.Sin(w) * .5)), .060 + .030 * Sculpt.Dice(k, 53), Mix(MOSS, C(.26, .52, .09), Sculpt.Dice(k, 54)), .85 + .25 * Sculpt.Dice(k, 55)); }
             var kinds = new[] { C(.86, .10, .16), C(.93, .62, .07), C(.88, .84, .76), C(.45, .14, .56), C(.90, .32, .42) };
             for (int k = 0; k < 34; k++)
             {
@@ -188,8 +176,19 @@ namespace TerraMir.Core
             // from the mouthpiece high behind down to the ground in front, where it opens upward
             var line = new List<double[]>(); var wide = new List<double>(); const int N = 26;
             for (int k = 0; k <= N; k++) { double t = (double)k / N, u = Math.Max(0, t - .72) / .28; line.Add(C(-.34 + .64 * t, .665 - .610 * t + .24 * u * u, -.29 + .54 * t)); wide.Add(.016 + .034 * t + .060 * Math.Pow(u, 2.6)); }
-            m.Stick(line, wide, PALE, t => .92 + .10 * Math.Sin(t * 60), 12); var a = line[N]; var d = Sculpt.Unit(Sculpt.Less(line[N], line[N - 2])); var side = Sculpt.Unit(Rounding.Cross(d, C(0, 1, 0))); var up = Rounding.Cross(side, d); Hoop(m, a, wide[N], .010, side, up, OAK, 18, 6);
-            { int from = m.Count; for (int k = 0; k < 16; k++) { double w = 2 * Math.PI * k / 16; m.Corner(C(a[0] + (side[0] * Math.Cos(w) + up[0] * Math.Sin(w)) * wide[N] * .93 + d[0] * .088, a[1] + (side[1] * Math.Cos(w) + up[1] * Math.Sin(w)) * wide[N] * .93 + d[1] * .088, a[2] + (side[2] * Math.Cos(w) + up[2] * Math.Sin(w)) * wide[N] * .93 + d[2] * .088), d, DARK, .9); } for (int k = 1; k + 1 < 16; k++) m.Face(from, from + k, from + k + 1); }
+            m.Stick(line.GetRange(0, N - 7), wide.GetRange(0, N - 7), PALE, t => .92 + .10 * Math.Sin(t * 42), 18); var a = line[N]; var d = Sculpt.Unit(Sculpt.Less(line[N], line[N - 2])); var side = Sculpt.Unit(Rounding.Cross(d, C(0, 1, 0))); var up = Rounding.Cross(side, d); Hoop(m, a, wide[N] * .95, .0105, side, up, OAK, 26, 7);
+            {      // its bell: open, polished wood inside that gets darker
+                const int A = 24, B = 8; foreach (bool inside in new[] { false, true })
+                {
+                    int f = m.Count, many = inside ? B - 2 : B + 1; for (int j = 0; j < many; j++)
+                    {
+                        int k = inside ? N - j : N - B + j; double thin = inside ? .88 : 1; var g = Sculpt.Unit(Sculpt.Less(line[Math.Min(N, k + 1)], line[k - 1])); var x_ = Sculpt.Unit(Rounding.Cross(g, C(0, 1, 0))); var y_ = Rounding.Cross(x_, g);
+                        for (int q = 0; q < A; q++) { double w = 2 * Math.PI * q / A; var o = C(x_[0] * Math.Cos(w) + y_[0] * Math.Sin(w), x_[1] * Math.Cos(w) + y_[1] * Math.Sin(w), x_[2] * Math.Cos(w) + y_[2] * Math.Sin(w)); m.Corner(C(line[k][0] + o[0] * wide[k] * thin, line[k][1] + o[1] * wide[k] * thin, line[k][2] + o[2] * wide[k] * thin), inside ? Mul(o, -1) : o, inside ? Mix(PALE, DARK, Math.Min(1, .15 + j / (B - 3.0))) : PALE, inside ? 1 - .10 * j : .96 + .10 * Math.Sin(k * 60.0 / N)); }
+                    }
+                    for (int j = 0; j + 1 < many; j++) for (int q = 0; q < A; q++) { int e = f + j * A + q, h = f + j * A + (q + 1) % A; m.Face(e, h, e + A); m.Face(h, h + A, e + A); }
+                    if (inside) { int last = m.Count - A, floor = m.Corner(line[N - B + 3], d, DARK, .4); for (int q = 0; q < A; q++) m.Face(floor, last + q, last + (q + 1) % A); }
+                }
+            }
             foreach (int k in new[] { 3, 9, 15, 20 }) { var q = Sculpt.Unit(Sculpt.Less(line[k + 1], line[k - 1])); var s1 = Sculpt.Unit(Rounding.Cross(q, C(0, 1, 0))); Hoop(m, line[k], wide[k] + .002, .0085, s1, Rounding.Cross(s1, q), k == 9 || k == 20 ? RED : DARK, 14, 5); }
             Ball(m, line[0][0], line[0][1], line[0][2], .024, t => BRASS, 1, 8);
             for (int k = 0; k < 7; k++) { double w = 2 * Math.PI * k / 7; Flower(m, .24 + Math.Cos(w) * .13, .045 + .02 * Sculpt.Dice(k, 2), .24 + Math.Sin(w) * .10, .032, k % 2 == 0 ? C(.88, .84, .78) : C(.92, .62, .08), 90 + k); }
@@ -197,16 +196,7 @@ namespace TerraMir.Core
 
         static void Yurt(Sculpt m, double under)
         {
-            Turned(m, new[] { C(.44, -under), C(.445, .035), C(.41, .05), C(.30, .052) }, u => Mul(PALE, .75), 24, 0, 0, null, true); const double R = .375, W = .30; var red = Mul(RED, .95);
-            Turned(m, new[] { C(R, .045), C(R + .008, .10), C(R + .006, .17), C(R, .235) }, u => FELT, 24); Turned(m, new[] { C(R + .003, .235), C(R + .004, W) }, u => red, 24); 
-            for (int k = 0; k < 24; k++) { double w0 = 2 * Math.PI * k / 24, w1 = w0 + Math.PI / 24, w2 = w0 + Math.PI / 12; double[] P(double w, double y) => C(Math.Cos(w) * (R + .009), y, Math.Sin(w) * (R + .009)); Sheet(m, k % 2 == 0 ? LIME : GOLDEN, 1, P(w0, .268), P(w1, .245), P(w2, .268), P(w1, .291)); }
-            Turned(m, new[] { C(R + .035, W - .012), C(R + .030, W + .008), C(.29, .400), C(.185, .478), C(.100, .520), C(.075, .528) }, u => u < 2 ? Mul(FELT, .92) : Mul(FELT, 1.10), 24);
-            for (int k = 0; k < 12; k++) { double w = 2 * Math.PI * (k + .5) / 12; double[] P(double r, double y) => C(Math.Cos(w) * r, y, Math.Sin(w) * r); m.Stick(new[] { P(R + .036, W + .004), P(.292, .406), P(.187, .484), P(.090, .528) }, new[] { .0065, .0065, .0065, .0065 }, ROPE, t => .9, 4); }
-            Turned(m, new[] { C(.090, .515), C(.094, .545), C(.078, .552) }, u => red, 16); Ball(m, 0, .540, 0, .076, t => Mul(DARK, .8), .30, 12); foreach (double w in new[] { 0, Math.PI / 2 }) Rod(m, C(Math.Cos(w) * .085, .553, Math.Sin(w) * .085), C(-Math.Cos(w) * .085, .553, -Math.Sin(w) * .085), .008, .008, OAK, 5);
-            // the painted door in its frame, a mat before it
-            double[] D(double x, double y, double off) => C(x, y, Math.Sqrt(Math.Max(0, R * R - x * x)) + off); Sheet(m, OAK, 1, D(-.105, .045, .020), D(.105, .045, .020), D(.105, .285, .020), D(-.105, .285, .020)); Sheet(m, Mul(TEAL, 1.15), 1, D(-.082, .050, .028), D(-.004, .050, .034), D(-.004, .262, .034), D(-.082, .262, .028)); Sheet(m, Mul(TEAL, 1.15), 1.1, D(.004, .050, .034), D(.082, .050, .028), D(.082, .262, .028), D(.004, .262, .034));
-            foreach (int s in new[] { -1, 1 }) Sheet(m, GOLDEN, 1, D(s * .043, .115, .040), D(s * .043 + .024, .155, .040), D(s * .043, .195, .040), D(s * .043 - .024, .155, .040));
-            Sheet(m, red, 1, C(-.09, .040, .43), C(.09, .040, .43), C(.09, .016 - under * .02, .53), C(-.09, .016 - under * .02, .53));
+            Herds.Felttent(m, .375, .300, under, Mul(RED, .95), Mul(TEAL, 1.15), GOLDEN);      // step U1070
         }
 
         static void Gate(Sculpt m, double under)
@@ -218,7 +208,7 @@ namespace TerraMir.Core
                 Stone(m, x + s * .16, .03, .10, .07, .8, STONE, 130 + s); for (int k = 0; k < 4; k++) Flower(m, x + s * (.03 + .05 * k), .05 + .02 * (k % 2), .19 + .02 * k, .034, k % 2 == 0 ? C(.16, .28, .74) : C(.88, .84, .78), 140 + k * 2 + s);
             }
             // the great stone across, worn hollow by the wind, and what stands on it
-            { const int U = 12, N = 10; int from = m.Count, first = m.Tri.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double t = (double)u / U, q = 2 * t - 1, w = 2 * Math.PI * (k + .2) / N, end = Math.Pow(Math.Max(0, 1 - Math.Pow(Math.Abs(q), 7)), .5), rough = 1 + .10 * (Sculpt.Dice(k, 200 + u / 2) - .5); m.Corner(C(q * .54, .885 + .035 * q * q + Math.Sin(w) * .075 * end * rough, Math.Cos(w) * .135 * end * rough), C(q, Math.Sin(w), Math.Cos(w)), Mul(STONE, (.86 + .20 * Math.Max(0, Math.Sin(w))) * (.94 + .12 * Sculpt.Dice(u, k)))); } for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } m.Light(from, first); }
+            { const int U = 26, N = 18; int from = m.Count, first = m.Tri.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double t = (double)u / U, q = 2 * t - 1, w = 2 * Math.PI * (k + .2) / N, end = Math.Pow(Math.Max(0, 1 - Math.Pow(Math.Abs(q), 7)), .5), rough = 1 + .06 * Math.Sin(q * 9 + 2 * Math.Cos(w)) + .05 * Math.Sin(w * 3 + q * 5) + .03 * Math.Sin(q * 23); m.Corner(C(q * .54, .885 + .035 * q * q + Math.Sin(w) * .075 * end * rough, Math.Cos(w) * .135 * end * rough), C(q * .3, Math.Sin(w), Math.Cos(w)), Mul(Mix(STONE, MOSS, .55 * Math.Max(0, Math.Min(1, 2.2 * (Math.Sin(w) - .45 + .45 * Math.Sin(q * 6 + 1.3 * Math.Cos(w * 2)))))), (.86 + .20 * Math.Max(0, Math.Sin(w))) * (.97 + .07 * Math.Sin(q * 17 + w * 2)))); } for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } m.Light(from, first); }
             Stone(m, 0, 1.005, 0, .115, .42, SLATE, 160, 1.3); for (int k = 0; k < 6; k++) { double w0 = 2 * Math.PI * k / 6, w1 = w0 + Math.PI / 3; double[] P(double w, double r, double y) => C(Math.Cos(w) * r, y, Math.Sin(w) * r); var blue = C(.03, .30, .62); Sheet(m, blue, .80 + .5 * (k % 2), P(w0, .050, 1.03), P(w1, .050, 1.03), P(w1, .058, 1.09), P(w0, .058, 1.09)); Sheet(m, blue, 1.15 + .6 * (k % 3) / 2, P(w0, .058, 1.09), P(w1, .058, 1.09), C(0, 1.175, 0)); }
             // a bell under the stone, on a rope
             Rod(m, C(0, .83, 0), C(0, .74, 0), .008, .008, ROPE, 5); Turned(m, new[] { C(.012, .748), C(.036, .738), C(.046, .700), C(.053, .665), C(.070, .645), C(.064, .640) }, u => BRASS, 14); Ball(m, 0, .636, 0, .016, t => IRON, 1, 6);
@@ -229,9 +219,9 @@ namespace TerraMir.Core
         {
             foreach (var (x, z, h, r, g) in new[] { (-.17, .06, .30, .108, 0), (.15, -.09, .44, .122, 2), (.12, .19, .19, .088, 1) })
             {
-                Turned(m, new[] { C(.070, -under), C(.070, .03), C(.045, .06), C(.034, h * .55), C(.040, h - .05), C(.030, h - .03), C(.062, h - .008), C(.058, h + .010), C(.02, h + .012) }, u => u < 2 ? DARK : u > 5 ? BRASS : OAK, 12, x, z);
+                Turned(m, new[] { C(.070, -under), C(.070, .03), C(.045, .06), C(.034, h * .55), C(.040, h - .05), C(.030, h - .03), C(.062, h - .008), C(.058, h + .010), C(.02, h + .012) }, u => u < 2 ? DARK : u > 5 ? BRASS : OAK, 18, x, z); foreach (double y in new[] { .30, .72 }) Turned(m, new[] { C(.034, h * y - .020), C(.046, h * y - .012), C(.046, h * y + .012), C(.034, h * y + .020) }, u => y < .5 ? TEAL : BRASS, 18, x, z);
                 // clear glass is darker in the middle, holds the light below and shines above
-                var c = GLASS[g]; Ball(m, x, h + r * .93, z, r, t => t < .30 ? Mix(Mul(c, 1.9), LIME, .18) : t < .75 ? Mul(c, .72 + .5 * Math.Abs(t - .55)) : Mix(c, LIME, (t - .75) * 2.2), 1, 18); Ball(m, x - r * .42, h + r * 1.40, z + r * .60, r * .20, t => C(1, 1, 1), .8, 8);
+                Herds.Glassball(m, C(x, h + r * .93, z), r, GLASS[g], g * 2 + 1);
             }
             for (int k = 0; k < 11; k++) { double w = 2 * Math.PI * k / 11, f = .24 + .08 * Sculpt.Dice(k, 5); Flower(m, Math.Cos(w) * f, .05 + .03 * Sculpt.Dice(k, 6), Math.Sin(w) * f, .033, k % 3 == 0 ? C(.88, .84, .78) : k % 3 == 1 ? C(.90, .34, .44) : C(.92, .62, .08), 170 + k); }
         }
@@ -289,7 +279,7 @@ namespace TerraMir.Core
             {
                 double[] D(double q, int u) { double t = (double)u / U, a = Math.PI / 2 * t * .93, r = (R + .055) * Math.Cos(a); double w = 2 * Math.PI * q / 12, edge = 1 / Math.Cos(((q / 2 % 1) - .5) * Math.PI / 3) * Math.Cos(Math.PI / 6); return C(Math.Cos(w) * r * (edge + (1 - edge) * t), .665 + .335 * Math.Sin(a), Math.Sin(w) * r * (edge + (1 - edge) * t)); }
                 for (int u = 0; u < U; u++) { int band = u < 1 ? -1 : (u - 1) / 2; var c = band < 0 ? TEAL : band == 1 ? GLASS[k % 2 == 0 ? 2 : 4] : k % 2 == 0 ? Mix(GLASS[0], GLASS[3], band == 2 ? .5 : 0) : Mix(GLASS[1], GLASS[5], band == 2 ? .8 : .15); Sheet(m, c, 1.02 + .16 * (u % 2), D(k, u), D(k + 1, u), D(k + 1, u + 1), D(k, u + 1)); }
-                var rib = new List<double[]>(); var rw = new List<double>(); for (int u = 0; u <= U; u++) { rib.Add(D(k, u)); rw.Add(.0085); } m.Stick(rib, rw, BRASS, t => .95, 5); Rod(m, D(k, 0), D(k + 1, 0), .012, .012, BRASS, 5);
+                var rib = new List<double[]>(); var rw = new List<double>(); for (int u = 0; u <= U; u++) { rib.Add(D(k, u)); rw.Add(.0085); } m.Stick(rib, rw, BRASS, t => .95, 5); Rod(m, D(k, 0), D(k + 1, 0), .012, .012, BRASS, 5); for (int u = 1; u < U; u++) if (u % 2 == 1) Rod(m, D(k, u), D(k + 1, u), .0052, .0052, IRON, 4);      // the lead between the panes
             }
             Turned(m, new[] { C(.060, .985), C(.064, 1.005), C(.042, 1.02), C(.040, 1.055), C(.056, 1.062), C(.030, 1.095), C(.006, 1.13) }, u => u == 3 || u == 2 ? GLOW : BRASS, 12); Ball(m, 0, 1.140, 0, .018, t => BRASS, 1, 8);
             // the corners of a six-sided slab where the columns stand
