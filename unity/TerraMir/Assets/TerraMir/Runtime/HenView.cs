@@ -3463,6 +3463,12 @@ namespace TerraMir
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
         FieldView fields; readonly DownView down = new DownView(); readonly CorollaView corollas = new CorollaView();
+        // step U1094: a scene may use a model of its own (own_…) that is in none of the lists above: the pedals of the bicycle were in none and nobody saw them
+        bool Found(string name, out Mesh mesh)
+        {
+            if (sceneMesh.TryGetValue(name, out mesh)) return mesh != null; if (name.StartsWith("own_", System.StringComparison.Ordinal) && View.Land.ArtRevision >= 455) mesh = BuildingView.Later(name, QualitySettings.activeColorSpace == ColorSpace.Gamma);
+            sceneMesh[name] = mesh; return mesh != null;
+        }
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -3470,7 +3476,7 @@ namespace TerraMir
                 scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (scene is Ploughing field && field.Tilled) (fields ??= new FieldView()).Draw(View, field, mat);   // step U900
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
-                    if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms
+                    if (p.N == 0 || !Found(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }

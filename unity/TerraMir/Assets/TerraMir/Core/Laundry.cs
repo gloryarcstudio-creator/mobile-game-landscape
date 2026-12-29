@@ -5,6 +5,7 @@
 // comes) → take (a piece every 1.1 s, from the other end) → home → off. When rain starts someone comes at once; when nobody can for 200 s it is
 // gone. The first laundry goes in the chronicle, with a message, later ones have a message now and then; so does laundry saved from the
 // rain. The sounds are not ported. Looks only.
+// Step U1094: from revision 455 on it is a rope with a sheet, a shirt, trousers, a dress and a towel (Core/Washday).
 using System;
 using System.Collections.Generic;
 
@@ -21,11 +22,11 @@ namespace TerraMir.Core
         public readonly double[] Hung = new double[5];   // how much of each piece hangs
         public double Side = 1, Left, Since, Retry; public bool Rain;   // the side they work from; to the next visit, since it hangs, to the next try
         Building home;
-        public readonly Part Line, Piece, Basket;
+        public readonly Part Line, Piece, Basket; public readonly Part[] Wash;
 
         public Laundry(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 128) : base(land, lands, sites, folk, seed)
         {
-            Cool = 70; Line = NewPart("rs_ld_line", 1, true); Piece = NewTinted("rs_ld_item", 5, true); Basket = NewPart("rs_ld_basket", 1, false);
+            Cool = 70; Line = NewPart("rs_ld_line", 1, true); Piece = NewTinted("rs_ld_item", 5, true); Basket = NewPart("rs_ld_basket", 1, false); if (land.ArtRevision >= 455) Wash = Array.ConvertAll(Herds.WASHING, n => NewPart(n, 1, true));
         }
 
         public bool Ok() => EveNow < .45 && !(Wet > .05);   // ldOk
@@ -84,6 +85,11 @@ namespace TerraMir.Core
             {
                 double q = Hung[k]; if (q <= .01) continue;
                 double turn = -(along * wind * .6 + Math.Sin(t * (3 + k * .4) + k * 1.7) * (.06 + .22 * wind) * (Reduced ? .3 : 1)) * q;
+                if (Wash != null)
+                {
+                    double low = (Herds.Rope(AT[k] + .02) - Herds.Rope(AT[k] - .02)) / .04, twist = .16 * wind * Math.Sin(t * 1.9 + k * 2.3) * (Reduced ? .3 : 1) * q;
+                    Wash[k].Put(M4.T(X + c * AT[k] + wx, Gy + Herds.Rope(AT[k]), Z + -s * AT[k] + wz), M4.RY(Ry), M4.RZ(Math.Atan(low)), M4.RX(turn), M4.RY(twist), M4.S(.55 + .45 * q, q, .55 + .45 * q)); continue;
+                }
                 Piece.In(COL[k]).Put(M4.Yxz(X + c * AT[k] + wx, Gy + .47 + (1 - q) * .06, Z + -s * AT[k] + wz, turn, Ry, 0), M4.S(SIZE[k][0] * q, SIZE[k][1] * q, 1));
             }
         }

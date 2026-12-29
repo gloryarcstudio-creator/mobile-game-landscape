@@ -13,7 +13,7 @@ namespace TerraMir.Core
         public double X, Y, Z, Yaw, Pitch, Dist;                     // where the head is taken to be, how the camera stands now
         double wantPitch = PITCH, wantDist = DIST, hand, px, pz, stood, next, goalYaw, goalPitch, aim, turns, lifts, head = HEAD, waist = WAIST, leash = LEASH, nearest = NEAREST, farthest = FARTHEST, quick = 7, low = .7; bool begun;
         // step U1093: beside somebody quick, on a bicycle or on a horse, the camera keeps up more closely, or it looks at the road behind them. FLEET: nobody is quicker, that was a leap to another place
-        const double KEEPS = 4.5, FLEET = 12; double fleet, wasX, wasZ;
+        const double KEEPS = 6, FLEET = 12; double fleet, wasX, wasZ;
         public double Ahead = 1; double ahead = 1;                    // step U923: how much more than the companion is to be seen before them, 0 to 1: one that flies is looked at itself, or it is low in the picture under a great sky
         public bool Bower;                                           // step U1014: it sits in a tree, whose leaves before it are sifted out (Shaders/Beside): they hide nothing
         public double Lowest = LOWEST;                               // the lowest the camera may go; below 0 it looks up at a bird (Core/Company)
@@ -44,7 +44,7 @@ namespace TerraMir.Core
 
         public void Update(double dt, double x, double y, double z, double rot)
         {
-            if (!begun || dt <= 0) return; if (dt > 1e-4) { double pace = Math.Sqrt((x - wasX) * (x - wasX) + (z - wasZ) * (z - wasZ)) / dt; if (pace < FLEET) fleet += (pace - fleet) * (1 - Math.Exp(-5 * dt)); } wasX = x; wasZ = z; double k = 1 - Math.Exp(-Math.Max(quick, KEEPS * fleet) * dt); if (wantPitch < Lowest) wantPitch = Lowest; ahead += (Ahead - ahead) * (1 - Math.Exp(-1.6 * dt)); X += (x - X) * k; Y += (y + head - Y) * k * .7; Z += (z - Z) * k;
+            if (!begun || dt <= 0) return; if (dt > 1e-4) { double pace = Math.Sqrt((x - wasX) * (x - wasX) + (z - wasZ) * (z - wasZ)) / dt; if (pace < FLEET) fleet += (pace - fleet) * (1 - Math.Exp(-5 * dt)); } wasX = x; wasZ = z; double k = 1 - Math.Exp(-Math.Max(quick, KEEPS * fleet) * dt); if (wantPitch < Lowest) wantPitch = Lowest; ahead += (Ahead - ahead) * (1 - Math.Exp(-1.6 * dt)); X += (x - X) * k; Y += (y + head - Y) * k * (.7 + .3 * Math.Min(1, fleet / 3)); Z += (z - Z) * k;
             if (Bower) { px = x; pz = z; } double lx = px - x, lz = pz - z, l = Math.Sqrt(lx * lx + lz * lz); bool goes = l > leash + 1e-6, stops = stood <= STANDS; if (goes) { px = x + lx / l * leash; pz = z + lz / l * leash; }      // as on a leash: steps to and fro at one place turn nothing
             stood = goes ? 0 : stood + dt; if (hand > 0) hand -= dt;
             if (hand <= 0) { if (goes) aim = Math.Atan2(lx, lz); else if (stops && stood > STANDS) { double face = Wrap(rot + ASIDE), other = Wrap(rot - ASIDE); if (Math.Abs(Wrap(other - Yaw)) < Math.Abs(Wrap(face - Yaw))) face = other; aim = Round(face) ? face : Yaw; } }
