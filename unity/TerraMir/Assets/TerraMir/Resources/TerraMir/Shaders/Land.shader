@@ -120,7 +120,7 @@ Shader "TerraMir/Land"
    float ledge=smoothstep(.24,.36,1.-saturate(upright)+crag*.42+(grit-.41)*.55);
    ledge=lerp(ledge,(1.-lying)*smoothstep(.06,.30,face),wall_);
    powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92)*lerp(1.,lerp(float3(.74,.75,.80),float3(1.16,1.13,1.08),smoothstep(.22,.78,layer))*(1.-.38*smoothstep(-.17,-.01,cap))*(1.-.18*smoothstep(-.12,-.01,drift)),wall_),ledge*lerp(.92,1.,wall_));
-   ground=lerp(ground,powder,snow);
+   ground=lerp(ground,powder,Crisp(snow,(lobe-.5)*1.1+(blade-.5)*.5+macro*.7));      // step U1074: at its edge the snow lies in patches, it no longer thins out into a pale green
    float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);

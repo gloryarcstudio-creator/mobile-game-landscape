@@ -116,6 +116,28 @@ Shader "TerraMir/Water"
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;
+                // Step U1074: the shallows were an even turquoise and ended at the sand like cut paper. The sun draws its net of light on the bottom (two nets that slide over one another and are bent by the swell),
+                // and where the water meets sand, a stone or a pile it breathes in a thin white rim with holes, a fainter one behind it.
+                float2 dwx = ddx(wp), dwy = ddy(wp); float leans = length(float2(ddx(thin),ddy(thin)))/max(1e-5,sqrt(dot(dwx,dwx)+dot(dwy,dwy)));
+                UNITY_BRANCH if (thin < 1.6 && detail > .01)
+                {
+                    float2 bend = (swell.xy-.5)*.13+(chop.yx-.5)*.045;
+                    float one = tex2Dgrad(_Ripples, .171*wp+bend+t*float2(.0117,.0083), .171*dwx, .171*dwy).b;
+                    float two = tex2Dgrad(_Ripples, .227*float2(wp.y,-wp.x)-bend.yx+t*float2(-.0099,.0137), .227*float2(dwx.y,-dwx.x), .227*float2(dwy.y,-dwy.x)).b;
+                    float net = saturate(one*.62+two*.62)*(.35+.65*smoothstep(.30,.62,swell.x*.6+chop.y*.4));
+                    float lit = net*smoothstep(.05,.30,thin)*(1.-smoothstep(.75,1.6,thin))*detail*(1.-.6*reef);
+                    c.rgb += float3(.17,.25,.19)*lit; c.a = max(c.a, lit*.42);
+                    UNITY_BRANCH if (thin < .30)
+                    {
+                        float2 grain = tex2Dgrad(_Ripples, .91*float2(wp.y,-wp.x)+t*float2(.011,-.007), .91*float2(dwx.y,-dwx.x), .91*float2(dwy.y,-dwy.x)).rg-.5;
+                        float breath = sin(t*.62+.75*wp.x+.48*wp.y+2.6*wind.x), torn = (chop.y-.5)*.050+(swell.y-.5)*.035+grain.x*.045;
+                        float edge = max(.006,.040+.016*breath+torn*.8), rim = (1.-smoothstep(edge*.70,edge,thin))*(1.-.75*smoothstep(.02,.20,grain.y)*smoothstep(edge*.15,edge*.5,thin));
+                        float front = .125+.045*breath+torn, second = (1.-smoothstep(.006,.024,abs(thin-front)))*smoothstep(.44,.58,swell.y+grain.y*.3)*.5;
+                        // a stone's flat top a finger under the water is no shore
+                        float froth = saturate(max(rim*.86,second))*smoothstep(0.,.010,thin)*saturate(detail*1.5)*(1.-smoothstep(.26,.62,thin/max(.02,leans)))*(1.-.8*smoothstep(.16,.36,under-thin));
+                        c.rgb = lerp(c.rgb, float3(.76,.87,.84), froth); c.a = max(c.a, froth*.93);
+                    }
+                }
                 c.rgb=Dusky(c.rgb*(1.-_Night), .45)*(1.-.30*_Moonlit.w);
                 float shine = 0.;
                 float2 along = ddx(wp), across = ddy(wp);
