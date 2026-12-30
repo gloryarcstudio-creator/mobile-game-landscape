@@ -24,6 +24,9 @@ namespace TerraMir.Core
             ["rs_pn_blanket"] = false, ["rs_thr_canvas"] = false, ["rs_pg_strip"] = false, ["gmk_cloth"] = false, ["sparrow_patch"] = true, ["skr_patch"] = true, ["trt_patch"] = true, ["arm_hole"] = true, ["kb_pit"] = true, ["pgf_puddle"] = true,
             ["rs_kra_puddle"] = true, ["rs_lu_puddle"] = true, ["rhn_pool"] = true, ["tkl_pool"] = true, ["gey_rim"] = true, ["hpy_nest"] = true, ["wtg_burrow"] = true, ["dkb_burrow"] = true, ["ory_burrow"] = true, ["syc_mound"] = true, ["srk_mound"] = true, ["xrs_mound"] = true,
         };
+        // step U1174: poppies stood in the fire by the hall. A hearth is no flat thing, it stands on its stones, but nothing grows in it either, nor so near that it leans over it: PAST times as wide as the model
+        static readonly HashSet<string> HEARTHS = new HashSet<string> { "rs_dec_fire", "rs_uha_stones", "rs_smb_fire" }; public const double PAST = 1.35;
+        public static bool Hearth(string model) => HEARTHS.Contains(model);
         public static bool Is(string model, out bool round) => KINDS.TryGetValue(model, out round);
         public static IEnumerable<string> Names => KINDS.Keys;
         public static bool Lies(string model) => KINDS.ContainsKey(model) && model != "rs_thr_canvas" && model != "tkl_pool";      // step U1101: it follows the ground (Carpet); the canvas of the threshers stays flat, for the sheaves and the grain lie on it as on a table, and so does the bowl of the warm spring (Core/Hotspring)

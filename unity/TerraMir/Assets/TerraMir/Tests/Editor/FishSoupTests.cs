@@ -21,6 +21,14 @@ namespace TerraMir.Tests
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 
+        // step U1174: the cell it would take lies under a quay: it is cooked elsewhere or not at all
+        [Test]
+        public void NotUnderBoards()
+        {
+            int Where(System.Func<int, bool> planks) { var rig = new SceneRig(); rig.land.Planks = planks; var s = new FishSoup(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 279); s.Eve = () => .5; return s.Start(true) ? s.C : -1; }
+            int open = Where(null); Assert.GreaterOrEqual(open, 0); Assert.AreNotEqual(open, Where(c => c == open)); Assert.AreEqual(open, Where(c => c == 0));
+        }
+
         static readonly double[][] Rows =
         {
             new[] { 0.0, 279.0, 0.0, 0.95, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 },

@@ -24,6 +24,19 @@ namespace TerraMir.Tests
             foreach (var other in new[] { "harbour0", "harbour1", "harbour7", "hall" }) Assert.IsFalse(Quayboards.Has(other, 18081)); Assert.IsFalse(Quayboards.Has(type, 36));
         }
 
+        // step U1174: the land under the quay is on no list of the map; fish soup was cooked there and a boat stood through the boards
+        [Test]
+        public void NoSceneLaysItsThingsUnderTheBoards()
+        {
+            var rig = new SceneRig(); var land = rig.land; var over = new Dictionary<int, double>(); foreach (var b in ALL.Where(q => q.Type == "harbour3" || q.Type == "harbour0" || q.Type == "harbour1" || q.Type == "harbour2")) for (int k = 0; k + 2 < b.N; k += 3)
+            {
+                b.World(k, out double ax, out double ay, out double az); b.World(k + 1, out double bx, out double by, out double bz); b.World(k + 2, out double cx, out double cy, out double cz); double flat = Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / 2, y = (ay + by + cy) / 3; if (Math.Max(ay, Math.Max(by, cy)) - Math.Min(ay, Math.Min(by, cy)) > .05 || y < 1.0 || y > 1.5) continue;
+                int c = land.Idx((int)Math.Floor((ax + bx + cx) / 3), (int)Math.Floor((az + bz + cz) / 3)); over[c] = (over.TryGetValue(c, out double v) ? v : 0) + flat;
+            }
+            var under = over.Where(p => p.Value > .7 && land.Heights[p.Key] >= 2 && land.Bld[p.Key] == 0).Select(p => p.Key).ToList(); Assert.GreaterOrEqual(under.Count, 5); foreach (int c in under) { Assert.IsTrue(rig.sites.Works.VillageCell(c), c % land.W + ", " + c / land.W); Assert.IsFalse(land.Planked(c)); }
+            land.Planks = rig.sites.Works.VillageCell; foreach (int c in under) { Assert.IsTrue(land.Planked(c)); Assert.IsTrue(land.Drowned(c)); } Assert.IsFalse(land.Planked(land.Idx(17, 17)));
+        }
+
         // nothing of the page is left but the rings on the water, and nothing sticks out where the page had nothing
         [TestCase("harbour3")]
         [TestCase("harbour6")]

@@ -605,7 +605,7 @@ namespace TerraMir
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
             if (BuildingView.Soft) PeltView.Lay();         // step U996
-            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Dry = turf.Dry; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; }   // step U682: the beach is not a meadow
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Dry = turf.Dry; Land.Pads = new Pads(Land); Land.Under = new Undergrowth(Land); Land.Roomy = true; Land.Planks = c => Sites != null && Sites.Works.VillageCell(c); }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land, false); Land.Sound(0, Land.W - 1, 0, Land.H - 1);
             Lands = Lands.FromWorld(World, Land); if (Land.ArtRevision >= 455) Land.Garden = HeadlandPlanting.Cells(Land, Lands);
             // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes

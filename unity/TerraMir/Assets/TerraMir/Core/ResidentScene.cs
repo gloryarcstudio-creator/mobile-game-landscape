@@ -175,7 +175,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             return land.Heights[c] >= 2 && !sites.WaterAt(c) && land.Bld[c] == 0 && land.Rock[c] == 0 && land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)
-                && Math.Abs(land.StandY(x, z) - y0) < .35 && !land.Drowned(x, z);
+                && Math.Abs(land.StandY(x, z) - y0) < .35 && !land.Drowned(x, z) && !land.Planked(c);
         }
 
         // open dry land, a path too, level with y0
@@ -184,7 +184,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
             int q = land.Idx(i, j);
             return land.Heights[q] >= 2 && !sites.WaterAt(q) && land.Bld[q] == 0 && land.Obj[q] == 0 && land.Rock[q] == 0 && land.StairCell[q] == 0 && land.BridgeAt[q] == 0 && !lands.Hidden(q)
-                && Math.Abs(land.StandY(x, z) - y0) <= tol && !land.Drowned(x, z);
+                && Math.Abs(land.StandY(x, z) - y0) <= tol && !land.Drowned(x, z) && !land.Planked(q);
         }
 
         // open dry grass level with y0

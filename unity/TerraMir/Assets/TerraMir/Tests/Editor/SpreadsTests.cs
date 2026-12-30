@@ -39,6 +39,14 @@ namespace TerraMir.Tests
             var heads = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes); foreach (string n in Spreads.Names) { var b = heads.FirstOrDefault(q => q.Type == n); Assert.IsNotNull(b, n); double lo = 1e9, hi = -1e9; for (int k = 0; k < b.N; k++) { b.World(k, out _, out double y, out _); lo = System.Math.Min(lo, y); hi = System.Math.Max(hi, y); } Assert.Less(hi - lo, .16, n); }
         }
 
+        // step U1174: nothing grows in a fire, but its stones stand on the ground and are no cloth
+        [Test]
+        public void AHearthIsNoCloth()
+        {
+            var heads = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes); foreach (string n in new[] { "rs_dec_fire", "rs_uha_stones", "rs_smb_fire" }) { Assert.IsTrue(heads.Any(q => q.Type == n), n); Assert.IsTrue(Spreads.Hearth(n), n); Assert.IsFalse(Spreads.Is(n, out _), n); Assert.IsFalse(Spreads.Lies(n), n); }
+            Assert.IsFalse(Spreads.Hearth("kb_pit")); Assert.That(Spreads.PAST, Is.InRange(1.1, 1.6));
+        }
+
         [Test]
         public void TheShaderUsesTheSameNumbers()
         {

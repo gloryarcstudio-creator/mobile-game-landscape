@@ -297,7 +297,9 @@ namespace TerraMir.Core
             for (int c = (j - 1) * W + i - 1, n = 0; n < 3; n++, c += W) if (Heights[c] < 2 || Heights[c + 1] < 2 || Heights[c + 2] < 2) return true;
             return false;
         }
-        public bool Drowned(int c) => Drowned(c % W + .5, c / W + .5);
+        public bool Drowned(int c) => Drowned(c % W + .5, c / W + .5) || Planked(c);
+        // step U1174: the cells under the neighbours' quay and its huts, which are on no list of the map (Earthworks.VillageCell); null, as on the page: nobody asks. Fish soup was cooked under the boards, a boat stood through them
+        public Func<int, bool> Planks; public bool Planked(int c) => Planks != null && Planks(c);
         // step U1165: nobody gets wet on the straight way from x0, z0 to x1, z1 (in the page nobody asks)
         public bool DryWay(double x0, double z0, double x1, double z1)
         {
