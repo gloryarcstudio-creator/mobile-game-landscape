@@ -181,7 +181,7 @@ namespace TerraMir
         ResidentScene.Light flash972; Material vlmSegMat, vlmFlashMat;   // step U296: the lightning's strokes (0xeadcff, unlit) and its flash (0xcbb8ff, see-through, over everything)
         readonly Matrix4x4[] vlmM = new Matrix4x4[HillLightning.N]; MaterialPropertyBlock vlmProps;   // step U296
         Material glmGlowMat, glmRingMat, glmSporeMat;   // step U297: the mushrooms' glowing shells and ground glows (0x7dffd2, an opacity each frame) and spores (0xa8ffe4 at .8), unlit
-        readonly Matrix4x4[] glmM = new Matrix4x4[GlowMushrooms.N], glmRM = new Matrix4x4[GlowMushrooms.NR], glmDM = new Matrix4x4[GlowMushrooms.ND]; MaterialPropertyBlock glmProps, glmRProps;   // step U297
+        readonly Matrix4x4[] glmM = new Matrix4x4[GlowMushrooms.N], glmRM = new Matrix4x4[GlowMushrooms.NR], glmDM = new Matrix4x4[GlowMushrooms.ND];   // step U297
         Material bgmDropMat; readonly Matrix4x4[] bgmDM = new Matrix4x4[Hippo.ND];   // step U299: the hippo's drops and bubbles (0xf2fbff at .85), unlit
         readonly Matrix4x4[] mrnNM = new Matrix4x4[MorayEel.NN]; readonly Vector4[] mrnNC = new Vector4[MorayEel.NN]; MaterialPropertyBlock mrnProps;   // step U300: the moray's neck balls, each in its olive
         readonly Matrix4x4[] eleKM = new Matrix4x4[14], eleDM = new Matrix4x4[Elephants.ND];   // step U301: the elephants' trunk balls and drops
@@ -487,8 +487,6 @@ namespace TerraMir
             krtFProps = new MaterialPropertyBlock();
             chmProps = new MaterialPropertyBlock();
             mrnProps = new MaterialPropertyBlock();
-            glmProps = new MaterialPropertyBlock();
-            glmRProps = new MaterialPropertyBlock();
             vlmProps = new MaterialPropertyBlock();
             skuBProps = new MaterialPropertyBlock();
             skuB1Props = new MaterialPropertyBlock();
@@ -3491,7 +3489,7 @@ namespace TerraMir
                     if (n == 0 || Downs.Is(p.Mesh) && View.Land.ArtRevision >= 455 && down.Draw(p.Mesh, sceneM, n)) continue;      // step U1013
                     Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
-                Draws.Alien = false; foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
+                Draws.Alien = false; if (!(scene is FallingStars && View.Land.ArtRevision >= 455)) foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
                 foreach (var c in scene.Clouds) if (c.N > 0 && !c.Off) SceneCloud(c);
             }
         }
@@ -4645,14 +4643,14 @@ namespace TerraMir
             var lc = Lin(GlowMushrooms.GLOW);
             if (gm.GlowShown && glmGlowMat != null)
             {
-                glmProps.Clear(); glmProps.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.GlowA));
-                Draws.Instanced(glmGlowMesh, 0, glmGlowMat, glmM, n, glmProps, ShadowCastingMode.Off, false);
+                glmGlowMat.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.GlowA));
+                Draws.Instanced(glmGlowMesh, 0, glmGlowMat, glmM, n, null, ShadowCastingMode.Off, false);
             }
             if (gm.RingShown && gm.NRing > 0 && glmRingMat != null)
             {
                 for (int k = 0; k < gm.NRing; k++) { var o = gm.RingAt[k]; glmRM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-                glmRProps.Clear(); glmRProps.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.RingA));
-                Draws.Instanced(glmRingMesh, 0, glmRingMat, glmRM, gm.NRing, glmRProps, ShadowCastingMode.Off, false);
+                glmRingMat.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.RingA));
+                Draws.Instanced(glmRingMesh, 0, glmRingMat, glmRM, gm.NRing, null, ShadowCastingMode.Off, false);
             }
             if (gm.NSpore > 0)
             {

@@ -317,7 +317,8 @@ static class Play
     static double seenFor;
     static bool Seen(LandView v, CameraRig rig, string what, float dt)
     {
-        if (what == "") return false; var q = what.Split(','); var o = typeof(LandView).GetProperty(q[0], ALL)?.GetValue(v); if (o == null) { Console.WriteLine("no " + q[0]); return true; }
+        if (what == "") return false; var q = what.Split(','); if (q[0] == "FallingStars") return v.FallingStars.S != null && v.FallingStars.S.T > Num(q[1]);   // see=FallingStars,AGE: a star that has gone so much of its way (0 to 1)
+        var o = typeof(LandView).GetProperty(q[0], ALL)?.GetValue(v); if (o == null) { Console.WriteLine("no " + q[0]); return true; }
         var t = o.GetType(); if (seenFor == 0 && t.GetField("Cool", ALL) is FieldInfo cool && cool.FieldType == typeof(double) && (double)cool.GetValue(o) > 5) cool.SetValue(o, 5.0); if (t.GetField("Shown", ALL)?.GetValue(o) is false || t.GetProperty("Shown", ALL)?.GetValue(o) is false) { seenFor = 0; return false; } if (t.GetField("St", ALL)?.GetValue(o) as string == "off") { seenFor = 0; return false; } double? Of(string n) => t.GetField(n, ALL)?.GetValue(o) as double?;
         if ((seenFor += dt) < (q.Length > 2 ? Num(q[2]) : 3)) return false; var first = (t.GetField("BodyAt", ALL)?.GetValue(o) as double[][])?[0]; if (t.GetField("FigShown", ALL)?.GetValue(o) is false) { seenFor = 0; return false; }
         foreach (string n in new[] { "FigM", "Man", "Rower", "M" }) { var at = t.GetField(n, ALL)?.GetValue(o); var m = at as double[] ?? (at as double[][])?[0]; if (first == null && m != null && m.Length == 16 && m[12] != 0) first = new[] { m[12], 0, m[14] }; }   // whoever stands there by a matrix (three.js)

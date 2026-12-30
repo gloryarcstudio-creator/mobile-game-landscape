@@ -23,7 +23,7 @@ namespace TerraMir
         double held;
         public static double Eve;   // eve: how far the evening has come, 0..1
 
-        Mesh soft; Material softMat; MaterialPropertyBlock softProps; readonly Matrix4x4[] shineM = new Matrix4x4[Evening.LAMP_MAX], coreM = new Matrix4x4[Evening.LAMP_MAX];
+        Mesh soft; Material softMat, flameMat, starMat; Mesh strip; static readonly int StreakId = Shader.PropertyToID("_Streak"); readonly Matrix4x4[] shineM = new Matrix4x4[Evening.LAMP_MAX], coreM = new Matrix4x4[Evening.LAMP_MAX];
         Evening eve; public static Evening Lights { get; private set; }      // for LamplightView
         Mesh quad, pool, cone, ball, lens;
         Material winMat, poolMat, beamMat, lampMat, lensMat;
@@ -308,6 +308,21 @@ namespace TerraMir
 
         // the way to the sun or the moon. While the light of a photograph is chosen it stands as that light has it, and it goes there and back within a moment (step U904)
         Vector3 toward; bool aside;
+        // step U1137: a falling star (Core/FallingStars) as one thread of light with a bright head
+        void Starfall()
+        {
+            var sky = View.FallingStars; var star = sky != null ? sky.S : null; if (star == null || star.T >= 1 || !sky.Lights[0].On || Cam == null || View.Land.ArtRevision < 455) return;
+            if (starMat == null)
+            {
+                var sh = Shader.Find("TerraMir/Starfall"); if (sh == null) return; starMat = new Material(sh) { renderQueue = 3010 };
+                strip = new Mesh { name = "Falling star", vertices = new[] { new Vector3(0, -1, 0), new Vector3(1, -1, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0) }, triangles = new[] { 0, 2, 1, 1, 2, 3 }, bounds = new Bounds(Vector3.zero, Vector3.one * 4) };
+            }
+            Vector3 At(double u) { var p = FallingStars.Head(star, u); return LandView.ToWorld(p[0], p[1], p[2]); }
+            Vector3 head = At(star.T), look = head - Cam.transform.position, way = head - At(star.T - .50), across = Vector3.Cross(way, look).normalized; float half = look.magnitude * .050f; way = way.normalized * Mathf.Max(half, way.magnitude * Mathf.Min(1, (float)star.T * 4));
+            var m = Matrix4x4.identity; m.SetColumn(0, way); m.SetColumn(1, across * half); m.SetColumn(2, Vector3.Cross(way, across).normalized * half); Vector4 end = head - way; end.w = 1; m.SetColumn(3, end);
+            starMat.SetVector(StreakId, new Vector4(way.magnitude / half, (float)sky.Lights[0].Alpha * 1.25f, (float)star.T, 0)); Draws.One(strip, m, starMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
         Vector3 Toward(double t)
         {
             var a = SunPath.At(Hold < 0 ? t : SunPath.When(Hold)); var to = new Vector3((float)a[0], (float)a[1], (float)a[2]); aside |= Hold >= 0; if (!aside || toward == Vector3.zero) return toward = to;
@@ -376,6 +391,7 @@ namespace TerraMir
                 Draws.One(heatMesh, Matrix4x4.TRS(LandView.ToWorld(stm.X, stm.Y, stm.Z), Cam.transform.rotation, new Vector3((float)stm.Sx, (float)stm.Sy, 1)), stmSprMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
 
+            Starfall();
             var mp = View.MoonPath;   // step U545: the moon path on the sea
             if (mp != null && Cam != null)
             {
@@ -460,14 +476,14 @@ namespace TerraMir
                 }
                 if (LamplightView.On && lampM.Count + LamplightView.Quay.Count > 0 && Cam != null)      // step U792: a soft shine round the lantern and a bright flame in it, not a flat ball
                 {
-                    if (softMat == null) { var spark = Shader.Find("TerraMir/Spark"); if (spark != null) { softMat = new Material(spark) { enableInstancing = true, renderQueue = 3004 }; soft = NightLightsView.Soft(); softProps = new MaterialPropertyBlock(); } }
+                    if (softMat == null) { var spark = Shader.Find("TerraMir/Spark"); if (spark != null) { softMat = new Material(spark) { enableInstancing = true, renderQueue = 3004 }; flameMat = new Material(softMat); soft = NightLightsView.Soft(); } }
                     int n = Mathf.Min(lampM.Count, shineM.Length); float a = (float)Evening.LampOpacity(e, t); var turn = Cam.transform.rotation; var eye = Cam.transform.position;
                     for (int q = 0; q < n; q++) { var m = lampM[q]; Vector3 at = m.GetColumn(3); at += (eye - at).normalized * .5f; shineM[q] = Matrix4x4.TRS(at, turn, Vector3.one * 1.9f * m.m00); coreM[q] = Matrix4x4.TRS(at, turn, Vector3.one * .42f * m.m00); }
                     foreach (var l in LamplightView.Quay) { if (n >= shineM.Length) break; Vector3 at = LandView.ToWorld(l.X, l.Y, l.Z); at += (eye - at).normalized * .4f; float size = Mathf.Clamp((float)l.Size * 11, .7f, 1.25f); shineM[n] = Matrix4x4.TRS(at, turn, Vector3.one * 1.8f * size); coreM[n++] = Matrix4x4.TRS(at, turn, Vector3.one * .36f * size); }      // step U797: the lanterns of the pier and the quay
-                    if (softMat != null)
+                    if (softMat != null)      // step U1137: a material for each. One colour in a property block reaches only the first of many instances in Unity: all lanterns but one were white and glaring
                     {
-                        softProps.SetVector(ColorId, new Vector4(.62f * a, .34f * a, .11f * a, 1)); Draws.Instanced(soft, 0, softMat, shineM, n, softProps, ShadowCastingMode.Off, false);
-                        softProps.SetVector(ColorId, new Vector4(1.5f * a, 1.05f * a, .50f * a, 1)); Draws.Instanced(soft, 0, softMat, coreM, n, softProps, ShadowCastingMode.Off, false);
+                        softMat.SetVector(ColorId, new Vector4(.62f * a, .34f * a, .11f * a, 1)); Draws.Instanced(soft, 0, softMat, shineM, n, null, ShadowCastingMode.Off, false);
+                        flameMat.SetVector(ColorId, new Vector4(1.5f * a, 1.05f * a, .50f * a, 1)); Draws.Instanced(soft, 0, flameMat, coreM, n, null, ShadowCastingMode.Off, false);
                     }
                 }
                 else if (lampMat != null && lampM.Count > 0)

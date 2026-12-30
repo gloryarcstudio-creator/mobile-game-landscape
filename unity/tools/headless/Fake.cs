@@ -239,8 +239,15 @@ namespace UnityEngine
         static readonly Matrix4x4[] one = new Matrix4x4[1];
         public static void DrawMesh(Mesh m, Matrix4x4 at, Material a, int layer) { one[0] = at; Rec.Add(m, 0, a, one, 1, null, ShadowCastingMode.On, true); }
         public static void DrawMesh(Mesh m, Matrix4x4 at, Material a, int layer, Camera cam, int part, MaterialPropertyBlock p, ShadowCastingMode c, bool r) { one[0] = at; Rec.Add(m, part, a, one, 1, p, c, r); }
-        public static void DrawMeshInstanced(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r) { if (!a.enableInstancing) throw new InvalidOperationException("Material needs to enable instancing: " + m.name); Rec.Add(m, part, a, at, n, p, c, r); }
-        public static void DrawMeshInstanced(Mesh m, int part, Material a, List<Matrix4x4> at, MaterialPropertyBlock p, ShadowCastingMode c, bool r) { if (!a.enableInstancing) throw new InvalidOperationException("Material needs to enable instancing: " + m.name); Rec.Add(m, part, a, Listed(at), at.Count, p, c, r); }
+        public static void DrawMeshInstanced(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r) { if (!a.enableInstancing) throw new InvalidOperationException("Material needs to enable instancing: " + m.name); Each(a, n, p, m); Rec.Add(m, part, a, at, n, p, c, r); }
+        public static void DrawMeshInstanced(Mesh m, int part, Material a, List<Matrix4x4> at, MaterialPropertyBlock p, ShadowCastingMode c, bool r) { if (!a.enableInstancing) throw new InvalidOperationException("Material needs to enable instancing: " + m.name); Each(a, at.Count, p, m); Rec.Add(m, part, a, Listed(at), at.Count, p, c, r); }
+        // step U1137: one value in the block for a property that every instance has of its own reaches only the first of them in Unity; the others keep the material's
+        static readonly Dictionary<string, HashSet<string>> own = new Dictionary<string, HashSet<string>>();
+        static void Each(Material a, int n, MaterialPropertyBlock p, Mesh m)
+        {
+            if (n < 2 || p == null || p.P.Count == 0 || a.shader == null) return; if (!own.TryGetValue(a.shader.name, out var l)) own[a.shader.name] = l = Shader.Instanced(a.shader.name);
+            foreach (var q in p.P.Keys) if (l.Contains(Shader.Names[q])) throw new InvalidOperationException("only the first of " + n + " instances gets " + Shader.Names[q] + " (SetVectorArray): " + m.name);
+        }
         static Matrix4x4[] listed = new Matrix4x4[1024]; static Matrix4x4[] Listed(List<Matrix4x4> l) { if (listed.Length < l.Count) listed = new Matrix4x4[l.Count * 2]; l.CopyTo(listed); return listed; }   // the measured garbage is the game's, not the stand's
         public static void ExecuteCommandBuffer(CommandBuffer b) { if (b.To != null) b.To.Drawn = b; } public static void Blit(Texture a, RenderTexture b) { if (a is RenderTexture r && b != null) b.Drawn = r.Drawn; }
     }
@@ -292,6 +299,10 @@ namespace UnityEngine
         public static Shader Find(string n)
         {
             MainThread.Only("Shader.Find");             if (found.TryGetValue(n, out var s)) return s; bool have = n == "Standard" || n.StartsWith("Hidden/") || Directory.GetFiles(Resources.Root + "TerraMir/Shaders", "*.shader").Any(f => File.ReadAllText(f).Contains("Shader \"" + n + "\"")); return found[n] = have ? new Shader { name = n } : null;
+        }
+        public static HashSet<string> Instanced(string n)
+        {
+            var o = new HashSet<string>(); foreach (var f in Directory.GetFiles(Resources.Root + "TerraMir/Shaders", "*.shader")) { var t = File.ReadAllText(f); if (t.Contains("Shader \"" + n + "\"")) foreach (System.Text.RegularExpressions.Match q in System.Text.RegularExpressions.Regex.Matches(t, @"UNITY_DEFINE_INSTANCED_PROP\(\s*\w+\s*,\s*(\w+)")) o.Add(q.Groups[1].Value); } return o;
         }
         public static int PropertyToID(string n) { if (!ids.TryGetValue(n, out int k)) { ids[n] = k = Names.Count; Names.Add(n); } return k; }
         public static readonly Dictionary<string, Texture> Pictures = new Dictionary<string, Texture>(); public static void SetGlobalTexture(int k, Texture t) => Pictures[Names[k]] = t; public static void SetGlobalTexture(string k, Texture t) => Pictures[k] = t;
