@@ -115,6 +115,22 @@ namespace TerraMir.Tests
             var side = Enumerable.Range(0, b.Count).Where(k => of[k] == skin).Select(k => b.P[k * 3 + 2]).ToList(); Assert.AreEqual(-side.Min(), side.Max(), .003, type); Assert.That(side.Max(), Is.InRange(broad * .7, broad), type);      // these look along x
         }
 
+        // Step U1162: the great beasts of the warm land. The elephant's head is a finer net than its body: only there, under the ears, may a skin have an edge
+        [TestCase("ele_body", .150, .235)] [TestCase("ele_leg", 9, 9)] [TestCase("bgm_body", 9, 9)] [TestCase("bgm_head", 9, 9)] [TestCase("bgm_jaw", 9, 9)] [TestCase("grf_body", 9, 9)] [TestCase("grf_leg", 9, 9)]
+        public void TheGreatBeastsHaveNoHoles(string type, double from, double to)
+        {
+            var b = new Body(type); var of = b.Pieces(); foreach (int skin in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 500).Select(g => g.Key)) foreach (int k in b.Open(of, skin)) Assert.That(b.P[k * 3], Is.InRange(from, to), type + ": a hole");
+        }
+        // their patches are pieces of their own that lie close on the skin, none on another
+        [TestCase("grf_body", 40)] [TestCase("grf_leg", 24)]
+        public void TheGiraffesPatchesLieOnItsSkin(string type, int least)
+        {
+            var b = new Body(type); var of = b.Pieces(); var skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().ToList(); int patches = 0;
+            foreach (var g in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 6 && g.Count() < 60)) { int mid = g.OrderBy(k => g.Sum(j => Far(b, j, k))).First(); if (b.C[mid * 3] < .3 || b.C[mid * 3] > .55 || b.C[mid * 3 + 1] > .30) continue; patches++; Assert.Less(skin.Min(k => Far(b, k, mid)), .016, type); }
+            Assert.GreaterOrEqual(patches, least, type);
+        }
+        static double Far(Body b, int i, int k) { double x = b.P[i * 3] - b.P[k * 3], y = b.P[i * 3 + 1] - b.P[k * 3 + 1], z = b.P[i * 3 + 2] - b.P[k * 3 + 2]; return Math.Sqrt(x * x + y * y + z * z); }
+
         [Test]
         public void APatchHasALineForItsEdge()
         {
