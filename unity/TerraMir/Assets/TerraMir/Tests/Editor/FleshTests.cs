@@ -69,6 +69,30 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) { var sole = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * x > 0 && b.P[k * 3 + 2] * z > 0).ToList(); Assert.Greater(sole.Count, 6, type + ": it stands on a point"); Assert.Less(sole.Max(k => Math.Abs(b.P[k * 3])) - sole.Min(k => Math.Abs(b.P[k * 3])), .035, type); }
         }
 
+        // Step U1155: the beasts of the wood
+        [TestCase("boar_sow", .114, .150, .0500, .1010, .0970)] [TestCase("boar_pig", .076, .064, .0350, .0600, .0580)] [TestCase("rs_bis_body", .180, .400, .0800, .1320, .1260)]
+        public void BoarsAndBisonAreOneSkinOnClovenHooves(string type, double low, double nape, double x, double before, double behind)
+        {
+            var b = new Body(type); var of = b.Pieces(); int hide = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] > low && b.P[k * 3 + 2] < .02).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, hide)) Assert.IsTrue(b.P[k * 3 + 1] < low || b.P[k * 3 + 2] > .06 && b.P[k * 3 + 1] > nape - .05, type + ": a hole in the hide at " + b.P[k * 3] + " " + b.P[k * 3 + 1] + " " + b.P[k * 3 + 2]);
+            Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 })
+            {
+                var sole = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * s > 0 && b.P[k * 3 + 2] * e > 0).ToList(); Assert.AreEqual(4, sole.Select(k => of[k]).Distinct().Count(), type + ": two claws, each with a sole"); Assert.AreEqual(x, Math.Abs(sole.Average(k => b.P[k * 3])), .004, type); Assert.AreEqual(e > 0 ? before : -behind, sole.Average(k => b.P[k * 3 + 2]), .014, type);
+            }
+        }
+
+        [TestCase("bear")] [TestCase("hare")] [TestCase("rabbit1")]
+        public void BearsAndHaresStandOnFlatPaws(string type)
+        {
+            var b = new Body(type); Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * x > 0 && b.P[k * 3 + 2] * z > 0), 5, type + ": it stands on a point");
+        }
+
+        [Test]
+        public void TheLegsOfTheRoeReachIntoItsBody()
+        {
+            foreach (string type in new[] { "roe_doe", "roe_fawn" }) { var b = new Body(type); double up = type == "roe_fawn" ? .035 : 0; foreach (var hip in Roe.HIP) Assert.IsTrue(Enumerable.Range(0, b.Count).Any(k => Math.Abs(b.P[k * 3] - hip[0]) < .02 && Math.Abs(b.P[k * 3 + 2] - hip[1]) < .025 && b.P[k * 3 + 1] < .275 + up), type + ": air above a leg"); }
+            var leg = new Body("roe_leg"); Assert.AreEqual(-.270, Enumerable.Range(0, leg.Count).Min(k => leg.P[k * 3 + 1]), 1e-6);
+        }
+
         [Test]
         public void APatchHasALineForItsEdge()
         {

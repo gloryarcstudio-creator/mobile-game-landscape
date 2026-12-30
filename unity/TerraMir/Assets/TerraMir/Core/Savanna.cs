@@ -87,38 +87,5 @@ namespace TerraMir.Core
         {
             foreach (int s in new[] { -1, 1 }) { var at = new List<double[]>(); var wide = new List<double>(); for (int k = 0; k <= 14; k++) { double t = k / 14.0; at.Add(C((.0070 + .0125 * Math.Sin(Math.PI * Math.Min(1, t * 1.1))) * s, .100 + .104 * t, .057 - .026 * Math.Sin(Math.PI * t * .92) + .006 * t)); wide.Add(k == 14 ? .0008 : (.0053 - .0033 * t) * (t < .75 && k % 2 == 0 ? 1.14 : 1)); } m.Stick(at, wide, C(.060, .044, .034), t => 1 + .7 * t, 7); }
         }
-
-        // ---- the roe and her fawn, on the same legs, necks and heads
-        static readonly double[] RRED = { .43, .140, .045 }, RPALE = { .66, .40, .22 };
-        static readonly double[,] RLEG = { { .054, 0, .004 }, { .044, 0, .021 }, { -.015, .002, .0265 }, { -.062, .002, .0190 }, { -.105, .002, .0145 }, { -.125, .004, .0155 }, { -.150, .001, .0115 }, { -.212, 0, .0104 }, { -.232, .001, .0126 }, { -.246, .003, .0118 }, { -.270, .007, .0172 } };
-        static readonly double[,] RHIDE = { { -.176, .342, .018, .022, .024 }, { -.163, .338, .046, .048, .054 }, { -.122, .328, .064, .062, .070 }, { -.060, .318, .074, .062, .072 }, { .010, .314, .077, .062, .074 }, { .065, .317, .073, .066, .074 }, { .108, .326, .061, .066, .070 }, { .142, .336, .044, .050, .054 }, { .160, .342, .026, .030, .034 } };
-        static void Roe(Sculpt m) { var h = new Hide(RHIDE); h.Draw(m, 20, 4, (u, w) => { double s = Math.Sin(w); return Mix(Mix(RRED, C(.30, .092, .032), Ease(.7, .97, s)), RPALE, Ease(.45, .85, -s)); }); }
-        static void Fawn(Sculpt m)
-        {
-            var row = (double[,])RHIDE.Clone(); for (int k = 0; k < row.GetLength(0); k++) { row[k, 0] *= .94; row[k, 1] += .035; row[k, 2] *= .95; } var h = new Hide(row); h.Draw(m, 20, 4, (u, w) => { double s = Math.Sin(w); return Mix(Mix(C(.37, .105, .036), C(.26, .075, .028), Ease(.7, .97, s)), RPALE, Ease(.45, .85, -s)); });
-            for (int line = 0; line < 3; line++) for (int k = 0; k < 8 - line % 2; k++) foreach (int s in new[] { -1, 1 })
-            {
-                double z = -.130 + .031 * k + .0155 * (line % 2) + .005 * (Sculpt.Dice(k, line + 191) - .5), a = .34 + .34 * line + .05 * (Sculpt.Dice(k, line + 194) - .5), low = 0, high = h.N - 1, w = s > 0 ? a : Math.PI - a; for (int q = 0; q < 22; q++) { double mid = (low + high) / 2; if (h.At(mid, w)[2] < z) low = mid; else high = mid; }
-                Spot(m, h.At(low, w), h.Out(low, w), .0062 + .0016 * Sculpt.Dice(k, line + 197), 1.25, C(.90, .84, .72));
-            }
-        }
-        // a round mark that lies on a hide, a little longer along the animal
-        static void Spot(Sculpt m, double[] p, double[] g, double r, double longer, double[] c)
-        {
-            var side = Sculpt.Unit(Rounding.Cross(g, C(0, 0, 1))); var along = Rounding.Cross(side, g); int mid = m.Corner(C(p[0] + g[0] * .0016, p[1] + g[1] * .0016, p[2] + g[2] * .0016), g, c), from = m.Count; const int N = 9;
-            for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, x = Math.Cos(w) * r, z = Math.Sin(w) * r * longer; m.Corner(C(p[0] + side[0] * x + along[0] * z + g[0] * .0004, p[1] + side[1] * x + along[1] * z + g[1] * .0004, p[2] + side[2] * x + along[2] * z + g[2] * .0004), g, c, .92); } for (int k = 0; k < N; k++) m.Face(mid, from + k, from + (k + 1) % N);
-        }
-        static void RoeNeck(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.006, -.042, .038, .046, .056 }, { -.002, .010, .035, .038, .048 }, { 0, .080, .0280, .029, .036 }, { .002, .150, .0245, .0255, .030 }, { .004, .215, .0240, .0245, .0265 }, { .008, .254, .0200, .0195, .0205 } });
-            h.Draw(m, 16, 5, (u, w) => { double front = -Math.Sin(w); return Mix(Mix(RRED, RPALE, .55 * Ease(.5, .95, front)), C(.86, .77, .64), Ease(.3, .6, front) * Ease(3.35, 3.6, u) * Ease(4.25, 4.0, u)); });
-        }
-        static void RoeHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.030, .004, .014, .013, .018 }, { -.012, .008, .030, .024, .032 }, { .020, .006, .0335, .0255, .034 }, { .052, .000, .0265, .0205, .027 }, { .082, -.006, .0210, .0170, .0215 }, { .108, -.009, .0185, .0150, .0175 }, { .124, -.011, .0115, .0095, .0105 } });
-            h.Draw(m, 18, 5, (u, w) => { double s = Math.Sin(w); return Mix(Mix(RRED, C(.86, .79, .69), Math.Max(Ease(.45, .8, -s), Ease(4.7, 5.1, u) * Ease(.4, .0, s))), C(.040, .028, .024), Ease(4.0, 4.25, u) * Ease(4.75, 4.5, u) * Ease(-.55, -.3, s)); });
-            Ball(m, 0, -.0030, .1220, .0125, .0090, .0080, NOSEY); Eyes(m, .0310, .0135, .030, .0086); Ears(m, C(.021, .023, -.010), C(.72, .92, -.12), C(.30, 0, 1), .076, .0205, C(.33, .105, .040), C(.78, .66, .54));
-        }
-        static void RoeLeg(Sculpt m) => Leg(m, 0, 0, RLEG, y => Mix(C(.27, .088, .040), RRED, Ease(-.17, -.02, y)), HOOF);
     }
 }

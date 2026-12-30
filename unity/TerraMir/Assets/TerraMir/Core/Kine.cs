@@ -23,7 +23,7 @@ namespace TerraMir.Core
         {
             foreach (int s in new[] { -1, 1 }) for (int e = 0; e < 2; e++)
             {
-                var leg = e == 0 ? fore : hind; double z = e == 0 ? zf : zh, a = z, c = z; foreach (var b in leg) b.Reach(top, ref a, ref c); a -= cell; c += cell; Flesh(m, (px, py, pz) => Far(leg, px * s, py, pz, joint), C(x * s - wide, foot, a), C(x * s + wide, top, c), cell, (p, n) => shin(p[1]), (p, n) => .86 + .14 * Ease(foot, foot + .06, p[1])); Cloven(m, x * s, z, hoof, size);
+                var leg = e == 0 ? fore : hind; double z = e == 0 ? zf : zh, a = z, c = z; foreach (var b in leg) b.Reach(top, ref a, ref c); a -= cell; c += cell; Flesh(m, (px, py, pz) => Far(leg, px * s, py, pz, joint), C(x * s - wide, foot, a), C(x * s + wide, top + cell * .6, c), cell, (p, n) => shin(p[1]), (p, n) => .86 + .14 * Ease(foot, foot + .06, p[1])); Cloven(m, x * s, z, hoof, size);
             }
         }
         // two claws side by side, pointed before, a little apart

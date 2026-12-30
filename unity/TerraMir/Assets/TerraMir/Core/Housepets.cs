@@ -14,8 +14,8 @@ namespace TerraMir.Core
             {
                 var leg = e == 0 ? fore : hind; double z = e == 0 ? zf : zh, a = z - .012 * size, c = z + .032 * size; foreach (var b in leg) b.Reach(top, ref a, ref c); Sinew paw = new Sinew(x, .0100 * size, z - .002 * size, .0118 * size, x, .0092 * size, z + .0130 * size, .0122 * size), toes = new Sinew(x - .0050 * size, .0078 * size, z + .0185 * size, .0088 * size, x + .0050 * size, .0078 * size, z + .0185 * size, .0088 * size);
                 double Leg(double px, double py, double pz) => Math.Max(Melted(Far(leg, px * s, py, pz, joint), Melted(paw.Far(px * s, py, pz), toes.Far(px * s, py, pz), .006 * size), .010 * size), -py);
-                int from = m.Count; double wide = .030 * size; Flesh(m, Leg, C(x * s - wide, -cell * .6, a - cell), C(x * s + wide, top, c + cell), cell, (p, n) => shin(p[1]), (p, n) => .84 + .16 * Ease(0, .035, p[1])); for (int k = from; k < m.Count; k++) if (m.Pos[k * 3 + 1] < .0022) m.Pos[k * 3 + 1] = 0;
-                foreach (int t in new[] { -1, 1 }) { var at = new double[4][]; for (int k = 0; k < 4; k++) at[k] = Skin(Leg, C(x * s + t * .0046 * size, .0080 * size, z + .0150 * size), C(t * .10, 1.25 - .55 * k, .45 + .30 * k)); m.Stick(at, new[] { .0004 * size, .0010 * size, .0011 * size, .0006 * size }, line, q => 1, 4); }
+                int from = m.Count; double wide = .030 * size; Flesh(m, Leg, C(x * s - wide, -cell * .6, a - cell), C(x * s + wide, top + cell * .6, c + cell), cell, (p, n) => shin(p[1]), (p, n) => .84 + .16 * Ease(0, .035, p[1])); for (int k = from; k < m.Count; k++) if (m.Pos[k * 3 + 1] < .0022) m.Pos[k * 3 + 1] = 0;
+                foreach (int t in new[] { -1, 1 }) { var at = new double[4][]; for (int k = 0; k < 4; k++) at[k] = Skin(Leg, C(x * s + t * .0046 * size, .0080 * size, z + .0150 * size), C(t * .10, 1.25 - .55 * k, .45 + .30 * k)); at[3][1] = Math.Max(at[3][1], .0014 * size); m.Stick(at, new[] { .0004 * size, .0010 * size, .0011 * size, .0006 * size }, line, q => 1, 4); }
             }
         }
         // round eyes with a lid over each, laid on the skin; slit: the pupil of a cat, 0 = a dark eye
@@ -47,7 +47,7 @@ namespace TerraMir.Core
             {
                 double x = Math.Abs(p[0]); if (p[1] < .040) return Leggy(p[1]);
                 if (p[2] > .030 && p[1] > .100) { double front = p[2] - .10 * (p[1] - .120); var c = Mix(coat, pale, Math.Max(Ease(.086, .094, front) * Ease(.137, .127, p[1]), Ease(.2, .7, -n[1]))); double brows = Ease(.146, .152, p[1]) * Ease(.0, .5, Math.Cos(x * 380)), sides = Ease(.024, .030, x) * Ease(.078, .070, p[2]) * .75 * Ease(-.5, 1, Math.Sin((p[1] + .45 * p[2]) * 210 + .8)) * Ease(.108, .114, p[1]); return Mix(c, dim, Math.Max(brows, sides) * Ease(.106, .096, front)); }
-                double band = Ease(-.1, .8, Math.Sin(p[2] * 168 + .9 * Math.Sin(p[1] * 60) + 1.2)) * Ease(-.45, .05, n[1]) * Ease(.050, .064, p[1]); return Mix(Mix(coat, pale, Ease(.2, .8, -n[1])), dim, Math.Max(band, Ease(.012, .006, x) * Ease(.7, .95, n[1])));
+                double band = Ease(-.1, .8, Math.Sin(p[2] * 168 + .9 * Math.Sin(p[1] * 60) + 1.2)) * Ease(-.45, .05, n[1]) * Ease(.050, .064, p[1]) * Math.Max(Ease(.050, .020, p[2]), Ease(.092, .076, p[1])); return Mix(Mix(coat, pale, Ease(.2, .8, -n[1])), dim, Math.Max(band, Ease(.012, .006, x) * Ease(.7, .95, n[1])));
             }
             Flesh(m, field, C(-.062, .034, -.140), C(.062, .134, .092), .0100, Coat, (p, n) => Open(field, p, n, .020, .70)); Flesh(m, field, C(-.062, .0900, .000), C(.062, .196, .130), .0072, Coat, (p, n) => Open(field, p, n, .012, .82));
             Paws(m, CatFore(), CatHind(), .0350, .0580, -.0630, .0400, .0060, .005, Leggy, .88, C(.55, .48, .44)); Peepers(m, field, C(.0150, .1370, .0700), C(.34, .06, 1), .0096, C(.60, .80, .20), .42, C(.20, .17, .16));
