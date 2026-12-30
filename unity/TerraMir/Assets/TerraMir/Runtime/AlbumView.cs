@@ -53,7 +53,7 @@ namespace TerraMir
             }
             double tx = x, ty = y, tz = z; var p = From(k, ref tx, ref ty, ref tz, size, turn);
             Lens.CopyFrom(main); Lens.targetTexture = film; Lens.aspect = 1; Lens.depthTextureMode = main.depthTextureMode; Lens.depth = main.depth - 1; Lens.fieldOfView = (float)p.Angle; Lens.nearClipPlane = p.Near ? .12f : .3f; Lens.farClipPlane = (float)p.Far; if (Mask != 0) Lens.cullingMask = Mask;
-            at = LandView.ToWorld(tx, ty, tz); was = LandView.ToWorld(x, y, z); Lens.transform.position = LandView.ToWorld(p.X, p.Y, p.Z); Lens.transform.LookAt(at); near = p.Near; dist = (at - Lens.transform.position).magnitude; sight = (float)p.Wide * .24f;
+            at = LandView.ToWorld(tx, ty, tz); was = LandView.ToWorld(x, y, z); Lens.transform.position = LandView.ToWorld(p.X, p.Y, p.Z); Lens.transform.LookAt(at); near = p.Near; dist = (at - Lens.transform.position).magnitude; sight = (float)p.Wide * .24f; low = size > 0 && size < Company.LOW ? Mathf.Max(.04f, (float)size * .5f) : 0;
             Taking = k; asked = Time.frameCount; book.Follow(k, x, y, z);       // it opens on the next frame: until then only what the main camera sees was drawn (step U769)
         }
 
@@ -72,11 +72,11 @@ namespace TerraMir
         public void Aim() { if (!Opens) return; var now = LandView.ToWorld(book.NowX, book.NowY, book.NowZ); if (now == was) return; at += now - was; was = now; Lens.transform.LookAt(at); }
 
         // step U1173: leaves before the thing are sifted out as on a walk (Shaders/Beside), for this camera only
-        static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"); float lensWas; Vector4 sightWas;
+        static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"), LeafLow = Shader.PropertyToID("_LeafLow"); float lensWas, low, lowWas; Vector4 sightWas;
         public void Sift(bool on)
         {
-            if (!near) return; if (on) { lensWas = Shader.GetGlobalFloat(LeafLens); sightWas = Shader.GetGlobalVector(LeafSight); Shader.SetGlobalFloat(LeafLens, Mathf.Min(.8f, dist * .45f)); Shader.SetGlobalVector(LeafSight, new Vector4(at.x, at.y, at.z, sight)); }
-            else { Shader.SetGlobalFloat(LeafLens, lensWas); Shader.SetGlobalVector(LeafSight, sightWas); }
+            if (!near) return; if (on) { lensWas = Shader.GetGlobalFloat(LeafLens); sightWas = Shader.GetGlobalVector(LeafSight); lowWas = Shader.GetGlobalFloat(LeafLow); Shader.SetGlobalFloat(LeafLow, low); Shader.SetGlobalFloat(LeafLens, Mathf.Min(.8f, dist * .45f)); Shader.SetGlobalVector(LeafSight, new Vector4(at.x, at.y, at.z, sight)); }
+            else { Shader.SetGlobalFloat(LeafLens, lensWas); Shader.SetGlobalVector(LeafSight, sightWas); Shader.SetGlobalFloat(LeafLow, lowWas); }
         }
 
         void LateUpdate()

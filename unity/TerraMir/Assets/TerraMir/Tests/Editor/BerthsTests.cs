@@ -58,17 +58,18 @@ namespace TerraMir.Tests
             var land = Valley(455); int c = -1;      // a level cell above a step down to the east
             for (int q = 0; q < land.N && c < 0; q++) { int i = q % land.W, j = q / land.W; if (i < 2 || j < 2 || i > land.W - 3 || j > land.H - 3) continue; if (land.Heights[q] >= 4 && land.Heights[q + 1] <= land.Heights[q] - 1 && land.Heights[q - 1] == land.Heights[q]) c = q; }
             Assert.GreaterOrEqual(c, 0); double x = c % land.W + .85, z = c / land.W + .5, was = land.StandY(x, z); var r = new Berths(land, 2, .4, .2);
-            for (int k = 0; k < 200; k++) { double ax = x, az = z, bx = x - .05, bz = z, up = r.At(0, ref ax, ref az, 0); r.At(1, ref bx, ref bz, 0); r.Part(DT); Assert.LessOrEqual(Math.Abs(up), .09); Assert.AreEqual(was + up, land.StandY(ax, az), 1e-9); }
+            for (int k = 0; k < 200; k++) { double ax = x, az = z, bx = x - .05, bz = z, up = r.At(0, ref ax, ref az, 0); r.At(1, ref bx, ref bz, 0); r.Part(DT); Assert.GreaterOrEqual(up, -.09); Assert.LessOrEqual(was + up, land.StandY(c % land.W + .5, z) + .09, "no higher than its terrace");      // (step U1182: back up to it, where the place itself lies on the brink)
+                Assert.AreEqual(was + up, land.StandY(ax, az), 1e-9); }
         }
 
         [Test]
         public void TheGeesePassBesideAFlowerBed()
         {
-            // step U1133: one that goes over the middle of a bed; Beds: it gives way to the flowers
+            // step U1133: one that goes over the middle of a bed; Beds: it gives way to the flowers (the level cells beside it end 1.5 away, and there it would give way to a bank too, step U1182)
             double On(bool beds, out double last)
             {
                 var land = Valley(455); var (x, z) = Level(land); land.Kerbs = new Kerbs(land); land.Obj[land.Idx((int)x, (int)z)] = Kerbs.BED; var r = new Berths(land, 1, .35, .18) { Beds = beds }; int on = 0; last = 0;
-                for (int k = 0; k < 420; k++) { double f = Math.Min(1, k / 240.0), ax = x + .05, az = z - 1.3 + f * 2.6; r.At(0, ref ax, ref az, 0, true, f < 1); r.Part(DT); if (Math.Max(Math.Abs(ax - x), Math.Abs(az - z)) < Kerbs.HALF) on++; last = Math.Abs(ax - x - .05); }
+                for (int k = 0; k < 420; k++) { double f = Math.Min(1, k / 240.0), ax = x + .05, az = z - 1.05 + f * 2.1; r.At(0, ref ax, ref az, 0, true, f < 1); r.Part(DT); if (Math.Max(Math.Abs(ax - x), Math.Abs(az - z)) < Kerbs.HALF) on++; last = Math.Abs(ax - x - .05); }
                 return on / 240.0;
             }
             Assert.Greater(On(false, out _), .2); Assert.AreEqual(0, On(true, out double off), 1e-9); Assert.Less(off, .06, "back on its way");

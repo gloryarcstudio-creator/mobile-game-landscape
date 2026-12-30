@@ -24,6 +24,16 @@ static class Pick
             }
             foreach (var kv in worst.Where(w => w.Value.n > 0).OrderByDescending(w => w.Value.gap).Take(60)) Console.WriteLine($"HANG {kv.Key}: {kv.Value.n} of {kv.Value.all}, {kv.Value.gap:0.00} at {kv.Value.at}");
         }
+        // SUNK=.1 (step U1182): the animals of which so great a part lies in the earth (in a bank they stand at the foot of), the worst first
+        if (float.TryParse(Environment.GetEnvironmentVariable("SUNK"), NumberStyles.Float, CultureInfo.InvariantCulture, out float part) && TerraMir.Carpets.Ground is { } earth)
+        {
+            var sunk = new List<(float part, string what)>(); int all = 0; foreach (var q in Rec.Draws)
+            {
+                if (q.mesh?.V == null || q.mesh.V.Length == 0 || q.mat.renderQueue >= 3000 || q.mesh.name == null || !q.mesh.name.StartsWith("Building ") || !TerraMir.Core.Herds.Is(q.mesh.name.Substring(9))) continue; int step = Math.Max(1, q.mesh.V.Length / 160);
+                for (int k = 0; k < q.n; k++) { int n = 0, under = 0; for (int i = 0; i < q.mesh.V.Length; i += step) { var p = q.at[k].MultiplyPoint3x4(q.mesh.V[i]); n++; if (earth(p.x, -p.z) > p.y + .04) under++; } all++; float share = under / (float)n; if (share >= part) { var land = Engine.All.OfType<TerraMir.LandView>().First().Land; double x = q.at[k].m03, z = -q.at[k].m23; TerraMir.Core.TerraMath.Unwarp(x, z, out double gx, out double gz); int i = (int)gx, j = (int)gz; var fw = q.at[k].MultiplyVector(new Vector3(0, 0, -1)); double away = TerraMir.Core.Bankside.Away(land, x, z, Math.Atan2(fw.x, -fw.z), .12, .16, out double ox, out double oz); string round = string.Join("/", Enumerable.Range(-1, 3).Select(v => string.Join("", Enumerable.Range(-1, 3).Select(u => land.Heights[land.Idx(i + u, j + v)])))); sunk.Add((share, $"{q.mesh.name.Substring(9)} at {x:0.00},{z:0.00}, {q.at[k].m13:0.00} high (ground {earth((float)x, (float)z):0.00}; on the map {gx:0.00},{gz:0.00}, levels {round}, away {away:0.00}: {ox:0.00},{oz:0.00})")); } }
+            }
+            Console.WriteLine($"SUNK: {sunk.Count} of {all}"); foreach (var (far, what) in sunk.OrderByDescending(w => w.part).Take(60)) Console.WriteLine($"  {far * 100:0}% {what}");
+        }
         string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
         foreach (var at in say.Split(';'))
         {

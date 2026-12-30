@@ -1,6 +1,6 @@
 // Step U1016: how a corner of the lawn stands, for Lawn.shader and for LawnLeaves.shader (LEAVES: some of its faces are cards with a picture on them, whose place in it is in the second coordinates).
 // The shader says first what its Input holds: the colour, green, flower, and with LEAVES the card.
-float _Breeze, _Grow, _Spreads; float4 _Near, _Close, _SpreadAt[12], _SpreadBy[12], _PartAt[12], _PartBy[12], _LeafSight; float _Parts;
+float _Breeze, _Grow, _Spreads; float4 _Near, _Close, _SpreadAt[12], _SpreadBy[12], _PartAt[12], _PartBy[12], _LeafSight; float _Parts, _LeafLow;
 void vert(inout appdata_full v, out Input o)
 {
     UNITY_INITIALIZE_OUTPUT(Input, o);
@@ -20,10 +20,11 @@ void vert(inout appdata_full v, out Input o)
         float off2 = length(out2), press = _PartBy[q].w * (1 - smoothstep(_PartBy[q].y, _PartBy[q].y + .36, off2)); aside += press * out2 / max(off2, .001); low = max(low, press);
     }
     tall *= 1 - .80 * low;
-    if (big > .5 && _LeafSight.w > 0)
+    // step U1182: before a cat or a hedgehog small flowers bow as well, a buttercup hid its whole face; _LeafLow: half the height of whoever is so small, or 0
+    if ((big > .5 || _LeafLow > 0) && _LeafSight.w > 0)
     {
         float3 to = _LeafSight.xyz - _WorldSpaceCameraPos; float way = max(.01, length(to.xz)), at = dot(root.xz - _WorldSpaceCameraPos.xz, to.xz) / way, off3 = abs((root.x - _WorldSpaceCameraPos.x) * to.z - (root.z - _WorldSpaceCameraPos.z) * to.x) / way;
-        float under = _WorldSpaceCameraPos.y + to.y * at / way - .16 - root.y; tall *= lerp(clamp(under / .75, .22, 1), 1, max(smoothstep(.60, 1.15, off3 / _LeafSight.w), step(way, at)));
+        float under = _WorldSpaceCameraPos.y + to.y * at / way - (_LeafLow > 0 ? _LeafLow : .16) - root.y; tall *= lerp(big > .5 ? clamp(under / .75, .22, 1) : clamp(under / .32, .30, 1), 1, max(smoothstep(.60, 1.15, off3 / _LeafSight.w), step(way, at)));
     }
     // steps U1148 and U1149: a flower's head (.0125) and a blade or a stalk (.0035) stand twice, the finer one close by: _Close: how near the finer heads are seen, whether these are they, how near the finer blades
     float kind = frac(v.texcoord.w); kind -= .05 * step(.049, kind); float reach = abs(kind - .0125) < .006 ? _Close.x : abs(kind - .0035) < .002 ? _Close.z : -1; if (reach >= 0 && (far < reach) != (_Close.y > .5)) tall = 0;

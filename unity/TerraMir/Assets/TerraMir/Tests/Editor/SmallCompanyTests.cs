@@ -30,6 +30,12 @@ namespace TerraMir.Tests
             var c = With(.1); c.Set(3, 2.05, 4, .6, 2, 0, 0, .1); double far = c.Dist; c.Set(3, 2.05, 4, .3, 2, 0, 0, .1); Assert.AreEqual(far, c.Dist, 1e-9); var page = With(.6, false); page.Set(3, 2.05, 4, .3, 2, 0, 0, .1); Assert.AreEqual(.3, page.Size, 1e-9);
         }
 
+        [Test]
+        public void FlowersLeanAsideBeforeASmallOne()      // step U1182
+        {
+            foreach (double size in new[] { .1, .3, .6 }) Assert.AreEqual(Math.Max(.04, size / 2), With(size).Low, 1e-9); Assert.AreEqual(0, With(.8).Low, "a large one is seen over them"); var bird = new Company { Snug = true }; bird.Set(3, 9, 4, .3, 2, 0, 0, 0); Assert.AreEqual(0, bird.Low, "nor before one that sits high up");
+        }
+
         [TestCase("Кузнечики", true)] [TestCase("Кошка и бабочка", false)] [TestCase("Кошка с котятами", false)] [TestCase("Уж на валуне", true)]
         public void OneOfTwoIsNotLookedAtAlone(string name, bool alone) => Assert.AreEqual(alone, Company.Alone(name));
 

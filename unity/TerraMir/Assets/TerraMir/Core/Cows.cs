@@ -34,7 +34,7 @@ namespace TerraMir.Core
         public int Moos;                      // cowMoos
         // drawn: x, y, z, turn, head tilt, the tail's swish
         public const double BODY = .3;        // step U1133: how far it reaches from its middle (Grazing)
-        public int Shown;
+        public int Shown; public readonly Cow[] Shows = new Cow[N];      // step U1182: whose place At holds
         public readonly double[][] At = { new double[6], new double[6], new double[6], new double[6] };
         readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Flock flock;
 
@@ -134,7 +134,7 @@ namespace TerraMir.Core
                     if ((Eve != null ? Eve() : 0) < .75 && h.Milk != 1 && TerraMath.JsHypot(h.X - CamX(), h.Z - CamZ()) < 15) Low(h);
                 }
                 h.Tl += ((h.Moo > 0 ? -.16 : graze * .14) - h.Tl) * Math.Min(1, dt * 3);
-                var A = At[n++];
+                Shows[n] = h; var A = At[n++];
                 A[0] = h.X + TerraMath.Wdx(h.X, h.Z); A[1] = land.Tread(h.X, h.Z) + bob; A[2] = h.Z + TerraMath.Wdz(h.X, h.Z); A[3] = h.Rot; A[4] = h.Tl;
                 A[5] = ReducedMotion ? 0 : Math.Sin(t * (graze != 0 ? 2.2 : 1.4) + h.Ph) * .35 * (.5 + .5 * Math.Max(0, Math.Sin(t * .37 + h.Ph * 2)));
             }

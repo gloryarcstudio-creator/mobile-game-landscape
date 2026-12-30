@@ -88,11 +88,12 @@ namespace TerraMir
         Company walkWith; double fitted;      // step U1178: the distance the walk was set for: the animal may turn out to be larger
         // how far the companion is, 0: no walk; step U894: then leaves keep out of the lens as well (Shaders/Foliage)
         // step U909: and no leaves hide the companion: those on the way to them, within SIGHT of a resident's middle, are sifted out
-        static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"); const float SIGHT = .46f;
+        static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"), LeafLow = Shader.PropertyToID("_LeafLow"); const float SIGHT = .46f;
         void Beside(float far)
         {
             if (far <= 0 && Draws.Beside <= 0) return; Draws.Beside = far; Shader.SetGlobalFloat(LeafLens, walkWith == null ? Mathf.Min(.8f, far * .45f) : Mathf.Clamp(far * .8f, 0, 1.6f));      // step U916: beside an animal the camera stands low among the twigs of a spruce, two steps from it: nothing of them is left up to there
             var mid = far > 0 ? LandView.ToWorld(Walk.X, Walk.Y - (walkWith == null ? Stroll.WAIST : 0), Walk.Z) : Vector3.zero; Shader.SetGlobalVector(LeafSight, new Vector4(mid.x, mid.y, mid.z, far > 0 ? SIGHT * (walkWith == null ? 1 : (float)(walkWith.Dist / Stroll.DIST)) : 0));
+            Shader.SetGlobalFloat(LeafLow, far > 0 && walkWith != null ? (float)walkWith.Low : 0);      // step U1182
             Draws.Sight = new Vector4(mid.x, mid.y, mid.z, far > 0 && walkWith == null ? SIGHT : 0);      // step U1005: an animal is large itself, nothing of it may become a ghost
         }
         // step U1091: a post right beside the lens is drawn no more while the camera glides past it
