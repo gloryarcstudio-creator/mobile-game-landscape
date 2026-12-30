@@ -16,6 +16,8 @@ namespace TerraMir.Core
         {
             readonly double ax, ay, az, bx, by, bz, r, s, l2, rr, a2, il2;
             public Sinew(double x, double y, double z, double r, double u, double v, double w, double s) { ax = x; ay = y; az = z; bx = u - x; by = v - y; bz = w - z; this.r = r; this.s = s; l2 = bx * bx + by * by + bz * bz; rr = r - s; a2 = l2 - rr * rr; il2 = l2 > 1e-12 ? 1 / l2 : 0; }
+            // how far back and how far forward it reaches below this height
+            public void Reach(double top, ref double back, ref double front) { for (int e = 0; e < 2; e++) { double y = ay + by * e, z = az + bz * e, g = r + (s - r) * e; if (y - g > top) continue; back = Math.Min(back, z - g); front = Math.Max(front, z + g); } }
             public double Far(double x, double y, double z)
             {
                 double px = x - ax, py = y - ay, pz = z - az; if (a2 <= 1e-12) return Math.Min(Math.Sqrt(px * px + py * py + pz * pz) - r, Math.Sqrt((px - bx) * (px - bx) + (py - by) * (py - by) + (pz - bz) * (pz - bz)) - s);

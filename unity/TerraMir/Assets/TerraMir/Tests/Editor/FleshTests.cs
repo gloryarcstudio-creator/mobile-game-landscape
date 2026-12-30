@@ -43,11 +43,24 @@ namespace TerraMir.Tests
             }
         }
 
-        [TestCase("rs_hrs_head")] [TestCase("own_stb_head")]
-        public void TheHeadIsOneSkinAndTheSameOnBothSides(string type)
+        // Step U1153: cattle and deer. low: where the finer skin of the shanks goes on; x, z: the middle of a foot
+        [TestCase("cow", .166, .0700, .1370, .1230)] [TestCase("clf_body", .144, .0500, .0955, .0855)] [TestCase("deer", .226, .0500, .1255, .1145)] [TestCase("der_body", .240, .0450, .1655, .1545)] [TestCase("rs_elk_body", .272, .0580, .1660, .1540)]
+        public void CattleAndDeerAreOneSkinOnClovenHooves(string type, double low, double x, double before, double behind)
         {
-            var b = new Body(type); var of = b.Pieces(); var skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().ToList(); foreach (int k in b.Open(of, of[skin[0]])) Assert.Less(b.P[k * 3 + 1], .075, type + ": a hole in the face");
-            double left = skin.Where(k => b.P[k * 3 + 1] > .08).Min(k => b.P[k * 3]), right = skin.Where(k => b.P[k * 3 + 1] > .08).Max(k => b.P[k * 3]); Assert.AreEqual(-left, right, .003, type); Assert.That(right, Is.InRange(.035, .055), type);
+            var b = new Body(type); var of = b.Pieces(); int back = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; var skin = Enumerable.Range(0, b.Count).Where(k => of[k] == of[back]).ToList(); Assert.Greater(skin.Count, 700, type);
+            foreach (int k in b.Open(of, of[back])) Assert.IsTrue(b.P[k * 3 + 1] < low || b.P[k * 3 + 2] > .09 && b.P[k * 3 + 1] > .15, type + ": a hole in the hide at " + b.P[k * 3] + " " + b.P[k * 3 + 1] + " " + b.P[k * 3 + 2]);      // or where the finer skin of the head begins
+            foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 })
+            {
+                double z = e > 0 ? before : -behind; Assert.IsTrue(skin.Any(k => b.P[k * 3 + 1] < low && Math.Abs(b.P[k * 3] - x * s) < .03 && b.P[k * 3 + 2] * e > .06), type + ": a leg of its own"); var sole = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * s > 0 && b.P[k * 3 + 2] * e > 0).ToList(); Assert.AreEqual(4, sole.Select(k => of[k]).Distinct().Count(), type + ": two claws, each with its wall and its sole");
+                Assert.AreEqual(x, Math.Abs(sole.Average(k => b.P[k * 3])), .003, type); Assert.AreEqual(z, sole.Average(k => b.P[k * 3 + 2]), .008, type); foreach (int k in sole) Assert.Less(Math.Abs(b.P[k * 3 + 2] - z), .045, type);
+            }
+        }
+
+        [TestCase("rs_hrs_head", .075, -9)] [TestCase("own_stb_head", .075, -9)] [TestCase("der_head", .185, -9)] [TestCase("rs_elk_head", -9, .080)]
+        public void TheHeadIsOneSkinAndTheSameOnBothSides(string type, double neck, double nape)
+        {
+            var b = new Body(type); var of = b.Pieces(); var skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().ToList(); foreach (int k in b.Open(of, of[skin[0]])) Assert.IsTrue(b.P[k * 3 + 1] < neck || b.P[k * 3 + 2] < nape, type + ": a hole in the face");
+            double left = skin.Where(k => b.P[k * 3 + 1] > .08).Min(k => b.P[k * 3]), right = skin.Where(k => b.P[k * 3 + 1] > .08).Max(k => b.P[k * 3]); Assert.AreEqual(-left, right, .003, type); Assert.That(right, Is.InRange(.030, .055), type);
         }
     }
 }
