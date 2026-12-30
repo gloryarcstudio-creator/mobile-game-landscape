@@ -2680,9 +2680,11 @@ namespace TerraMir
             {
                 var m = sv.MotherAt;
                 mm = Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)m[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)m[5]);
-                Draws.One(owlMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                if (owlEyeMesh != null) Draws.One(owlEyeMesh, mm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
-                if (sv.WingOn)
+                bool air = sv.WingOn && Found("own_owl_fly", out var _);
+                if (!air) Draws.One(owlMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (!air && owlEyeMesh != null) Draws.One(owlEyeMesh, mm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                if (air) { double beat = Owl.Flap(Time.time, 0, out double reach); Winged(mm, beat, reach); mm *= Matrix4x4.Translate(new Vector3(0, (float)Herds.OWLHEAD[1], -(float)Herds.OWLHEAD[2])); }   // the prey stays in its beak
+                else if (sv.WingOn)
                 {
                     var root = mm * Matrix4x4.Translate(new Vector3(0, .14f, 0));
                     var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)sv.WingA * Mathf.Rad2Deg, Vector3.forward));
@@ -9914,6 +9916,15 @@ namespace TerraMir
             Draws.Instanced(batMesh, 0, mat, batM, n, null, ShadowCastingMode.Off, true);
         }
 
+        // step U1168: an owl in the air: the body that lies, its two wings turned about the shoulder, the shining eyes in its face
+        void Winged(Matrix4x4 at, double wing, double reach)
+        {
+            if (!Found("own_owl_fly", out var body) || !Found("own_owl_wing", out var spread)) return;
+            Draws.One(body, at, mat, 0, null, 0, null, ShadowCastingMode.On, true); double[] o = Herds.OWLWING, h = Herds.OWLHEAD;
+            for (int k = 1; k >= -1; k -= 2) Draws.One(spread, at * Matrix4x4.Scale(new Vector3(k, 1, 1)) * Matrix4x4.TRS(new Vector3((float)o[0], (float)o[1], -(float)o[2]), Quaternion.AngleAxis((float)wing * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(((float)reach - 1) * 110, Vector3.up), new Vector3((float)reach, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (owlEyeMesh != null) Draws.One(owlEyeMesh, at * Matrix4x4.Translate(new Vector3((float)h[0], (float)h[1], -(float)h[2])), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
         // updateOwl's drawing: owlD in YXZ order (look about y, then pitch about x), the body 1.3 times the size and its wings'
         // beat in scale x while it flies, casting a shadow; the eyes on the same place, unlit
         void Hoot()
@@ -9925,6 +9936,7 @@ namespace TerraMir
             var at = LandView.ToWorld(owl.X, owl.Y, owl.Z);
             var q = Quaternion.AngleAxis(-(float)owl.Look * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)owl.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Owl.SCALE;
+            if (owl.St == "fly" && Found("own_owl_fly", out var _)) { Winged(Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)owl.Look * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)owl.Tilt * Mathf.Rad2Deg, Vector3.right), Vector3.one * s), owl.Wing, owl.Reach); return; }
             Draws.One(owlMesh, Matrix4x4.TRS(at, q, new Vector3((float)owl.Sx, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (owlEyeMesh != null) Draws.One(owlEyeMesh, Matrix4x4.TRS(at, q, Vector3.one * s), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }

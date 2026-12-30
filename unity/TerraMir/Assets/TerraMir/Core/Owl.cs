@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public int Hoots;                        // owlHoots
         public bool Shown;                       // owlMesh.count
         public double Pitch, Look, Sx;           // this frame's rotation (x, then y in YXZ order) and the body's scale x
+        public double Tilt, Wing, Reach = 1;     // step U1168: nose up, the right wing's angle (up), how far the wings are spread: Runtime/HenView draws a flying owl with them
         readonly LandShape land; readonly Lands lands; readonly Folk folk;
         readonly List<int> L = new List<int>();
 
@@ -69,6 +70,21 @@ namespace TerraMir.Core
             C = to; St = "fly"; U = 0; Yaw = Math.Atan2(Tx - Fx, Tz - Fz);
         }
 
+        // step U1168: how it holds itself in flight: strong beats as it leaves, a few beats and a glide on the way, upright with the wings held high and forward before it sits down
+        void Beat(double t, out double tilt, out double wing, out double reach)
+        {
+            double u = Math.Min(1, U), slope = (6 * u * (1 - u)), dx = Tx - Fx, dz = Tz - Fz, d = Math.Sqrt(dx * dx + dz * dz), along = Math.Max(.4, slope * d), climb = slope * (Ty - Fy) + Math.PI * Math.Cos(Math.PI * u) * Math.Min(1.2, (d + Math.Abs(Ty - Fy)) * .15);
+            double start = Step(.16, 0, u), end = C >= 0 ? Step(.84, .97, u) : 0, glide = Step(.15, .55, Math.Sin(t * 1.15)) * (1 - start) * (1 - end);
+            tilt = Math.Max(-.45, Math.Min(.45, Math.Atan2(climb, along) * .7)) * (1 - end) + .95 * end;
+            wing = Flap(t, glide, out reach) * (1 - .35 * end) + .30 * end;
+        }
+        static double Step(double a, double b, double x) { x = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+        // a beat: down fast, up more slowly with the wings a little drawn in; glide 1: held out still, a little above the back
+        public static double Flap(double t, double glide, out double reach)
+        {
+            double w = t * 11, s = Math.Sin(w + .45 * Math.Sin(w)), up = Math.Max(0, Math.Cos(w)); reach = 1 - .16 * up * (1 - glide); return (.08 + .72 * s) * (1 - glide) + (.13 + .03 * Math.Sin(t * 2.3)) * glide;
+        }
+
         // updateOwl(dt, t)
         public void Update(double dt, double t)
         {
@@ -108,6 +124,7 @@ namespace TerraMir.Core
                     else { St = "off"; Shown = false; return; }
                 }
             }
+            if (St == "fly") Beat(t, out Tilt, out Wing, out Reach);
             Look = St == "sit" ? Yaw + Math.Sin(t * .35) * .9 + (Math.Sin(t * .13) > .92 ? 2.4 : 0) : Yaw;
             Pitch = pitch; Sx = (St == "fly" ? flap * 1.6 : 1) * SCALE; Shown = true;
         }

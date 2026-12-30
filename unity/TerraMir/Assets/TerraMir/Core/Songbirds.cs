@@ -123,18 +123,6 @@ namespace TerraMir.Core
         }
 
         // the owl: a great round head with a pale face
-        static void Owl(Sculpt m)
-        {
-            double[] brown = C(.260, .165, .085), dark = C(.105, .062, .032), pale = C(.60, .47, .29), face = C(.76, .64, .43); var h = new Hide(new[,] { { -.006, -.008, .034, .034, .036 }, { -.004, .018, .0620, .058, .060 }, { .000, .070, .0745, .070, .071 }, { .000, .115, .0690, .066, .067 }, { .000, .150, .0540, .054, .053 }, { .000, .172, .046, .046, .044 } });
-            double[] In(double u, double w) { double s = Math.Sin(w); var c = Mix(brown, pale, Ease(.05, .45, -s)); return Sculpt.Dice(Math.Round(u * 4), Math.Round(w * 5)) > .66 ? Mix(c, dark, .8) : c; } h.Draw(m, 18, 2, In); Tiles(m, h, .4, 4.9, 0, 2 * Math.PI, 10, 15, In, (u, w) => Lit(In(u, w), 1.25), 1.9, .08, 1021);
-            var hd = new Hide(new[,] { { -.056, .200, .018, .018, .018 }, { -.042, .200, .0440, .042, .042 }, { -.006, .200, .0590, .055, .055 }, { .022, .199, .0540, .050, .050 }, { .038, .198, .0400, .038, .038 }, { .046, .197, .0200, .020, .020 } }); hd.Draw(m, 20, 3, (u, w) => u > 2.75 ? face : In(u, w)); Tiles(m, hd, .4, 2.7, 0, 2 * Math.PI, 5, 15, In, (u, w) => Lit(In(u, w), 1.25), 1.9, .08, 1023);
-            // the rays of the face about each eye, a dark brow between them
-            foreach (int s in new[] { -1, 1 }) { for (int k = 0; k < 16; k++) { double a = 2 * Math.PI * k / 16; var d = C(Math.Cos(a), Math.Sin(a), -.42); Lock(m, C(.0235 * s + Math.Cos(a) * .010, .203 + Math.Sin(a) * .010, .0425), Sculpt.Unit(d), C(0, 0, 1), .023, .0046, k % 2 == 0 ? face : C(.60, .46, .27), 1.02, 0); } for (int k = 0; k < 6; k++) Lock(m, C(.004 * s + .0060 * k * s, .216 + .0050 * k, .044 - .0032 * k), Sculpt.Unit(C(s * .85, .60, -.35)), C(0, .2, 1), .022, .0042, dark, 1.2, 0, true); for (int k = 0; k < 7; k++) Lock(m, C((.030 + .0024 * (k - 3)) * s, .240, .002 + .002 * (k % 2)), Sculpt.Unit(C(s * (.30 + .07 * (k - 3)), 1, -.05)), C(0, 0, 1), .044 - .004 * Math.Abs(k - 3), .0056, k % 2 == 0 ? dark : brown, 1.1, 0, true); }
-            m.Stick(new[] { C(0, .198, .045), C(0, .190, .057), C(0, .178, .056) }, new[] { .0072, .0056, .0010 }, C(.60, .38, .07), t => 1 - .3 * t, 7);
-            var b = new Bird { Y = .085, W = .074, H = .062, Wing = C(.200, .120, .058), Edge = C(.46, .33, .18) }; foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 6; k++) { double t = k / 5.0; var at = Fowl.Bow(C((.070 - .014 * t) * s, .136, .022 - .040 * t), C((.083 - .012 * t) * s, .078, .010 - .046 * t), C((.054 - .012 * t) * s, .002 + .010 * t, -.022 - .030 * t), 5); var g = Sculpt.Unit(C(s, 0, .30 - .9 * t)); var way = Sculpt.Unit(Rounding.Cross(g, C(0, -1, 0))); if (Rounding.Dot(Rounding.Cross(way, C(0, -1, 0)), g) < 0) way = C(-way[0], -way[1], -way[2]); Quill(m, at, way, .0135, u => Math.Sin(u * 20 + k) > .45 ? b.Edge : b.Wing, .8, 1.15, false); }
-            foreach (int s in new[] { -1, 1 }) for (int k = -1; k <= 1; k++) m.Stick(new[] { C(.024 * s, .002, .036), C((.024 + .008 * k) * s, -.006, .054), C((.024 + .009 * k) * s, -.013, .060) }, new[] { .0074, .0052, .0010 }, C(.52, .40, .24), t => 1 - .6 * t, 5);
-        }
-
         // ---- the young in their down
         static void Cygnet(Sculpt m)
         {

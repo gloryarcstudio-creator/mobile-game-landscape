@@ -16,12 +16,16 @@ Shader "TerraMir/Heaven"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "Comet.cginc"
 
             sampler2D _MainTex;
             float4 _Low, _High, _Glow, _Lit, _Dim, _Disc;   // linear; _Glow.w how strong it is; _Disc.w how much of the sun or the moon there is
             float4 _Way, _Bite;                              // to the sun or the moon; w: 0 the sun, 1 the moon. _Bite: how far aside of the moon the dark disc lies that makes it a sickle
             float4 _Cover;                                   // from which depth on a point is cloud, over how much more it grows dense, how much there is of the thin clouds, how far the clouds have gone round
+
+            float4 _Comet, _CometTail;                       // step U1168: the way to its head; w: how bright. Which way its tail goes from there; w: how long it is (radians)
 
             struct appdata { float4 vertex : POSITION; float4 texcoord : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float3 way : TEXCOORD0; float3 at : TEXCOORD1; };
@@ -52,6 +56,11 @@ Shader "TerraMir/Heaven"
 
                 float3 c = tex2D(_MainTex, float2(i.at.x, clamp(i.at.y, .004, .996))).rgb;
                 float thin = c.b * _Cover.z * i.at.z; sky = lerp(sky, _Lit.rgb, thin * .55);
+                UNITY_BRANCH if (_Comet.w > 0)                                                                    // the comet: the clouds go before it (Comet.cginc)
+                {
+                    float3 far = way - _Comet.xyz; float3 side = cross(_Comet.xyz, _CometTail.xyz);
+                    sky += CometLight(dot(far, _CometTail.xyz) / _CometTail.w, dot(far, side) / _CometTail.w, length(far)) * _Comet.w * (1 - thin * .7) * saturate(up * 14);
+                }
                 float cloud = smoothstep(_Cover.x, _Cover.x + _Cover.y, c.r) * i.at.z;
                 float3 col = lerp(_Dim.rgb, _Lit.rgb, c.g); col = lerp(col, _Low.rgb, exp(-up * 11) * .62);
                 col += _Disc.rgb * _Disc.w * halo * .25 * (1 - _Way.w);

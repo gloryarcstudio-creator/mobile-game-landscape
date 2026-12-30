@@ -96,62 +96,10 @@ namespace TerraMir.Core
         static readonly double[] CMLSAND = { .50, .295, .125 }, CMLWOOL = { .215, .108, .042 }, CMLPALE = { .66, .46, .255 }, CMLPAD = { .20, .125, .070 }, TASSEL = { .82, .58, .13 };
 
         static Hide CamelHide() => new Hide(new[,] { { -.205, .478, .016, .020, .028 }, { -.187, .478, .050, .050, .060 }, { -.140, .474, .076, .064, .082 }, { -.070, .468, .090, .068, .092 }, { 0, .465, .095, .068, .098 }, { .070, .468, .090, .072, .100 }, { .135, .476, .074, .074, .094 }, { .172, .486, .052, .058, .068 }, { .194, .490, .026, .030, .038 } });
-        static void Camel(Sculpt m, double hump)
-        {
-            var h = CamelHide(); h.Draw(m, 20, 3, (u, w) => { double s = Math.Sin(w); var c = Mix(CMLSAND, CMLPALE, .55 * Ease(.35, .95, -s)); c = Mix(c, CMLWOOL, .30 * Ease(.55, 1, s)); return Mix(c, CMLWOOL, .55 * Ease(6.2, 7.6, u) * Ease(.5, -.4, s)); });
-            // the humps lean a little, each its own way, with dark wool on their tops
-            foreach (int f in new[] { -1, 1 })
-            {
-                double z0 = f < 0 ? -.103 : .082; int from = m.Count;
-                Turn(m, new[,] { { .064, .510 }, { .067, .532 }, { .062, .532 + .030 * hump }, { .049, .532 + .066 * hump }, { .034, .532 + .096 * hump }, { .018, .532 + .116 * hump }, { 0, .532 + .123 * hump } }, 18, (k, w) => Mix(Mix(CMLSAND, CMLWOOL, .25), CMLWOOL, Ease(1, 4.2, k) * .92), (k, w) => 1 + .05 * Math.Sin(w * 3 + k), 1.02);
-                for (int k = from; k < m.Count; k++) { double up = Math.Max(0, m.Pos[k * 3 + 1] - .53); m.Pos[k * 3 + 2] += z0 + up * .16 * f; m.Pos[k * 3] += up * (f < 0 ? .16 : -.12); }
-                for (int k = 0; k < 34; k++) { double w = k * 2.4, q = Sculpt.Dice(k, 9710 + f), y = .532 + (.055 + .066 * q) * hump, r = .056 * (1 - q * .72), up = y - .53; var g = Sculpt.Unit(C(Math.Cos(w), .45, Math.Sin(w))); Lock(m, C(Math.Cos(w) * r + up * (f < 0 ? .16 : -.12), y, Math.Sin(w) * r + z0 + up * .16 * f), Sculpt.Unit(C(g[0] * .55, -.75, g[2] * .55)), g, .026 + .012 * Sculpt.Dice(k, 9713), .0080, Mix(CMLSAND, CMLWOOL, .55 + .45 * q), .80 + .5 * Sculpt.Dice(k, 9714), .12); }
-            }
-            // wool under the breast and along the belly, a thin tail with a tuft
-            Fur(m, h, 5.4, 7.6, -1.9, -1.2, 26, .044, .0085, (u, w) => CMLWOOL, 9720, .25); Fur(m, h, 5.6, 7.6, -.6, .5, 16, .036, .0080, (u, w) => Mix(CMLSAND, CMLWOOL, .7), 9725, .5); Fur(m, h, 5.6, 7.6, Math.PI - .5, Math.PI + .6, 16, .036, .0080, (u, w) => Mix(CMLSAND, CMLWOOL, .7), 9730, .5);
-            m.Stick(new[] { C(0, .505, -.194), C(0, .470, -.216), C(.004, .410, -.222), C(.006, .360, -.218) }, new[] { .0110, .0085, .0065, .0060 }, CMLSAND, t => 1, 7); for (int k = 0; k < 10; k++) { double w = k * 2.4; var g = C(Math.Cos(w), 0, Math.Sin(w)); Lock(m, C(.006 + g[0] * .004, .372, -.218 + g[2] * .004), Sculpt.Unit(C(g[0] * .16, -1, g[2] * .16)), g, .046, .0065, CMLWOOL, .8 + .5 * Sculpt.Dice(k, 9736), .05, true); }
-        }
-        static void CamelBody(Sculpt m) => Camel(m, 1);
-        static void CamelCalf(Sculpt m) => Camel(m, .62);
-        // the neck goes down and forward from the breast and then up to the head, which it carries level; under it hangs the mane
-        static void CamelHeads(Sculpt m, bool calf)
-        {
-            var neck = new Hide(new[,] { { -.050, .008, .040, .052, .060 }, { -.010, .000, .049, .054, .064 }, { .040, -.008, .047, .046, .058 }, { .085, .006, .040, .037, .048 }, { .118, .046, .034, .031, .040 }, { .138, .098, .030, .028, .034 }, { .151, .150, .0275, .026, .031 }, { .165, .196, .0270, .026, .029 }, { .182, .220, .0190, .018, .020 } });
-            neck.Draw(m, 16, 3, (u, w) => { double s = Math.Sin(w); return Mix(Mix(CMLSAND, CMLWOOL, .22 * Ease(.5, 1, s)), CMLWOOL, (calf ? .35 : .85) * Ease(-.1, -.8, s) * Ease(.6, 1.6, u) * Ease(7.4, 6.2, u)); });
-            for (int k = 0; k < 58; k++) { double u = 1.2 + 5.2 * k / 57, w = -Math.PI / 2 + (Sculpt.Dice(k, 9741) - .5) * 1.5; double[] p = neck.At(u, w), g = neck.Out(u, w); Lock(m, p, Sculpt.Unit(C(g[0] * .3, -1, g[2] * .18)), g, (calf ? .020 : .046) * (.65 + .6 * Sculpt.Dice(k, 9742)), .0082, CMLWOOL, .82 + .5 * Sculpt.Dice(k, 9743), .06, true); }
-            var head = new Hide(new[,] { { .146, .222, .016, .018, .020 }, { .164, .227, .0300, .028, .032 }, { .196, .224, .0335, .028, .035 }, { .230, .211, .0275, .023, .031 }, { .264, .195, .0235, .020, .027 }, { .296, .183, .0245, .020, .026 }, { .316, .175, .0190, .015, .019 }, { .325, .171, .0110, .009, .010 } });
-            head.Draw(m, 18, 3, (u, w) => { double s = Math.Sin(w); var c = Mix(CMLSAND, CMLPALE, .6 * Ease(4.2, 5.6, u) + .35 * Ease(.3, .9, -s)); return Mix(c, CMLWOOL, .35 * Ease(.6, 1, s) * Ease(3.4, 2.2, u)); });
-            // slit nostrils, the split lip and the mouth, heavy eyelids, small ears and a tuft between them
-            foreach (int s in new[] { -1, 1 })
-            {
-                m.Stick(new[] { C(.0085 * s, .1935, .3130), C(.0125 * s, .1880, .3075) }, Even(2, .0022), C(.045, .025, .015), t => 1, 5); m.Stick(new[] { C(.0030 * s, .1625, .3235), C(.0150 * s, .1620, .3080), C(.0215 * s, .1660, .2820) }, new[] { .0016, .0019, .0012 }, C(.10, .055, .030), t => 1, 5);
-                m.Stick(new[] { C(.0265 * s, .2440, .1960), C(.0318 * s, .2430, .2080), C(.0295 * s, .2380, .2200) }, new[] { .0030, .0046, .0030 }, Mix(CMLSAND, CMLWOOL, .35), t => 1, 6);
-            }
-            Eyes(m, .0300, .2330, .2085, .0078); Ears(m, C(.0230, .2460, .1720), C(.55, .85, -.10), C(.35, .1, 1), .0340, .0125, Mix(CMLSAND, CMLWOOL, .25), C(.50, .36, .25));
-            for (int k = 0; k < 18; k++) { double w = k * 2.4, r = .015 * Math.Sqrt((k + .5) / 18); var g = Sculpt.Unit(C(Math.Cos(w), 1.4, Math.Sin(w))); Lock(m, C(Math.Cos(w) * r, .2500, .1720 + Math.Sin(w) * r), Sculpt.Unit(C(Math.Cos(w) * .7, .55, Math.Sin(w) * .7 + .15)), g, calf ? .018 : .026, .0070, CMLWOOL, .85 + .5 * Sculpt.Dice(k, 9746), .35, true); }
-            if (calf) return;
-            // the halter: round the muzzle, over the nape and along the cheeks
-            double[] strap = C(.56, .075, .045); foreach (double u in new[] { 1.05, 4.35 }) { var ring = new List<double[]>(); for (int k = 0; k <= 16; k++) { double w = 2 * Math.PI * k / 16; ring.Add(Plus(head.At(u, w), head.Out(u, w), .0022)); } m.Stick(ring, Even(17, .0036), strap, t => 1, 6); }
-            foreach (int s in new[] { -1, 1 }) { var line = new List<double[]>(); for (int k = 0; k <= 6; k++) { double u = 1.05 + 3.3 * k / 6, w = s > 0 ? -.05 : Math.PI + .05; line.Add(Plus(head.At(u, w), head.Out(u, w), .0022)); } m.Stick(line, Even(7, .0032), strap, t => 1, 5); Orb(m, Plus(head.At(4.35, s > 0 ? -.05 : Math.PI + .05), head.Out(4.35, s > 0 ? 0 : Math.PI), .004), .0050, .0050, .0050, y => TASSEL, 8, 5); }
-            // and the bell under the neck
-            m.Stick(new[] { neck.At(3.5, -Math.PI / 2), C(0, -.070, .096) }, Even(2, .0028), strap, t => 1, 5); Sized(m, C(0, -.098, .096), 1, 0, 0, q => Turn(q, new[,] { { .0120, .004 }, { .0170, 0 }, { .0160, .0050 }, { .0110, .0160 }, { .0080, .0250 }, { 0, .0290 } }, 14, (k, w) => Lit(TASSEL, .75 + .07 * k)));
-        }
-        static void CamelHead(Sculpt m) => CamelHeads(m, false);
-        static void CamelCalfHead(Sculpt m) => CamelHeads(m, true);
-
-        // the legs in two parts, each hanging from its joint: shaggy above, bare and knobbly below, on broad two-toed pads
-        static void Shank(Sculpt m, double[,] row, double toe) { Leg(m, 0, 0, row, y => Mix(Mix(CMLPALE, CMLSAND, .45), CMLSAND, Ease(-.10, .0, y)), CMLPAD); foreach (int s in new[] { -1, 1 }) Orb(m, C(.0125 * s, -.1890, toe), .0150, .0085, .0235, y => Mix(CMLSAND, CMLPAD, Ease(.7, .2, y)), 10, 6); }
-        static void CamelUpFore(Sculpt m)
-        {
-            m.Stick(new[] { C(0, .075, -.006), C(0, .040, -.002), C(0, 0, 0), C(0, -.055, .002), C(0, -.110, .002), C(0, -.160, 0), C(0, -.184, 0) }, new[] { .030, .040, .039, .031, .0235, .0195, .0200 }, CMLSAND, t => 1.02 - .06 * t, 12);
-            for (int k = 0; k < 46; k++) { double w = k * 2.4, y = .030 - .110 * Sculpt.Dice(k, 9751), r = y > 0 ? .038 : .038 + y * .13; var g = C(Math.Cos(w), .1, Math.Sin(w)); Lock(m, C(g[0] * r, y, g[2] * r), Sculpt.Unit(C(g[0] * .35, -1, g[2] * .35)), g, .034 + .016 * Sculpt.Dice(k, 9752), .0085, Mix(CMLSAND, CMLWOOL, .45 + .55 * Ease(.02, -.06, y)), .85 + .5 * Sculpt.Dice(k, 9753), .06, true); }
-        }
-        static void CamelLowFore(Sculpt m) => Shank(m, new[,] { { .014, 0, .0165 }, { .004, .001, .0215 }, { -.012, .001, .0205 }, { -.034, 0, .0150 }, { -.090, 0, .0125 }, { -.145, 0, .0130 }, { -.168, .001, .0165 }, { -.184, .004, .0190 }, { -.197, .007, .0235 } }, .0150);
-        static void CamelUpHind(Sculpt m)
-        {
-            m.Stick(new[] { C(0, .100, -.004), C(0, .060, -.002), C(0, .010, -.002), C(0, -.050, 0), C(0, -.110, .002), C(0, -.160, .001), C(0, -.184, 0) }, new[] { .036, .052, .053, .043, .031, .0240, .0215 }, CMLSAND, t => 1.02 - .05 * t, 12);
-        }
-        static void CamelLowHind(Sculpt m) => Shank(m, new[,] { { .014, 0, .0180 }, { .004, 0, .0215 }, { -.016, -.006, .0190 }, { -.046, -.016, .0165 }, { -.066, -.020, .0180 }, { -.092, -.015, .0138 }, { -.148, -.004, .0128 }, { -.168, .001, .0160 }, { -.184, .004, .0190 }, { -.197, .007, .0235 } }, .0150);
+        static void CamelBody(Sculpt m) => CamelOf(m, 1);
+        static void CamelCalf(Sculpt m) => CamelOf(m, .62);
+        static void CamelHead(Sculpt m) => CamelHeadOf(m, false);
+        static void CamelCalfHead(Sculpt m) => CamelHeadOf(m, true);
 
         // a cloth between the humps, hanging down on both sides and broader there; stripes along its edges and tassels
         static void Saddlecloth(Sculpt m, Func<double, double, double[]> colour, double low, double[] tassel)

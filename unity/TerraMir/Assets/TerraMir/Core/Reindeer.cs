@@ -107,25 +107,9 @@ namespace TerraMir.Core
     {
         static readonly double[] RDRBROWN = { .205, .140, .088 }, RDRDARK = { .088, .058, .038 }, RDRMANE = { .66, .61, .53 }, RDRPALE = { .55, .49, .41 }, RDRVELVET = { .185, .120, .070 }, RDRHOOF = { .030, .024, .020 };
 
-        static void ReindeerBody(Sculpt m)
+        // the beam and the tines of both antlers
+        static void Antlers(Sculpt m, double antlers)
         {
-            var h = new Hide(new[,] { { -.184, .376, .018, .022, .028 }, { -.166, .374, .053, .054, .060 }, { -.122, .368, .074, .068, .074 }, { -.050, .360, .082, .068, .084 }, { .030, .358, .083, .070, .088 }, { .085, .364, .077, .080, .088 }, { .128, .376, .064, .078, .080 }, { .156, .388, .046, .056, .058 }, { .172, .394, .024, .028, .032 } });
-            double[] Paint(double u, double w) { double s = Math.Sin(w); var c = Mix(RDRBROWN, RDRDARK, .7 * Ease(.35, .9, s) * Ease(1, 2.5, u)); c = Mix(c, RDRPALE, .75 * Ease(.55, .95, -s)); c = Mix(c, RDRPALE, .55 * Math.Exp(-Math.Pow((s + .28) / .16, 2)) * Ease(1.6, 2.6, u) * Ease(6, 5, u)); c = Mix(c, RDRMANE, .92 * Ease(4.2, 6.2, u)); return Mix(c, RDRMANE, Ease(1.0, .3, u) * Ease(.75, .3, s)); }
-            h.Draw(m, 20, 3, Paint);
-            // the coat hangs a little under the breast, the mane under the throat; a short white tail
-            Fur(m, h, 4.4, 7.4, -1.9, -1.2, 26, .050, .0085, (u, w) => Mix(RDRPALE, RDRMANE, Ease(5, 7, u)), 9420, .3); Fur(m, h, 5.2, 7.4, -.5, .9, 22, .040, .0085, (u, w) => RDRMANE, 9430, .5); Fur(m, h, 5.2, 7.4, Math.PI - .9, Math.PI + .5, 22, .040, .0085, (u, w) => RDRMANE, 9440, .5);
-            m.Stick(new[] { C(0, .408, -.170), C(0, .398, -.196), C(0, .366, -.204) }, new[] { .015, .015, .006 }, RDRMANE, t => 1.05, 7);
-        }
-        // neck, head and antlers, turning about the breast: the neck goes forward and only a little up, as a reindeer carries it
-        static void ReindeerHead(Sculpt m, double antlers, bool calf)
-        {
-            var neck = new Hide(new[,] { { -.050, -.020, .046, .056, .068 }, { -.010, .000, .054, .060, .078 }, { .050, .034, .048, .052, .070 }, { .110, .072, .038, .042, .054 }, { .150, .098, .031, .034, .042 }, { .172, .110, .022, .024, .030 } });
-            neck.Draw(m, 16, 3, (u, w) => Mix(Mix(RDRBROWN, RDRMANE, .92), RDRBROWN, Ease(.3, .95, Math.Sin(w)) * .6 * Ease(.3, 2.2, u) + .75 * Ease(3.6, 4.8, u)));
-            for (int k = 0; k < 40; k++) { double u = .8 + 3.6 * k / 39, w = -Math.PI / 2 + (Sculpt.Dice(k, 9451) - .5) * 1.5; double[] p = neck.At(u, w), g = neck.Out(u, w); Lock(m, p, Sculpt.Unit(C(g[0] * .25, -1, -.30)), g, (calf ? .030 : .052) * (.7 + .6 * Sculpt.Dice(k, 9452)), .0085, RDRMANE, .84 + .4 * Sculpt.Dice(k, 9453), .05, true); }
-            var head = new Hide(new[,] { { .118, .120, .020, .022, .026 }, { .138, .122, .034, .032, .042 }, { .172, .113, .0375, .032, .044 }, { .208, .094, .0310, .0265, .036 }, { .246, .071, .0255, .0235, .029 }, { .278, .052, .0260, .0245, .027 }, { .300, .040, .0220, .0200, .021 }, { .310, .034, .0125, .0110, .012 } });
-            head.Draw(m, 18, 3, (u, w) => { double s = Math.Sin(w); var c = Mix(RDRBROWN, RDRDARK, .65 * Ease(1.6, 3, u)); c = Mix(c, RDRPALE, .8 * Ease(.45, .85, -s) * Ease(4.6, 3.6, u)); return Mix(c, C(.60, .56, .50), Ease(5.0, 5.6, u) * Ease(.65, .2, s)); });
-            foreach (int s in new[] { -1, 1 }) Ball(m, .0135 * s, .0465, .3035, .0055, .0065, .0050, C(.012, .010, .009)); Eyes(m, .0345, .1235, .1800, .0080); Ears(m, C(.030, .143, .134), C(1, .28, -.42), C(.25, .1, 1), .056, .0165, RDRBROWN, C(.52, .45, .38));
-            if (antlers <= 0) { foreach (int s in new[] { -1, 1 }) Ball(m, .0165 * s, .1540, .1440, .0075, .0100, .0075, RDRVELVET); return; }
             foreach (int s in new[] { -1, 1 })
             {
                 double q = antlers; double[] V(double x, double y, double z) => C(.0165 * s + x * s * q, .148 + y * q, .142 + z * q);
@@ -142,7 +126,7 @@ namespace TerraMir.Core
         static void ReindeerCalf(Sculpt m) => ReindeerHead(m, 0, true);
         // the legs hang from their hips; dark, with a white ring over a broad hoof
         static double[] ReindeerShin(double y) => Mix(Mix(RDRDARK, RDRBROWN, Ease(-.13, .0, y)), RDRMANE, Ease(-.274, -.262, y) * Ease(-.238, -.250, y));
-        static void ReindeerFore(Sculpt m) => Leg(m, 0, 0, new[,] { { .046, 0, .008 }, { .034, .000, .030 }, { -.018, .000, .0320 }, { -.075, .001, .0225 }, { -.128, .003, .0180 }, { -.150, .004, .0190 }, { -.180, .000, .0140 }, { -.236, .000, .0130 }, { -.258, .002, .0165 }, { -.274, .006, .0165 }, { -.300, .012, .0250 } }, ReindeerShin, RDRHOOF);
-        static void ReindeerHind(Sculpt m) => Leg(m, 0, 0, new[,] { { .046, .010, .010 }, { .034, .010, .040 }, { -.022, .012, .0430 }, { -.075, .010, .0310 }, { -.118, -.008, .0205 }, { -.146, -.020, .0195 }, { -.176, -.016, .0148 }, { -.236, -.004, .0134 }, { -.260, .000, .0165 }, { -.278, .005, .0165 }, { -.305, .011, .0250 } }, ReindeerShin, RDRHOOF);
+        static void ReindeerFore(Sculpt m) => Stride(m, new[,] { { .044, 0, .0270 }, { .004, 0, .0330 }, { -.040, .001, .0285 }, { -.084, .002, .0215 }, { -.128, .003, .0180 }, { -.150, .004, .0190 }, { -.180, .000, .0142 }, { -.236, .000, .0134 }, { -.258, .002, .0165 }, { -.274, .006, .0165 }, { -.300, .012, .0250 } }, ReindeerShin, RDRHOOF, true, .92);
+        static void ReindeerHind(Sculpt m) => Stride(m, new[,] { { .040, .008, .0360 }, { .000, .011, .0430 }, { -.044, .011, .0375 }, { -.084, .006, .0285 }, { -.118, -.008, .0208 }, { -.146, -.020, .0195 }, { -.176, -.016, .0150 }, { -.236, -.004, .0136 }, { -.260, .000, .0165 }, { -.278, .005, .0165 }, { -.305, .011, .0250 } }, ReindeerShin, RDRHOOF, true, .92);
     }
 }

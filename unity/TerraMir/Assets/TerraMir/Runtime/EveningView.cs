@@ -29,7 +29,7 @@ namespace TerraMir
         Material winMat, poolMat, beamMat, lampMat, lensMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
         Mesh stmBox; Material stmBoltMat, stmGlowMat, stmSprMat;   // step U542: the storm's bolts, their glow and flash
-        Mesh cmGlow, cmTail; Material cmMat; MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
+        Mesh cmGlow, cmTail, cmStrip; Material cmMat, cmSea; static readonly int BrightId = Shader.PropertyToID("_Bright"); MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
         Mesh moonDisc, moonHalo, moonGlint; Material moonMat, moonGlowMat, moonGlintMat; MaterialPropertyBlock moonProps;   // step U545: the moon path
         readonly Matrix4x4[] moonM = new Matrix4x4[MoonPath.N]; readonly Vector4[] moonC = new Vector4[MoonPath.N];
         float winT; HeavenView heaven; bool walked;
@@ -156,6 +156,11 @@ namespace TerraMir
             Vector3 At(double nx, double ny) => sea ? OnSea(nx, ny, d) : CmRay(nx, ny, d);
             Vector3 h = At(cm.Nx, Comet.NY), fw = Cam.transform.forward; var rot = Cam.transform.rotation; var size = Vector3.one;
             if (sea) { d = (h - Cam.transform.position).magnitude; fw.y = 0; rot = Quaternion.LookRotation(Vector3.down, fw); fw = Vector3.down; size.y = 1.4f; }
+            if (sea)      // step U1168
+            {
+                if (cmSea == null) { var sh = Shader.Find("TerraMir/Comet"); if (sh != null) { cmSea = new Material(sh) { renderQueue = 3009 }; cmStrip = new Mesh { name = "Comet on the sea", vertices = new[] { new Vector3(-.3f, -.5f, 0), new Vector3(1.05f, -.5f, 0), new Vector3(-.3f, .5f, 0), new Vector3(1.05f, .5f, 0) }, triangles = new[] { 0, 2, 1, 1, 2, 3 }, bounds = new Bounds(Vector3.zero, Vector3.one * 4) }; } }
+                if (cmSea != null) { Vector3 tail = At(cm.Nx + .34 * cm.Sx, Comet.NY - .30) - h; var at = Matrix4x4.identity; at.SetColumn(0, tail); at.SetColumn(1, Vector3.Cross(tail, Vector3.up) * cm.Sx); at.SetColumn(2, Vector3.up); Vector4 o = h; o.w = 1; at.SetColumn(3, o); cmSea.SetFloat(BrightId, (float)cm.K); Draws.One(cmStrip, at, cmSea, 0, null, 0, null, ShadowCastingMode.Off, false); return; }
+            }
             cmMat.SetFloat("_ZTest", (float)(sea ? CompareFunction.LessEqual : CompareFunction.Always));
             var hc = C(Evening.Lin(Comet.HEAD)); hc.a = (float)cm.HeadOp; cmHeadP.SetVector(ColorId, hc);
             cmCoreP.SetVector(ColorId, new Vector4(1, 1, 1, (float)cm.CoreOp));
@@ -354,7 +359,7 @@ namespace TerraMir
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)(dusk ? Weather.MistNear(dist, cur, k) : Weather.FogNear(dist, cur, k)) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)(dusk ? Weather.MistFar(dist, cur, k) : Weather.FogFar(dist, cur, k)) + 45f * (1f - (float)k);
             if (Rig != null && Rig.WalkK > 0) { float a = Rig.WalkK, wet = 1 - .45f * (float)k; RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, 14 * wet, a); RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, 88 * wet, a); }      // step U875: on a walk the far shores and the sea melt into the sky
-            var way = Toward(t); if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t, way, Rig.WalkK); else if (walked) HeavenView.Leave(); walked = walk;
+            var way = Toward(t); if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t, way, Rig.WalkK, View.Comet); else if (walked) HeavenView.Leave(); walked = walk;
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
@@ -427,7 +432,7 @@ namespace TerraMir
             if (cm != null && Cam != null)
             {
                 cm.Update(Mathf.Min(Time.deltaTime, .1f), t);
-                if (cm.Vis && cmMat != null) CometDraw(cm);
+                if (cm.Vis && cmMat != null && !(walk && Rig.WalkK > .4f)) CometDraw(cm);   // step U1168: a walk has it in its sky (HeavenView); it had lain flat in the air before the camera there
             }
 
             // the lit windows and the door pools, found again once a second

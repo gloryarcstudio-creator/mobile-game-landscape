@@ -3,6 +3,8 @@
 // for 160 s: the owl flying in to a tree top, sitting, turning its head and hooting, flying on to another tree; the evening
 // gone from frame 1400 to 1700 (it flies away, then a new one comes); heavy rain from 2400 to 2700 (it flies away again): its
 // state, the owl and its eyes as three.js places them, the hoots and the chronicle.
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -402,6 +404,30 @@ namespace TerraMir.Tests
                 for (int m = 0; m < 13; m++) Assert.AreEqual(p[32 + m], v[m], 1e-9, vn[m] + at);
             }
             Assert.AreEqual(TRACE.Length, e);
+        }
+
+        // step U1168: how a flying owl is drawn: it beats its wings, glides on the way and comes down upright; the page's numbers stay (the trace above)
+        [Test]
+        public void TheOwlFliesOnItsWings()
+        {
+            double t = 80, high = -9, low = 9, still = 9, was = 0, last = 0; int flown = 0;
+            while (owl.St != "sit" && flown < 2000)
+            {
+                t += .02; flown++; owl.Update(.02, t); if (owl.St != "fly") continue;
+                Assert.IsFalse(double.IsNaN(owl.Wing) || double.IsNaN(owl.Tilt)); Assert.That(owl.Wing, Is.InRange(-.9, 1.1)); Assert.That(owl.Tilt, Is.InRange(-.5, 1.0)); Assert.That(owl.Reach, Is.InRange(.8, 1.001));
+                high = Math.Max(high, owl.Wing); low = Math.Min(low, owl.Wing); if (flown > 1 && owl.U > .2 && owl.U < .8) still = Math.Min(still, Math.Abs(owl.Wing - was)); was = owl.Wing; last = owl.Tilt;
+            }
+            Assert.AreEqual("sit", owl.St); Assert.Greater(flown, 150); Assert.Greater(high, .6, "up"); Assert.Less(low, -.45, "down"); Assert.Less(still, .004, "a glide"); Assert.Greater(last, .85, "upright before it sits down");
+        }
+
+        // its wings grow out of its body, and its head is where its eyes are drawn
+        [Test]
+        public void TheFlyingOwlIsOfOnePiece()
+        {
+            double wide = 0, near = 9, end = 0; List<double> Corners(string name) { var pos = new List<double>(); Assert.IsTrue(Herds.Shape(name, pos, new List<double>(), new List<double>(), new List<int>()), name); return pos; }
+            var body = Corners("own_owl_fly"); for (int k = 0; k < body.Count; k += 3) if (Math.Abs(body[k + 2] - Herds.OWLWING[2]) < .03) wide = Math.Max(wide, body[k]);
+            var wing = Corners("own_owl_wing"); for (int k = 0; k < wing.Count; k += 3) { near = Math.Min(near, wing[k]); end = Math.Max(end, wing[k]); }
+            Assert.Less(Herds.OWLWING[0] + near, wide - .02, "its root lies in the body"); Assert.Greater(Herds.OWLWING[0] + end, .24, "broad wings");
         }
     }
 }
