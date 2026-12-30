@@ -118,7 +118,7 @@ namespace TerraMir
         static void Aim()
         {
             looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; left = 0; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; aimedAt = p; aimed = f; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
-            eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z);
+            eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z); eye.Reach = QualitySettings.shadowDistance; eye.Most = 2 / InSight.GRAIN * Coarse.Cube / Screen.height;
         }
         // step U964: the views draw first and the camera moves after them. When it has turned far or gone elsewhere in one step, what was left out is asked for once more, so that no house is missing in that frame
         struct Later { public Mesh Mesh; public Matrix4x4 At; public Material Mat; public int Layer, Part; public ShadowCastingMode Cast; public bool Receive; }
@@ -130,7 +130,7 @@ namespace TerraMir
                 Aim(); for (int k = 0; k < n; k++)
                 {
                     ref var l = ref later[k]; if (l.Mesh == null) continue; var b = l.Mesh.bounds; float round = b.extents.magnitude; if (!all && !Seen(l.At, b.center, round, l.Cast != ShadowCastingMode.Off) || Forge.Sleeps(l.Mesh) && !Forge.Up(l.Mesh)) continue;
-                    Late++; Graphics.DrawMesh(all ? l.Mesh : Distant.Of(l.Mesh, Points(l.At, b.center, round)), l.At, l.Mat, l.Layer, null, l.Part, null, l.Cast, l.Receive);
+                    Late++; Graphics.DrawMesh(all ? l.Mesh : Distant.Of(l.Mesh, Points(l.At, b)), l.At, l.Mat, l.Layer, null, l.Part, null, l.Cast, l.Receive);
                 }
             }
             left = 0;
@@ -184,6 +184,12 @@ namespace TerraMir
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22;
             return (float)eye.Large(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(Mathf.Max(a, Mathf.Max(b, c)))) * Screen.height;
         }
+        // step U1151: the same for a house, whose ball reaches into the picture long before it does itself
+        static float Points(in Matrix4x4 m, in Bounds b)
+        {
+            Vector3 c = m.MultiplyPoint3x4(b.center), h = b.extents; float round = h.magnitude; if (eye.Holds(c.x, c.y, c.z, Mathf.Abs(m.m00) * h.x + Mathf.Abs(m.m01) * h.y + Mathf.Abs(m.m02) * h.z, Mathf.Abs(m.m10) * h.x + Mathf.Abs(m.m11) * h.y + Mathf.Abs(m.m12) * h.z, Mathf.Abs(m.m20) * h.x + Mathf.Abs(m.m21) * h.y + Mathf.Abs(m.m22) * h.z)) return Points(m, b.center, round);
+            float size = Mathf.Max(m.MultiplyVector(Vector3.right).magnitude, Mathf.Max(m.MultiplyVector(Vector3.up).magnitude, m.MultiplyVector(Vector3.forward).magnitude)); return (float)eye.Shade(c.x, c.y, c.z, round * size) * Screen.height;
+        }
         // these places, each with the copy of the mesh that is fine enough for it (Runtime/Distant); without props only
         static readonly int GROUPS = Coarse.CELLS.Length + 1; const int WORTH = 800;                      // the model and its copies; so many triangles must be saved to be worth a call of their own
         static readonly Matrix4x4[][] shelf = new Matrix4x4[GROUPS][]; static readonly int[] held = new int[GROUPS];
@@ -207,7 +213,7 @@ namespace TerraMir
         }
         static bool Stirred(in Matrix4x4 m) { float x = m.m03 - stirAt.x, z = m.m23 - stirAt.z; return x * x + z * z < stirR * stirR; }
 
-        static readonly Matrix4x4[] single = new Matrix4x4[1];
+        static readonly Matrix4x4[] single = new Matrix4x4[1], herd = new Matrix4x4[128];
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             cast = Shade(mesh, mat, at, n, cast, receive); if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, n, null, cast, receive);      // step U1111
@@ -222,7 +228,12 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < n; k++) Ripples.Add(at[k]); return; }
-            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, n, props);     // step U800: an animal on its way
+            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs)      // step U800: an animal on its way
+            {
+                // step U1151: each as fine as it is large, and none that is beside the picture. Before, the nearest sheep had the whole flock drawn as finely as itself
+                if (props == null && !all && legs.Steps(at, n) is Vector4[] steps) { if (Forge.Up(mesh)) { var b = mesh.bounds; Each(mesh, part, Near(mesh, Of(mesh, mat), at, n, b.center, b.extents.magnitude), at, steps, n, Gaits.StepId, cast, receive); } return; }
+                props = legs.Step(at, n, props);
+            }
             if (!all && mesh != null && n <= kept.Length)
             {
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
@@ -238,24 +249,29 @@ namespace TerraMir
         // step U861: the same for the residents' heads, limbs and clothes, each with a colour of its own (id: the shader's). Before, one of them in the picture had all of them drawn, whole: with a hundred
         // residents they were more than a third of all the triangles. The colours go along with their places
         static readonly Vector4[][] tints = new Vector4[GROUPS][]; static readonly float[] size = new float[1023]; static readonly Vector4[] keptTint = new Vector4[1023];
-        static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly MaterialPropertyBlock[] block = new MaterialPropertyBlock[ROOMS.Length];      // the length of a block's array cannot be changed: one for each
+        static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly Dictionary<int, MaterialPropertyBlock[]> blocks = new Dictionary<int, MaterialPropertyBlock[]>();      // the length of a block's array cannot be changed: one for each, and others for another property
         public static void Coloured(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
         {
-            cast = Shade(mesh, mat, at, n, cast, receive); if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
+            cast = Shade(mesh, mat, at, n, cast, receive); if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, 0, mat, at, tint, n, id, cast, receive); return; }
+            Each(mesh, 0, mat, at, tint, n, id, cast, receive);
+        }
+        // each of these places with the copy that is fine enough for it and with its own vector; what is not in the picture is left out
+        static void Each(Mesh mesh, int part, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
+        {
             var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude, least = float.MaxValue; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
             for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) { kept[k] = at[i]; keptTint[k] = tint[i]; least = Mathf.Min(least, size[k] = Points(at[i], mid, round)); k++; }
-            if (k == 0 || !Forge.Up(mesh)) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, mat, kept, keptTint, k, id, cast, receive); return; }
+            if (k == 0 || !Forge.Up(mesh)) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, part, mat, kept, keptTint, k, id, cast, receive); return; }
             for (int g = 0; g < GROUPS; g++) { held[g] = 0; if (shelf[g] == null) shelf[g] = new Matrix4x4[1023]; if (tints[g] == null) tints[g] = new Vector4[1023]; }
             for (int i = 0; i < k; i++) { int g = c.Real(Coarse.Level(size[i])) + 1; tints[g][held[g]] = keptTint[i]; shelf[g][held[g]++] = kept[i]; }
             int fine = -1; for (int g = 0; g < GROUPS; g++)      // few of a coarser copy are drawn along with the finer one
             {
                 if (held[g] == 0) continue; if (fine >= 0 && held[g] * (c.Triangles(fine - 1) - c.Triangles(g - 1)) < WORTH) { System.Array.Copy(shelf[g], 0, shelf[fine], held[fine], held[g]); System.Array.Copy(tints[g], 0, tints[fine], held[fine], held[g]); held[fine] += held[g]; held[g] = 0; } else fine = g;
             }
-            for (int g = 0; g < GROUPS; g++) if (held[g] > 0) Painted(c.At(g - 1), mat, shelf[g], tints[g], held[g], id, cast, receive);
+            for (int g = 0; g < GROUPS; g++) if (held[g] > 0) Painted(c.At(g - 1), part, mat, shelf[g], tints[g], held[g], id, cast, receive);
         }
-        static void Painted(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
+        static void Painted(Mesh mesh, int part, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
         {
-            int q = 0; while (ROOMS[q] < n) q++; if (room[q] == null) { room[q] = new Vector4[ROOMS[q]]; block[q] = new MaterialPropertyBlock(); } System.Array.Copy(tint, room[q], n); block[q].SetVectorArray(id, room[q]); Graphics.DrawMeshInstanced(mesh, 0, mat, at, n, block[q], cast, receive);
+            int q = 0; while (ROOMS[q] < n) q++; if (room[q] == null) { room[q] = new Vector4[ROOMS[q]]; } System.Array.Copy(tint, room[q], n); if (!blocks.TryGetValue(id, out var own)) blocks[id] = own = new MaterialPropertyBlock[ROOMS.Length]; var block = own[q] ??= new MaterialPropertyBlock(); block.SetVectorArray(id, room[q]); Graphics.DrawMeshInstanced(mesh, part, mat, at, n, block, cast, receive);
         }
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
@@ -269,7 +285,11 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < at.Count; k++) Ripples.Add(at[k]); return; }
-            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props);
+            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs)
+            {
+                if (props == null && !all && at.Count <= herd.Length) { at.CopyTo(herd); if (legs.Steps(herd, at.Count) is Vector4[] steps) { if (Forge.Up(mesh)) { var b = mesh.bounds; Each(mesh, part, Near(mesh, Of(mesh, mat), herd, at.Count, b.center, b.extents.magnitude), herd, steps, at.Count, Gaits.StepId, cast, receive); } return; } }
+                props = legs.Step(at, props);
+            }
             if (!all && mesh != null && props == null && at.Count <= kept.Length)
             {
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0; for (int i = 0; i < at.Count; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i];
@@ -298,7 +318,7 @@ namespace TerraMir
             {
                 // step U964: two hundred buildings and more went to the engine in every frame, which then left out nearly all of them; what is not in the picture is no longer sent there
                 var b = mesh.bounds; float round = b.extents.magnitude; if (cam == null && !Seen(at, b.center, round, cast != ShadowCastingMode.Off)) { if (props == null && left < later.Length) later[left++] = new Later { Mesh = mesh, At = at, Mat = stone, Layer = layer, Part = part, Cast = cast, Receive = receive }; return; }
-                if (Forge.Sleeps(mesh) && !Forge.Up(mesh)) return; fit = Distant.Of(mesh, Points(at, b.center, round));
+                if (Forge.Sleeps(mesh) && !Forge.Up(mesh)) return; fit = Distant.Of(mesh, round < 1 || cam != null ? Points(at, b.center, round) : Points(at, b));
             }
             else if (Forge.Sleeps(mesh) && !Forge.Up(mesh)) return;
             if (close && mesh != null && Winged(mesh)) { var b = mesh.bounds; if (Passes(at, b.center, b.extents.magnitude)) stone = Thin(stone); }

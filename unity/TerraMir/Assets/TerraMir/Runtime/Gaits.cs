@@ -20,6 +20,8 @@ namespace TerraMir
                 if (frame != Time.frameCount) { frame = Time.frameCount; used = 0; } if (used == all.Count) all.Add(new Gait.Walker()); var w = all[used++];
                 float size = Mathf.Sqrt(m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21); w.Step(m.m03, m.m23, G.Side ? m.m00 : -m.m02, G.Side ? m.m20 : -m.m22, size, G.Long, Time.deltaTime); return new Vector4((float)w.Turn, (float)w.Reach, (float)w.Lift, 0);
             }
+            // the steps alone, or null: too many of them
+            public Vector4[] Steps(Matrix4x4[] at, int n) { if (n > steps.Length) return null; for (int k = 0; k < n; k++) steps[k] = Next(at[k]); return steps; }
             // the block to draw these places with: the drawing's own one, with the steps put in, or one of the steps alone (an array in a block keeps the length it first had: always the same one)
             public MaterialPropertyBlock Step(Matrix4x4[] at, int n, MaterialPropertyBlock props) { if (n > steps.Length) return props; for (int k = 0; k < n; k++) steps[k] = Next(at[k]); return Told(props); }
             public MaterialPropertyBlock Step(List<Matrix4x4> at, MaterialPropertyBlock props) { if (at.Count > steps.Length) return props; for (int k = 0; k < at.Count; k++) steps[k] = Next(at[k]); return Told(props); }
