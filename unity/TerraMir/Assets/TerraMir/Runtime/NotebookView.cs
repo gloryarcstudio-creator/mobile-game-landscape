@@ -19,7 +19,7 @@ namespace TerraMir
         void LateUpdate()
         {
             if (View == null || View.Notebook == null) return;
-            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); Draws.Shading = View.Land.ArtRevision >= 455; Draws.Around = View.Land.ArtRevision >= 455 ? View.Land.Around : null; Draws.Ground = View.Land.ArtRevision >= 455 ? View.Land.StandY : (System.Func<double, double, double>)null; Carpets.Ground = View.Land.ArtRevision >= 455 ? View.Surface.Drawn : (System.Func<double, double, double>)null; Carpets.Stand = (x, z, y) => Carpet.Stood(View.Land, View.Surface, x, z, y); places = Places(View); next = 1; if (View.Land.ArtRevision >= 455) { album = GetComponent<AlbumView>() ?? gameObject.AddComponent<AlbumView>(); album.Open(book); } }
+            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); Draws.Shading = View.Land.ArtRevision >= 455; Draws.Around = View.Land.ArtRevision >= 455 ? View.Land.Around : null; Draws.Ground = View.Land.ArtRevision >= 455 ? View.Land.StandY : (System.Func<double, double, double>)null; Carpets.Ground = View.Land.ArtRevision >= 455 ? View.Surface.Drawn : (System.Func<double, double, double>)null; Carpets.Stand = (x, z, y) => Carpet.Stood(View.Land, View.Surface, x, z, y); places = Places(View); next = 1; if (View.Land.ArtRevision >= 455) { album = GetComponent<AlbumView>() ?? gameObject.AddComponent<AlbumView>(); album.View = View; album.Open(book); } }
             var cam = Camera.main;
             if (cam != null) { var c = cam.transform.position; book.CamX = c.x; book.CamY = c.y; book.CamZ = -c.z; book.AimX = View.Tables.CamX; book.AimZ = View.Tables.CamZ; }
             if (Draws.Watching)
@@ -27,7 +27,8 @@ namespace TerraMir
                 Draws.Watching = false; next = (float)Notebook.EVERY;
                 book.Scan();
                 foreach (var p in places) if (book.Wants(p.Key)) p.Value((x, y, z) => book.See(p.Key, x, y, z));
-                if (book.Shot >= 0 && album != null) album.Take(book.Shot, book.ShotX, book.ShotY, book.ShotZ, book.ShotS);   // step U715: in this same frame
+                if (album != null && album.Taking >= 0) album.Aim(); else if (book.Shot >= 0 && album != null) album.Take(book.Shot, book.ShotX, book.ShotY, book.ShotZ, book.ShotS, book.ShotTurn);   // step U715: in this same frame
+                if (album != null && album.Begun) { Draws.Watching = true; book.Shot = -1; }      // step U1173: the next frame is looked at too, for then the lens opens
             }
             else if ((next -= Time.deltaTime) <= 0) { Draws.Watching = cam != null; book.Shot = -1; }
             book.Update(Mathf.Min(Time.deltaTime, .1f)); Touched(cam);
@@ -48,7 +49,7 @@ namespace TerraMir
                 if (folk == null) folk = FindFirstObjectByType<FolkView>(); double y = t.Y - t.Size * .3, low = View.Land.Inb((int)t.X, (int)t.Z) ? System.Math.Max(View.Land.SampleY(t.X, t.Z), LandShape.WATER) : LandShape.WATER;
                 if (folk != null && View.Notebook.List[t.K].k != SmokingHill.CHRON) folk.Ring(t.X, y < low + .6 ? low : y, t.Z, Mathf.Clamp((float)t.Size * .42f, .16f, 1.2f));
             }
-            if (t.K >= 0 && t.Gone == 0 && album != null && book.Bare != null && book.Bare[t.K] && (book.List[t.K].f != 0 || !book.Hidden(t.K, t.X, t.Y, t.Z, t.Size))) album.Take(t.K, t.X, t.Y, t.Z, t.Size);   // touched from afar: its photograph is taken now
+            if (t.K >= 0 && t.Gone == 0 && album != null && book.Bare != null && book.Bare[t.K] && (book.List[t.K].f != 0 || !book.Hidden(t.K, t.X, t.Y, t.Z, t.Size))) album.Take(t.K, t.X, t.Y, t.Z, t.Size, t.Turn); if (album != null && album.Begun) { Draws.Watching = true; book.Shot = -1; }   // touched from afar: its photograph is taken now
             if (t.Begin()) Draws.Touch = t;
         }
 

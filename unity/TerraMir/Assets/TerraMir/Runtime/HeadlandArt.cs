@@ -81,7 +81,7 @@ namespace TerraMir
         {
             // step U1082: each is made beside the game (Hands) and comes when it is ready; a picture that is being taken waits for it
             int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null) return relics[at]; string key = Mysteries.LIST[place].Key; bool gamma = faded; if (!carving.TryGetValue(at, out var it)) { var c = it = new Carving(); c.Job = Hands.Begin(key, () => c.Of = Sketch(key, gamma, (p, n, l, t) => Monuments.Make(key, part, p, n, l, t))); carving[at] = c; }
-            if (it.Landed || Forge.Beside && !Forge.Lens && (madeAt == Time.frameCount || !it.Job.Done)) return null; madeAt = Time.frameCount; it.Landed = true; if (Hands.Need(it.Job) && it.Of != null) relics[at] = it.Of.Build(); it.Of = null; return relics[at];
+            if (it.Landed || Forge.Beside && (madeAt == Time.frameCount || !it.Job.Done)) return null; madeAt = Time.frameCount; it.Landed = true; if (Hands.Need(it.Job) && it.Of != null) relics[at] = it.Of.Build(); it.Of = null; return relics[at];
         }
         readonly Dictionary<string, Mesh> tools = new Dictionary<string, Mesh>(); public Mesh Tool(string key) { if (!tools.TryGetValue(key, out var m)) tools[key] = m = Shape(key, faded, (p, n, c, t) => Monuments.Tool(key, p, n, c, t)); return m; }      // step U843
         Mesh arch, roses; public Mesh Arch(bool stone) { ref Mesh m = ref stone ? ref arch : ref roses; if (m == null && Carved != null && madeAt != Time.frameCount) { madeAt = Time.frameCount; m = Shape(Monuments.ARCH, faded, (p, n, c, t) => Monuments.Make(Monuments.ARCH, stone ? Monuments.Of.Stone : Monuments.Of.Wild, p, n, c, t)); } return m; }      // step U939

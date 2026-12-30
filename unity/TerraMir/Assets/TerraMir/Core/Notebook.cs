@@ -58,28 +58,43 @@ namespace TerraMir.Core
         // places seen in one look one is kept for the next photograph: that of the sight noted last, since much lasts only a moment, and of its places the
         // nearest to the middle of the picture.
         public bool[] Bare;
-        public int Shot = -1; public double ShotX, ShotY, ShotZ, ShotS;   // S: how large the thing is, 0: not known
+        public int Shot = -1; public double ShotX, ShotY, ShotZ, ShotS, ShotTurn = double.NaN;   // S: how large the thing is, 0: not known; Turn: which way it faces, NaN: not known
         public Func<int, double, double, double, double, bool> Hidden;   // whether something stands before the entry's thing at x, y, z, so large
-        double midX, midY, midZ, midS, shotOff;
+        double midX, midY, midZ, midS, midT, shotOff;
         public Album.Pose Pose(int k, double x, double y, double z, double size) => Album.Of(CamX, CamY, CamZ, x, y, z, size, List[k].f != 0, List[k].g == 1, Album.WideOf(List[k].k));
 
         // the middle and the size of what Look is asked about next; what is too large for one thing is taken by its place
-        public void Middle(double x, double y, double z, double size) { midX = x; midY = y; midZ = z; midS = size > 0 && size < Album.HUGE ? size : 0; }
+        public void Middle(double x, double y, double z, double size, double turn = double.NaN) { midX = x; midY = y; midZ = z; midS = size > 0 && size < Album.HUGE ? size : 0; midT = turn; }
         bool Done(int k) => When[k] >= 0 && (Bare == null || !Bare[k]);
 
-        void Frame(int k, double x, double y, double z, double size)
+        // step U1173: the lens opens a frame after a thing was seen, and what flies or runs is elsewhere by then: in that frame it is looked for once more, no farther than AWAY. Now: its place then
+        const double AWAY = 1.2; int follow = -1; double wasX, wasY, wasZ, wasOff; public double NowX, NowY, NowZ;
+        public void Follow(int k, double x, double y, double z) { follow = k; wasX = NowX = x; wasY = NowY = y; wasZ = NowZ = z; wasOff = AWAY * AWAY; }
+
+        // who is busy there: the nearest resident or child, no farther than BY
+        const double BY = 1.2;
+        public bool Whom(double x, double y, double z, out double px, out double feet, out double pz, out double turn)
         {
+            double best = BY * BY; bool some = false; double fx = 0, fy = 0, fz = 0, to = 0; void Ask(double ax, double ay, double az, double rot) { double d = (ax - x) * (ax - x) + (az - z) * (az - z); if (d < best && Math.Abs(ay - y) < 1) { best = d; some = true; fx = ax; fy = ay; fz = az; to = rot; } }
+            if (Folk != null) foreach (var f in Folk.People) { Core.Folk.Drawn(f, out double ax, out double ay, out double az); Ask(ax, ay, az, f.Rot); }
+            if (Kids != null) foreach (var h in Kids.List) if (h.Grow > .5) Ask(h.X + h.Wx, h.Y, h.Z + h.Wz, h.Rot);
+            px = fx; feet = fy; pz = fz; turn = to; return some;
+        }
+
+        void Frame(int k, double x, double y, double z, double size, double turn)
+        {
+            if (k == follow) { double d = (x - wasX) * (x - wasX) + (y - wasY) * (y - wasY) + (z - wasZ) * (z - wasZ); if (d < wasOff) { wasOff = d; NowX = x; NowY = y; NowZ = z; } }
             if (Bare == null || !Bare[k]) return; if (List[k].f == 0 && Hidden != null && Hidden(k, x, y, z, size)) return;   // it waits for a better look
             var p = OnScreen(x, y, z); double off = p[0] * p[0] + p[1] * p[1];
             if (Shot >= 0 && (When[k] < When[Shot] || When[k] == When[Shot] && off >= shotOff)) return;
-            Shot = k; ShotX = x; ShotY = y; ShotZ = z; ShotS = size; shotOff = off;
+            Shot = k; ShotX = x; ShotY = y; ShotZ = z; ShotS = size; ShotTurn = turn; shotOff = off;
         }
 
         // a place of an entry: noted when it is in the picture, else kept for «Показать»; true: there is nothing more to look for
         bool Meets(int k, double x, double y, double z, bool mesh)
         {
             if (!InView(x, y, z, List[k].f != 0)) { if (When[k] < 0) Spot(k, x, y, z); return false; }
-            Mark(k); if (mesh && midS > 0) Frame(k, midX, midY, midZ, midS); else Frame(k, x, y, z, 0);
+            Mark(k); if (mesh && midS > 0) Frame(k, midX, midY, midZ, midS, midT); else Frame(k, x, y, z, 0, double.NaN);
             return Done(k);
         }
 

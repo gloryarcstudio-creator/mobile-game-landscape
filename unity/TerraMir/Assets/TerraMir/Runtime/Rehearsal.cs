@@ -88,8 +88,17 @@ namespace TerraMir
             cam.transform.SetPositionAndRotation(from, turn); if (rig != null) rig.enabled = true; Time.timeScale = flow;
         }
 
+        // step U1173: the notebook's photographs, taken while the game's own camera sees nothing; in the rest of the rehearsal there are none. Before, the lens too saw nothing, and every frame of the notebook stayed empty
+        IEnumerator Album(int seen, Action<bool> blind)
+        {
+            var al = AlbumView.Now; if (al == null) { Say("photographs: no album"); yield break; } int had = al.Count; float from = Time.unscaledTime; AlbumView.Mask = seen; AlbumView.Hold = false; blind(true); int close = 0, last = -1;
+            while (al.Count < had + 12 && Time.unscaledTime - from < 150) { yield return null; if (al.Taking >= 0 && al.Taking != last) { last = al.Taking; if (al.Close) close++; } Moves(); }
+            for (int k = 0; k < 200 && al.Taking >= 0; k++) yield return null; AlbumView.Hold = true; AlbumView.Mask = 0; blind(false); Say("photographs: " + (al.Count - had) + " in " + (Time.unscaledTime - from).ToString("0") + " s, " + close + " from close by"); if (al.Count == had) Debug.LogError("No photograph was taken");
+        }
+
         IEnumerator Start()
         {
+            AlbumView.Hold = true;
             // the game itself is ready before anything is drawn: Mesa needs half a minute for the first picture alone
             double awake = Since(moved) - Since(loaded); long first = System.Diagnostics.Stopwatch.GetTimestamp(); var eye = Camera.main; if (eye != null) eye.enabled = false; yield return null; double update = Since(first); long second = System.Diagnostics.Stopwatch.GetTimestamp(); yield return null; double next = Since(second);
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; QualitySettings.antiAliasing = 0; second = System.Diagnostics.Stopwatch.GetTimestamp(); if (eye != null) eye.enabled = true; yield return null; yield return new WaitForEndOfFrame(); double drawn = Since(second);
@@ -110,7 +119,7 @@ namespace TerraMir
                 double did = Took(); int blind = t.Blind || !t.Shot ? t.Frames : t.Frames - 1; Blind(true); float from = Time.unscaledTime; for (int k = 0; k < blind || t.Shot && !t.Blind && Time.unscaledTime - from < .5f; k++) { yield return null; if (t.Until != null && k > 10 && t.Until()) { blind = k + 1; break; } if (k == 1) from = Time.unscaledTime; if (k % 50 == 0) Moves(); if (k >= blind) blind++; } double each = Took() / Math.Max(1, blind); Blind(false);       // only the last frame is drawn; a sheet has slid in by then, its pictures are there
                 if (t.Shot && !t.Blind) { yield return new WaitForEndOfFrame(); var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(folder, (shots++).ToString("00") + "-" + t.Name + ".jpg"), shot.EncodeToJPG(82)); Destroy(shot); }
                 Say(t.Name + ": begun in " + did.ToString("0") + " ms, " + blind + " frames of " + each.ToString("0.0") + " ms" + (t.Shot && !t.Blind ? ", picture " + Took().ToString("0") + " ms" : "") + (tool.WalkLine() is string beside ? "; " + beside : ""));
-                if (t.Name == "valley") { step = "shadows"; yield return Shadowed(cam); }
+                if (t.Name == "valley") { step = "shadows"; yield return Shadowed(cam); step = "photographs"; yield return Album(seen, Blind); }
             }
             if (late.Count > 0) Say("no time left for " + late.Count + ": " + string.Join(", ", late));
             if (SoundView.Now != null) Say(SoundView.Now.Heard()); Memory("at the end"); foreach (var kv in said.OrderByDescending(q => q.Value)) Say("said " + kv.Value + " times: " + kv.Key);

@@ -48,7 +48,7 @@ namespace TerraMir
         // whether there is something to draw; if not, it is asked for
         public static bool Up(Mesh m)
         {
-            if (m == null || !asleep.TryGetValue(m, out var j)) return true; if (!Beside || Lens) { Wake(j); return true; } if (j.Asked) return false;
+            if (m == null || !asleep.TryGetValue(m, out var j)) return true; if (!Beside || Draws.Pressing) { Wake(j); return true; } if (j.Asked) return false;
             j.Asked = true; lock (gate) { todo.Enqueue(j); if (busy >= Mathf.Clamp(SystemInfo.processorCount - 1, 1, HANDS)) return false; busy++; } Task.Run(Work); return false;
         }
         public static bool Sleeps(Mesh m) => m != null && asleep.ContainsKey(m);

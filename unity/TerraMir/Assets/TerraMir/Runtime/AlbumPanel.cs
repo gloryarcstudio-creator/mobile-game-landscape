@@ -89,11 +89,11 @@ namespace TerraMir
         }
 
         // white paper, the photograph on it, or a tick where the thing was noted without one
-        void Print(Rect r, Texture photo, float edge)
+        void Print(Rect r, Texture photo, float edge, bool comes = false)      // comes: its file is still to be read, one a frame
         {
             var was = GUI.color; GUI.color = new Color(.10f, .16f, .16f, .20f * was.a); GUI.DrawTexture(new Rect(r.x + edge * .5f, r.y + edge * .7f, r.width, r.height), Texture2D.whiteTexture); GUI.color = new Color(1, 1, 1, was.a); GUI.DrawTexture(r, Texture2D.whiteTexture);
             var inner = new Rect(r.x + edge, r.y + edge, r.width - 2 * edge, r.height - 2 * edge); if (photo != null) GUI.DrawTexture(inner, photo); else { GUI.color = new Color(.80f, .84f, .78f, was.a); GUI.DrawTexture(inner, Texture2D.whiteTexture); }
-            GUI.color = was; if (photo == null) GUI.Label(inner, "✓", albumMark);
+            GUI.color = was; if (photo == null && !comes) GUI.Label(inner, "✓", albumMark);
         }
 
         // which of a section are seen, the latest first, and how high the hints of the others are
@@ -115,7 +115,7 @@ namespace TerraMir
             for (int n = 0; n < albumSeen.Count; n++)
             {
                 var r = new Rect(n % ACROSS * (side + gap), first + n / ACROSS * cell, side, side); if (r.yMax + 40 * u < from || r.y > to) continue; int k = albumSeen[n];
-                Print(r, AlbumView.Now != null ? AlbumView.Now.Photo(k) : null, 5 * u); GUI.Label(new Rect(r.x - 5 * u, r.yMax + 3 * u, side + 10 * u, Lettering.High(albumName, 32 * u)), book.List[k].n, albumName);
+                Print(r, AlbumView.Now != null ? AlbumView.Now.Photo(k) : null, 5 * u, AlbumView.Now != null && AlbumView.Now.Has(k)); GUI.Label(new Rect(r.x - 5 * u, r.yMax + 3 * u, side + 10 * u, Lettering.High(albumName, 32 * u)), book.List[k].n, albumName);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) albumBig = k;
             }
             float y = grid; if (albumNot.Count > 0) { GUI.Label(new Rect(0, y + 2 * u, w, 26 * u), "Ещё не замечено: " + albumNot.Count, rowText); y += 34 * u; }
@@ -134,7 +134,7 @@ namespace TerraMir
         // one photograph large, with what is written about it; the arrows go on to the next one
         void BigPhoto(Notebook book, Rect view, float u)
         {
-            Sort(book, book.List[albumBig].g, view.width - 20 * u, u); var s = book.List[albumBig]; float side = Mathf.Min(view.height - 6 * u, view.width * .58f); var photo = AlbumView.Now != null ? AlbumView.Now.Photo(albumBig) : null; Print(new Rect(view.x, view.y, side, side), photo, 9 * u);
+            Sort(book, book.List[albumBig].g, view.width - 20 * u, u); var s = book.List[albumBig]; float side = Mathf.Min(view.height - 6 * u, view.width * .58f); var photo = AlbumView.Now != null ? AlbumView.Now.Photo(albumBig) : null; Print(new Rect(view.x, view.y, side, side), photo, 9 * u, AlbumView.Now != null && AlbumView.Now.Has(albumBig));
             float x = view.x + side + 18 * u, w = view.xMax - x, h = labelBold.CalcHeight(new GUIContent(s.n), w), y = view.y + 4 * u; GUI.Label(new Rect(x, y, w, h), s.n, labelBold); y += h + 6 * u;
             bool has = AlbumView.Now != null && AlbumView.Now.Has(albumBig); string text = "Замечено через " + Notebook.Stamp(book.When[albumBig]) + " игры.\n" + s.h + "." + (!has ? "\nСнимка пока нет: он появится при следующей встрече." : book.Bare[albumBig] ? "\nНовый снимок появится при следующей встрече." : ""); GUI.Label(new Rect(x, y, w, rowSub.CalcHeight(new GUIContent(text), w)), text, rowSub);
             int at = albumSeen.IndexOf(albumBig); float bw = (w - 8 * u) / 2, by = view.y + side - 84 * u; bool was = GUI.enabled;

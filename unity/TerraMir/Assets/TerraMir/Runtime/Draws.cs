@@ -65,7 +65,7 @@ namespace TerraMir
         static bool Look(List<int> l, Mesh mesh, in Matrix4x4 m)
         {
             float size2 = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20;
-            if (Book.Bare != null) { var b = mesh.bounds; var c = m.MultiplyPoint3x4(b.center); Book.Middle(c.x, c.y, -c.z, b.size.magnitude * Mathf.Sqrt(size2)); }   // step U715: where to point the album's camera
+            if (Book.Bare != null) { var b = mesh.bounds; var c = m.MultiplyPoint3x4(b.center); Book.Middle(c.x, c.y, -c.z, b.size.magnitude * Mathf.Sqrt(size2), System.Math.Atan2(-m.m02, m.m22)); }   // step U715: where to point the album's camera
             return Book.Look(l, m.m03, m.m13, -m.m23, size2);
         }
 
@@ -115,9 +115,19 @@ namespace TerraMir
         public static bool Sparing = true;                      // false: everything, for a picture before and after
         public static Transform Sun;
         static readonly InSight eye = new InSight(); static int looked = -1; static bool all; static readonly Matrix4x4[] kept = new Matrix4x4[1023];
+        // step U1173: in the frame in which the notebook takes a photograph what its lens sees is drawn too, and as fine as that lens needs it. Before, everything there is on the land was drawn in that frame: over five
+        // million triangles, and every model nobody had ever seen was shaped for it, so the game stuck each time something was noted. urgent: a part of what was asked about last is in that lens
+        static readonly InSight lens = new InSight(); static bool two, urgent;
+        static void Lensed()
+        {
+            two = !all && Forge.Lens; if (!two) return; var c = AlbumView.Now.Lens; var t = c.transform; Vector3 p = t.position, f = t.forward, r = t.right, u = t.up; double up = System.Math.Tan(c.fieldOfView * .5 * System.Math.PI / 180); lens.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up, c.farClipPlane);
+            var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); lens.Sun(s.x, s.y, s.z); lens.Reach = QualitySettings.shadowDistance; lens.Most = 2 / InSight.GRAIN * Coarse.Cube / AlbumView.SIZE;
+        }
+        // whether a sleeping model has to be there at once and not a moment later
+        public static bool Pressing => Forge.Lens && (!two || urgent);
         static void Aim()
         {
-            looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; left = 0; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; aimedAt = p; aimed = f; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
+            looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null; Lensed(); left = 0; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; aimedAt = p; aimed = f; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
             eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z); eye.Reach = QualitySettings.shadowDistance; eye.Most = 2 / InSight.GRAIN * Coarse.Cube / Screen.height;
         }
         // step U964: the views draw first and the camera moves after them. When it has turned far or gone elsewhere in one step, what was left out is asked for once more, so that no house is missing in that frame
@@ -138,7 +148,8 @@ namespace TerraMir
         static bool Seen(in Matrix4x4 m, in Vector3 mid, float round, bool shadow)
         {
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22, big = Mathf.Max(a, Mathf.Max(b, c)); if (big < 1e-8f) return false;
-            return eye.Sees(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(big), shadow);
+            double x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, large = round * Mathf.Sqrt(big);
+            if (two && lens.Sees(x, y, z, large, shadow)) return urgent = true; return eye.Sees(x, y, z, large, shadow);
         }
         // step U825 (Core/Passing): a flier between the camera and the place it looks at is drawn with a material that is see-through near the camera
         public static System.Func<double, double, double> Ground;      // how high the land is at a place of the page, or null
@@ -182,12 +193,13 @@ namespace TerraMir
         static float Points(in Matrix4x4 m, in Vector3 mid, float round)
         {
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22;
-            return (float)eye.Large(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(Mathf.Max(a, Mathf.Max(b, c)))) * Screen.height;
+            double x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, large = round * Mathf.Sqrt(Mathf.Max(a, Mathf.Max(b, c))), points = eye.Large(x, y, z, large) * Screen.height;
+            return (float)(two ? System.Math.Max(points, lens.Large(x, y, z, large) * AlbumView.SIZE) : points);
         }
         // step U1151: the same for a house, whose ball reaches into the picture long before it does itself
         static float Points(in Matrix4x4 m, in Bounds b)
         {
-            Vector3 c = m.MultiplyPoint3x4(b.center), h = b.extents; float round = h.magnitude; if (eye.Holds(c.x, c.y, c.z, Mathf.Abs(m.m00) * h.x + Mathf.Abs(m.m01) * h.y + Mathf.Abs(m.m02) * h.z, Mathf.Abs(m.m10) * h.x + Mathf.Abs(m.m11) * h.y + Mathf.Abs(m.m12) * h.z, Mathf.Abs(m.m20) * h.x + Mathf.Abs(m.m21) * h.y + Mathf.Abs(m.m22) * h.z)) return Points(m, b.center, round);
+            Vector3 c = m.MultiplyPoint3x4(b.center), h = b.extents; float round = h.magnitude; if (two || eye.Holds(c.x, c.y, c.z, Mathf.Abs(m.m00) * h.x + Mathf.Abs(m.m01) * h.y + Mathf.Abs(m.m02) * h.z, Mathf.Abs(m.m10) * h.x + Mathf.Abs(m.m11) * h.y + Mathf.Abs(m.m12) * h.z, Mathf.Abs(m.m20) * h.x + Mathf.Abs(m.m21) * h.y + Mathf.Abs(m.m22) * h.z)) return Points(m, b.center, round);
             float size = Mathf.Max(m.MultiplyVector(Vector3.right).magnitude, Mathf.Max(m.MultiplyVector(Vector3.up).magnitude, m.MultiplyVector(Vector3.forward).magnitude)); return (float)eye.Shade(c.x, c.y, c.z, round * size) * Screen.height;
         }
         // these places, each with the copy of the mesh that is fine enough for it (Runtime/Distant); without props only
@@ -217,7 +229,7 @@ namespace TerraMir
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             cast = Shade(mesh, mat, at, n, cast, receive); if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, n, null, cast, receive);      // step U1111
-            if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n);
+            urgent = false; Seen(mesh, at, n);
             if (n > 0 && Around != null && Carpets.Ground != null && Stands(mesh, out var body) && body.Lies)      // step U1101: each of them lies on ground of its own
             {
                 if (n == 1) mesh = Carpets.Of(mesh, at[0]);
@@ -252,7 +264,7 @@ namespace TerraMir
         static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly Dictionary<int, MaterialPropertyBlock[]> blocks = new Dictionary<int, MaterialPropertyBlock[]>();      // the length of a block's array cannot be changed: one for each, and others for another property
         public static void Coloured(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
         {
-            cast = Shade(mesh, mat, at, n, cast, receive); if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, 0, mat, at, tint, n, id, cast, receive); return; }
+            cast = Shade(mesh, mat, at, n, cast, receive); urgent = false; Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, 0, mat, at, tint, n, id, cast, receive); return; }
             Each(mesh, 0, mat, at, tint, n, id, cast, receive);
         }
         // each of these places with the copy that is fine enough for it and with its own vector; what is not in the picture is left out
@@ -277,7 +289,7 @@ namespace TerraMir
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             cast = Shade(mesh, mat, at, cast, receive); if (Twigged(mesh, mat) is Mesh green) Instanced(green, 0, Twigs, at, null, cast, receive);      // step U1111
-            if (Forge.Lens) Forge.Wake(mesh); var l = Watching ? Wanted(mesh) : null;
+            urgent = false; var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break; if (Around != null && Stands(mesh, out var body)) for (int k = 0; k < at.Count; k++) Stand(body, at[k]);
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
             if (stirs) for (int k = 0; k < at.Count; k++) if (Stirred(at[k])) { stirredToo.Clear(); stirredToo.AddRange(at); for (; k < at.Count; k++) if (Stirred(at[k])) stirredToo[k] = stir * at[k]; at = stirredToo; }
@@ -306,7 +318,7 @@ namespace TerraMir
         {
             if (cam == null) cast = Shade(mesh, mat, at, cast, receive); if (Twigged(mesh, mat) is Mesh green) One(green, at, Twigs, layer, cam, 0, null, cast, receive);      // step U1111
             if (Turfed(mesh, mat) is Mesh lawn) One(lawn, at, Turf, layer, cam, 0, null, ShadowCastingMode.Off, receive);      // step U1112
-            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
+            urgent = false; if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) { Stand(body, at); if (body.Lies) mesh = Carpets.Of(mesh, at); }      // step U1101
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }

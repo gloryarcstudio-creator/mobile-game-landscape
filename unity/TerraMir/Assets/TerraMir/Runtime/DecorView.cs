@@ -78,7 +78,7 @@ namespace TerraMir
         // whether it can be drawn; if not, it is being made, and nothing waits for it: one in a frame is ready
         bool begun; int landed = -1; bool Ready(int t)
         {
-            if (!kinds.TryGetValue(t, out var k) || !k.Raw) return true; Ask(t, k); if (begun && Forge.Beside && !Forge.Lens) { if (landed == Time.frameCount || !k.Job.Done) return false; landed = Time.frameCount; } Land(t, k); return true;
+            if (!kinds.TryGetValue(t, out var k) || !k.Raw) return true; Ask(t, k); if (begun && Forge.Beside) { if (landed == Time.frameCount || !k.Job.Done) return false; landed = Time.frameCount; } Land(t, k); return true;
         }
 
         // step U863: a decoration gets its boards, leaves and round edges when it is first asked for

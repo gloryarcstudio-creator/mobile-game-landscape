@@ -459,7 +459,7 @@ static class Play
     {
         if (Application.targetFrameRate == 30) slowly += dt;
         if (poke && Time.frameCount % 20 == 7) Poke(); if (photos != "" && Time.time > after) Rec.Keep = true; double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint);
-        if (photos != "" && AlbumView.Now is { Taking: >= 0 } al && al.Lens.enabled && Time.time > after && most-- > 0) { var b = UnityEngine.Object.FindFirstObjectByType<LandView>().Notebook; Console.WriteLine($"photo {b.List[al.Taking].k} {b.List[al.Taking].n}: {b.ShotS:0.00} large, {al.Lens.fieldOfView:0} degrees, from {(al.Lens.transform.position - LandView.ToWorld(b.ShotX, b.ShotY, b.ShotZ)).magnitude:0.0}"); Shot.Write(System.IO.Path.Combine(photos, b.List[al.Taking].k), al.Lens); }
+        if (photos != "" && AlbumView.Now is { Taking: >= 0 } al && al.Lens.enabled && Time.time > after) { var b = UnityEngine.Object.FindFirstObjectByType<LandView>().Notebook; Console.WriteLine($"photo {b.List[al.Taking].k} {b.List[al.Taking].n}: {(al.Close ? "close, " : "")}{al.Lens.fieldOfView:0} degrees, from {(al.Lens.transform.position - LandView.ToWorld(b.NowX, b.NowY, b.NowZ)).magnitude:0.0}, in {ms:0} ms, {Rec.Draws.Sum(d => (long)d.n * d.mesh.triangles.Length / 3) / 1000}k triangles"); if (most-- > 0) { al.Sift(true); Shot.Write(System.IO.Path.Combine(photos, b.List[al.Taking].k), al.Lens); al.Sift(false); } }
         return ms;
     }
     static string photos = ""; static int most; static double after;   // photos=DIR [most=12] [after=SECONDS]: what the album photographs, each written down for shot.js

@@ -28,6 +28,31 @@ namespace TerraMir.Tests
             Assert.AreEqual(1.1 + 6, Dist(Album.Of(0, 30, 30, 0, 0, 0, 0, false, false), 0, 0, 0), 1e-9, "a thing nobody has measured");
         }
 
+        // step U1173: from close by, at the height of somebody who stands there
+        static Stroll Walker(Func<double, double, double, double, double, double, double, double> open = null) => new Stroll { Open = open ?? ((x, y, z, ux, uy, uz, far) => far), Ground = (x, z) => 2 };
+        [Test]
+        public void BeforeTheFace()
+        {
+            foreach (double size in new[] { .06, .12, .3, .5, .8, 1.5, 3, 4 }) foreach (double turn in new[] { 0, 1.2, -2.5, 3.1 })
+            {
+                double y = 2 + size * .4; Assert.IsTrue(Album.Close(Walker(), .7, 5, y, 9, size, turn, 2, double.NaN, out var p), "size " + size); Assert.IsTrue(p.Near); double d = Dist(p, 5, y, 9), down = Math.Asin((p.Y - y) / d);
+                double before = ((p.X - 5) * Math.Sin(turn) + (p.Z - 9) * Math.Cos(turn)) / d; Assert.Greater(before, .4, "its face is seen, size " + size); Assert.Less(before, .9, "not quite from the front");
+                Assert.Less(down, .75, "not from above"); Assert.Greater(down - p.Angle * Math.PI / 360, .02, "no sky in the picture"); Assert.Greater(Across(p, d), size * 1.1, "it is in the picture whole"); Assert.Less(Across(p, d), size * 2 + 1.1); Assert.Less(d, 9.5);
+            }
+            Album.Close(Walker(), .7, 5, 2.1, 9, .3, double.NaN, 2, double.NaN, out var any); Assert.AreEqual(.7, Math.Atan2(any.X - 5, any.Z - 9), .2, "which way it faces is not known: from where the player looks");
+            Album.Close(Walker(), Math.PI, 0, 2.28, 0, .1, 0, 2, 2, out var man); double off = Dist(man, 0, 2.28, 0); Assert.AreEqual(1.9, Across(man, off), .35, "a resident whole, whatever they hold"); Assert.AreEqual(3.3, off, .5); Assert.Greater(man.Z, 1.5, "they look at the camera, also when the player is behind them");
+            double deep = LandShape.WATER - .6; var sea = Walker(); sea.Ground = (x, z) => LandShape.WATER; Album.Close(sea, 0, 0, deep, 0, .4, 0, deep - 1, double.NaN, out var fish); Assert.Greater(Math.Asin((fish.Y - deep) / Dist(fish, 0, deep, 0)), .6, "a fish through the water from higher up");
+        }
+
+        [Test]
+        public void WhereThereIsNoRoom()
+        {
+            double Wall(double x, double y, double z, double ux, double uy, double uz, double far) => uz > .05 ? Math.Min(far, Math.Max(0, (.3 - z) / uz)) : far;      // right before its face
+            Assert.IsTrue(Album.Close(Walker(Wall), 0, 0, 2.2, 0, .5, 0, 2, double.NaN, out var p)); Assert.Less(p.Z, .35, "round the wall"); Assert.Greater(Dist(p, 0, 2.2, 0), 1);
+            Assert.IsFalse(Album.Close(Walker((x, y, z, ux, uy, uz, far) => Math.Min(far, .4)), 0, 0, 2.2, 0, .5, 0, 2, double.NaN, out _), "in a hollow: as the player sees it");
+            Assert.IsTrue(Album.Near("hen", false, .4)); Assert.IsFalse(Album.Near("hen", true, .4)); Assert.IsFalse(Album.Near("windmill", false, 0), "what is known to be wide"); Assert.IsFalse(Album.Near("cloudsh245", false, 0)); Assert.IsFalse(Album.Near("whale", false, 6));
+        }
+
         [Test]
         public void TheKeysAreFileNames()
         {
@@ -65,6 +90,17 @@ namespace TerraMir.Tests
             b.Shot = -1; b.Hidden = (k, x, y, z, s) => x > 11; b.Middle(12, 5, 12, .5); b.Look(hen, 12, 5, 12, 1); Assert.AreEqual(-1, b.Shot, "a tree stands before it: it waits"); b.Middle(10, 5, 12, .5); b.Look(hen, 10, 5, 12, 1); Assert.AreEqual(1, b.Shot);
             foreach (var f in rig.folk.People) { f.X = 10; f.Z = 12; f.Y = 3; } rig.folk.People[2].Paint = rig.folk.People[2].Rest = true; b.Shot = -1; t = 110; b.Scan(); Assert.AreEqual(3, b.Shot); Assert.AreEqual(3.3, b.ShotY, 1e-9); Assert.AreEqual(4, b.Count);
             Assert.AreEqual(1.9, b.Pose(3, 10, 3.3, 12, 0).Wide, 0.3);
+        }
+
+        // step U1173: between the look and the picture the thing has gone on
+        [Test]
+        public void WhereItIsByThen()
+        {
+            var b = Book(out var rig); b.PlayT = () => 100; b.Bare = new[] { true, true, true, true }; var hen = b.Of("hen"); b.Middle(12, 5.2, 12, .5, .8); b.Look(hen, 12, 5, 12, 1); Assert.AreEqual(.8, b.ShotTurn); b.Follow(1, b.ShotX, b.ShotY, b.ShotZ); Assert.AreEqual(12, b.NowX);
+            b.Shot = -1; b.Middle(13.6, 5.2, 12, .5); b.Look(hen, 13.6, 5, 12, 1); Assert.AreEqual(12, b.NowX, "that is another one"); b.Middle(12.4, 5.3, 12.1, .5); b.Look(hen, 12.4, 5, 12.1, 1); b.Middle(12.9, 5.3, 12.1, .5); b.Look(hen, 12.9, 5, 12.1, 1); Assert.AreEqual(12.4, b.NowX, "the nearest to where it was"); Assert.AreEqual(5.3, b.NowY); Assert.AreEqual(12.1, b.NowZ);
+            b.Middle(12.05, 5.2, 12, .5); b.Look(b.Of("stork"), 12.05, 5, 12, 1); Assert.AreEqual(12.4, b.NowX, "and no other entry");
+            foreach (var f in rig.folk.People) { f.X = 40; f.Z = 40; } var man = rig.folk.People[1]; man.X = 10; man.Z = 12; man.Y = 3; man.Rot = 1.4; Folk.Drawn(man, out double mx, out double my, out double mz);
+            Assert.IsTrue(b.Whom(mx + .5, my + .2, mz, out double x, out double feet, out double z, out double turn)); Assert.AreEqual(mx, x, 1e-9); Assert.AreEqual(3, feet, 1e-9); Assert.AreEqual(1.4, turn); Assert.IsFalse(b.Whom(mx + 1.5, my, mz, out _, out _, out _, out _)); Assert.IsFalse(b.Whom(mx, my + 2, mz, out _, out _, out _, out _), "on the roof over them");
         }
 
         [Test]

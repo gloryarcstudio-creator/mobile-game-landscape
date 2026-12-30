@@ -268,7 +268,7 @@ namespace TerraMir
             {
                 bool on = Seen(b, go);
                 if (on && b.Ruin && list != null && site >= 0 && site < list.Count && !list[site].Ruin) on = false;   // restored: SiteView draws it
-                if (on && making.ContainsKey(go)) { if (busy || !Land(go, !begun || !Forge.Beside || Forge.Lens)) on = false; else busy = begun; }      // all that is seen at the start, then one in a frame
+                if (on && making.ContainsKey(go)) { if (busy || !Land(go, !begun || !Forge.Beside)) on = false; else busy = begun; }      // all that is seen at the start, then one in a frame
                 if (go.activeSelf != on) go.SetActive(on);
             }
             begun = true;

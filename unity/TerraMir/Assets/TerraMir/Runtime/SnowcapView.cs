@@ -22,7 +22,7 @@ namespace TerraMir
             if (!clads || mesh == null || Raw.Contains(mesh)) return mesh; if (snowed.TryGetValue(mesh, out var made)) return made; if (!mesh.isReadable) return snowed[mesh] = mesh;
             // step U1082: the snow is laid beside the game, and the model stands bare for the few frames that takes
             if (!whitening.TryGetValue(mesh, out var w)) { var of = Sheet.Of(mesh); if (Draws.Green(mesh) is Mesh twigs) of.Green = Sheet.Of(twigs); if (Draws.Lawn(mesh) is Mesh lawn) of.Lawn = Sheet.Of(lawn); var it = w = new Whitening(); it.Job = Hands.Begin(mesh.name, () => it.White = Whitened(of, below, house, fire)); whitening[mesh] = w; }
-            if (Forge.Beside && !Forge.Lens && !w.Job.Done) return mesh; whitening.Remove(mesh); Hands.Need(w.Job); return snowed[mesh] = w.White == null ? mesh : w.White.Build();
+            if (Forge.Beside && !w.Job.Done) return mesh; whitening.Remove(mesh); Hands.Need(w.Job); return snowed[mesh] = w.White == null ? mesh : w.White.Build();
         }
         // the same model with snow on it; null: nothing of it keeps snow. ground: how high it stands, in a model that is not drawn round its own foot
         internal static Sheet Whitened(Sheet mesh, double below, bool house, Vector3? fire = null, float ground = 0)

@@ -41,7 +41,8 @@ namespace TerraMir
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("settlement-" + k, () => OpenCampaign(tab)); }
             for (int k = 0; k < (Post ? 4 : 3); k++) { int tab = k; yield return T("journal-" + k, () => { OpenJournal(); jTab = tab; }); }
             if (View.Chronicle != null) yield return T("chronicle", () => { OpenJournal(); chronOpen = true; });
-            if (View.Notebook != null && View.Notebook.Open) { yield return T("notebook", OpenBook); for (int g = 0; g < View.Notebook.Groups.Length; g++) { int group = g; yield return T("notebook-" + g, () => { OpenBook(); bookGroup = group; }, 3, g == 0); } }
+            if (View.Notebook != null && View.Notebook.Open) { yield return T("notebook", OpenBook); for (int g = 0; g < View.Notebook.Groups.Length; g++) { int group = g; yield return T("notebook-" + g, () => { OpenBook(); bookGroup = group; }, g == 0 ? 24 : 3, g == 0); }
+                var al = AlbumView.Now; int print = -1; if (al != null) for (int k = 0; k < View.Notebook.List.Length && print < 0; k++) if (al.Has(k)) print = k; if (print >= 0) yield return T("photograph", () => { OpenBook(); bookGroup = View.Notebook.List[print].g; albumBig = print; }, 6); }
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("build-" + k, () => { SetBuild(true); buildTab = (BuildTab)tab; }); }
             var shelf = Shelves.Of(View.Decor, 99, true, true);
             foreach (var s in shelf) for (int page = 0; page * 10 < s.Things.Count; page++) { var name = s.Name; int down = page, at = shelf.IndexOf(s); yield return T("decorations-" + at + "-" + page, () => { SetBuild(true); buildTab = BuildTab.Paths; decorOpen = true; decorShelf = name; dScroll = new Vector2(0, down * 420 * U); }, 14, page == 0); }

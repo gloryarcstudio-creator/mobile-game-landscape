@@ -33,7 +33,7 @@ namespace TerraMir
         bool Ready(string name, out Mesh m, Snow on = null)
         {
             if (!meshes.TryGetValue(name, out m)) return false; if (!Raw.Contains(m)) return true; var k = Ask(name, m, on); if (!begun) return false;
-            if (Forge.Beside && !Forge.Lens) { if (landed == Time.frameCount || !k.Job.Done) return false; landed = Time.frameCount; } Land(k); return true;
+            if (Forge.Beside) { if (landed == Time.frameCount || !k.Job.Done) return false; landed = Time.frameCount; } Land(k); return true;
         }
         internal bool Ready(string name) => Ready(name, out _);
         // what this building is drawn with; null: nothing

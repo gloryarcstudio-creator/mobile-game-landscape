@@ -13,8 +13,26 @@ namespace TerraMir.Core
         const double LEAST = .75;                      // a butterfly
         const double PERSON = 1.9;                     // a resident at work is in the picture whole, whatever the thing in their hands
 
-        // X, Y, Z: the camera's place; wide: so much of the land is in the picture; angle: the field of view, degrees; far: how far the picture reaches
-        public struct Pose { public double X, Y, Z, Wide, Angle, Far; }
+        // X, Y, Z: the camera's place; wide: so much of the land is in the picture; angle: the field of view, degrees; far: how far the picture reaches; close: it was taken from close by (Close)
+        public struct Pose { public double X, Y, Z, Wide, Angle, Far; public bool Near; }
+
+        // Step U1173: a photograph as somebody would take it who stands beside the thing, and not a cutting from the map, where everybody was seen from above and often from behind: before the face of who has one
+        // and a little higher than they are, from where the camera of a walk finds room (Core/Stroll). The top of the picture stays under the horizon, for over the map there is no sky.
+        public const double RISE = .42, DOWN = .30, SKY = .06, LARGEST = 4; const double DIVES = .75, DEEP = .5, PART = .6, REACH = 140, SMALL = .42;      // SMALL: a butterfly, from close by
+        public static bool Near(string key, bool afar, double size) => !afar && size <= LARGEST && WideOf(key) == 0 && !Notebook.OfSky(key);
+
+        // by: a camera of a walk that knows the land; yaw: where the player looks from, as Stroll.Yaw; x, y, z: the thing; turn: which way it faces, NaN: not known; floor: the ground under it; feet: of the resident
+        // who is busy there, NaN: none. False: there is no room, it is taken as the player sees it
+        public static bool Close(Stroll by, double yaw, double x, double y, double z, double size, double turn, double floor, double feet, out Pose p)
+        {
+            bool people = !double.IsNaN(feet); var it = new Company(); double s = size > 0 ? size : THING, wide = Math.Max(people ? PERSON : SMALL, s * 1.5 + (people ? .45 : .20)), far; p = default;
+            it.Set(x, y, z, s, floor, turn, 0, 0); double from = it.From(yaw), rot = double.IsNaN(turn) ? Stroll.Wrap(yaw + Math.PI) : turn;
+            if (people) { far = Math.Max(Stroll.DIST, wide * 1.4); by.Ahead = 0; by.Fit(Stroll.HEAD, far, RISE, DOWN); by.Begin(x, feet, z, rot, from); }
+            else { far = Math.Max(it.Dist, wide * 1.4); by.Ahead = 0; by.Fit(0, far, it.Under ? DIVES : RISE, it.Under ? DEEP : DOWN); by.Begin(it.X, it.Y, it.Z, rot, from); }
+            if (by.Dist < far * PART) return false; double[] eye = new double[3], at = new double[3]; by.Pose(eye, at); double d = Math.Sqrt((eye[0] - x) * (eye[0] - x) + (eye[1] - y) * (eye[1] - y) + (eye[2] - z) * (eye[2] - z));
+            p.X = eye[0]; p.Y = eye[1]; p.Z = eye[2]; p.Wide = wide; p.Near = true; p.Far = REACH; double down = Math.Asin(Math.Min(1, Math.Max(0, eye[1] - y) / d)); p.Angle = Math.Min(60, Math.Min(Degrees(wide, d), Math.Max(12, 2 * (down - SKY) * 180 / Math.PI)));
+            return true;
+        }
 
         public static Pose Of(double camX, double camY, double camZ, double x, double y, double z, double size, bool afar, bool people, double wide = 0)
         {
