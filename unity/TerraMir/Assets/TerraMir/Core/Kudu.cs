@@ -37,6 +37,8 @@ namespace TerraMir.Core
         // KDU
         public double K, Chk, X, Z, Y, U, DR = 1, T = 20, U2, MaxUp, MinTrunk = 9, MaxOff, Tt;
         public int Sites, Pass, Flees, Barks, Leaps, Off;
+        public const double ROOM = .85;             // so far from the burrows, mounds and stumps of the others (step U1159)
+        public Func<double, double, double> Crowd;  // how far the nearest of these is from x, z; null = the page's choice of a place
         public bool Init, Said;
         public Herd St = Herd.Browse;
         public double[][] S = new double[0][], R = new double[0][], Fp = new double[0][];   // browse spots, refuges, shrubs [x, z]
@@ -150,9 +152,9 @@ namespace TerraMir.Core
             if (hmk.Init) F.Add(new[] { hmk.Tx, hmk.Tz });
             if (qla.Init) F.Add(new[] { qla.X, qla.Z });
             bool found = false; double bx = 0, bz = 0, bY = 0, bu = 0, bdR = 0; int bPass = 0; double[][] bS = null, bR = null, bF = null; List<double[]> bT = null;
+            double bs = 1e9;
             foreach (int strict in PASSES)
             {
-                double bs = 1e9;
                 for (int c = 0; c < land.N; c++)
                 {
                     if (land.Region[c] != 7) continue;
@@ -207,12 +209,13 @@ namespace TerraMir.Core
                             if (!ok) continue;
                             Y6[5]++;
                             double sc = -nt - dR + TerraMath.Hash(i * .53 + q, j * .71) * 1.5;
+                            if (Crowd != null) { double near = Crowd(x, z); foreach (var p in S3) near = Math.Min(near, Crowd(p[0], p[1])); foreach (var p in F3) near = Math.Min(near, Crowd(p[0], p[1])); if (near < ROOM) sc += 40 + 20 * (ROOM - near); }
                             if (sc < bs) { bs = sc; found = true; bx = x; bz = z; bY = y0; bu = h; bdR = dR; bS = S3; bR = R3; bF = F3; bT = trs; bPass = strict; }
                             break;
                         }
                     }
                 }
-                if (found) break;
+                if (found && bs < 20) break;      // a place among other animals' things is taken only when there is no other
             }
             if (!found) { Init = false; A = new List<Animal>(); return false; }
             X = bx; Z = bz; Y = bY; U = bu; DR = bdR; S = bS; R = bR; Fp = bF; Tr = bT; Pass = bPass;

@@ -114,27 +114,6 @@ namespace TerraMir.Core
 
         // ---- the rhinoceros: three plates of hide over one another, folds between them
         static readonly double[] RGREY = { .235, .225, .205 }, RDUST = { .345, .325, .285 }, RLINE = { .125, .118, .105 };
-        static void RhinoBody(Sculpt m)
-        {
-            double[] Skin(double u, double w, double seed) => Mix(RGREY, RDUST, Math.Max(0, Math.Min(1, Dust(u, w, seed) * (.4 + .6 * Ease(-.3, .8, Math.Sin(w)))))); void Plate(Hide h, int around, int steps, double seed) => h.Draw(m, around, steps, (u, w) => Mix(Skin(u, w, seed), RLINE, .55 * Math.Max(Ease(.5, 0, u), Ease(h.N - 1.5, h.N - 1, u))));
-            var barrel = new Hide(new[,] { { -.140, .300, .118, .116, .122 }, { -.060, .298, .130, .124, .134 }, { .040, .298, .129, .122, .132 }, { .125, .304, .112, .114, .120 } }); Plate(barrel, 24, 5, 1); var rump = new Hide(new[,] { { -.236, .295, .038, .050, .060 }, { -.216, .298, .082, .088, .096 }, { -.170, .300, .124, .121, .124 }, { -.122, .300, .1345, .1300, .1340 }, { -.100, .300, .1310, .1275, .1315 }, { -.090, .300, .1140, .1120, .1160 } }); Plate(rump, 24, 3, 2);
-            var fore = new Hide(new[,] { { .064, .306, .1130, .1080, .1200 }, { .074, .306, .1305, .1250, .1360 }, { .096, .306, .1340, .1300, .1370 }, { .138, .306, .1190, .1310, .1170 }, { .166, .306, .1050, .1210, .0970 }, { .178, .306, .0880, .1050, .0790 } }); Plate(fore, 24, 3, 3); var neck = new Hide(new[,] { { .150, .316, .088, .092, .092 }, { .182, .320, .0960, .0960, .0960 }, { .206, .320, .0900, .0880, .0900 }, { .228, .320, .0830, .0800, .0840 }, { .250, .318, .0660, .0640, .0680 } }); Plate(neck, 20, 3, 4);
-            foreach (int s in new[] { -1, 1 }) { double W(double a) => s > 0 ? a : Math.PI - a; for (int k = 0; k < 5; k++) Crease(m, barrel, .55 + .45 * k, W(.5 - .4 * Sculpt.Dice(k, 401)), W(-.7 - .3 * Sculpt.Dice(k, 402)), .008, .0030, RLINE, 403 + k); for (int k = 0; k < 4; k++) Crease(m, rump, 1.2 + .35 * k, W(.8), W(-.5), .006, .0028, RLINE, 411 + k); foreach (var o in new[] { C(.076 * s, .245, .130), C(.080 * s, .245, -.140) }) Orb(m, o, .058, .080, .066, y => Mix(RGREY, RDUST, .45), 12, 8); }
-            m.Stick(new[] { C(0, .345, -.226), C(0, .305, -.246), C(0, .262, -.246), C(0, .240, -.243) }, new[] { .0125, .0085, .0060, .0045 }, RGREY, t => 1, 6); for (int k = 0; k < 8; k++) { double w = k * 2.4; Lock(m, C(0, .244, -.243), Sculpt.Unit(C(Math.Cos(w) * .22, -1, Math.Sin(w) * .22)), C(Math.Cos(w), 0, Math.Sin(w)), .030, .0032, INK, 1.2, 0, true); }
-        }
-        static void RhinoHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.036, .002, .072, .066, .074 }, { .020, -.014, .0780, .0680, .0760 }, { .066, -.042, .0680, .0560, .0660 }, { .104, -.070, .0510, .0400, .0530 }, { .140, -.092, .0455, .0340, .0420 }, { .172, -.106, .0400, .0290, .0330 }, { .188, -.112, .0270, .0190, .0220 } });
-            h.Draw(m, 20, 4, (u, w) => Mix(Mix(RGREY, RDUST, Dust(u, w, 7) * .8), C(.38, .31, .27), .5 * Ease(4.6, 6, u))); foreach (int s in new[] { -1, 1 }) { for (int k = 0; k < 3; k++) Crease(m, h, .7 + .35 * k, s > 0 ? .3 : Math.PI - .3, s > 0 ? -.9 : Math.PI + .9, .004, .0028, RLINE, 421 + k); Ball(m, .0200 * s, -.0960, .1830, .0050, .0065, .0050, INK); Ball(m, .0560 * s, -.0270, .0900, .0120, .0130, .0175, RLINE); Ball(m, .0600 * s, -.0190, .0890, .0095, .0050, .0150, Mix(RGREY, RDUST, .6)); m.Stick(new[] { C(.0380 * s, -.1210, .118), C(.0330 * s, -.1240, .152), C(.0100 * s, -.1270, .184) }, new[] { .0014, .0022, .0014 }, RLINE, t => 1, 4); }
-            Eyes(m, .0610, -.0285, .0925, .0092); double[] horn = C(.40, .34, .26); void Horn(double z, double y, double r, double high, double back) => m.Stick(new[] { C(0, y - .006, z), C(0, y + high * .22, z + .004), C(0, y + high * .55, z + .002 - back * .25), C(0, y + high * .82, z - back * .65), C(0, y + high, z - back) }, new[] { r, r * .80, r * .50, r * .26, r * .06 }, horn, t => .72 + .45 * t, 10);
-            Horn(.1520, -.0640, .0270, .108, .010); Horn(.0960, -.0260, .0200, .064, .010); foreach (double z in new[] { .1520, .0960 }) for (int k = 0; k < 12; k++) { double w = 2 * Math.PI * k / 12, r = z > .12 ? .0275 : .0205, y = z > .12 ? -.064 : -.028; Lock(m, C(Math.Cos(w) * r, y - .010, z + Math.Sin(w) * r), Sculpt.Unit(C(-Math.Cos(w) * .2, 1, -Math.Sin(w) * .2)), C(Math.Cos(w), 0, Math.Sin(w)), .020, .0060, horn, .62 + .2 * Sculpt.Dice(k, 431), 0); }
-            Ears(m, C(.0480, .0360, -.0020), C(.34, 1, -.05), C(.35, 0, 1), .056, .0185, RGREY, C(.30, .22, .19)); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 4; k++) Lock(m, C((.0660 + .0015 * k) * s, .0880, -.004), Sculpt.Unit(C(s * (.1 + .2 * k), 1, .1)), C(0, 0, 1), .012, .0018, INK, 1, 0, true);
-        }
-        static void RhinoLeg(Sculpt m)
-        {
-            var h = new Hide(new[,] { { 0, .040, .056, .060, .060 }, { .001, -.030, .0520, .056, .055 }, { .002, -.085, .0425, .046, .044 }, { .002, -.125, .0380, .041, .039 }, { .002, -.160, .0385, .041, .040 }, { .004, -.186, .0435, .048, .043 }, { .004, -.1985, .0425, .047, .042 } }); h.Draw(m, 16, 3, (u, w) => Mix(RGREY, RDUST, Dust(u, w, 9) * .6 + .5 * Ease(3.8, 5.5, u)));
-            for (int k = 0; k < 4; k++) Crease(m, h, 1.9 + .45 * k, .15, Math.PI - .15, .003, .0028, RLINE, 435 + k); Nails(m, -.1880, .006, .0440, .0125, C(.42, .37, .30), 3);
-        }
 
         // ---- the warthog
         static readonly double[] WHIDE = { .195, .145, .112 }, WPALE = { .30, .235, .185 }, WHAIR = { .060, .036, .022 };

@@ -12,7 +12,8 @@ namespace TerraMir.Core
         static readonly HashSet<string> BARE = new HashSet<string> { "sparrow_patch", "boar_patch", "skr_patch", "trt_patch" }; const string BANK = "bgv_hole";
         public static bool Is(string type) => HOLES.Contains(type) || POOLS.Contains(type) || BARE.Contains(type) || type == BANK;
         // from the middle of the hole out: how far (0..1 in the hole, 1..2 from its rim to the heap's), how high, how light
-        static readonly double[,] RINGS = { { .55, .10, 0 }, { .86, .22, .10 }, { 1.0, .62, .45 }, { 1.12, 1.0, 1.12 }, { 1.30, .86, 1.0 }, { 1.52, .50, .94 }, { 1.76, .20, 1.02 }, { 2.0, -.12, .9 } },
+        const double FLOOR = .40;      // the bottom of the hole lies above the ground, which is not quite even: at .08 grass came up through it (step U1159)
+        static readonly double[,] RINGS = { { .55, .40, 0 }, { .86, .44, .10 }, { 1.0, .70, .45 }, { 1.12, 1.0, 1.12 }, { 1.30, .86, 1.0 }, { 1.52, .50, .94 }, { 1.76, .20, 1.02 }, { 2.0, -.12, .9 } },
             MUD = { { .40, .30, .86 }, { .74, .34, 1.12 }, { .93, .36, .9 }, { 1.0, .60, .84 }, { 1.13, 1.0, 1.25 }, { 1.36, .80, 1.42 }, { 1.66, .36, 1.6 }, { 2.0, -.16, 1.7 } };
 
         public static bool Shape(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
@@ -21,7 +22,7 @@ namespace TerraMir.Core
             Sculpt.Part heap = null, hole = null; bool mud = POOLS.Contains(type); var parts = Sculpt.Split(p, c); double[,] rings = mud ? MUD : RINGS; int around = mud ? 60 : 30; foreach (var q in parts) { bool dark = q.Col[0] + q.Col[1] + q.Col[2] < (mud ? .18 : .09); if (dark ? hole == null || q.Half(0) > hole.Half(0) : false) hole = q; else if (!dark && (heap == null || q.Half(0) > heap.Half(0))) heap = q; } if (heap == null || hole == null) return false;
             foreach (var q in parts) if (q != heap && q != hole && q.Half(0) < .3 * heap.Half(0)) rest.AddRange(q.At); var m = new Sculpt(pos, nor, col, tri); double[] black = { hole.Col[0] * .6, hole.Col[1] * .6, hole.Col[2] * .6 }; double top = Math.Max(heap.Hi[1], hole.Hi[1]), low = Math.Max(0, Math.Min(heap.Lo[1], top * .2)), seed = type.Length * 3 + type[0];
             // the hole keeps to the heap: not wider than two thirds of it
-            double hx = Math.Min(hole.Half(0), heap.Half(0) * .62), hz = Math.Min(hole.Half(2), heap.Half(2) * .62), x0 = hole.Mid(0), z0 = hole.Mid(2), x1 = heap.Mid(0), z1 = heap.Mid(2); int middle = m.Corner(new[] { x0, low + (top - low) * (mud ? .3 : .08), z0 }, new double[] { 0, 1, 0 }, mud ? hole.Col : black); int from = m.Count;
+            double hx = Math.Min(hole.Half(0), heap.Half(0) * .62), hz = Math.Min(hole.Half(2), heap.Half(2) * .62), x0 = hole.Mid(0), z0 = hole.Mid(2), x1 = heap.Mid(0), z1 = heap.Mid(2); int middle = m.Corner(new[] { x0, low + (top - low) * (mud ? .3 : FLOOR), z0 }, new double[] { 0, 1, 0 }, mud ? hole.Col : black); int from = m.Count;
             for (int r = 0; r < rings.GetLength(0); r++)
                 for (int k = 0; k < around; k++)
                 {

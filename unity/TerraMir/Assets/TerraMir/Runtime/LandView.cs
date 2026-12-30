@@ -1449,6 +1449,7 @@ namespace TerraMir
             Kudu = new Kudu(Land, Lands, Meerkats, Agamas, Elephants, FishEagle, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Roller, GroundSquirrels, Lioness, Hyenas, Caracal, Sengis, Hamerkop, Queleas) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U414
+            if (Land.ArtRevision >= 455) Kudu.Crowd = (x, z) => { double near = 9; void By(bool there, double bx, double bz, double r) { if (there) near = System.Math.Min(near, TerraMath.JsHypot(bx - x, bz - z) - r); } By(Porcupine.Init, Porcupine.Nx, Porcupine.Nz, .7); By(Pangolin.Init, Pangolin.X, Pangolin.Z, .3); if (Warthogs.Init) By(true, Warthogs.N[0], Warthogs.N[1], .3); return near; };      // step U1159: the porcupine dug beneath their feet
             SeaHare = new SeaHare(Land, CoralReef, ReefShark, Parrotfish, Cassiopea, SpinyLobsters, EagleRay, SeaCucumber) { Narrow = Land.ArtRevision >= 455, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U415
             WildDogs = new WildDogs(Land, Lands, Meerkats, Agamas, Elephants, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
