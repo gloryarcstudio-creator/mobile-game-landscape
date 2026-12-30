@@ -28,7 +28,7 @@ namespace TerraMir.Tests
             {
                 var parts = Sculpt.Split(b.Pos, b.Col); var trees = Trees(parts); if (trees.Count == 0) continue; var o = new Made(); Boughs.Grow(o.M, trees); int n = o.P.Count / 3; Assert.Greater(o.T.Count, 0); Assert.LessOrEqual(o.T.Count / 3, 1700 * trees.Count, b.Type);
                 foreach (double v in o.P.Concat(o.N)) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in o.C) Assert.IsTrue(v >= 0 && v <= 1);
-                for (int i = 0; i < 3; i++) { Assert.AreEqual(trees.Min(q => q.Lo[i]), Enumerable.Range(0, n).Min(k => o.P[k * 3 + i]), i == 1 ? .17 : .11, b.Type + " " + i); Assert.AreEqual(trees.Max(q => q.Hi[i]), Enumerable.Range(0, n).Max(k => o.P[k * 3 + i]), .11, b.Type + " " + i); }
+                for (int i = 0; i < 3; i++) { Assert.AreEqual(trees.Min(q => q.Lo[i]), Enumerable.Range(0, n).Min(k => o.P[k * 3 + i]), i == 1 ? .22 : .11, b.Type + " " + i); Assert.AreEqual(trees.Max(q => q.Hi[i]), Enumerable.Range(0, n).Max(k => o.P[k * 3 + i]), .11, b.Type + " " + i); }
                 double low = trees.Min(q => q.Lo[1]), high = trees.Max(q => q.Hi[1]); double Green(Func<double, bool> at) => Enumerable.Range(0, n).Where(k => at((o.P[k * 3 + 1] - low) / (high - low))).Average(k => o.C[k * 3 + 1]); Assert.Greater(Green(u => u > .7), 1.25 * Green(u => u < .3), b.Type);
                 Assert.IsTrue(Enumerable.Range(0, n).All(k => o.C[k * 3 + 1] > o.C[k * 3]), b.Type);
             }

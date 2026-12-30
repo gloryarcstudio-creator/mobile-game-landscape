@@ -23,7 +23,7 @@ namespace TerraMir.Tests
                 var was = Of(b, false); var now = Of(b, true); Assert.IsTrue(now.T.All(k => k >= 0 && k < now.P.Count / 3), type); if (!now.Twigs.Any) { CollectionAssert.AreEqual(was.P, now.P, type); CollectionAssert.AreEqual(was.C, now.C, type); CollectionAssert.AreEqual(was.T, now.T, type); continue; }
                 many++; before += was.T.Count / 3; after += (now.T.Count + now.Twigs.Tri.Count) / 3; Assert.Less(now.T.Count + now.Twigs.Tri.Count, was.T.Count, type);
             }
-            Assert.Greater(many, 15); Assert.Less(after, before * .55, "all of them together: " + before + " before");
+            Assert.Greater(many, 15); Assert.Less(after, before * .60, "all of them together: " + before + " before");
         }
 
         [Test]
@@ -36,6 +36,18 @@ namespace TerraMir.Tests
                 // what is left of the crown: the ball the twigs grow on
                 var left = now.T.Distinct().Select(k => At(now.P, k)).ToList(); for (int k = 0; k < n; k += 4) { var foot = At(g.Pos, k); Assert.Less(left.Min(p => Math.Sqrt((p[0] - foot[0]) * (p[0] - foot[0]) + (p[1] - foot[1]) * (p[1] - foot[1]) + (p[2] - foot[2]) * (p[2] - foot[2]))), .30, type + ": a twig hangs in the air"); }
             }
+        }
+
+        // step U1172: every third leaf was a twig, and between them one saw the ball: the tree at a festival ground was a heap of melons
+        [Test]
+        public void TheTwigsCoverTheBall()
+        {
+            int trees = 0, under = 0, corners = 0; foreach (var (type, b) in Models())
+            {
+                var now = Of(b, true); var g = now.Twigs; if (g.Tri.Count / 6 < 90) continue; trees++; int seen = 0, all = 0; foreach (int k in now.T.Distinct()) { var n = At(now.N, k); double l = Math.Sqrt(Dot(n, n)); if (n[1] / l < .25 || now.C[k * 3 + 1] < 1.2 * now.C[k * 3]) continue; all++; if (Covered(g, At(now.P, k), new[] { n[0] / l, n[1] / l, n[2] / l })) seen++; }
+                under += seen; corners += all; if (type == "dec_48") Assert.Greater(seen, all * .70, "the tree with the house in it: " + seen + " of " + all);
+            }
+            Assert.Greater(trees, 15); Assert.Greater(under, corners * .57, under + " of " + corners + "; before 38 of 100");
         }
 
         // step U1150: the bushes at the manors and mills were olive brown, and the small ones had a bald ball between a few long twigs

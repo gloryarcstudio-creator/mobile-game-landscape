@@ -68,7 +68,8 @@ namespace TerraMir.Core
                 bool Deep(int c) { var p = C(m.Pos[c * 3], m.Pos[c * 3 + 1], m.Pos[c * 3 + 2]); for (int j = 0; j < all.Count; j++) if (j != n && Within(all[j].b, p, .80)) return true; return false; }
                 var deepAt = new bool[(UP + 1) * AROUND]; for (int k = 0; k < deepAt.Length; k++) deepAt[k] = Deep(from + k); void Skin(int a, int c, int e) { if (!(deepAt[a - from] && deepAt[c - from] && deepAt[e - from])) m.Face(a, c, e); }
                 for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, c = from + u * AROUND + (k + 1) % AROUND; Skin(a, c, a + AROUND); Skin(c, c + AROUND, a + AROUND); } Leafage.Heart(m, from);
-                double leaf = Math.Max(.050, Math.Min(.105, wide * .46)); int leaves = (int)Math.Max(18, Math.Min(46, 4 * Math.PI * wide * wide / (leaf * leaf) * .95));
+                // step U1172: a large bough had few leaves, each as long as a hand, and its ball looked out between them like a melon; now they are alike on all boughs, and as many as cover it
+                double leaf = Math.Max(.050, Math.Min(.074, wide * .46)); int leaves = (int)Math.Max(18, Math.Min(84, 4 * Math.PI * wide * wide / (leaf * leaf) * .95));
                 for (int k = 0; k < leaves; k++)
                 {
                     double y = 1 - 1.86 * (k + .5) / leaves, w = k * 2.39996 + n, s = Math.Sqrt(1 - y * y), r = .86 + .16 * Sculpt.Dice(k, n); var d = C(s * Math.Cos(w), y, s * Math.Sin(w)); var p = C(b[0] + d[0] * b[3] * r, b[1] + d[1] * b[4] * r, b[2] + d[2] * b[5] * r);

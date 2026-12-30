@@ -23,7 +23,7 @@ namespace TerraMir.Tests
                 int leaves = now.On.V.Count(v => v == .98); Assert.AreEqual(old + leaves * 3, n, b.Type); Assert.AreEqual(was.T.Count + leaves * 12, now.T.Count, b.Type); Assert.AreEqual(n, now.N.Count / 3); Assert.AreEqual(n, now.C.Count / 3); Assert.IsTrue(now.T.All(k => k >= 0 && k < n)); Assert.IsFalse(now.P.Any(double.IsNaN)); if (leaves > 300) trees++;
                 Assert.AreEqual(now.On.At.Count, now.On.At.Distinct().Count(), b.Type + ": a corner lies in two places of the picture"); Assert.IsEmpty(now.On.At.Intersect(now.Wood.At), b.Type + ": bark on a leaf");
                 for (int i = 0; i < 3; i++) { double Hi(Made m, int s) => Enumerable.Range(0, m.P.Count / 3).Max(k => m.P[k * 3 + i] * s); foreach (int s in new[] { -1, 1 }) Assert.AreEqual(Hi(was, s), Hi(now, s), .03, b.Type + " side " + i); }
-                Assert.Less(now.T.Count / 3, b.Type.StartsWith("dec_") ? 9000 : 16000, b.Type + ": triangles");
+                Assert.Less(now.T.Count / 3, b.Type.StartsWith("dec_") ? 9000 : 17000, b.Type + ": triangles");
             }
             Assert.Greater(trees, 2);
         }

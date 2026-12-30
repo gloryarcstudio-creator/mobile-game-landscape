@@ -57,7 +57,7 @@ namespace TerraMir.Tests
             Console.WriteLine(most + " " + string.Join(", ", with));
             foreach (string s in new[] { "buildings448 garden", "buildings448 fort", "restored apiary", "restored manor", "decormesh dec_56" }) Assert.Contains(s, with);
             foreach (string s in new[] { "decormesh dec_10", "decormesh dec_24", "restored terem" }) Assert.Contains(s, with);   // flowers with petals (Core/Posies, step U754), the cherry in blossom
-            CollectionAssert.DoesNotContain(with, "buildings448 mill"); Assert.LessOrEqual(most, 9000);
+            CollectionAssert.DoesNotContain(with, "buildings448 mill"); Assert.LessOrEqual(most, 9600);
         }
 
         // Step U755: the rocks, termite mounds and heaps of the scenes keep their size, place and top; hewn rocks take a light tint only where they are drawn with the painted rock

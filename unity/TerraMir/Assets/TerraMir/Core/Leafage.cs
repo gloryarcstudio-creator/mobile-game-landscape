@@ -20,7 +20,7 @@ namespace TerraMir.Core
         const double SPAN = .42;                                          // how large that picture is
         static bool Green(List<double> c, int k) => c[k * 3 + 1] > 1.2 * c[k * 3] && c[k * 3 + 1] > 1.35 * c[k * 3 + 2];
 
-        const double BETWEEN = .80;
+        const double BETWEEN = .66;
         // the leaves of a crown that lie in the sun are nearly yellow
         static bool Leafy(List<double> c, int k) => c[k * 3 + 1] > 1.02 * c[k * 3] && c[k * 3 + 1] > 1.35 * c[k * 3 + 2];
 
@@ -56,18 +56,26 @@ namespace TerraMir.Core
         }
 
         // step U1111: a twig in the place of every third leaf of a crown, and the two beside it go; where one would cover a blossom or a fruit, it lies close to the crown. The ball under them is darker, for more of it is seen
+        // step U1172: every leaf of a crown becomes a twig, not every third one, and it is shorter for that: they cover the ball
+        const double FULL = .74, WITHIN = .86;
         const double SMALL = .082;                                       // how long the leaves of a small bush are, on the mean
         static void Grow(Greenery twigs, Dictionary<int, int> crowns, Dictionary<int, int> mine, HashSet<int> own, List<(int at, int many)> balls, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             var bare = new Greenery.Bare(pos, col, k => own.Contains(k) || Green(col, k)); double[] Of(List<double> l, int k) => new[] { l[k * 3], l[k * 3 + 1], l[k * 3 + 2] };
             foreach (var (at, many) in balls) for (int k = at * 3; k < (at + many) * 3; k++) col[k] *= BETWEEN;
+            // step U1172: and it draws back a little under them, but stays where it stands: a twig that lies flat went into it with both ends, and the tree at a festival ground was a heap of melons
+            foreach (var (at, many) in balls)
+            {
+                double x = 0, z = 0, low = 1e9; for (int k = at; k < at + many; k++) { x += pos[k * 3] / many; z += pos[k * 3 + 2] / many; low = Math.Min(low, pos[k * 3 + 1]); }
+                for (int k = at; k < at + many; k++) { pos[k * 3] = x + (pos[k * 3] - x) * WITHIN; pos[k * 3 + 2] = z + (pos[k * 3 + 2] - z) * WITHIN; pos[k * 3 + 1] = low + (pos[k * 3 + 1] - low) * WITHIN; }
+            }
             // a crown in blossom has more of them, for those that lie close are smaller
             var under = new HashSet<int>(); var thick = new HashSet<int>(); int ball = -1; foreach (var (a, k) in crowns) { if (k == 0) ball = a; if (bare.Under(Of(pos, a), Of(pos, a + 1), Sculpt.Unit(Of(nor, a)))) { under.Add(a); thick.Add(ball); } }
             // step U1150: a bush no larger than a pumpkin had few twigs, as long as itself, and a bald ball between them: every leaf is a twig there, a shorter one
             var small = new HashSet<int>(); int leaves = 0; double all = 0; ball = -1; void Told() { if (leaves > 0 && all / leaves < SMALL) small.Add(ball); } foreach (var (a, k) in crowns) { if (k == 0) { Told(); ball = a; leaves = 0; all = 0; } var o = Sculpt.Less(Of(pos, a + 1), Of(pos, a)); all += Math.Sqrt(Rounding.Dot(o, o)); leaves++; } Told();
             foreach (var (a, k) in crowns)
             {
-                if (k == 0) ball = a; int t = mine[a]; if (t < 0) continue; double[] foot = Of(pos, a), tip = Of(pos, a + 1), n = Sculpt.Unit(Of(nor, a)); bool low = small.Contains(ball); if (low || k % (thick.Contains(ball) ? 2 : Greenery.EVERY) == 0) twigs.Twig(foot, tip, n, Of(col, a), under.Contains(a), low ? .62 : 1);
+                if (k == 0) ball = a; int t = mine[a]; if (t < 0) continue; double[] foot = Of(pos, a), tip = Of(pos, a + 1), n = Sculpt.Unit(Of(nor, a)); bool low = small.Contains(ball); twigs.Twig(foot, tip, n, Of(col, a), under.Contains(a), low ? .62 : FULL);
                 if (low && k < 6 && !under.Contains(a)) { var o = Sculpt.Less(tip, foot); double up = Rounding.Dot(o, n); for (int i = 0; i < 3; i++) tip[i] = foot[i] + 2 * n[i] * up - o[i]; twigs.Twig(foot, tip, n, Of(col, a), false, .62); }      // and those on top hold one that looks the other way, over the middle
                 mine[a] = -1; for (int q = 0; q < 6; q++) tri[t + q] = -1;
             }
