@@ -79,7 +79,8 @@ Shader "TerraMir/Land"
    float drySand=zones.a*(1.-snow)*(1.-rock);
    // Step U892: how steep the terrace is right here. The vertices stand a seventh of a cell apart, and where a tread is no wider than that their normals made its turf end in the teeth of a saw. The height in
    // levels (layer) and how fast it climbs (the vertex colour's alpha, LandSurface.Rise) run evenly between them, so the profile of LandShape.SampleY is worked out again for every pixel. Treads too narrow to stand on are rock.
-   float level=frac(IN.layer), climb=IN.color.a*4., half_=.21+.10*smoothstep(1.,3.,climb*1.2), across=saturate((level-.5+half_)/(2.*half_));
+   // step U1144: a tread is a whole number, and a hair below it was the upper end of a wall, a hair above it the foot of the next: brown dots in the grass. It is always the foot now, where one of the two tongues reaches
+   float level=frac(IN.layer+.002), climb=IN.color.a*4., half_=.21+.10*smoothstep(1.,3.,climb*1.2), across=saturate((level-.5+half_)/(2.*half_));
    float slope=climb*_Terraces*(.06+.94*3.*across*(1.-across)/half_);
    float upright=lerp(n.y,1./sqrt(1.+slope*slope),step(.01,_Terraces)*smoothstep(.93,1.05,p.y));
    upright*=1.-.75*smoothstep(2.1,3.1,climb)*step(.01,_Terraces);
@@ -129,8 +130,9 @@ Shader "TerraMir/Land"
    // Step U1072: a wall was one brown sheet from end to end. The turf hangs down it in tongues, here longer and there shorter (what is noise on the map runs down a wall in stripes), moss grows at its foot, and
    // the stone lies in lighter and darker layers.
    float rise=max(across,1.-smoothstep(.02,.07,level));      // on a tread the level is a whole number, and a hair above it or below: both are the upper end
+   float tips_=clamp(fine.x-1.,-.5,.5)*.34*face;      // step U1144: close by, the tongues end in single blades; they had the round edge of spilt paint
    float verge=wall_*(1.-rock)*(1.-snow), fringe=verge*(noise452(uv*7.1+float2(3.,17.))-.5);
-   float hang=(lobe-.45-.17*rock)*1.0+fringe*.85+verge*(.10+.16*jungle)+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise), foot=(.40-lobe-.12*rock)*.85-fringe*.60+verge*(.06+.14*jungle)+(blade-.5)*.42-across*1.35, wild=step_*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
+   float hang=(lobe-.45-.17*rock)*1.0+fringe*.85+verge*(.10+.16*jungle)+(blade-.5)*.40-(1.-rise)*1.22+.12*smoothstep(.96,1.,rise)+tips_+verge*.24*smoothstep(.82,1.,rise), foot=(.40-lobe-.12*rock)*.85-fringe*.60+tips_+verge*(.06+.14*jungle)+(blade-.5)*.42-across*1.35, wild=step_*(1.-snow)*(1.-smoothstep(.30,.75,drySand)), grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
    // step U1076: on a cliff of many levels there is no tread between two walls, and the tongue that hangs down the lower one ended at the upper one like a cut rug: it goes on there as a round cushion
    foot=max(foot,lerp(-1.,(lobe-.47-.17*rock)*1.05+(blade-.5)*.40-across*1.45,smoothstep(1.2,2.2,climb))); grown=wild*max(smoothstep(-.025,.035,hang),smoothstep(-.03,.07,foot)*.85);
    stone*=1.-.30*wild*smoothstep(-.20,-.02,hang);

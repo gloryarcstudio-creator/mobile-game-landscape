@@ -16,6 +16,9 @@ float3 Grit(float3 col, float3 at, float clay)
     UNITY_BRANCH if (near > .004)
     {
         float clump = Clump(at * 27), hair = Clump(at * 96 + 31), fine = 1 - smoothstep(.0014, .0036, dot_);
+        // step U1144: what is as grey as stone is stone: broad lighter and darker clouds, small pits, a vein here and there
+        float most = max(col.r, max(col.g, col.b)), least = min(col.r, min(col.g, col.b)), rock = (1 - clay) * (1 - smoothstep(.30, .42, (most - least) / max(most, .001))) * smoothstep(.09, .16, most) * (1 - smoothstep(.50, .62, most));
+        UNITY_BRANCH if (rock > .01) { float cloud = Clump(at * 11 + 5), vein = abs(cloud * .7 + clump * .3 - .5); col *= 1 + near * rock * ((cloud - .5) * .34 - .30 * smoothstep(.72, .84, hair * .6 + clump * .4) * fine - .14 * (1 - smoothstep(.004, .015, vein))); }
         col *= 1 + near * ((clump - .5) * (.13 + .17 * clay) + (hair - .5) * (.12 + .16 * clay) * fine);
     }
     return col;
