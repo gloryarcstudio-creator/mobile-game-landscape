@@ -25,7 +25,7 @@ jobs:
   rehearsal:
     name: Проверка игры
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120      # сборка около 37 минут, три прохода игры около 53
     steps:
       - uses: actions/checkout@v4
 
