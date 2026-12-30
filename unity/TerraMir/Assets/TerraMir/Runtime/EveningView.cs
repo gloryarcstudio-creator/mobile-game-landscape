@@ -346,7 +346,7 @@ namespace TerraMir
             {
                 Color Of(double[] v) => new Color((float)v[0], (float)v[1], (float)v[2], 1);
                 if (Sun != null) { Sun.color = Of(Dusk.Sun(e)); Sun.intensity *= (float)(Dusk.SunK(e) / (1 - .2 * e)); }   // the page's own fifth taken back
-                if (Sun != null) { float dull = (float)(rain + .5 * murk); Sun.intensity *= 1 - .30f * dull; Sun.color = Color.Lerp(Sun.color, new Color(.86f, .93f, 1f), .75f * dull); Sun.shadowStrength = Mathf.Lerp(.78f, .34f, dull); }      // step U1134: under the clouds the light is even and cool
+                if (Sun != null) { float dull = (float)(rain + .9 * murk); Sun.intensity *= 1 - .30f * dull; Sun.color = Color.Lerp(Sun.color, new Color(.86f, .93f, 1f), .75f * dull); Sun.shadowStrength = Mathf.Lerp(.78f, .34f, dull); }      // step U1134: under the clouds the light is even and cool
                 if (Sun != null && Moves) { Sun.transform.rotation = Quaternion.LookRotation(-way); Sun.intensity *= (float)SunPath.Over(way.y); }   // step U870
                 hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear; h *= Color.Lerp(Color.white, new Color(.90f, .97f, 1.06f), (float)rain);
                 Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));

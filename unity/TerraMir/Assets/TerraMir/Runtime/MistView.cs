@@ -19,11 +19,19 @@ namespace TerraMir
             mat = new Material(sh); mist.Haze.Off = true; sheet = new MistSheet(View.Land);
         }
 
+        // the picture its wisps are cut from; the fog's as well (step U1135)
+        static Texture2D picture;
+        internal static Texture2D Picture()
+        {
+            if (picture != null) return picture;
+            var w = MistSheet.Wisps(); var px = new Color32[w.Length]; for (int k = 0; k < px.Length; k++) { byte q = (byte)(w[k] * 255); px[k] = new Color32(q, q, q, 255); }
+            picture = new Texture2D(MistSheet.SIDE, MistSheet.SIDE, TextureFormat.RGBA32, true, true) { name = "Wisps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; picture.SetPixels32(px); picture.Apply(true, false); return picture;
+        }
+
         // the picture and the net are made on the first misty evening
         void Make()
         {
-            var w = MistSheet.Wisps(); var px = new Color32[w.Length]; for (int k = 0; k < px.Length; k++) { byte q = (byte)(w[k] * 255); px[k] = new Color32(q, q, q, 255); }
-            var picture = new Texture2D(MistSheet.SIDE, MistSheet.SIDE, TextureFormat.RGBA32, true, true) { name = "Wisps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; picture.SetPixels32(px); picture.Apply(true, false); mat.SetTexture("_MainTex", picture);
+            mat.SetTexture("_MainTex", Picture());
             at = new Vector3[MistSheet.WIDE * MistSheet.LONG]; much = new Color[at.Length]; var tri = new int[(MistSheet.WIDE - 1) * (MistSheet.LONG - 1) * 6]; int t = 0;
             for (int b = 0, k = 0; b < MistSheet.LONG; b++) for (int a = 0; a < MistSheet.WIDE; a++, k++)
             {
