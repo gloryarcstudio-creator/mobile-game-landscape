@@ -188,13 +188,13 @@ namespace TerraMir.Core
         // the first one: a coil of rope over the shoulder
         static void ClimberLead(Sculpt m)
         {
-            Limb(m, Garb(0), C(.68, .110, .055), CLMHIP, 0, 0); ClimbingBelt(m, C(.060, .062, .070)); int from = m.Count; var g = new Cut { Rows = SHIRT }; for (int q = 0; q < 3; q++) { var p = new double[25][]; for (int k = 0; k <= 24; k++) { double w = k * Math.PI / 12, y = .2230 + .0620 * Math.Sin(w); p[k] = g.At(y - .0060 * q, w, .0070 + .0035 * (q % 2)); } m.Stick(p, Even(25, .0046), ORANGEROPE, t => .86 + .28 * (.5 + .5 * Math.Sin(t * 90 + q)), 6); } Lowered(m, from, FigureShape.HIP_Y);
+            Limb(m, Garb(0), C(.68, .110, .055), CLMHIP, 0, 0); ClimbingBelt(m, C(.060, .062, .070)); int from = m.Count; var g = new Cut { Rows = SHIRT, Arms = true }; for (int q = 0; q < 3; q++) { var p = new double[25][]; for (int k = 0; k <= 24; k++) { double w = k * Math.PI / 12, y = .2240 + .0730 * Math.Sin(w); p[k] = g.At(y - .0060 * q, w, .0070 + .0035 * (q % 2)); } m.Stick(p, Even(25, .0046), ORANGEROPE, t => .86 + .28 * (.5 + .5 * Math.Sin(t * 90 + q)), 6); } Lowered(m, from, FigureShape.HIP_Y);
         }
         // the second one: a small pack with a bottle at its side
         static void ClimberMate(Sculpt m)
         {
             Limb(m, Garb(1), C(.040, .270, .290), CLMHIP, 0, 0); ClimbingBelt(m, C(.130, .050, .120)); int from = m.Count; double[] pack = C(.78, .46, .070); Posed(m, C(0, .1640, -.0880), C(0, 1, 0), C(0, 0, 1), q => { Turn(q, new[,] { { 0, 0 }, { .0400, 0 }, { .0475, .0080 }, { .0500, .0500 }, { .0450, .0950 }, { .0330, .1140 }, { 0, .1180 } }, 18, (k, w) => Lit(pack, .80 + .05 * k), (k, w) => Math.Pow(Math.Pow(Math.Abs(Math.Cos(w)), 4) + Math.Pow(Math.Abs(Math.Sin(w)), 4), -.25), .46); Beam(q, C(0, .0360, -.0225), C(.0280, .0200, .0060), Lit(pack, .82), 3201, 1, .5); });
-            Posed(m, C(.0560, .1700, -.0820), C(0, 1, 0), null, q => Turn(q, new[,] { { 0, 0 }, { .0120, .0010 }, { .0125, .0420 }, { .0070, .0500 }, { .0070, .0570 }, { 0, .0580 } }, 11, (k, w) => k > 2 ? C(.07, .07, .08) : C(.30, .52, .62))); var g = new Cut { Rows = SHIRT }; foreach (int s in new[] { -1, 1 }) { var at = new List<double[]>(); for (int k = 0; k <= 5; k++) at.Add(g.At(.1800 + .1100 * k / 5, s * (.95 - .10 * k), .0075)); m.Stick(at, Even(6, .0052), Lit(pack, .55), t => 1.1, 5); } Lowered(m, from, FigureShape.HIP_Y);
+            Posed(m, C(.0560, .1700, -.0820), C(0, 1, 0), null, q => Turn(q, new[,] { { 0, 0 }, { .0120, .0010 }, { .0125, .0420 }, { .0070, .0500 }, { .0070, .0570 }, { 0, .0580 } }, 11, (k, w) => k > 2 ? C(.07, .07, .08) : C(.30, .52, .62))); PackStraps(m, .0050, Lit(pack, .55)); Lowered(m, from, FigureShape.HIP_Y);
         }
         // a helmet with ridges and vents, a lamp before it, a strap under the chin
         static void ClimbingHelmet(Sculpt m, double[] c)

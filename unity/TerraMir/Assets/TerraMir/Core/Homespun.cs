@@ -14,10 +14,10 @@ namespace TerraMir.Core
             foreach (var o in OTHER) if (Math.Abs(g / r - o[1] / o[0]) < .012 && Math.Abs(b / r - o[2] / o[0]) < .012) return false; return true;
         }
         // wide: half the limb where it is widest; along: how far up the cloth a height lies (null: as far as it is high); dyed: only what takes the person's colour is cloth, the rest is boots
-        internal static MeshData Woven(MeshData d, double wide, Func<double, double> along = null, bool dyed = false)
+        internal static MeshData Woven(MeshData d, double wide, Func<double, double> along = null, bool dyed = false, Func<double, double, double, double> aside = null)
         {
             float round = (float)Math.Round(2 * Math.PI * wide / THREAD); d.twig = new float[d.n * 3];
-            for (int k = 0; k < d.n; k++) if (Cloth(d, k, dyed)) { double y = d.pos[k * 3 + 1]; d.twig[k * 3] = round; d.twig[k * 3 + 1] = (float)((along == null ? y : along(y)) / THREAD); d.twig[k * 3 + 2] = 1; } else d.twig[k * 3] = round;
+            for (int k = 0; k < d.n; k++) if (Cloth(d, k, dyed)) { double y = d.pos[k * 3 + 1]; d.twig[k * 3] = round; d.twig[k * 3 + 1] = (float)(((along == null ? y : along(y)) - (aside == null ? 0 : aside(d.pos[k * 3], y, d.pos[k * 3 + 2]))) / THREAD); d.twig[k * 3 + 2] = 1; } else d.twig[k * 3] = round;
             return d;
         }
     }

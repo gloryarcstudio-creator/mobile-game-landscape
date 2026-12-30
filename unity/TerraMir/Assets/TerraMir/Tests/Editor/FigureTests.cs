@@ -24,7 +24,8 @@ namespace TerraMir.Tests
                 var d = FigureShape.Body(kind); int cloth = 0, other = 0; Assert.AreEqual(d.n * 3, d.twig.Length); for (int k = 0; k < d.n; k++)
                 {
                     Assert.AreEqual(d.twig[0], d.twig[k * 3], "one number of threads round the body"); if (d.own[k] < .5f) Assert.AreEqual(1, d.twig[k * 3 + 2], "what is dyed is cloth"); if (d.twig[k * 3 + 2] > .5f) cloth++; else { other++; continue; }
-                    double high = d.pos[k * 3 + 1] - .078; if (high > 0) Assert.Greater(d.twig[k * 3 + 1] * Homespun.THREAD, high - .011, "never less than it is high"); Assert.Less(d.twig[k * 3 + 1] * Homespun.THREAD, .36);
+                    double high = d.pos[k * 3 + 1] - .078; if (high > .144) high -= Math.Max(0, Math.Sqrt(Math.Pow(d.pos[k * 3], 2) + Math.Pow(d.pos[k * 3 + 2] / .87, 2)) - .028);      // step U1171: over a shoulder it goes down to the side
+                    if (high > 0) Assert.Greater(d.twig[k * 3 + 1] * Homespun.THREAD, high - .011, "never less than it is high"); Assert.Less(d.twig[k * 3 + 1] * Homespun.THREAD, .36);
                 }
                 Assert.Greater(cloth, 300); if (kind == 1 || kind == FigureShape.BRACES) Assert.Greater(other, 20, "a belt of leather");
             }
@@ -57,7 +58,7 @@ namespace TerraMir.Tests
         public void TheyAreAsBigAsThePagesFigures()
         {
             double Top(MeshData d) => Enumerable.Range(0, d.n).Max(k => d.pos[k * 3 + 1]); double Side(MeshData d) => Enumerable.Range(0, d.n).Max(k => Math.Abs(d.pos[k * 3])); double Low(MeshData d) => Enumerable.Range(0, d.n).Min(k => d.pos[k * 3 + 1]);
-            Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Side(FigureShape.Body(k)), k < FigureShape.DRESS ? .095 : .108, "body " + k);
+            Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Side(FigureShape.Body(k)), k < FigureShape.DRESS ? .110 : .112, "body " + k);
             for (int k = 0; k < FigureShape.HAIRS; k++) { bool brim = k == FigureShape.HAT || k == FigureShape.SUNHAT; Assert.Less(Top(FigureShape.Hair(k)), k < FigureShape.HAT ? .475 : .49); Assert.Less(Side(FigureShape.Hair(k)), brim ? .125 : .11); Assert.Greater(Low(FigureShape.Hair(k)), .24); }
             Assert.AreEqual(0, FigureShape.HIP_Y + Low(FigureShape.Leg()), .012, "the soles are on the ground"); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Low(FigureShape.Body(k)), FigureShape.HIP_Y);
         }
@@ -133,11 +134,46 @@ namespace TerraMir.Tests
             int shut = 0, all = 0, times = 0; bool was = false; Walk(0, 60, each: f => { all++; if (f.Shut) { shut++; if (!was) times++; } was = f.Shut; }); Assert.That(times, Is.InRange(12, 30), "blinks in a minute"); Assert.That((double)shut / all, Is.InRange(.01, .10)); Assert.IsTrue(Walk(0, 1, Figure.Stance.Lie).Shut, "asleep");
         }
 
+        // step U1171: the sleeve comes out of a shoulder of the body, however the arm is held; before, it had a cap of its own beside an egg
+        [Test]
+        public void TheBodyHasShoulders()
+        {
+            var arm = FigureShape.Arm(); for (int k = 0; k < arm.n; k++) if (arm.pos[k * 3 + 1] > -.004) Assert.Less(Math.Sqrt(Math.Pow(arm.pos[k * 3], 2) + Math.Pow(arm.pos[k * 3 + 1], 2) + Math.Pow(arm.pos[k * 3 + 2], 2)), .0225, "its end lies in the shoulder");
+            for (int kind = 0; kind < FigureShape.BODIES; kind++)
+            {
+                var d = FigureShape.Body(kind); foreach (int s in new[] { -1, 1 })
+                {
+                    double side = 0, top = 0, neck = 0, waist = 0; for (int k = 0; k < d.n; k++) { double x = d.pos[k * 3] * s, y = d.pos[k * 3 + 1], z = d.pos[k * 3 + 2]; if (Math.Abs(z) > .012) continue; if (Math.Abs(y - FigureShape.ARM_Y) < .006) side = Math.Max(side, x); if (x > .07 && y > .2) top = Math.Max(top, y); if (y > .304) neck = Math.Max(neck, x); if (Math.Abs(y - .20) < .02) waist = Math.Max(waist, x); }
+                    Assert.That(side, Is.InRange(FigureShape.ARM_X + .019, FigureShape.ARM_X + .034), "body " + kind + ": a shoulder at " + s); Assert.That(top, Is.InRange(FigureShape.ARM_Y + .018, FigureShape.ARM_Y + .036), "body " + kind); Assert.Less(neck, .058, "it goes down from the neck"); Assert.Greater(side, waist + .012);
+                }
+            }
+        }
+        // step U1171: an edge of cloth had the light of the skin under it, half of its triangles lay the other way round and the edge looked torn
+        [Test]
+        public void HemsAreWhole()
+        {
+            for (int kind = 0; kind < FigureShape.BODIES; kind++)
+            {
+                var d = FigureShape.Body(kind); int all = 0, doubtful = 0; for (int t = 0; t < d.idx.Length; t += 3)
+                {
+                    double[] P(int k) => new double[] { d.pos[d.idx[t + k] * 3], d.pos[d.idx[t + k] * 3 + 1], d.pos[d.idx[t + k] * 3 + 2] }; var a = P(0); var b = P(1); var c = P(2); double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, area = Math.Sqrt(x * x + y * y + z * z); if (area < 1e-7) continue;
+                    double nx = 0, ny = 0, nz = 0; for (int k = 0; k < 3; k++) { int e = d.idx[t + k] * 3; nx += d.nor[e]; ny += d.nor[e + 1]; nz += d.nor[e + 2]; } all++; if ((x * nx + y * ny + z * nz) / area / Math.Sqrt(nx * nx + ny * ny + nz * nz) < .12) doubtful++;
+                }
+                Assert.Less(doubtful, all * .01, "body " + kind + ": " + doubtful + " of " + all);
+            }
+        }
+        // step U1171: a beard grows along the jaw from ear to ear, before it was a bib before the chin
+        [Test]
+        public void ABeardReachesTheEars()
+        {
+            foreach (int hair in new[] { FigureShape.BEARD, FigureShape.BALD }) foreach (int s in new[] { -1, 1 }) { var d = FigureShape.Hair(hair); for (int step = 0; step < 6; step++) { double z = .010 + .012 * step; Assert.IsTrue(Enumerable.Range(0, d.n).Any(k => d.pos[k * 3] * s > .004 && Math.Abs(d.pos[k * 3 + 2] - z) < .008 && d.pos[k * 3 + 1] > .27 && d.pos[k * 3 + 1] < .372), hair + ": nothing at " + z); } }
+        }
+
         [Test]
         public void TheEyesTheBeltAndTheBootsKeepTheirColour()
         {
             foreach (var d in Shapes()) Assert.That(d.own, Is.All.InRange(0f, 1f), d.name); foreach (var d in new[] { FigureShape.Head(), FigureShape.Leg(), FigureShape.Body(0) }) { Assert.IsTrue(d.own.Any(x => x == 1), d.name); Assert.IsTrue(d.own.Any(x => x == 0), d.name); } Assert.IsTrue(FigureShape.Hand().own.All(x => x == 0)); Assert.IsTrue(FigureShape.Arm().own.All(x => x == 0));
-            int limbs = 2 * (FigureShape.Leg().idx.Length + FigureShape.Arm().idx.Length + FigureShape.Hand().idx.Length) / 3 + FigureShape.Head().idx.Length / 3, body = Enumerable.Range(0, FigureShape.BODIES).Max(k => FigureShape.Body(k).idx.Length / 3), hair = Enumerable.Range(0, FigureShape.HAIRS).Max(k => FigureShape.Hair(k).idx.Length / 3); Assert.Less(limbs + body + hair, 7200, limbs + " " + body + " " + hair);
+            int limbs = 2 * (FigureShape.Leg().idx.Length + FigureShape.Arm().idx.Length + FigureShape.Hand().idx.Length) / 3 + FigureShape.Head().idx.Length / 3, body = Enumerable.Range(0, FigureShape.BODIES).Max(k => FigureShape.Body(k).idx.Length / 3), hair = Enumerable.Range(0, FigureShape.HAIRS).Max(k => FigureShape.Hair(k).idx.Length / 3); Assert.Less(limbs + body + hair, 8000, limbs + " " + body + " " + hair);
         }
     }
 }

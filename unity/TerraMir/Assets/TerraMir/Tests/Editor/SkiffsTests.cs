@@ -43,7 +43,7 @@ namespace TerraMir.Tests
         [TestCase("rw_oar", 160, .02)]
         [TestCase("rgt_boat", 1700, .06)]
         [TestCase("rgt_oar", 160, .02)]
-        [TestCase("sb_hull", 8200, .08)]          // with a whole person at the tiller (step U823)
+        [TestCase("sb_hull", 9400, .08)]          // with a whole person at the tiller (step U823)
         [TestCase("sb_sail", 400, .05)]
         public void EachLiesWhereTheOldOneLay(string type, int most, double beyond)
         {
