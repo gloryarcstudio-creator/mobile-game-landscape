@@ -849,5 +849,16 @@ namespace TerraMir.Tests
             }
             double page = Share(0), valley = Share(455); Assert.Greater(page, .10); Assert.Less(valley, page * .6);
         }
+
+        // Step U1161: how far the lowest point of such a model lies over the ground
+        static double Lowest(string type, double[] m) { var p = new List<double>(); Assert.IsTrue(Herds.Shape(type, p, new List<double>(), new List<double>(), new List<int>())); double low = 1e9; for (int k = 0; k < p.Count; k += 3) low = System.Math.Min(low, m[1] * p[k] + m[5] * p[k + 1] + m[9] * p[k + 2] + m[13]); return low; }
+        [Test]
+        public void AtRestTheyLieOnTheGround()
+        {
+            void Rest(int art) { SetUp(); land.ArtRevision = art; double t = 90; for (int q = 0; q < 20; q++) Step(t += .05); Assert.AreEqual(5, wd.NBody); }
+            Rest(0); foreach (var m in wd.BodyM) Assert.Greater(Lowest("lcn_body", m) - land.Underfoot(m[12], m[14]), .012, "the page's lie a little above it");
+            Rest(455); foreach (var m in wd.BodyM) Assert.AreEqual(0, Lowest("lcn_body", m) - land.Underfoot(m[12], m[14]), .012, "on their bellies");
+            foreach (var g in wd.D) for (int k = 0; k < 4; k++) Assert.AreEqual(0, Lowest("lcn_leg", wd.LegM[g.Q * 4 + k]) - land.Underfoot(g.X, g.Z), .018, "with their paws on it");
+        }
     }
 }

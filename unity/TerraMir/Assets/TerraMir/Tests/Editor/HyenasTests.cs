@@ -606,5 +606,14 @@ namespace TerraMir.Tests
             lands.Open[7] = false; Step(t + .05);
             Assert.IsFalse(hy.Init); Assert.IsFalse(hy.Shown); Assert.AreEqual(0.0, hy.K); Assert.IsNull(ln.Lk); Assert.IsFalse(hy.Come(), "no hyenas");
         }
+
+        // Step U1161: how far the lowest point of such a model lies over the ground
+        static double Lowest(string type, double[] m) { var p = new List<double>(); Assert.IsTrue(Herds.Shape(type, p, new List<double>(), new List<double>(), new List<int>())); double low = 1e9; for (int k = 0; k < p.Count; k += 3) low = System.Math.Min(low, m[1] * p[k] + m[5] * p[k + 1] + m[9] * p[k + 2] + m[13]); return low; }
+        [Test]
+        public void AtRestTheyLieOnTheGround()
+        {
+            land.ArtRevision = 455; double t = 90; for (int q = 0; q < 20; q++) Step(t += .05); Assert.AreEqual(2, hy.NHyena); foreach (var o in hy.A) Assert.AreEqual(Hyenas.Doing.Lie, o.St);
+            foreach (var o in hy.A) { double ground = land.Underfoot(o.X, o.Z); Assert.AreEqual(0, Lowest("hyn_body", hy.B[o.Q]) - ground, .02, "on their bellies"); for (int k = 0; k < 4; k++) Assert.AreEqual(0, Lowest("hyn_leg", hy.Lm[o.Q * 4 + k]) - ground, .02, "with their paws on it"); }
+        }
     }
 }

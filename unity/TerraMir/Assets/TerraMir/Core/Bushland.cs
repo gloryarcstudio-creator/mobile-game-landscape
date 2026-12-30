@@ -93,36 +93,6 @@ namespace TerraMir.Core
         static void LeopardLeg(Sculpt m) { Limb(m, .148, .0150, PGOLD, JPALE, .86, null); for (int k = 0; k < 10; k++) LimbSpot(m, .148, .0150, .07 + .65 * k / 9, k * 2.4, .0044, JINK); }
         static void LeopardTail(Sculpt m) => Trail(m, new[,] { { .000, .016, .0170 }, { .002, -.050, .0150 }, { .006, -.120, .0135 }, { .004, -.190, .0125 }, { -.002, -.250, .0125 }, { -.006, -.288, .0085 } }, (u, w) => u > 4.2 ? JINK : Ringed(u, w, .44, 2.6, PGOLD), 9, 6);
 
-        // ---- the spotted hyena
-        static readonly double[] HYHIDE = { .50, .365, .205 }, HYDARK = { .070, .044, .028 };
-        static void HyenaBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.228, .290, .028, .034, .044 }, { -.206, .290, .064, .066, .076 }, { -.130, .300, .087, .086, .094 }, { -.020, .324, .096, .094, .106 }, { .090, .350, .094, .100, .114 }, { .172, .386, .078, .084, .106 }, { .238, .424, .061, .062, .076 }, { .292, .452, .050, .050, .056 } });
-            h.Draw(m, 20, 3, (u, w) => Mix(HYHIDE, C(.62, .50, .33), Ease(.3, .9, -Math.Sin(w)))); int n = 0; foreach (int s in new[] { -1, 1 }) for (int line = 0; line < 4; line++) for (int k = 0; k < 11; k++, n++) { double u = .9 + .44 * k + .22 * (line % 2) + .2 * (Sculpt.Dice(n, 591) - .5), a = 1.10 - .44 * line + .2 * (Sculpt.Dice(n, 592) - .5); Spot(m, h.At(u, s > 0 ? a : Math.PI - a), h.Out(u, s > 0 ? a : Math.PI - a), .0085 + .0060 * Sculpt.Dice(n, 593), 1.2, HYDARK); }
-            foreach (int s in new[] { -1, 1 }) { Orb(m, C(.056 * s, .275, -.165), .038, .070, .056, y => HYHIDE, 12, 8); Orb(m, C(.054 * s, .320, .150), .036, .078, .050, y => HYHIDE, 12, 8); } for (int k = 0; k < 70; k++) { double u = 6.9 - 4.2 * k / 69; double[] p = h.At(u, Math.PI / 2); int s = k % 2 * 2 - 1; Lock(m, C(s * (.003 + .016 * Sculpt.Dice(k, 594)), p[1] - .004, p[2]), Sculpt.Unit(C(s * (.10 + .4 * Sculpt.Dice(k, 595)), 1, -.85)), C(s, .2, 0), .034 + .012 * Sculpt.Dice(k, 596), .0060, Mix(HYDARK, HYHIDE, .75 * Sculpt.Dice(k, 597)), .9 + .3 * Sculpt.Dice(k, 598), .05, true); }
-            m.Stick(new[] { C(0, .325, -.222), C(0, .290, -.250), C(0, .235, -.256) }, new[] { .0130, .0095, .0070 }, HYHIDE, t => 1, 7); for (int k = 0; k < 18; k++) { double w = k * 2.4; Lock(m, C(0, .262 - .0025 * k, -.254), Sculpt.Unit(C(Math.Cos(w) * .30, -1, Math.Sin(w) * .30)), C(Math.Cos(w), 0, Math.Sin(w)), .052, .0070, HYDARK, .9 + .5 * Sculpt.Dice(k, 599), 0, true); }
-        }
-        static void HyenaHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.046, -.006, .050, .050, .058 }, { -.004, .004, .0720, .0660, .0690 }, { .048, .008, .0740, .0640, .0670 }, { .098, -.006, .0580, .0470, .0520 }, { .146, -.022, .0450, .0360, .0410 }, { .196, -.028, .0410, .0325, .0365 }, { .226, -.030, .0290, .0225, .0260 }, { .238, -.031, .0160, .0120, .0140 } });
-            h.Draw(m, 20, 4, (u, w) => Mix(HYHIDE, HYDARK, Ease(2.9, 4.1, u) * .96)); Orb(m, C(0, -.0150, .2320), .0190, .0130, .0130, y => C(.020, .014, .012), 10, 6); foreach (int s in new[] { -1, 1 }) { Orb(m, C(.0540 * s, .0790, -.0060), .0360, .0420, .0140, y => C(.21, .145, .085), 12, 8); Orb(m, C(.0550 * s, .0770, .0030), .0260, .0310, .0085, y => C(.46, .32, .22), 10, 7); m.Stick(new[] { C(.0280 * s, -.0560, .222), C(.0400 * s, -.0520, .180), C(.0480 * s, -.0380, .132) }, new[] { .0014, .0020, .0010 }, C(.012, .009, .008), t => 1, 4); Ball(m, .0500 * s, .0380, .0920, .0130, .0070, .0190, HYHIDE); }
-            Gaze(m, .0510, .0260, .0960, .0120, C(.24, .12, .040), .75, .75); for (int k = 0; k < 16; k++) { double u = 1.0 + 1.7 * ((k * .7549) % 1), w = .1 + 2.9 * ((k * .5698) % 1); Spot(m, h.At(u, w), h.Out(u, w), .0062, 1.1, HYDARK); }
-        }
-
-        // ---- the wild dogs: black, white and sandy patches, each time others along the body
-        static readonly double[] DOGTAN = { .47, .270, .085 }, DOGINK = { .032, .024, .018 }, DOGWHITE = { .86, .79, .63 };
-        static void WildDogBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.116, .179, .012, .014, .017 }, { -.102, .178, .029, .029, .032 }, { -.052, .175, .035, .036, .038 }, { .008, .172, .0375, .040, .045 }, { .060, .176, .0360, .042, .047 }, { .100, .189, .0290, .036, .041 }, { .138, .208, .0215, .026, .028 } }); h.Draw(m, 16, 3, (u, w) => Mix(DOGTAN, DOGINK, Ease(.35, .8, -Math.Sin(w))));
-            for (int k = 0; k < 40; k++) { double u = .5 + 5.0 * ((k * .7548777 + .2) % 1), w = -.6 + (Math.PI + 1.2) * ((k * .5698403 + .4) % 1), d = Sculpt.Dice(k, 601); Blotch(m, h, u, w, .015 + .013 * Sculpt.Dice(k, 602), 1.35, d < .44 ? DOGINK : d < .74 ? DOGWHITE : C(.66, .46, .18), .0007 + .00005 * k, k); } foreach (int s in new[] { -1, 1 }) { Orb(m, C(.0215 * s, .160, -.078), .0135, .0290, .0230, y => DOGTAN, 9, 6); Orb(m, C(.0215 * s, .160, .078), .0130, .0290, .0190, y => DOGINK, 9, 6); }
-        }
-        static void WildDogHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.018, -.002, .019, .021, .024 }, { .006, .003, .0285, .0275, .0270 }, { .036, .002, .0285, .0250, .0250 }, { .064, -.005, .0195, .0165, .0180 }, { .092, -.009, .0160, .0130, .0140 }, { .108, -.010, .0110, .0085, .0095 }, { .114, -.010, .0060, .0045, .0050 } }); h.Draw(m, 16, 4, (u, w) => Mix(Mix(DOGTAN, C(.70, .50, .24), Ease(.2, .7, Math.Sin(w))), DOGINK, Math.Max(Ease(2.4, 2.9, u), Ease(.965, .99, Math.Sin(w)))));
-            Ball(m, 0, -.0045, .1130, .0072, .0056, .0050, C(.010, .008, .008)); Eyes(m, .0225, .0125, .0510, .0052); foreach (int s in new[] { -1, 1 }) { Orb(m, C(.0255 * s, .0420, -.0020), .0215, .0290, .0080, y => DOGINK, 12, 8); Orb(m, C(.0260 * s, .0410, .0030), .0155, .0220, .0050, y => C(.30, .20, .14), 10, 7); }
-        }
-        static void WildDogTail(Sculpt m) { m.Stick(new[] { C(0, .006, .002), C(0, -.040, 0), C(0, -.085, 0) }, new[] { .0100, .0085, .0070 }, DOGTAN, t => 1 - .75 * t, 7); for (int k = 0; k < 30; k++) { double w = k * 2.4, t = k / 29.0; Lock(m, C(Math.Cos(w) * .004, -.030 - .062 * t, Math.Sin(w) * .004), Sculpt.Unit(C(Math.Cos(w) * .42, -1, Math.Sin(w) * .42)), C(Math.Cos(w), 0, Math.Sin(w)), .036, .0052, t < .35 ? DOGINK : DOGWHITE, .9 + .2 * Sculpt.Dice(k, 611), 0, true); } }
-
         // ---- the serval
         static readonly double[] SGOLD = { .70, .43, .145 };
         static readonly double[,] SLEG = { { .190, 0, .0190 }, { .150, .001, .0175 }, { .110, .002, .0128 }, { .080, .002, .0112 }, { .048, 0, .0088 }, { .024, .001, .0094 }, { .014, .005, .0112 }, { 0, .008, .0125 } };

@@ -61,6 +61,35 @@ namespace TerraMir.Core
             var leg = Sinews(C2(-.1500, .0660, -.2500, .0480), C2(-.1800, .0420, -.2050, .0350), C2(-.1950, .0320, -.1450, .0280)); var pad = PawToes(-.1980, -.1250, .0320); double Hind(double x, double y, double z) => Math.Max(Melted(Far(leg, x, y, z, .006), PawFar(pad, x, y, z, .0320), .010), .0015 - y); Flesh(m, Hind, C(-.250, -.004, -.310), C(-.090, .125, -.070), .0104, (p, n) => Mix(LTAWN, LPALE, .8 * Ease(-.150, -.100, p[2])), (p, n) => Open(Hind, p, n, .014, .74));
         }
 
+        // ---- her cubs: a round belly, a big head, spots that fade as they grow up
+        internal static Func<double, double, double, double> CubField()
+        {
+            var trunk = Along(new[,] { { -.236, .290, .046, .048, .058 }, { -.205, .286, .080, .076, .088 }, { -.120, .272, .098, .102, .106 }, { .000, .268, .102, .104, .112 }, { .100, .282, .098, .102, .114 }, { .170, .316, .084, .084, .100 }, { .230, .356, .070, .070, .078 } }); Sinew[] haunch = Sinews(C2(.0420, .2850, -.1450, .0760), C2(.0640, .2250, -.1520, .0520), C2(.0700, .1880, -.1500, .0370)), shoulder = Sinews(C2(.0460, .3000, .1300, .0660), C2(.0650, .2350, .1480, .0470), C2(.0700, .1920, .1500, .0370));
+            return (x, y, z) => { x = Math.Abs(x); return Melted(trunk(x, y, z), Far(z < 0 ? haunch : shoulder, x, y, z, .010), .034); };
+        }
+        // a child's face: a high round skull, a short nose, large dark eyes
+        internal static Func<double, double, double, double> CubSkull()
+        {
+            Sinew crown = new Sinew(0, .0120, -.0100, .0960, 0, .0140, .0260, .0950), cheek = new Sinew(.0420, -.0240, .0220, .0580, .0360, -.0320, .0640, .0480), muzzle = new Sinew(0, -.0200, .0860, .0480, 0, -.0290, .1320, .0360), pad = new Sinew(.0160, -.0390, .1180, .0290, .0170, -.0400, .1390, .0265), chin = new Sinew(0, -.0610, .0800, .0290, 0, -.0640, .1220, .0200);
+            return (x, y, z) => { x = Math.Abs(x); double h = Melted(Melted(crown.Far(x, y, z), cheek.Far(x, y, z), .030), muzzle.Far(x, y, z), .030); h = Melted(h, chin.Far(x, y, z), .014); return Melted(h, pad.Far(x, y, z), .010); };
+        }
+        static void CubHead(Sculpt m)
+        {
+            var field = CubSkull(); double[] look = C(.46, .14, .88), dark = C(.10, .045, .022); var eye = Skin(field, C(.0420, .0160, .0600), Sculpt.Unit(look)); double Off(double[] p, double up) { double a = Math.Abs(p[0]) - eye[0], b = p[1] - eye[1] - up, c = p[2] - eye[2]; return Math.Sqrt(a * a + b * b + c * c); }
+            Flesh(m, field, C(-.125, -.105, -.130), C(.125, .130, .190), .0148, (p, n) => { double low = Ease(-.018, -.052, p[1] - .10 * Math.Max(0, p[2])), snout = Ease(.108, .136, p[2]) * Ease(-.004, -.020, p[1]); return Mix(Mix(LTAWN, LDEEP, .45 * Ease(.6, .95, n[1])), LPALE, Math.Max(Math.Max(low, snout), .8 * Ease(.030, .014, Off(p, .030)))); }, (p, n) => Open(field, p, n, .026, .80));
+            Peepers(m, field, C(.0420, .0160, .0600), look, .0212, C(.34, .20, .060), .70, dark, .80); var nose = Skin(field, C(0, -.0130, .1000), C(0, .10, 1)); Ball(m, 0, nose[1], nose[2] - .0020, .0185, .0100, .0090, C(.23, .085, .060)); Ball(m, 0, nose[1] - .0080, nose[2] - .0010, .0100, .0080, .0070, C(.23, .085, .060));
+            foreach (int s in new[] { -1, 1 }) { var lip = new double[8][]; for (int k = 0; k < 8; k++) { double t = k / 7.0; lip[k] = Skin(field, C(.002 * s, -.0340 - .0085 * Math.Sin(Math.PI * Math.Min(1, t * 1.15)), .1150 - .035 * t), C(s * 1.25 * t, -.42 * Math.Sin(Math.PI * Math.Min(1, t * 1.2)), 1)); } m.Stick(lip, new[] { .0013, .0016, .0016, .0016, .0016, .0014, .0011, .0005 }, C(.060, .026, .020), t => 1, 5); }
+            Dish(m, C(.0600, .0720, -.0080), C(.62, 1, -.10), C(.34, 0, 1), .0700, .0400, .0170, LDEEP, C(.62, .43, .27)); Whiskers(m, .0340, -.0340, .1420, .066, C(.93, .90, .84), 3);
+            for (int k = 0; k < 9; k++) { double x = (k % 3 - 1) * .026 + .008 * (k / 3 % 2), z = .010 - .034 * (k / 3); var p = Skin(field, C(x, .02, z), C(0, 1, .25)); Splash(m, field, p, .0062, 1.3, LDEEP, .0010, k, 7); }
+        }
+        static void LionCub(Sculpt m)
+        {
+            var field = CubField(); Flesh(m, field, C(-.125, .130, -.300), C(.125, .440, .332), .0208, (p, n) => Mix(Mix(LTAWN, LDEEP, .4 * Ease(.7, 1, n[1])), LPALE, Ease(.15, .80, -n[1])), (p, n) => Open(field, p, n, .040, .76)); int o = 0;
+            foreach (int s in new[] { -1, 1 }) for (int line = 0; line < 3; line++) for (int k = 0; k < 7; k++, o++) { double z = -.195 + .052 * k + .026 * (line % 2), a = 1.12 - .48 * line + .15 * (Sculpt.Dice(o, 491) - .5); var p = Skin(field, C(0, .278, z), C(Math.Cos(a) * s, Math.Sin(a), 0)); Splash(m, field, p, .0105 + .004 * Sculpt.Dice(o, 492), 1.25, LDEEP, .0010, o, 8); }
+            Placed(m, CubHead, 1, 0, .3920, .2660);
+            m.Stick(new[] { C(0, .300, -.225), C(0, .290, -.290), C(0, .245, -.370), C(0, .195, -.435) }, new[] { .0220, .0165, .0130, .0110 }, LTAWN, t => 1, 8); for (int k = 0; k < 14; k++) { double w = k * 2.4; Lock(m, C(Math.Cos(w) * .005, .203, -.426 + Math.Sin(w) * .005), Sculpt.Unit(C(Math.Cos(w) * .25, -.62, -.72 + Math.Sin(w) * .2)), C(Math.Cos(w), Math.Sin(w), 0), .040, .0090, C(.12, .055, .022), .9 + .3 * Sculpt.Dice(k, 495), 0, true); }
+        }
+
         // the lower jaw, apart, so that the mouth can open; shorter than the muzzle, so that a closed mouth hides its teeth
         static void CatJaw(Sculpt m, double[] pale, bool small = false)
         {

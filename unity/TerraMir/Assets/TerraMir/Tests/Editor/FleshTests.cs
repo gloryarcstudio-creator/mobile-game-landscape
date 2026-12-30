@@ -107,6 +107,14 @@ namespace TerraMir.Tests
             var leg = new Body("roe_leg"); Assert.AreEqual(-.270, Enumerable.Range(0, leg.Count).Min(k => leg.P[k * 3 + 1]), 1e-6);
         }
 
+        // Step U1161: hyenas, wild dogs and lion cubs: a body and a head of one closed skin, the same on both sides, with a round ear on each
+        [TestCase("hyn_body", .118)] [TestCase("hyn_head", .09)] [TestCase("lcn_body", .050)] [TestCase("lcn_head", .043)] [TestCase("lnc_body", .125)]
+        public void ThePacksAreOfOneClosedSkin(string type, double broad)
+        {
+            var b = new Body(type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; Assert.IsEmpty(b.Open(of, skin), type + ": a hole");
+            var side = Enumerable.Range(0, b.Count).Where(k => of[k] == skin).Select(k => b.P[k * 3 + 2]).ToList(); Assert.AreEqual(-side.Min(), side.Max(), .003, type); Assert.That(side.Max(), Is.InRange(broad * .7, broad), type);      // these look along x
+        }
+
         [Test]
         public void APatchHasALineForItsEdge()
         {

@@ -299,19 +299,19 @@ namespace TerraMir.Core
                     if (!srk.Good(g.X, g.Z)) Off++;
                 }
             }
-            int n = 0, nl = 0; room ??= new Berths(land, ND, .35, .11) { Seen = true };
+            int n = 0, nl = 0; bool low = Handwork.On(land); room ??= new Berths(land, ND, .35, .11) { Seen = true };      // low: at rest they lie on the ground, and the head has room between the paws
             foreach (var g in D)
             {
                 double s = SIZE * K; bool mv = g.St == Doing.Greet || g.St == Doing.ToRing || g.St == Doing.Lap || g.St == Doing.Home, fast = g.St == Doing.Lap || g.St == Doing.ToRing;
                 double sw = mv ? (fast ? .75 : .4) * Math.Sin(g.Wph) : 0, L = g.Lie;
                 double gx = g.X, gz = g.Z; room.At(n, ref gx, ref gz, Math.PI / 2 - g.H, true, mv);
-                Compose(w4, gx, land.Underfoot(gx, gz) - .105 * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), gz, -g.H, s); Array.Copy(w4, BodyM[n], 16);
-                Part(HeadM[n], .13, .22 - .03 * L, 0, g.Hd, false, 1);
+                Compose(w4, gx, land.Underfoot(gx, gz) - (low ? .127 : .105) * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), gz, -g.H, s); Array.Copy(w4, BodyM[n], 16);
+                Part(HeadM[n], .13, .22 - (low ? .006 : .03) * L, 0, g.Hd, false, 1);
                 Part(TailM[n], -.11, .19, 0, g.Tail - .25 * L, false, 1);
                 foreach (var lg in LEGS)
                 {
                     double a = sw * Math.Cos(lg[2]) * (1 - L) + L * (lg[3] > 0 ? 1.45 : 1.3);
-                    Part(LegM[nl++], lg[0], .16, lg[1], a, true, .16 * (1 - .4 * L * (lg[3] > 0 ? 0 : 1)));
+                    Part(LegM[nl++], lg[0], .16, lg[1] * (low && lg[3] > 0 ? 1 + .45 * L : 1), a, true, .16 * (1 - .4 * L * (lg[3] > 0 ? 0 : 1)));
                 }
                 n++;
             }

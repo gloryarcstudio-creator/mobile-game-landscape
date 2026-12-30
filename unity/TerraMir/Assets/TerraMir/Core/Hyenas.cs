@@ -50,6 +50,7 @@ namespace TerraMir.Core
         public bool Shown;
         public int NHyena;
         public readonly double[][] B = new double[N][], Hm = new double[N][], Lm = new double[N * 4][];
+        const double DEEPER = 1.07;      // at rest their bellies touch the ground, and so do the paws (before they lay a little above it)
         static readonly double[][] LEGS = { new[] { .17, .36, .07, .36, 0 }, new[] { .17, .36, -.07, .36, Math.PI }, new[] { -.18, .29, .07, .29, Math.PI }, new[] { -.18, .29, -.07, .29, 0 } };
         readonly double[] w = new double[16], m = new double[16], x4 = new double[16];
         readonly LandShape land; readonly Lands lands; readonly Lioness lns; readonly Elephants ele; readonly Zebras zbr; readonly Giraffes grf; readonly Meerkats srk;
@@ -247,7 +248,7 @@ namespace TerraMir.Core
             }
             Shown = true;
             int n = 0, nl = 0; double s = Grown * kk;
-            foreach (var o in A)
+            bool low = Handwork.On(land); foreach (var o in A)
             {
                 bool mv = o.St == Doing.Walk || o.St == Doing.Flee;
                 double sw = mv ? (o.St == Doing.Flee ? .6 : .4) * Math.Sin(o.Wph) : 0;
@@ -255,12 +256,12 @@ namespace TerraMir.Core
                 // compose(position, the quaternion about y by -h, (s, s, s))
                 double yy = Math.Sin(-o.H / 2), wq = Math.Cos(-o.H / 2), y2 = yy + yy, yy2 = yy * y2, wy = wq * y2;
                 Set(w, (1 - yy2) * s, 0, -wy * s, 0, s, 0, wy * s, 0, (1 - yy2) * s, o.X, gy, o.Z);
-                Array.Copy(w, m, 16); Move(0, o.Drop, 0); Array.Copy(m, B[n], 16);
+                double drop = o.Drop * (low ? DEEPER : 1); Array.Copy(w, m, 16); Move(0, drop, 0); Array.Copy(m, B[n], 16);
                 Move(.3, .45, 0); TurnZ(o.Hd); Array.Copy(m, Hm[n], 16);
                 foreach (var g in LEGS)
                 {
-                    Array.Copy(w, m, 16); Move(g[0], g[1] + o.Drop, g[2]);
-                    TurnZ(o.Fold > 0 ? 1.45 * o.Fold + sw * (1 - o.Fold) * Math.Sin(g[4] + 1.57) : sw * Math.Cos(g[4]));
+                    Array.Copy(w, m, 16); Move(g[0], g[1] + drop, g[2]); double lie = low ? Math.Acos((g[1] - .19 * DEEPER - .016) / g[3]) : 1.45;
+                    TurnZ(o.Fold > 0 ? lie * o.Fold + sw * (1 - o.Fold) * Math.Sin(g[4] + 1.57) : sw * Math.Cos(g[4]));
                     Scale(1, g[3], 1); Array.Copy(m, Lm[nl++], 16);
                 }
                 n++;
