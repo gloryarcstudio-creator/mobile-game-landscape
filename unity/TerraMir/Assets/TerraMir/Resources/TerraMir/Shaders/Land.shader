@@ -136,6 +136,8 @@ Shader "TerraMir/Land"
    // step U1126 (Bank.cginc): between the meadows it is a bank of earth with stones in it; the crags, the snow and the sands have walls of their own
    float earth=wall_*(1.-smoothstep(.06,.40,rock))*(1.-smoothstep(.02,.30,snow))*(1.-smoothstep(.05,.30,drySand));
    UNITY_BRANCH if(earth>.01 && face>.02) stone=lerp(stone,Bank(p,grit/.41,rise,lobe,blade,macro,dot_)*(1.-.30*wild*smoothstep(-.20,-.02,hang)),earth);
+   float cliff=wall_*smoothstep(.12,.55,rock)*(1.-smoothstep(.10,.60,snow));
+   UNITY_BRANCH if(cliff>.01 && face>.02) stone=lerp(stone,Cliff(p,macro+(lobe-.5)*.30,blade,grit/.41,turf*.80,dot_)*brow*(1.-.30*wild*smoothstep(-.20,-.02,hang)),cliff);      // step U1129
    turf*=1.-.22*grown*face;
    float sharp=1.-smoothstep(.03,.12,dot_);      // how near the ground is: single blades are seen (step U1127)
    bare=lerp(lerp(Fray(bare,-tufts*.55),smoothstep(.38,.62,(bare-.5)*2.6+.5-(tufts*.75+(blade-.5)*.4)*4.*bare*(1.-bare)),sharp),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
@@ -151,7 +153,9 @@ Shader "TerraMir/Land"
    float crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
    float ledge=smoothstep(.24,.36,1.-saturate(upright)+crag*.42+(grit-.41)*.55);
    ledge=lerp(ledge,(1.-lying)*smoothstep(.06,.30,face),wall_);
-   powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92)*lerp(1.,lerp(float3(.74,.75,.80),float3(1.16,1.13,1.08),smoothstep(.22,.78,layer))*(1.-.38*smoothstep(-.17,-.01,cap))*(1.-.18*smoothstep(-.12,-.01,drift)),wall_),ledge*lerp(.92,1.,wall_));
+   float3 frozen=float3(.64,.68,.76)*(.12+grit*.92);
+   UNITY_BRANCH if(snow>.05 && wall_>.01 && face>.02) frozen=lerp(frozen,Cliff(p,macro+(lobe-.5)*.30,blade,grit/.41,float3(.80,.87,.95),dot_)*float3(1.02,1.18,1.50)*(1.-.38*smoothstep(-.17,-.01,cap))*(1.-.18*smoothstep(-.12,-.01,drift)),wall_);      // step U1129: courses of stone here too, with snow on some of them
+   powder=lerp(powder,frozen,ledge*lerp(.92,1.,wall_));
    // Step U1074: at its edge the snow lies in patches, it no longer thins out into a pale green. Step U1110: the patches were green smears on white; now the snow ends in an edge with some thickness, and the ground before it is wet and dull
    float melt=(snow-.5)*6.+.5+((lobe-.5)*1.1+(blade-.5)*.5+macro*.7)*8.*snow*(1.-snow)+(blade-.5)*.45, lies=smoothstep(.36,.64,melt);
    ground*=lerp(1.,float3(.86,.74,.62)*(1.-.30*smoothstep(-.25,.40,melt)),smoothstep(-1.9,.3,melt)*(1.-rock*.6));

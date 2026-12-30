@@ -126,7 +126,7 @@ Shader "TerraMir/Water"
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
                 // A whale, a pile, a hull: a dark shape in the blue of the place, fainter the deeper it is; it used to shine like the shallows.
                 c.a=lerp(c.a, lerp(.30,_Deep.a,smoothstep(0.,.86,1.-exp(-thin/_DepthRange)))*smoothstep(0.,.019,thin), thing);
-                c.a=lerp(c.a, max(c.a,.89), brink*(1.-thing)*(1.-reef));
+                c.a=lerp(c.a, max(c.a,lerp(.89,.972,smoothstep(.65,1.15,under))), brink*(1.-thing)*(1.-reef));      // step U1129: a tenth of the pale sand was still a line
                 // Step U796: over the deep nothing shines through any more: the made bottom ends eight cells beyond the map, and its end was a straight line in the blue.
                 c.a=lerp(c.a,1.,charted*(1.-thing)*smoothstep(1.9,3.5,under));
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
