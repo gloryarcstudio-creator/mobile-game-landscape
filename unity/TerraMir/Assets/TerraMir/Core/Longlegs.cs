@@ -58,8 +58,8 @@ namespace TerraMir.Core
         static void CraneBody(Sculpt m)
         {
             double[] grey = { .37, .39, .42 }, edge = { .60, .62, .65 }, leg = { .045, .042, .040 };
-            var h = new Hide(new[,] { { -.112, .356, .012, .012, .014 }, { -.090, .357, .032, .027, .034 }, { -.040, .358, .048, .044, .052 }, { .010, .358, .052, .048, .054 }, { .056, .364, .044, .042, .044 }, { .086, .374, .028, .028, .030 }, { .098, .382, .017, .018, .019 } });
-            h.Draw(m, 16, 2, (u, w) => grey); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 11, 12, (u, w) => grey, (u, w) => edge, 1.95, .08, 101); Breast(m, h, 3, 4, (u, w) => grey, (u, w) => edge, 102);
+            var h = new Hide(new[,] { { -.112, .356, .012, .012, .014 }, { -.090, .357, .032, .027, .034 }, { -.040, .358, .048, .044, .052 }, { .010, .358, .052, .048, .054 }, { .050, .363, .0450, .042, .044 }, { .078, .374, .0340, .033, .034 }, { .087, .394, .0270, .026, .027 }, { .089, .412, .0215, .020, .020 } });
+            var skin = Skinned(m, .010, .0280, 1300, new Husk(h, (u, w) => Mix(grey, INK, Ease(5.0, 5.9, u)), 4)); Coated(m, skin, h, .5, 6.0, 0, 2 * Math.PI, .0150, 13, (u, w) => Mix(grey, INK, Ease(5.0, 5.9, u)), (u, w) => Mix(edge, INK, Ease(4.7, 5.7, u)), (u, w) => .7 * Ease(3.6, 5.4, u), 1.9, .045, 101);
             // the long feathers of the arms hang over the tail like a bustle
             for (int k = 0; k < 19; k++) { double x = (Sculpt.Dice(k, 103) - .5) * .058, l = .070 + .055 * Sculpt.Dice(k, 104), up = .010 * Sculpt.Dice(k, 105); Quill(m, Fowl.Bow(C(x * .7, .398 - Math.Abs(x) * .4, -.050 - .02 * Sculpt.Dice(k, 106)), C(x * 1.2, .412 + up, -.100 - l * .35), C(x * 1.6, .372 - l * .75, -.104 - l * .62), 4), C(1, 0, x * 5), .0078, u => Mix(grey, C(.050, .055, .065), Ease(.25, .8, u)), .3); }
             Stilts(m, .022, 0, .325, .0046, .046, leg, grey);
@@ -117,8 +117,8 @@ namespace TerraMir.Core
         static void Peahen(Sculpt m)
         {
             double[] brown = { .22, .150, .080 }, edge = { .42, .32, .20 }, pale = { .80, .75, .63 };
-            var h = new Hide(new[,] { { -.128, .186, .013, .012, .014 }, { -.098, .184, .034, .028, .034 }, { -.050, .177, .050, .042, .048 }, { -.004, .171, .0555, .050, .055 }, { .036, .174, .050, .050, .048 }, { .064, .190, .036, .040, .036 }, { .080, .206, .022, .024, .024 } });
-            double[] In(double u, double w) => Mix(brown, pale, Ease(.45, .85, -Math.Sin(w)) * Ease(5.2, 4.2, u)); h.Draw(m, 16, 2, In); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 13, In, (u, w) => Mix(edge, C(.92, .89, .80), Ease(.45, .85, -Math.Sin(w)) * Ease(5.2, 4.2, u)), 1.9, .09, 141); Breast(m, h, 3, 4, (u, w) => C(.10, .15, .08), (u, w) => C(.26, .30, .16), 142);
+            var h = new Hide(new[,] { { -.128, .186, .013, .012, .014 }, { -.098, .184, .034, .028, .034 }, { -.050, .177, .050, .042, .048 }, { -.004, .171, .0555, .050, .055 }, { .032, .173, .0510, .050, .048 }, { .056, .184, .0420, .041, .040 }, { .062, .202, .0320, .031, .032 }, { .063, .220, .0245, .023, .023 } });
+            double[] In(double u, double w) => Mix(brown, pale, Ease(.45, .85, -Math.Sin(w)) * Ease(5.2, 4.2, u)); var skin = Skinned(m, .010, .0300, 1400, new Husk(h, (u, w) => Mix(In(u, w), C(.10, .15, .08), Ease(4.6, 5.4, u)), 4)); Coated(m, skin, h, .5, 6.0, 0, 2 * Math.PI, .0155, 13, (u, w) => Mix(In(u, w), C(.10, .15, .08), Ease(4.2, 5.2, u)), (u, w) => Mix(Mix(edge, C(.92, .89, .80), Ease(.45, .85, -Math.Sin(w)) * Ease(5.2, 4.2, u)), C(.26, .30, .16), Ease(4.2, 5.2, u)), (u, w) => .5 * Ease(.4, .9, -Math.Sin(w)), 1.9, .045, 141);
             var c = new Coat { Small = brown, Edge = edge, Bar = C(.15, .10, .055), BarEdge = C(.44, .34, .21), Long = C(.14, .095, .055), Ends = C(.30, .22, .13) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.057, .190, .040), s, .160, .064, .015, .034, .02, c, 143); Rump(m, .184, -.104, .078, .013, .30, 7, u => u > .85 ? C(.62, .52, .36) : Mix(C(.13, .09, .05), C(.26, .185, .105), u)); Stilts(m, .026, 0, .135, .0052, .036, C(.28, .22, .16), brown);
         }
         static void PeahenHead(Sculpt m)
@@ -146,8 +146,8 @@ namespace TerraMir.Core
         // ---- the ostriches, drawn along z and turned: he black with white plumes, she brown
         static void OstrichBody(Sculpt m, double[] coat, double[] edge, double[] plume, int seed)
         {
-            var h = new Hide(new[,] { { -.205, .600, .030, .030, .034 }, { -.165, .592, .078, .070, .086 }, { -.090, .574, .118, .098, .122 }, { 0, .560, .134, .118, .132 }, { .090, .566, .122, .108, .118 }, { .158, .590, .082, .076, .082 }, { .196, .616, .046, .044, .048 } });
-            h.Draw(m, 18, 2, (u, w) => coat); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 11, 17, (u, w) => coat, (u, w) => edge, 2.2, .14, seed); Breast(m, h, 3, 5, (u, w) => coat, (u, w) => edge, seed + 1);
+            var h = new Hide(new[,] { { -.205, .600, .030, .030, .034 }, { -.165, .592, .078, .070, .086 }, { -.090, .574, .118, .098, .122 }, { 0, .560, .134, .118, .132 }, { .086, .566, .122, .108, .118 }, { .140, .596, .0920, .088, .088 }, { .161, .642, .0660, .066, .064 }, { .169, .688, .0510, .049, .048 } });
+            var skin = Skinned(m, .020, .0800, 1500, new Husk(h, (u, w) => coat, 6)); Coated(m, skin, h, .5, 6.8, 0, 2 * Math.PI, .0330, 17, (u, w) => coat, (u, w) => Mix(edge, coat, .5 * Ease(5.2, 6.6, u)), (u, w) => 0, 2.1, .07, seed);
             // loose plumes over the flanks, a bunch of white ones for a tail
             foreach (int s in new[] { -1, 1 }) Fur(m, h, .8, 5.2, s > 0 ? -.5 : Math.PI + .5, Math.PI / 2, 40, .075, .0125, (u, w) => edge, seed + 2 + s, .9);
             for (int k = 0; k < 26; k++) { double a = k * 2.4, r = Math.Sqrt((k + .5) / 26), x = Math.Cos(a) * r, y = Math.Sin(a) * r, l = .085 + .045 * Sculpt.Dice(k, seed + 5); Quill(m, Fowl.Bow(C(x * .040, .606 + y * .034, -.170), C(x * .078, .640 + y * .056, -.176 - l * .6), C(x * .100, .592 + y * .070, -.178 - l), 4), Sculpt.Unit(C(1, .3 * x, .2 * x)), .0165, u => Mix(Lit(plume, .78), plume, u), 1.2); }

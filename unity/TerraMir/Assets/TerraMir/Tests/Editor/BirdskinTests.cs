@@ -16,12 +16,14 @@ namespace TerraMir.Tests
         static List<int> Largest(Shape s)
         {
             var root = Enumerable.Range(0, s.Count).ToArray(); int Find(int k) { while (root[k] != k) k = root[k] = root[root[k]]; return k; }
+            var at = new Dictionary<(long, long, long), int>(); for (int k = 0; k < s.Count; k++) { var key = ((long)Math.Round(s.P[k * 3] * 1e7), (long)Math.Round(s.P[k * 3 + 1] * 1e7), (long)Math.Round(s.P[k * 3 + 2] * 1e7)); if (at.TryGetValue(key, out int q)) root[Find(k)] = Find(q); else at[key] = k; }      // (corners in one place are one)
             for (int t = 0; t < s.T.Count; t += 3) { root[Find(s.T[t])] = Find(s.T[t + 1]); root[Find(s.T[t + 1])] = Find(s.T[t + 2]); }
             var by = new Dictionary<int, List<int>>(); for (int t = 0; t < s.T.Count; t += 3) { int r = Find(s.T[t]); if (!by.TryGetValue(r, out var l)) by[r] = l = new List<int>(); l.Add(t); } return by.Values.OrderByDescending(l => l.Count).First();
         }
 
         [TestCase("sparrow")] [TestCase("jy_body")] [TestCase("gull")] [TestCase("bustard")] [TestCase("coot")] [TestCase("rs_og_parrot")] [TestCase("lvb_body")] [TestCase("olp_body")]
         [TestCase("hen")] [TestCase("rooster")] [TestCase("turkey")] [TestCase("duck")] [TestCase("rs_gs_goose")] [TestCase("swan")] [TestCase("heron")] [TestCase("stork")] [TestCase("peacock")] [TestCase("pheasant")]      // step U1183
+        [TestCase("rhea")] [TestCase("cygnet")] [TestCase("duckling")] [TestCase("nh_chick")] [TestCase("krn_chick")] [TestCase("eid_duckling")] [TestCase("ggl_duckling")] [TestCase("ftn_chick")]      // step U1184
         public void HeadAndBodyAreOneSkin(string type)
         {
             var s = Of(type); var skin = Largest(s); double Lo(int i, IEnumerable<int> of) => of.Min(k => s.P[k * 3 + i]); double Hi(int i, IEnumerable<int> of) => of.Max(k => s.P[k * 3 + i]);
@@ -46,10 +48,18 @@ namespace TerraMir.Tests
             Assert.Greater(own, 20, type); Assert.LessOrEqual(other, type == "stork" ? 120 : 0, "feathers hang before its breast"); Assert.Greater(worst, .80, "it is smooth");
         }
 
+        // step U1184: the necks of these turn on their own; the breast rises to the root of the neck (ahead, up: where it turns) and does not end before it in a bare ball
+        [TestCase("ibs_body", 2, .100, .290, .042)] [TestCase("rs_crn_body", 2, .090, .400, .034)] [TestCase("peahen", 2, .052, .210, .046)] [TestCase("ost_body_m", 0, .170, .660, .075)] [TestCase("ost_body_f", 0, .170, .660, .075)]
+        public void BreastRisesToTheNeck(string type, int along, double ahead, double up, double most)
+        {
+            var s = Of(type); var own = Largest(s).SelectMany(t => new[] { s.T[t], s.T[t + 1], s.T[t + 2] }).Distinct().ToList(); int top = own.Where(k => s.P[k * 3 + along] > .4 * ahead).OrderByDescending(k => s.P[k * 3 + 1]).First(); double front = own.Max(k => s.P[k * 3 + along]);
+            Assert.Greater(s.P[top * 3 + 1], up, type + ": as high as the joint"); Assert.Less(Math.Abs(s.P[top * 3 + along] - ahead), .15 * up, type + ": and right there"); Assert.Less(front - ahead, most, type + ": nothing sticks out before it");
+        }
+
         [Test]
         public void EyesLieOnTheSkin()
         {
-            foreach (string type in new[] { "sparrow", "jy_body", "gull", "bustard", "coot", "rs_og_parrot", "lvb_body", "olp_body", "kkn_chick", "eid_duck", "krn_father", "tt_hen", "albatross", "goldfinch", "wagtail", "hen", "rooster", "turkey", "duck", "rs_gs_goose", "swan", "heron", "stork", "peacock", "pheasant" })
+            foreach (string type in new[] { "sparrow", "jy_body", "gull", "bustard", "coot", "rs_og_parrot", "lvb_body", "olp_body", "kkn_chick", "eid_duck", "krn_father", "tt_hen", "albatross", "goldfinch", "wagtail", "hen", "rooster", "turkey", "duck", "rs_gs_goose", "swan", "heron", "stork", "peacock", "pheasant", "rhea", "cygnet", "duckling", "nh_chick", "krn_chick", "eid_duckling", "ggl_duckling" })
             {
                 var s = Of(type); int glint = -1; for (int k = 0; k < s.Count; k++) if (Math.Abs(s.C[k * 3] - s.C[k * 3 + 1]) < 1e-9 && s.C[k * 3] > .5 && Math.Abs(s.C[k * 3 + 2] / s.C[k * 3] - .88 / .90) < 1e-6 && (glint < 0 || s.P[k * 3] > s.P[glint * 3])) glint = k; Assert.GreaterOrEqual(glint, 0, type);
                 double x = s.P[glint * 3] + 1e-5, y = s.P[glint * 3 + 1], z = s.P[glint * 3 + 2]; for (int t = 0; t < s.T.Count; t += 3)
