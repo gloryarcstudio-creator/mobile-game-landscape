@@ -20,12 +20,20 @@ namespace TerraMir
         static readonly Dictionary<Mesh, bool> hewn = new Dictionary<Mesh, bool>();
         static Material Of(Mesh mesh, Material mat)
         {
-            if (Rock == null || mesh == null) return mat; if (!hewn.TryGetValue(mesh, out bool one)) { string n = mesh.name; hewn[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Outcrops.Hewn(n.Substring(FROM[0].Length)); } return one ? Rock : mat;
+            if (mesh == null) return mat; if (Rock != null) { if (!hewn.TryGetValue(mesh, out bool one)) { string n = mesh.name; hewn[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Outcrops.Hewn(n.Substring(FROM[0].Length)); } if (one) return Rock; }
+            if (!fine || mat == null) return mat; if (!sheets.TryGetValue(mesh, out bool open)) { string n = mesh.name; sheets[mesh] = open = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Undersides.Seen(n.Substring(FROM[0].Length)); } return open ? Both(mat) : mat;
+        }
+        // step U1181: from close by feathers, locks of hair and blades of grass are drawn from both sides (Core/Undersides)
+        static bool fine; static readonly Dictionary<Mesh, bool> sheets = new Dictionary<Mesh, bool>(); static readonly Dictionary<Material, Material> both = new Dictionary<Material, Material>(); static readonly int CullId = Shader.PropertyToID("_Cull");
+        static Material Both(Material mat)
+        {
+            if (both.TryGetValue(mat, out var t) && (t == null || t.shader != null)) { if (t == null) return mat; if (t.shader.name != "TerraMir/Smooth") { t.CopyPropertiesFromMaterial(mat); t.SetFloat(CullId, 0); } return t; }
+            string n = mat.shader.name; both[mat] = t = n == "TerraMir/Smooth" || n == "TerraMir/SmoothTint" ? new Material(mat) { name = mat.name + " both sides", hideFlags = HideFlags.HideAndDontSave } : null; if (t != null) t.SetFloat(CullId, 0); return t != null ? t : mat;
         }
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); Carpets.Clear(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); foreach (var t in both.Values) if (t != null) Object.Destroy(t); both.Clear(); sheets.Clear(); Distant.Forget(); Gaits.Forget(); Carpets.Clear(); }
 
         // step U864: what is remembered of meshes that are gone (grass made anew, painted walls, pictures) is let go once a minute, and their coarse copies with it (PaceView)
         static readonly List<Mesh> gone = new List<Mesh>();
@@ -159,7 +167,7 @@ namespace TerraMir
         public static Vector4 Sight; static readonly int SightId = Shader.PropertyToID("_PassingSight"); static Vector3 toward; static float upTo;      // step U1005: the companion's middle and how wide the sight on them is, 0: none
         static void Between(Vector3 p, Vector3 f)
         {
-            double way = Ground == null ? 0 : Beside > 0 ? Beside : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
+            double way = Ground == null ? 0 : Beside > 0 ? Beside : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; fine = two || way > 0 && way < Undersides.NEAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
             var q = Passing.Plane(p.x, p.y, p.z, f.x, f.y, f.z, way); Shader.SetGlobalVector(PassingId, new Vector4((float)q[0], (float)q[1], (float)q[2], (float)q[3]));
             if (Beside <= 0) Sight = Vector4.zero; Shader.SetGlobalVector(SightId, Sight); toward = new Vector3(Sight.x, Sight.y, Sight.z) - p; upTo = toward.magnitude; if (upTo > 1e-4f) toward /= upTo;
         }

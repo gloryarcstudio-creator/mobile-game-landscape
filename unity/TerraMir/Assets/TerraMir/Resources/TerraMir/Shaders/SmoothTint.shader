@@ -6,11 +6,13 @@ Shader "TerraMir/SmoothTint"
     {
         _Color ("Colour (linear)", Color) = (1, 1, 1, 1)
         _Step ("Step of a walking animal", Vector) = (0, 0, 0, 0)
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (Off for feathers and grass from close by: Core/Undersides)", Float) = 2
     }
     SubShader
     {
         Tags { "RenderType" = "Opaque" }
         LOD 200
+        Cull [_Cull]
         CGPROGRAM
         #pragma surface surf ThreeLambert vertex:vert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
         #pragma multi_compile_instancing
@@ -24,9 +26,12 @@ Shader "TerraMir/SmoothTint"
             UNITY_DEFINE_INSTANCED_PROP(float4, _Step)
         UNITY_INSTANCING_BUFFER_END(Props)
 
+        float _Cull;
+
         struct Input
         {
             float4 color : COLOR;
+            float face : VFACE;
             float3 hide, away;      // step U996: the place on the model and its normal, for Pelt.cginc
         };
 
@@ -39,7 +44,7 @@ Shader "TerraMir/SmoothTint"
         {
             o.Albedo = peltLight(IN.color.rgb * UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb, IN.hide, IN.away, IN.color.a);
             o.Alpha = 1;
-            o.Gloss = 1;
+            o.Gloss = _Cull > 1 ? 1 : IN.face;      // step U1181: the other side of a feather has its own light
         }
         ENDCG
     }

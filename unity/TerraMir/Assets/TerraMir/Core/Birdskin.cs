@@ -27,14 +27,14 @@ namespace TerraMir.Core
         static double Swollen(Func<double, double, double, double> skin, Hide skull, double y, double z) { if (skin == null) return 0; var alone = new Husk(skull, null); var side = C(1, 0, 0); var from = C(0, y, z); return Math.Max(0, Skin(skin, from, side)[0] - Skin(alone.Far, from, side)[0]); }
 
         const double MOSTSKIN = 1500;       // triangles
-        // these, melted into one another over the length soft; the finest of them is thin thick
+        // these, melted into one another over the length soft; the finest of them is thin thick; one without a paint only fills, and wears the colour of its neighbours
         static Func<double, double, double, double> Skinned(Sculpt m, double soft, double thin, params Husk[] of)
         {
             double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; double large = 0; foreach (var h in of) { h.Box(lo, hi); large += h.Large(); } double cell = Math.Max(.30 * thin, Math.Sqrt(2 * large / MOSTSKIN)); for (int i = 0; i < 3; i++) { lo[i] -= 1.6 * cell + .1 * soft; hi[i] += 1.6 * cell + .1 * soft; } lo[0] = -(hi[0] = Math.Ceiling(hi[0] / cell) * cell);
             double Field(double x, double y, double z) { double d = of[0].Far(x, y, z); for (int k = 1; k < of.Length; k++) d = Melted(d, of[k].Far(x, y, z), soft); return d; }
             double[] Coat(double[] p, double[] n)
             {
-                double[] c = null; double sum = 0, best = 9; foreach (var h in of) best = Math.Min(best, h.Far(p[0], p[1], p[2])); foreach (var h in of) { double w = Math.Max(0, 1 - (h.Far(p[0], p[1], p[2]) - best) / (.45 * soft)); if (w <= 0) continue; w *= w; var q = h.Colour(p); sum += w; c = c == null ? Lit(q, w) : C(c[0] + q[0] * w, c[1] + q[1] * w, c[2] + q[2] * w); } return Lit(c, 1 / sum);
+                double[] c = null; double sum = 0, best = 9; foreach (var h in of) if (h.Paint != null) best = Math.Min(best, h.Far(p[0], p[1], p[2])); foreach (var h in of) { if (h.Paint == null) continue; double w = Math.Max(0, 1 - (h.Far(p[0], p[1], p[2]) - best) / (.45 * soft)); if (w <= 0) continue; w *= w; var q = h.Colour(p); sum += w; c = c == null ? Lit(q, w) : C(c[0] + q[0] * w, c[1] + q[1] * w, c[2] + q[2] * w); } return Lit(c, 1 / sum);
             }
             Flesh(m, Field, lo, hi, cell, Coat, (p, n) => .80 + .24 * Ease(-.7, .6, n[1]), null, 2); return Field;
         }

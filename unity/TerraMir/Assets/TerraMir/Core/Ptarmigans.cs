@@ -85,7 +85,7 @@ namespace TerraMir.Core
             Face = (u, w, c) => { double s = Math.Sin(w); return Mix(c, PTABLACK, Ease(3.3, 3.6, u) * Ease(-.10, .05, s) * Ease(.42, .30, s)); }
         };
         // red over each eye
-        static void Brows(Sculpt m) { foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0150 * s, .1135, .0480), C(.0158 * s, .1172, .0560), C(.0140 * s, .1150, .0640) }, new[] { .0016, .0036, .0014 }, PTARED, t => 1.1, 6); }
+        static void Brows(Sculpt m) { foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0162 * s, .1140, .0480), C(.0170 * s, .1180, .0560), C(.0150 * s, .1158, .0645) }, new[] { .0016, .0036, .0014 }, PTARED, t => 1.1, 6); }
         static void PtarmiganBird(Sculpt m) { Songbird(m, Ptarmigan(false)); Brows(m); }
         static void PtarmiganFly(Sculpt m) { Songbird(m, Ptarmigan(true)); Brows(m); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.012 * s, .026, -.014), C(.013 * s, .021, -.040), C(.013 * s, .024, -.056) }, new[] { .0085, .0060, .0022 }, PTASHADE, t => 1, 6); }
         // the right wing, spread: ten long feathers from its hand to its elbow, two rows of small ones over them

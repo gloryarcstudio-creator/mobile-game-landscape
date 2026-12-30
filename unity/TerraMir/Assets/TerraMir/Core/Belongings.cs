@@ -324,7 +324,7 @@ namespace TerraMir.Core
         static void Knife(Sculpt m, double wide, double length, double handle, double grip, double[] wood)
         {
             Plate(m, 9, 3, (s, t) => { double w = wide * (s < .55 ? 1 : 1 - .92 * Math.Pow((s - .55) / .45, 1.9)); return C(0, length * s, -wide * .5 + (wide - w) * .15 + w * t); }, (s, t) => (.0004 + .0014 * (1 - t)) * (1 - .4 * s), (s, t, up) => t > .60 ? KEEN : t > .30 ? Lit(BURNISH, 1.25) : Lit(BURNISH, .82));
-            Turn(m, new[,] { { grip * .8, .0015 }, { grip * .95, -.0010 }, { grip * .95, -.0010 }, { grip * .86, -handle * .22 }, { grip * 1.05, -handle * .55 }, { grip * 1.06, -handle * .86 }, { grip * .7, -handle * .985 }, { 0, -handle } }, 10, (k, w) => k < 2 ? BURNISH : Lit(wood, .88 + .30 * Sculpt.Dice(Math.Round(w * 1.6), 2177)), null, 1.35);
+            Turn(m, new[,] { { 0, -handle }, { grip * .7, -handle * .985 }, { grip * 1.06, -handle * .86 }, { grip * 1.05, -handle * .55 }, { grip * .86, -handle * .22 }, { grip * .95, -.0010 }, { grip * .95, -.0010 }, { grip * .8, .0015 } }, 10, (k, w) => k > 5 ? BURNISH : Lit(wood, .88 + .30 * Sculpt.Dice(Math.Round(w * 1.6), 2177)), null, 1.35);
         }
         static void CarvingKnife(Sculpt m) => Knife(m, .0125, .0500, .0340, .0056, C(.150, .072, .036));
         static void MelonKnife(Sculpt m) => Posed(m, C(0, 0, -.0100), C(0, 0, 1), C(0, -1, 0), q => Knife(q, .0155, .0900, .0400, .0058, C(.26, .130, .052)));

@@ -54,5 +54,18 @@ namespace TerraMir.Tests
             foreach (int t in skin) for (int k = 0; k < 3; k++) { int a = s.T[t + k], b = s.T[t + (k + 1) % 3]; double d = Math.Sqrt(Enumerable.Range(0, 3).Sum(i => Math.Pow(s.P[a * 3 + i] - s.P[b * 3 + i], 2))); if (Math.Abs(Bright(a) - Bright(b)) > .9) { sum += d; n++; } else { rest += d; m++; } }
             Assert.Greater(n, 10); Assert.Less(sum / n, .75 * rest / m);
         }
+
+        // step U1181: how deep the hollow behind a bird's head is, in parts of its length: below the straight line from the crown to a place on its back
+        static double Hollow(string name)
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape(name, p, n, c, t); double lo = 9, hi = -9, wide = 0; for (int k = 0; k < p.Count; k += 3) { lo = Math.Min(lo, p[k + 2]); hi = Math.Max(hi, p[k + 2]); wide = Math.Max(wide, Math.Abs(p[k])); }
+            const int B = 60; var top = new double[B]; for (int k = 0; k < B; k++) top[k] = -9; double l = hi - lo; for (int i = 0; i < t.Count; i += 3) for (int a = 0; a <= 4; a++) for (int b = 0; a + b <= 4; b++)
+            {
+                double u = a / 4.0, v = b / 4.0, w = 1 - u - v, x = p[t[i] * 3] * u + p[t[i + 1] * 3] * v + p[t[i + 2] * 3] * w; if (Math.Abs(x) > .12 * wide) continue; double y = p[t[i] * 3 + 1] * u + p[t[i + 1] * 3 + 1] * v + p[t[i + 2] * 3 + 1] * w, z = p[t[i] * 3 + 2] * u + p[t[i + 1] * 3 + 2] * v + p[t[i + 2] * 3 + 2] * w; int at = Math.Min(B - 1, (int)((z - lo) / l * B)); top[at] = Math.Max(top[at], y);
+            }
+            int crown = 0; for (int k = 0; k < B; k++) if (top[k] > top[crown]) crown = k; double worst = 0; for (int back = 0; back < crown; back++) for (int z = back + 1; z < crown; z++) if (top[z] > -8 && top[back] > -8) worst = Math.Max(worst, (top[back] + (top[crown] - top[back]) * (z - back) / (crown - back) - top[z]) / l); return worst;
+        }
+        [TestCase("gr_body", .072), TestCase("rs_pg_rook", .072), TestCase("kestrel", .038), TestCase("gull", .036)]
+        public void NoHollowBehindTheHead(string name, double most) => Assert.Less(Hollow(name), most);
     }
 }

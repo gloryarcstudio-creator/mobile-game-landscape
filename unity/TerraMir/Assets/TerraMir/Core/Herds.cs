@@ -242,7 +242,7 @@ namespace TerraMir.Core
         // a lock of hair: from its root along d, bending down by its own weight, g: away from the hide
         static void Lock(Sculpt m, double[] root, double[] d, double[] g, double length, double wide, double[] c, double light, double heavy = .35, bool free = false)
         {
-            if (free) Lock(m, root, d, C(-g[0], -g[1], -g[2]), length, -wide, c, light * .86, heavy);      // it hangs free: it is seen from behind too
+            if (free) Lock(m, C(root[0] - g[0] * .05 * wide, root[1] - g[1] * .05 * wide, root[2] - g[2] * .05 * wide), d, C(-g[0], -g[1], -g[2]), length, -wide, c, light * .86, heavy);      // it hangs free: it is seen from behind too (step U1181: its two sides do not lie in one place)
             var side = Sculpt.Unit(Rounding.Cross(d, g)); double bow = wide < 0 ? -.4 * length : .4 * length; wide = Math.Abs(wide); int from = m.Count; for (int k = 0; k < 3; k++) { double t = k / 2.0, w = wide * (k == 0 ? .8 : k == 1 ? 1 : .02); for (int s = -1; s <= 1; s += 2) { if (k == 2 && s > 0) break; m.Corner(C(root[0] + d[0] * length * t + side[0] * w * s + g[0] * bow * t * (1 - t), root[1] + d[1] * length * t + side[1] * w * s + g[1] * bow * t * (1 - t) - heavy * length * t * t, root[2] + d[2] * length * t + side[2] * w * s + g[2] * bow * t * (1 - t)), C(g[0] + side[0] * s * .45, g[1] + side[1] * s * .45, g[2] + side[2] * s * .45), c, light * (k == 0 ? .78 : k == 1 ? 1 : 1.25)); } }
             m.Face(from, from + 1, from + 2); m.Face(from + 1, from + 3, from + 2); m.Face(from + 2, from + 3, from + 4);
         }

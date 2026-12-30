@@ -5,11 +5,13 @@ Shader "TerraMir/SmoothPassing"
     {
         _Clear ("On a walk: so far before the companion they are seen through (Core/Passing)", Float) = .6
         _Step ("Step of a walking animal", Vector) = (0, 0, 0, 0)
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (Off for feathers and grass from close by: Core/Undersides)", Float) = 2
     }
     SubShader
     {
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent+50" }
         LOD 200
+        Cull [_Cull]
 
         // its depth first, so that one does not see through its near side into it
         Pass
@@ -66,9 +68,12 @@ Shader "TerraMir/SmoothPassing"
             UNITY_DEFINE_INSTANCED_PROP(float4, _Step)
         UNITY_INSTANCING_BUFFER_END(Props)
 
+        float _Cull;
+
         struct Input
         {
             float4 color : COLOR;
+            float face : VFACE;
             float3 hide, away;      // step U996: the place on the model and its normal, for Pelt.cginc; of a board (step U1146, Core/Carpentry): its fibres, and no normal
             float3 worldPos;
         };
@@ -82,7 +87,7 @@ Shader "TerraMir/SmoothPassing"
         {
             o.Albedo = peltLight(IN.color.rgb, IN.hide, IN.away, IN.color.a) * Timber(IN.hide, IN.away);
             o.Alpha = Kept(IN.worldPos);
-            o.Gloss = 1;
+            o.Gloss = _Cull > 1 ? 1 : IN.face;      // step U1181: the other side of a feather has its own light
         }
         ENDCG
     }

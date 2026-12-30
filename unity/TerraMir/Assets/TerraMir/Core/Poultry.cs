@@ -133,7 +133,12 @@ namespace TerraMir.Core
             HenHead(m, .234, .098, 1, k.HackleEdge, true); double[] dark = C(.012, .050, .040), green = C(.02, .19, .13), blue = C(.02, .09, .22);
             // the bows of the tail, the uppermost the longest; golden feathers hang down beside its root
             for (int q = 0; q < 13; q++) { int s = q == 0 ? 0 : (q & 1) == 0 ? -1 : 1; double r = (q + 1) / 2 / 6.0, x = s * (.006 + .028 * r), up = 1 - .62 * r; Quill(m, Fowl.Bow(C(x, .172, -.074), C(s * .040 * r + x, .242 + .100 * up, -.118 - .02 * r), C(s * (.050 * r + .012), .246 + .024 * up - .085 * r, -.196 - .040 * up + .035 * r), 8), Sculpt.Unit(C(1, -.35 * s * r, s * .25)), .0135, u => Mix(dark, q % 3 == 2 ? blue : green, Ease(.05, .8, u)), .3, 1.3); }
-            foreach (int s in new[] { -1, 1 }) for (int q = 0; q < 6; q++) Quill(m, Fowl.Bow(C(s * (.010 + .009 * q), .190 - .006 * q, -.050), C(s * (.030 + .010 * q), .186 - .010 * q, -.098), C(s * (.036 + .010 * q), .118 - .006 * q, -.122 + .003 * q), 4), Sculpt.Unit(C(1, 0, -.4 * s)), .0072, u => Mix(k.Hackle, k.HackleEdge, u), .2, 1.15, true);
+            // step U1181: they lie on its rump and hang down over it; before they stood off to the sides, and beside the bird one saw their edges only: a comb of yellow needles
+            foreach (int s in new[] { -1, 1 }) for (int q = 0; q < 8; q++)
+            {
+                var at = new List<double[]>(); for (int i = 0; i < 5; i++) { double a = i / 4.0, u = 2.45 - .20 * q - (.80 - .06 * q) * a, w = Math.PI / 2 - s * (.10 + (1.12 - .03 * q) * Math.Pow(a, 1.15)); at.Add(Plus(h.At(u, w), h.Out(u, w), .0058 + .0016 * (q % 2) + .0045 * a)); }
+                var g = h.Out(2.05 - .17 * q, Math.PI / 2 - s * .62); var d = Sculpt.Unit(Sculpt.Less(at[3], at[1])); var way = Sculpt.Unit(Rounding.Cross(g, d)); if (Rounding.Dot(Rounding.Cross(way, d), g) < 0) way = C(-way[0], -way[1], -way[2]); Quill(m, at, way, .0078, u => Mix(k.Hackle, k.HackleEdge, u), .2, 1.15, true);
+            }
             Shank(m, .032, 0, .080, .0060, .042, FOOT, Lit(k.Under, 1.4));
         }
         // a wing that is a model of its own hangs from its upper edge and is the same for both sides: a board with feathers on either face
