@@ -2,7 +2,7 @@
 // everywhere else is not slowed down by it. uv2: the place in the picture; its third number: 1 for a card.
 Shader "TerraMir/LawnLeaves"
 {
-    Properties { _Grow ("Grown", Float) = 1 _Near ("Seen from, to", Vector) = (26, 40, 0, 0) _Fronds ("Leaves", 2D) = "white" {} }
+    Properties { _Grow ("Grown", Float) = 1 _Near ("Seen from, to", Vector) = (26, 40, 0, 0) _Close ("Fine heads within, these are they", Vector) = (0, 0, 0, 0) _Fronds ("Leaves", 2D) = "white" {} }
     SubShader
     {
         Tags { "RenderType" = "TransparentCutout" "Queue" = "AlphaTest+10" }

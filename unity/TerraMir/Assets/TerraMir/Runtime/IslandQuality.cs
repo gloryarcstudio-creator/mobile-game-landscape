@@ -45,6 +45,7 @@ namespace TerraMir
         static bool resting; public static void Rest(bool rests) { resting=rests; Beat(); }
         static void Beat() => Application.targetFrameRate=Eased(Easing.Calm)||(resting&&!High)?30:60;
 
+        public static bool Fine { get; private set; }      // the ground, the walls and the flowers are drawn finer on a walk
         public static void Apply()
         {
             bool high=High, low=Eased(Easing.Shadows);
@@ -54,7 +55,7 @@ namespace TerraMir
             QualitySettings.shadowCascades=high?2:0; QualitySettings.shadowCascade2Split=.55f;      // the camera looks down: nothing stands in the nearest third
             QualitySettings.shadowResolution=high?ShadowResolution.High:low?ShadowResolution.Low:ShadowResolution.Medium;
             Beat();
-            Shader.SetGlobalFloat("_GroundFine", Level==ECONOMY||Eased(Easing.Sharp)?0:1);      // step U881: grass, sand and rock drawn finer on a walk
+            Fine = !(Level==ECONOMY||Eased(Easing.Sharp)); Shader.SetGlobalFloat("_GroundFine", Fine?1:0);      // step U881: grass, sand and rock drawn finer on a walk
             Size(Auto?(float)Keeper.Scale:1);
             Coarse.Cube=high?Coarse.POINTS:Coarse.Sized(Application.isMobilePlatform?Screen.dpi*Sharpness:0, Level==ECONOMY||Eased(Easing.Lean));      // step U1071
             Changed?.Invoke(high);

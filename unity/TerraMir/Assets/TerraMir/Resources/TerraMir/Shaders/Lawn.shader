@@ -8,7 +8,7 @@
 // _SpreadAt, _SpreadBy: what lies on the grass (Core/Spreads): its middle and direction, half its sides, whether it is round, how far the grass has lain down
 Shader "TerraMir/Lawn"
 {
-    Properties { _Grow ("Grown", Float) = 1 _Near ("Seen from, to", Vector) = (26, 40, 0, 0) }
+    Properties { _Grow ("Grown", Float) = 1 _Near ("Seen from, to", Vector) = (26, 40, 0, 0) _Close ("Fine heads within, these are they", Vector) = (0, 0, 0, 0) }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry+10" }

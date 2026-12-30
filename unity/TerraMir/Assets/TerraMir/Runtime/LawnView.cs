@@ -44,12 +44,37 @@ namespace TerraMir
                 if (p.Grown < GROWS) { p.Grown += dt; float g = Mathf.Clamp01(p.Grown / GROWS); growing.SetFloat(GrowId, g * (2 - g)); }
                 Draws.One(p.Mesh, Matrix4x4.identity, p.Leafy ? leafy : mat, 0, null, 0, p.Grown < GROWS ? growing : null, ShadowCastingMode.Off, true);
             }
+            Close(eye, dt);
             if (first != null) { bool fresh = !first.Made; if (fresh) lawn.State(which, first.Now); first.Calm = 0; Make(first, which, true, fresh); }
             for (int k = 0, n = 0; k < patches.Length && n < CHECKS; k++)      // what has changed since
             {
                 next = (next + 1) % patches.Length; var p = patches[next]; if (!p.Near || !p.Made) continue; n++;
                 if (lawn.State(next, p.Now)) { Make(p, next, false, false); p.Calm = now + SETTLES; }
             }
+        }
+
+        // step U1148: right before the camera of a walk the flowers have the heads of Core/Flowerheads. They lie in one mesh of their own, with everything about them as in the patches, and are made anew, a few in a frame, when the
+        // camera has gone on; the shader shows them within NEAR of it and the simple ones beyond
+        const float ROOM = 1.3f, STEP = .8f; const int A_FRAME = 14; static readonly int CloseId = Shader.PropertyToID("_Close"); Mesh near_; Material closeMat; Vector3 around, asked = new Vector3(0, -99, 0); readonly List<Lawn.Sprig> beside = new List<Lawn.Sprig>(); int done = -1; bool shown; float again;
+        readonly List<Vector3> cPos = new List<Vector3>(), cNor = new List<Vector3>(); readonly List<Color> cCol = new List<Color>(); readonly List<Vector4> cRoot = new List<Vector4>(); readonly List<int> cTri = new List<int>();
+        void Close(Vector3 eye, float dt)
+        {
+            float ground = (float)View.Land.StandY(eye.x, -eye.z); bool low = eye.y - ground < Flowerheads.NEAR && IslandQuality.Fine; again -= dt;
+            if (low && done < 0 && ((eye - asked).sqrMagnitude > STEP * STEP || again <= 0))
+            {
+                asked = eye; again = 4; beside.Clear(); float r = (float)Flowerheads.NEAR + ROOM; for (int k = 0; k < patches.Length; k++) if (patches[k].Made && patches[k].Grown >= GROWS && patches[k].Box.SqrDistance(eye) < r * r) { lawn.Fill(k, sprigs); foreach (var s in sprigs) if (s.Kind > Lawn.GRASS && s.Kind <= Lawn.CORNFLOWER) { float x = (float)s.X - eye.x, z = (float)-s.Z - eye.z; if (x * x + z * z < r * r) beside.Add(s); } }
+                cPos.Clear(); cNor.Clear(); cCol.Clear(); cRoot.Clear(); cTri.Clear(); done = 0;
+            }
+            if (done >= 0)
+            {
+                for (int k = 0; k < A_FRAME && done < beside.Count; k++, done++) Heads(beside[done], 0, true, cPos, cNor, cCol, cRoot, cTri);
+                if (done >= beside.Count)
+                {
+                    done = -1; around = asked; shown = cPos.Count > 0; if (shown) { if (near_ == null) { near_ = new Mesh { name = "Meadow flowers close by", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; near_.MarkDynamic(); } near_.Clear(); near_.SetVertices(cPos); near_.SetNormals(cNor); near_.SetColors(cCol); near_.SetUVs(0, cRoot); near_.SetTriangles(cTri, 0); near_.RecalculateBounds(); }
+                }
+            }
+            float reach = low && shown ? Mathf.Min((float)Flowerheads.NEAR, (float)Flowerheads.NEAR + ROOM - (eye - around).magnitude) : 0; mat.SetVector(CloseId, new Vector4(reach, 0, 0, 0)); leafy.SetVector(CloseId, new Vector4(reach, 0, 0, 0)); if (reach <= 0) return;
+            if (closeMat == null) closeMat = new Material(mat) { name = "Lawn close by" }; closeMat.SetVector(NearId, mat.GetVector(NearId)); closeMat.SetVector(CloseId, new Vector4(reach, 1, 0, 0)); Draws.One(near_, Matrix4x4.identity, closeMat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // step U899: no blade comes up through a cloth or a ploughed strip
@@ -80,6 +105,7 @@ namespace TerraMir
         readonly List<Mesh> gone = new List<Mesh>();
         void Drop(Patch p) { if (p.Mesh != null) gone.Add(p.Mesh); p.Mesh = null; }
 
+        const float HEAD = .0125f;      // added to the last number of a root: this is a flower's head, for which there is a finer one close by (Shaders/Lawn.cginc)
         void Plant(Lawn.Sprig s, float young)
         {
             if (s.Kind >= Strewn.MARRAM) { Lay(s, young); return; }
@@ -96,19 +122,26 @@ namespace TerraMir
                 void Blade(Vector3 p, float up, Vector3 to) { Corner(p, c, up, 0); nor[nor.Count - 1] = (Vector3.up + to).normalized; }
             }
             if (!flower) return;
-            // step U780: its head (Core/Wildflowers), nodding a little to one side, and the clover's leaves round its foot; every other one has a younger sister beside it
+            Heads(s, young, false, pos, nor, col, root, tri);
+        }
+
+        // step U780: its head (Core/Wildflowers), nodding a little to one side, and the clover's leaves round its foot; every other one has a younger sister beside it. close: with the heads one sees from a step away (step U1148)
+        static void Heads(Lawn.Sprig s, float young, bool close, List<Vector3> pos, List<Vector3> nor, List<Color> col, List<Vector4> root, List<int> tri)
+        {
+            Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young + (s.Crag ? .05f : 0));
+            void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, here.w + own)); }
             float light = .92f + .14f * Mathf.Repeat(turn * 5.3f, 1);
             for (int h = 0; h < (Mathf.Repeat(turn * 7.1f, 1) > .45f ? 2 : 1); h++)
             {
                 float a = turn + h * 2.3f, part = h == 0 ? 1 : .80f, tall = (.17f + .07f * Mathf.Repeat(turn * 1.9f, 1)) * size * (h == 0 ? 1 : .72f) * (s.Kind == Lawn.POPPY ? 1.25f : 1), r = (s.Kind == Lawn.CLOVER ? .042f : s.Kind == Lawn.BELL ? .046f : s.Kind == Lawn.DAISY ? .062f : s.Kind == Lawn.POPPY ? .072f : s.Kind == Lawn.CORNFLOWER ? .056f : .050f) * (.8f + .3f * size) * part; var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var foot = at + way * (h * .035f); var top = foot + Vector3.up * tall + way * (.02f + h * .05f);
-                { int t = pos.Count; var c = new Color((float)s.Wood, .2f, 0); Corner(foot + new Vector3(.006f, 0, 0), c, 0, 0); Corner(foot - new Vector3(.006f, 0, 0), c, 0, 0); Corner(top, c, .8f, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2); }
-                Set(Wildflowers.Head(s.Kind), top, r, Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0) * Quaternion.Euler(0, 0, s.Kind == Lawn.BELL ? 0 : -8 - 14 * Mathf.Repeat(turn * 2.7f + h * .4f, 1)), .85f);
+                if (!close) { int t = pos.Count; var c = new Color((float)s.Wood, .2f, 0); Corner(foot + new Vector3(.006f, 0, 0), c, 0, 0); Corner(foot - new Vector3(.006f, 0, 0), c, 0, 0); Corner(top, c, .8f, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2); }
+                Set(close ? Flowerheads.Head(s.Kind) : Wildflowers.Head(s.Kind), top, r, Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0) * Quaternion.Euler(0, 0, s.Kind == Lawn.BELL ? 0 : -8 - 14 * Mathf.Repeat(turn * 2.7f + h * .4f, 1)), .85f);
             }
-            if (s.Kind == Lawn.CLOVER) for (int h = 0; h < 2; h++) Set(Wildflowers.Trefoil, at + Vector3.up * (.045f + .02f * h) + new Vector3(Mathf.Cos(turn + 2 + h * 2), 0, Mathf.Sin(turn + 2 + h * 2)) * .055f, .058f * size, Quaternion.Euler(0, turn * 100 + h * 50, 0), .2f);
+            if (s.Kind == Lawn.CLOVER) for (int h = 0; h < 2; h++) Set(close ? Flowerheads.Trefoil : Wildflowers.Trefoil, at + Vector3.up * (.045f + .02f * h) + new Vector3(Mathf.Cos(turn + 2 + h * 2), 0, Mathf.Sin(turn + 2 + h * 2)) * .055f, .058f * size, Quaternion.Euler(0, turn * 100 + h * 50, 0), .2f);
             void Set(Sculpt head, Vector3 to, float wide, Quaternion way, float up)
             {
                 int t = pos.Count; var p = head.Pos; var g = head.Nor; var c = head.Col;
-                for (int k = 0; k < p.Count; k += 3) { pos.Add(to + way * new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2]) * wide); nor.Add(way * new Vector3((float)g[k], (float)g[k + 1], -(float)g[k + 2])); col.Add(new Color((float)c[k] * light, (float)c[k + 1] * light, (float)c[k + 2] * light, up)); root.Add(new Vector4(here.x, here.y, here.z, young + 1)); }
+                for (int k = 0; k < p.Count; k += 3) { pos.Add(to + way * new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2]) * wide); nor.Add(way * new Vector3((float)g[k], (float)g[k + 1], -(float)g[k + 2])); col.Add(new Color((float)c[k] * light, (float)c[k + 1] * light, (float)c[k + 2] * light, up)); root.Add(new Vector4(here.x, here.y, here.z, young + 1 + HEAD)); }
                 foreach (int k in head.Tri) tri.Add(t + k);
             }
         }
