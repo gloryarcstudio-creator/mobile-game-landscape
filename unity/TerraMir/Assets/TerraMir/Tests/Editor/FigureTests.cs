@@ -15,6 +15,22 @@ namespace TerraMir.Tests
             for (int k = 0; k < FigureShape.HAIRS; k++) yield return FigureShape.Hair(k);
         }
 
+        // step U1143: shirts, dresses and trousers are cloth, boots, belts, skin and hair are not; its threads go up the figure at one pace
+        [Test]
+        public void ClothesHaveThreads()
+        {
+            for (int kind = 0; kind < FigureShape.BODIES; kind++)
+            {
+                var d = FigureShape.Body(kind); int cloth = 0, other = 0; Assert.AreEqual(d.n * 3, d.twig.Length); for (int k = 0; k < d.n; k++)
+                {
+                    Assert.AreEqual(d.twig[0], d.twig[k * 3], "one number of threads round the body"); if (d.own[k] < .5f) Assert.AreEqual(1, d.twig[k * 3 + 2], "what is dyed is cloth"); if (d.twig[k * 3 + 2] > .5f) cloth++; else { other++; continue; }
+                    double high = d.pos[k * 3 + 1] - .078; if (high > 0) Assert.Greater(d.twig[k * 3 + 1] * Homespun.THREAD, high - .011, "never less than it is high"); Assert.Less(d.twig[k * 3 + 1] * Homespun.THREAD, .36);
+                }
+                Assert.Greater(cloth, 300); if (kind == 1 || kind == FigureShape.BRACES) Assert.Greater(other, 20, "a belt of leather");
+            }
+            var leg = FigureShape.Leg(); for (int k = 0; k < leg.n; k++) Assert.AreEqual(leg.own[k] < .5f ? 1 : 0, leg.twig[k * 3 + 2], "boots are not woven"); foreach (var d in new[] { FigureShape.Hand(), FigureShape.Head(), FigureShape.Hair(0) }) Assert.IsNull(d.twig);
+        }
+
         [Test]
         public void ShapesAreWholeAndLookOutward()
         {

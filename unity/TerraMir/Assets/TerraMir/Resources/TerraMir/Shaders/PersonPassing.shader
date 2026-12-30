@@ -12,10 +12,11 @@ Shader "TerraMir/PersonPassing"
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf ThreeLambert fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
+        #pragma surface surf ThreeLambert vertex:vert fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
         #pragma multi_compile_instancing
         #pragma target 3.0
         #include "ThreeLambert.cginc"
+        #include "Linen.cginc"
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
@@ -24,8 +25,11 @@ Shader "TerraMir/PersonPassing"
         struct Input
         {
             float4 color : COLOR;
+            float3 at, weave;      // step U1143
             float3 worldPos;
         };
+
+        void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.at = v.vertex.xyz; o.weave = v.texcoord1.xyz; }
 
         void surf(Input IN, inout SurfaceOutput o)
         {
@@ -34,6 +38,7 @@ Shader "TerraMir/PersonPassing"
             float order = 4. * (two.x * 2. + two.y * 3. - 4. * two.x * two.y) + (one.x * 2. + one.y * 3. - 4. * one.x * one.y);
             clip((abs(_ProjectionParams.y - .3) < .05 ? 1 : UNITY_ACCESS_INSTANCED_PROP(Props, _Color).a) - (order + 1.) / 17.);
             o.Albedo = IN.color.rgb * lerp(float3(1, 1, 1), UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb, IN.color.a);
+            o.Albedo = Linen(o.Albedo, IN.at, IN.weave);
             o.Alpha = 1;
             o.Gloss = 1;
             o.Specular = .95;      // step U975, U1006: a face is no moonlit stone

@@ -76,5 +76,13 @@ namespace TerraMir.Tests
         {
             var a = new Bystanders(); a.Tell(null, 5, 1, 5, 1, 0, .2, .2); a.Next(); Assert.IsFalse(a.Free(5.5, 5, .3)); Assert.IsTrue(a.Free(5.7, 5, .3)); a.Next(); Assert.IsTrue(a.Free(5, 5, .3));
         }
+
+        // step U1143: what a scene of the residents has put on the ground is in the way, however much it lies like an animal there
+        [Test]
+        public void ThingsOfTheScenesAreGoneRound()
+        {
+            var a = new Bystanders(); a.Tell(this, 5, 1, 5, 1, 0, .3, .2); a.Tell(null, 5.05, 1, 5, 1, 0, .3, .2); a.Next(); Assert.AreEqual(1, a.Count, "the animal's own likeness"); a.Tell(this, 5, 1, 5, 1, 0, .3, .2); a.Tell(null, 5.05, 1, 5, 1, 0, .3, .2, thing: true); a.Next(); Assert.AreEqual(2, a.Count, "the sawhorse beside it");
+            Assert.IsTrue(Bystanders.Laid("rs_pl_horse")); Assert.IsFalse(Bystanders.Laid("cat")); foreach (var n in Bystanders.Things) Assert.IsFalse(Bystanders.Told(n), n);
+        }
     }
 }

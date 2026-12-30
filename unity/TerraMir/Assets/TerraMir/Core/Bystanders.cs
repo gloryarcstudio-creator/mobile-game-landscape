@@ -18,9 +18,9 @@ namespace TerraMir.Core
 
         public void Next() { (last, now) = (now, last); n = m; m = 0; for (int k = 0; k < now.Length; k++) now[k].Whose = null; }
 
-        public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false, double ahead = 0)
+        public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false, double ahead = 0, bool thing = false)
         {
-            if (m >= MOST || whose == null && !person && Twice(x, y, z, sin, cos, half * 2 + thick)) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Ahead = ahead, Whose = whose, Person = person };
+            if (m >= MOST || whose == null && !person && !thing && Twice(x, y, z, sin, cos, half * 2 + thick)) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Ahead = ahead, Whose = whose, Person = person };
         }
 
         // step U1007: an animal whose scene has told of it is told of once more when it is drawn, unless its model is in the list below. Impalas, zebras, wild dogs, reindeer and iguanas were not in it: each gave way to
@@ -38,6 +38,10 @@ namespace TerraMir.Core
         // the models whose scenes tell of them themselves, with Berths or YardRoom: the others are told of when they are drawn
         static readonly HashSet<string> TOLD = new HashSet<string>(("hen sheep rs_sh_sheep yg_body rooster turkey pheasant cat duck swan cygnet sparrow crab bustard capybara arm_body ibs_body mfl_body pgf_body sdp_body rs_bis_body rs_hrs_body tt_male tt_hen rs_gs_goose nh_hen nh_chick").Split(' '));
         public static bool Told(string model) => TOLD.Contains(model);
+
+        // step U1143: a cat stood in the sawhorse, under the saw, and hens in the net mender's rack. What the residents' scenes put on the ground is gone round as well, by whoever has no part in the scene (thing in Tell: it is nobody's likeness)
+        static readonly HashSet<string> THINGS = new HashSet<string>("rs_pl_horse rs_pl_log rs_smb_trestle rs_smb_fire rs_vdr_barrel rs_pht_stump rs_pht_churn rs_kra_frame rs_kra_stack rs_fks_table rs_uha_stones rs_uha_logs rs_uha_seat rs_nts_rack rs_nts_basket rs_pn_basket rs_pol_rack rs_kd_block rs_rzb_stool rs_rzb_block rs_vz_stool rs_fg_tripod rs_vnk_rack rs_psd_bench kb_pit rs_kp_basket rs_brt_tub rs_mk_stool rs_ws_basket rs_shl_basket".Split(' '));
+        public static bool Laid(string model) => THINGS.Contains(model); public static IEnumerable<string> Things => THINGS;
 
         // whether nobody stands within r of a point of the drawn map (step U981): for a bird that looks where to come down
         public bool Free(double x, double z, double r)

@@ -12,13 +12,17 @@ static class Huddle
     static bool mixed; static readonly HashSet<Mesh> people = new HashSet<Mesh>(); static readonly HashSet<int> bodies = new HashSet<int>(); sealed class Pair { public int Times; public float Worst = 9, X, Y, Z, When; } static readonly SortedDictionary<string, Pair> pairs = new SortedDictionary<string, Pair>();
     public static void Begin(bool all)
     {
-        On = true; mixed = all; Rec.Watch += Look; if (!all) return; for (int k = 0; k < FigureShape.BODIES; k++) bodies.Add(FigureShape.Body(k).n);
+        On = true; Unlaid(); mixed = all; Rec.Watch += Look; if (!all) return; for (int k = 0; k < FigureShape.BODIES; k++) bodies.Add(FigureShape.Body(k).n);
         Rec.Made += (m, a) => { if (a != null && a.shader != null && a.shader.name == "TerraMir/Person" && bodies.Contains(m.vertexCount)) people.Add(m); };
     }
 
+    // step U1143: and in what the residents' scenes have put on the ground; THINGS=0: as if the game did not know of it
+    static readonly HashSet<string> laid = new HashSet<string>(Bystanders.Things);
+    static void Unlaid() { if (laid.Count > 0 && Environment.GetEnvironmentVariable("THINGS") == "0") ((HashSet<string>)Bystanders.Things).Clear(); }
+
     static string Of(Mesh m)
     {
-        if (known.TryGetValue(m, out var s)) return s; string n = m.name; foreach (var f in new[] { "Building ", "Site " }) if (n.StartsWith(f)) n = n.Substring(f.Length); n = n.Split(' ')[0]; var l = Draws.Book?.Of(n); return known[m] = l != null && l.Any(k => Calls.Has(Draws.Book.List[k].k)) || n.EndsWith("_body") ? n : null;
+        if (known.TryGetValue(m, out var s)) return s; string n = m.name; foreach (var f in new[] { "Building ", "Site " }) if (n.StartsWith(f)) n = n.Substring(f.Length); n = n.Split(' ')[0]; var l = Draws.Book?.Of(n); return known[m] = l != null && l.Any(k => Calls.Has(Draws.Book.List[k].k)) || n.EndsWith("_body") || laid.Contains(n) ? n : null;
     }
 
     // step U987: and who stands in the trunk of a scene's own tree, in a mound, a rock or a shrub: how wide they are at the foot
