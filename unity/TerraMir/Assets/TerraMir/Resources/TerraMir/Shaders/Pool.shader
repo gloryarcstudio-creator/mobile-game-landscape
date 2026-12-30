@@ -55,7 +55,7 @@ Shader "TerraMir/Pool"
                 float water = smoothstep(0, soft * 1.5, deep), damp = smoothstep(-.17, -.01, deep) * (1 - water);
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 float graze = 1 - saturate(view.y), back = .30 + .62 * graze * graze;
-                float pixel = length(fwidth(i.world.xz)) * .7, ring = Rings(i.world.xz, pixel) * water * smoothstep(0, .12, deep);
+                float pixel = length(fwidth(i.world.xz)) * .7, ring = Rings(i.world.xz, pixel, Rained(i.world.xz).y) * water * smoothstep(0, .12, deep);
                 float3 sky = _HemiSky * float3(.27, .34, .40), mud = _HemiSky * float3(.055, .058, .050);
                 float veil = .5 + .5 * sin(i.world.x * 1.9 + i.world.z * 1.3 + .8 * sin(i.world.z * 2.1));      // a cloud's paler and darker part in it
                 float3 c = lerp(mud, sky * (.78 + .34 * veil), back) + sky * ring * 1.15;

@@ -46,6 +46,7 @@ inline void LightingThreeLambert_GI(SurfaceOutput s, UnityGIInput data, inout Un
     gi = UnityGlobalIllumination(data, 1.0, s.Normal);
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
     gi.indirect.diffuse = lerp(_HemiGround, _HemiSky, .5 * n.y + .5);
+    float dim = Overcast(data.worldPos.xz); gi.light.color *= 1 - .62 * dim; gi.indirect.diffuse *= 1 - .08 * dim;      // step U1136: the shade of the small cloud with its shower
     gi.indirect.specular = Lamplight(data.worldPos, n);     // nothing here shines: the lamps' light goes in its place, for the dusk leaves it alone (step U975)
 }
 

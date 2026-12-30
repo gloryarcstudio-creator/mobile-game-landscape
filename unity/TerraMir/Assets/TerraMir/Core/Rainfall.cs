@@ -28,8 +28,26 @@ namespace TerraMir.Core
         public void Update(double dt, double rain, double storm, double a, double s, double x, double z, double dist, Falls falls)
         {
             dt = TerraMath.Clamp(dt, 0, .1); Much = Pours(rain, storm); Wet = TerraMath.Clamp(Wet + (rain > .25 ? dt / SOAKS * (.4 + .6 * rain) : -dt / DRIES), 0, 1); if (Much < .01) { Count = 0; Array.Clear(Fallen, 0, 3); return; }
-            Side = Wide(dist); High = Side * TALL; double lean = LEAN * TerraMath.Clamp(s, 0, 1.2), l = Math.Sqrt(1 + lean * lean); Way[0] = Math.Sin(a) * lean / l; Way[1] = -1 / l; Way[2] = Math.Cos(a) * lean / l; for (int k = 0; k < 3; k++) Fallen[k] += Way[k] * SPEED * dt;
-            Count = (int)Math.Round(DROPS * Much * TerraMath.Clamp((FAR - dist) / 8, 0, 1)); double round = Math.Min(Side * .42, 9); if (falls == null) Count = 0;
+            Side = Wide(dist); High = Side * TALL; Come(dt, a, s); Burst(dt, x, z, Math.Min(Side * .42, 9), (int)Math.Round(DROPS * Much * Seen(dist)), falls);
+        }
+
+        // step U1136: under one small cloud that passes by (Core/PassingShower) it rains in a round box as wide as the cloud, from its underside down to the lowest ground below it
+        public const int UNDER = 1500, UNDER_DROPS = 70; public const double SUNNY = .55;      // streaks and drops there; how hard a shower falls out of a clear sky (Core/SunShower)
+        public void Under(double dt, double much, double a, double s, double x, double z, double round, double high, double dist, Falls falls)
+        {
+            dt = TerraMath.Clamp(dt, 0, .1); Much = TerraMath.Clamp(much, 0, 1); if (Much < .01) { Count = 0; Array.Clear(Fallen, 0, 3); return; }
+            Side = round * 2; High = high; Come(dt, a, s); Burst(dt, x, z, round * .9, (int)Math.Round(UNDER_DROPS * Much * Seen(dist)), falls);
+        }
+
+        static double Seen(double dist) => TerraMath.Clamp((FAR - dist) / 8, 0, 1);
+        void Come(double dt, double a, double s)
+        {
+            double lean = LEAN * TerraMath.Clamp(s, 0, 1.2), l = Math.Sqrt(1 + lean * lean); Way[0] = Math.Sin(a) * lean / l; Way[1] = -1 / l; Way[2] = Math.Cos(a) * lean / l; for (int k = 0; k < 3; k++) Fallen[k] += Way[k] * SPEED * dt;
+        }
+
+        void Burst(double dt, double x, double z, double round, int count, Falls falls)
+        {
+            Count = falls == null ? 0 : count;
             for (int k = 0; k < Count; k++)
             {
                 ref var d = ref Drops[k]; if (d.Life > 0 && (d.T += dt) < d.Life) continue;

@@ -2343,7 +2343,7 @@ namespace TerraMir
             var sh = View.SunShower;
             if (sh == null || grdMesh == null || grdMat == null) return;
             sh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (sh.NStreak == 0) return;
+            if (sh.NStreak == 0 || View.Land.ArtRevision >= 455) return;      // step U1136: WeatherView lets real rain fall, with the sun in it
             var q = Quaternion.AngleAxis(-(float)sh.Lean[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)sh.Lean[1] * Mathf.Rad2Deg, Vector3.forward);
             for (int k = 0; k < sh.NStreak; k++)
             {
@@ -8350,7 +8350,7 @@ namespace TerraMir
             var sh = View.PassingShower;
             if (sh == null || tchCloudMesh == null || tchStreakMesh == null || tchVeilMesh == null || tchRingMesh == null || tchRainMat == null) return;
             sh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (sh.CloudShown)
+            if (sh.CloudShown && View.Land.ArtRevision < 455)
             {
                 var c = sh.CloudAt;
                 Draws.One(tchCloudMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -8366,6 +8366,7 @@ namespace TerraMir
                 var p = sh.StreakAt[k];
                 tchSM[k] = Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2]));
             }
+            if (View.Land.ArtRevision >= 455) return;      // step U1136: WeatherView draws the rain under it
             if (sh.NStreaks > 0) Draws.Instanced(tchStreakMesh, 0, tchRainMat, tchSM, sh.NStreaks, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < sh.NRings; k++)
             {

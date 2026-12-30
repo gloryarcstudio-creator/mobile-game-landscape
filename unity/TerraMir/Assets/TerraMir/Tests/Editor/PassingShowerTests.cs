@@ -4,6 +4,7 @@
 // 300 s in and passes its whole way; its next one is called 5 s after (the page would wait 540 to 840 s). The scene's state and
 // clock, the path, the rings' count and the hiss's timer, the chronicle and the message, the cloud's, the veils' and the rings'
 // matrices, and the streaks' places (their sums and every twentieth).
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
@@ -475,6 +476,18 @@ namespace TerraMir.Tests
             Assert.AreEqual(MATS.Length, mt, "matrix rows");
             Assert.AreEqual(2, phase, "passes ended");
             CollectionAssert.AreEqual(new[] { PassingShower.SHOWER_T }, toasts);
+        }
+
+        // step U1136: in the island's own world the cloud floats over the land below it, not over the place where the view was
+        [Test]
+        public void TheCloudGoesUpAndDownWithTheLand()
+        {
+            sh.Above = 2.7; sh.Cool = .01; double low = 99, high = 0; int seen = 0; for (int k = 0; k < 1600; k++)
+            {
+                sh.Update(.05, k * .05); if (!sh.CloudShown) continue; seen++; double under = Math.Max(LandShape.WATER, land.StandY(sh.Cx, sh.Cz)); Assert.Greater(sh.CloudAt[1], under + 1.4, "never in the land"); Assert.Less(sh.CloudAt[1], under + 5);
+                low = Math.Min(low, sh.CloudAt[1]); high = Math.Max(high, sh.CloudAt[1]);
+            }
+            Assert.Greater(seen, 1000); Assert.Greater(high - low, .3); Assert.Greater(low, LandShape.WATER + 2.6);
         }
     }
 }

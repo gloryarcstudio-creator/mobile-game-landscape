@@ -29,6 +29,7 @@ namespace TerraMir.Core
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
+        public double? Above;                       // step U1136: how high over the highest ground below it the cloud floats, up and down with the land; null: always 3.4 over the place where the view was, as on the page
 
         // TCH
         public string St = "off";
@@ -118,6 +119,11 @@ namespace TerraMir.Core
             double g = TerraMath.SStep(0, 4, t) * (1 - TerraMath.SStep(te - 4, te, t)), rk = TerraMath.SStep(4, 7, t) * (1 - TerraMath.SStep(te - 7, te - 4.5, t)),
                    cx = X0 + Dx * .28 * t, cz = Z0 + Dz * .28 * t, y0 = Y0;
             Cx = cx; Cz = cz;
+            if (Above is double above)
+            {
+                double top = LandShape.WATER; for (int k = 0; k < 9; k++) top = Math.Max(top, Ground(cx + (k == 0 ? 0 : Math.Sin(k * .785) * RAD), cz + (k == 0 ? 0 : Math.Cos(k * .785) * RAD), out _));
+                y0 = Y0 = t - dt <= 0 ? top + above : Y0 + (top + above - Y0) * Math.Min(1, dt * .7);
+            }
             // the cloud
             CloudAt[0] = cx + TerraMath.Wdx(cx, cz); CloudAt[1] = y0; CloudAt[2] = cz + TerraMath.Wdz(cx, cz);
             CloudAt[3] = Math.Atan2(Dx, Dz) + .15 * Math.Sin(t * .13); CloudAt[4] = .4 + .6 * g;

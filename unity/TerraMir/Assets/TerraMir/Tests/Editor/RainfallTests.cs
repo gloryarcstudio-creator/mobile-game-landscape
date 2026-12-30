@@ -54,5 +54,14 @@ namespace TerraMir.Tests
 
         [Test]
         public void AHailstoneIsSmall() { List<double> pos = new List<double>(), nor = new List<double>(), col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Shape("hl_stone", pos, nor, col, tri)); Assert.Less(pos.Max(), .018); Assert.Less(tri.Count / 3, 90); }
+
+        // step U1136
+        [Test]
+        public void UnderASmallCloudItRainsOnlyThere()
+        {
+            var r = new Rainfall(); for (int k = 0; k < 90; k++) r.Under(DT, 1, .7, .4, 10, 12, 1.3, 3.2, 14, Sea); Assert.AreEqual(2.6, r.Side, 1e-9); Assert.AreEqual(3.2, r.High, 1e-9); Assert.AreEqual(0, r.Wet, "the land round it stays dry"); Assert.AreEqual(Rainfall.UNDER_DROPS, r.Count);
+            for (int k = 0; k < r.Count; k++) { var d = r.Drops[k]; if (d.Life > 0) Assert.LessOrEqual(Math.Sqrt((d.X - 10) * (d.X - 10) + (d.Z - 12) * (d.Z - 12)), 1.3); }
+            r.Under(DT, 0, .7, .4, 10, 12, 1.3, 3.2, 14, Sea); Assert.AreEqual(0, r.Count); Assert.AreEqual(0, r.Fallen[1]);
+        }
     }
 }

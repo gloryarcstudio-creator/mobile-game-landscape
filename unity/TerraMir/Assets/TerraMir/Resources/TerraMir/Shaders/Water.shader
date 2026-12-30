@@ -159,10 +159,11 @@ Shader "TerraMir/Water"
                     }
                 }
                 // Step U1134: under the clouds the sea is greyer, and the drops of the rain draw their rings on it
-                UNITY_BRANCH if (_Wet.y > .01)
+                float pours = Rained(wp).y, dots = .7*length(fwidth(wp));
+                UNITY_BRANCH if (pours > .01)
                 {
-                    float ring = Rings(wp, .7*length(fwidth(wp)));
-                    c.rgb = lerp(c.rgb, dot(c.rgb,float3(.22,.50,.28))*float3(.80,1.03,1.10), .30*_Wet.y); c.rgb += float3(.21,.24,.24)*ring; c.a = max(c.a, saturate(abs(ring))*.45);
+                    float ring = Rings(wp, dots, pours);
+                    c.rgb = lerp(c.rgb, dot(c.rgb,float3(.22,.50,.28))*float3(.80,1.03,1.10), .30*_Wet.y*(1.-_Wet.w)); c.rgb += float3(.21,.24,.24)*ring; c.a = max(c.a, saturate(abs(ring))*.45);
                 }
                 c.rgb=Dusky(c.rgb*(1.-_Night), .45)*(1.-.30*_Moonlit.w);
                 float shine = 0.;
