@@ -22,6 +22,19 @@ namespace TerraMir.Tests
         }
         static (List<double> pos, List<double> nor, List<double> col, List<int> tri) Make(string type) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Skiffs.Shape(type, pos, nor, col, tri), type); return (pos, nor, col, tri); }
 
+        // step U1145: the fibres run along the strakes, and no face stretches them
+        [Test]
+        public void TheStrakesHaveFibres()
+        {
+            Planks.Listen(); var (pos, _, _, tri) = Make("dec_33"); var coat = Planks.Grain(pos, 1); Assert.IsNotNull(coat); int n = pos.Count / 3; Assert.Greater(coat.At.Count, n / 3); Assert.AreEqual(coat.At.Count, coat.At.Distinct().Count(), "one grain a corner");
+            var u = Enumerable.Repeat(double.NaN, n).ToArray(); var v = u.ToArray(); for (int k = 0; k < coat.At.Count; k++) { u[coat.At[k]] = coat.U[k]; v[coat.At[k]] = coat.V[k]; }
+            double size = Cladding.STUFF[Cladding.BOARDS].Size; for (int t = 0; t < tri.Count; t += 3) for (int k = 0; k < 3; k++)
+            {
+                int a = tri[t + k], b = tri[t + (k + 1) % 3]; Assert.AreEqual(double.IsNaN(u[a]), double.IsNaN(u[b]), "a face is of one stuff"); if (double.IsNaN(u[a])) continue;
+                double x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; Assert.LessOrEqual(Math.Abs(u[a] - u[b]) * size, Math.Sqrt(x * x + y * y + z * z) * 1.5 + .004, "the grain is drawn together");
+            }
+        }
+
         // how many triangles at most, how far beyond the old model's box
         [TestCase("dec_33", 2600, .06)]
         [TestCase("rw_hull0", 1900, .06)]

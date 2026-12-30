@@ -72,10 +72,11 @@ namespace TerraMir.Core
         // a box on the slab's face: u along the wall, y up, from n0 to n1 out from the face; without its back
         static void Box(Sculpt m, Slab s, double u0, double u1, double y0, double y1, double n0, double n1, double[] c, double light = 1)
         {
-            int a = s.Thin, b = 2 - a; double face = s.Out > 0 ? s.Of.Hi[a] : s.Of.Lo[a]; double[] At(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = face + s.Out * n; return q; } double[] Way(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = s.Out * n; return q; }
+            int from = m.Count, a = s.Thin, b = 2 - a; double face = s.Out > 0 ? s.Of.Hi[a] : s.Of.Lo[a]; double[] At(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = face + s.Out * n; return q; } double[] Way(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = s.Out * n; return q; }
             void Side(double[] g, double l, params double[][] q) { int k = m.Count; foreach (var v in q) m.Corner(v, g, c, light * l); m.Face(k, k + 1, k + 2); m.Face(k, k + 2, k + 3); }
             Side(Way(0, 0, 1), 1, At(u0, y0, n1), At(u1, y0, n1), At(u1, y1, n1), At(u0, y1, n1)); Side(Way(0, 1, 0), 1.08, At(u0, y1, n0), At(u1, y1, n0), At(u1, y1, n1), At(u0, y1, n1)); Side(Way(0, -1, 0), .7, At(u0, y0, n0), At(u1, y0, n0), At(u1, y0, n1), At(u0, y0, n1));
             Side(Way(-1, 0, 0), .86, At(u0, y0, n0), At(u0, y1, n0), At(u0, y1, n1), At(u0, y0, n1)); Side(Way(1, 0, 0), .86, At(u1, y0, n0), At(u1, y1, n0), At(u1, y1, n1), At(u1, y0, n1));
+            var half = Way((u1 - u0) / 2, (y1 - y0) / 2, (n1 - n0) / 2); half[a] = Math.Abs(half[a]); Planks.White(() => Planks.Beam(m, from, At((u0 + u1) / 2, (y0 + y1) / 2, (n0 + n1) / 2), half, c, u0 * 7 + y0 * 13 + n1 * 29));      // step U1145: of wood, painted or not
         }
 
         static void Knob(Sculpt m, Slab s, double u, double y, double n, double r)

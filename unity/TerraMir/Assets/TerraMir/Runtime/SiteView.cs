@@ -209,7 +209,7 @@ namespace TerraMir
             panes = null; var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var b = new Bushes(); string full = m.name.Substring(m.name.LastIndexOf(' ') + 1), type = full.StartsWith("bld_") ? full.Substring(4) : full;
             var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); lit.AddRange(Fittings.Slits(type)); if (lit.Count > 0) panes = lit;
-            return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full) ? b : null;
+            Planks.Listen(); bool some = Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full); b.Grain = Planks.Grain(b.Pos, 1); return some ? b : null;      // step U1145: their fibres
         }
         internal static void Leaf(Sheet m, Bushes b, System.Func<string, double, double, double, double> sway = null)
         {

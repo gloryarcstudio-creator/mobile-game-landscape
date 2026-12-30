@@ -82,7 +82,7 @@ namespace TerraMir.Core
             int n = SHIP_ENDS.Length; double[] fresh = C(.62, .400, .185); foreach (int side in new[] { -1, 1 }) for (int k = 0; k < n; k++)
             {
                 double a = k / (double)n, b = (k + 1.0) / n, end = SHIP_ENDS[side < 0 ? k : Math.Max(0, k - (k & 1))], tone = .84 + .28 * Sculpt.Dice(k, 10401 + side); var c = Mixed(OAK, fresh, .25 + .55 * Sculpt.Dice(k, 10403 + side)); foreach (int way in new[] { 1, -1 })
-                    Patch(m, 12, 2, (u, v) => { var p = SHIP.Skin(u * end, a + (b - a) * v, side); double o = way > 0 ? .0095 * (1 - v) + .0045 : -.0045; p[0] += side * o; p[1] -= way > 0 ? o * .4 : 0; return p; }, C(side * way, -.15 * way, .05), (u, v) => c, (u, v) => way < 0 ? tone * .72 : tone * (v < .1 ? .70 : 1.02));
+                    Patch(m, 12, 2, (u, v) => { v = Seam(v); var p = SHIP.Skin(u * end, a + (b - a) * v, side); double o = way > 0 ? .0095 * (1 - v) + .0045 : -.0045; p[0] += side * o; p[1] -= way > 0 ? o * .4 : 0; return p; }, C(side * way, -.15 * way, .05), (u, v) => c, (u, v) => way < 0 ? tone * .72 : tone * (v < .1 ? .46 : 1.02));
                 // the end of a plank
                 double[] p0 = SHIP.Skin(end, a, side), p1 = SHIP.Skin(end, b, side); m.Stick(new[] { p0, SHIP.Skin(end, (a + b) / 2, side), p1 }, new[] { .0070, .0080, .0070 }, PALE, t => 1.35, 4);
             }
@@ -136,12 +136,13 @@ namespace TerraMir.Core
 
         // ---- the parts
         // the planks from s0 to s1 on both sides, each lower edge standing out over the one below
+        static double Seam(double v) => v < .5 ? v * .36 : .18 + (v - .5) * 1.64;       // step U1145: the shade of the strake above is a line, not half a board
         static void Planks(Sculpt m, Form f, double s0, double s1, int n, double lap, Func<int, double[]> paint)
         {
             const int L = 12; foreach (int side in new[] { -1, 1 }) for (int k = 0; k < n; k++)
             {
                 double a = s0 + (s1 - s0) * k / n, b = s0 + (s1 - s0) * (k + 1) / n; var c = paint(k); double tone = n == 1 ? 1 : .93 + .14 * Sculpt.Dice(k, 3);
-                Patch(m, L, 2, (u, v) => { var p = f.Skin(u, a + (b - a) * v, side); double o = lap * (1 - v); p[0] += side * o; p[1] -= o * .4; return p; }, C(side, -.15, .05), (u, v) => c, (u, v) => tone * (v < .1 && n > 1 ? .74 : 1.02));
+                Patch(m, L, 2, (u, v) => { v = Seam(v); var p = f.Skin(u, a + (b - a) * v, side); double o = lap * (1 - v); p[0] += side * o; p[1] -= o * .4; return p; }, C(side, -.15, .05), (u, v) => c, (u, v) => tone * (v < .1 && n > 1 ? .52 : 1.02));
             }
             if (n > 1) { var line = new double[9][]; var thick = new double[9]; for (int k = 0; k < 9; k++) { double t = k / 8.0; line[k] = C(0, f.Keel(t) - .002, f.Z(t, 0)); thick[k] = .0085; } m.Stick(line, thick, DARK, t => 1.3, 5); m.Stick(new[] { C(0, f.Keel(1) - .004, f.Z(1, 0)), f.Skin(1, .5, 0), Up(f.Skin(1, 1, 0), .022) }, new[] { .009, .0095, .0085 }, DARK, t => 1.5, 5); }
         }
@@ -188,11 +189,12 @@ namespace TerraMir.Core
         // a board with six flat sides
         static void Slab(Sculpt m, double[] lo, double[] hi, double[] c)
         {
-            for (int i = 0; i < 3; i++) for (int s = 0; s < 2; s++)
+            int first = m.Count; for (int i = 0; i < 3; i++) for (int s = 0; s < 2; s++)
             {
                 var g = new double[3]; g[i] = s * 2 - 1; int j = (i + 1) % 3, k = (i + 2) % 3, from = m.Count; for (int q = 0; q < 4; q++) { var p = new double[3]; p[i] = s == 0 ? lo[i] : hi[i]; p[j] = (q & 1) == 0 ? lo[j] : hi[j]; p[k] = q < 2 ? lo[k] : hi[k]; m.Corner(p, g, c, i == 1 ? s == 1 ? 1.05 : .6 : .82); }
                 m.Face(from, from + 1, from + 2); m.Face(from + 1, from + 3, from + 2);
             }
+            Core.Planks.Box(m, first, C((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), C((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2), c);
         }
 
         // a curved piece seen from the side `way` points to
@@ -203,6 +205,7 @@ namespace TerraMir.Core
                 double u = i / (double)nu, v = j / (double)nv; var g = Rounding.Cross(Sculpt.Less(at(Math.Min(1, u + E), v), at(Math.Max(0, u - E), v)), Sculpt.Less(at(u, Math.Min(1, v + E)), at(u, Math.Max(0, v - E)))); if (Rounding.Dot(g, g) < 1e-20) g = way; else if (Rounding.Dot(g, way) < 0) g = C(-g[0], -g[1], -g[2]); m.Corner(at(u, v), g, paint(u, v), light(u, v));
             }
             for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) { int a = from + i * (nv + 1) + j; m.Face(a, a + 1, a + nv + 1); m.Face(a + 1, a + nv + 2, a + nv + 1); }
+            Core.Planks.Strake(m, from, nu, nv, paint(.5, .5));
         }
     }
 }

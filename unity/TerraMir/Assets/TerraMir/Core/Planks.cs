@@ -55,12 +55,20 @@ namespace TerraMir.Core
             }
             Hear(m, from + n * sides, -wide[0] * .8, 0, seed); Hear(m, from + n * sides + 1, far + wide[n - 1] * .8, 0, seed);
         }
-        // a plain box (Herds.Tooth), if it is painted
-        internal static void Box(Sculpt m, int from, double[] o, double[] h, double[] c) { if (heard != null && Painted(c)) Beam(m, from, o, h, c, o[0] * 7 + o[1] * 13 + o[2] * 29); }
+        // a plain box (Herds.Tooth), if it is painted, or a board (step U1145): doors had none of their fibres; a brick or a crumb is shorter
+        const double BOARDLIKE = .05;
+        internal static void Box(Sculpt m, int from, double[] o, double[] h, double[] c) { if (heard != null && (Painted(c) || Math.Max(h[0], Math.Max(h[1], h[2])) > BOARDLIKE && Wood(c))) Beam(m, from, o, h, c, o[0] * 7 + o[1] * 13 + o[2] * 29); }
         // any other board: its corners from this one on; the grain runs along this way, that one is across it
         internal static void Board(Sculpt m, int from, double[] along, double[] across, double[] middle, double seed, bool paint = false)
         {
             if (heard == null) return; for (int k = from; k < m.Count; k++) { var p = new[] { m.Pos[k * 3] - middle[0], m.Pos[k * 3 + 1] - middle[1], m.Pos[k * 3 + 2] - middle[2] }; Hear(m, k, Rounding.Dot(p, along), Rounding.Dot(p, across), seed, paint); }
+        }
+        // step U1145: a bent board of so many by so many pieces, its corners from this one on, the first number along it: a strake of a hull, a board of a deck
+        internal static void Strake(Sculpt m, int from, int along, int across, double[] c)
+        {
+            if (heard == null) return; bool wood = Wood(c); if (!wood && !Painted(c)) return; double Far(int a, int b) { double x = m.Pos[a * 3] - m.Pos[b * 3], y = m.Pos[a * 3 + 1] - m.Pos[b * 3 + 1], z = m.Pos[a * 3 + 2] - m.Pos[b * 3 + 2]; return Math.Sqrt(x * x + y * y + z * z); }
+            int row = across + 1, mid = across / 2, half = from + along / 2 * row; var wide = new double[row]; for (int j = 1; j < row; j++) wide[j] = wide[j - 1] + Far(half + j - 1, half + j); double far = 0, seed = m.Pos[from * 3] * 31 + m.Pos[from * 3 + 1] * 17 + m.Pos[from * 3 + 2] * 53;
+            for (int i = 0; i <= along; i++) { if (i > 0) far += Far(from + i * row + mid, from + (i - 1) * row + mid); for (int j = 0; j <= across; j++) Hear(m, from + i * row + j, far, wide[j] - wide[across] / 2, seed, !wood); }
         }
         // what was drawn by itself first is laid into the whole (Ornaments.Put): its corners have other numbers there, and another size
         internal static void Moved(Sculpt own, Sculpt into, int from, double size)

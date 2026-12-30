@@ -46,6 +46,16 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U1145: doors, frames and sills have fibres, every corner one
+        [TestCase("tower", 150)]
+        [TestCase("bld_museum", 300)]
+        [TestCase("bld_weaver", 300)]
+        public void TheFramesAreOfWood(string type, int least)
+        {
+            var (p, c) = All()[type]; var pos = new List<double>(); var tri = new List<int>(); Planks.Listen(); Assert.IsTrue(Joinery.Make(p, c, pos, new List<double>(), new List<double>(), tri)); var coat = Planks.Grain(pos, 1); Assert.IsNotNull(coat, type);
+            Assert.Greater(coat.At.Count, least); Assert.AreEqual(coat.At.Count, coat.At.Distinct().Count(), "one grain a corner"); Assert.IsTrue(coat.At.All(k => k >= 0 && k < pos.Count / 3)); Assert.IsFalse(coat.U.Concat(coat.V).Any(double.IsNaN));
+        }
+
         [TestCase("bld_sawmill")]
         [TestCase("bld_sawmill2")]
         [TestCase("bld_tools")]
