@@ -61,18 +61,6 @@ namespace TerraMir.Core
 
         // ---- the capybara
         static readonly double[] CAPFUR = { .295, .140, .058 }, CAPDARK = { .175, .078, .032 }, CAPLIGHT = { .46, .255, .120 };
-        static readonly double[,] CAPLEG = { { .170, 0, .046 }, { .130, .002, .0410 }, { .090, .003, .0310 }, { .060, .002, .0255 }, { .036, .001, .0230 }, { .022, .006, .0260 }, { .014, .012, .0290 }, { 0, .016, .0310 } };
-        static void Capybara(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.272, .206, .048, .050, .060 }, { -.246, .208, .108, .094, .106 }, { -.150, .213, .146, .120, .126 }, { -.010, .206, .148, .114, .120 }, { .120, .205, .134, .110, .114 }, { .205, .214, .106, .094, .100 }, { .246, .222, .076, .070, .076 } }); h.Draw(m, 20, 3, (u, w) => Mix(CAPFUR, CAPLIGHT, .5 * Ease(.3, .9, -Math.Sin(w))));
-            foreach (int s in new[] { -1, 1 }) foreach (double z in new[] { .130, -.145 }) { Leg(m, .080 * s, z, CAPLEG, y => CAPDARK, CAPDARK); for (int k = -1; k <= 1; k++) Ball(m, .080 * s + k * .016, .009, z + .046 - .004 * Math.Abs(k), .0090, .0090, .0140, CAPDARK); } Pelt(m, h, .4, 5.8, -.55, Math.PI + .55, 330, .046, .0050, (u, w) => Mix(CAPFUR, Sculpt.Dice(u * 7, w * 5) > .5 ? CAPLIGHT : CAPDARK, .32 * Sculpt.Dice(u * 5, w * 9)), 741, .12, .16);
-        }
-        static void CapybaraHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.034, .008, .060, .062, .066 }, { .015, .016, .0680, .0650, .0700 }, { .080, .014, .0665, .0610, .0670 }, { .140, .004, .0600, .0520, .0580 }, { .186, -.004, .0560, .0470, .0500 }, { .210, -.006, .0470, .0390, .0420 }, { .221, -.007, .0300, .0250, .0270 } }); h.Draw(m, 20, 3, (u, w) => Mix(Mix(CAPFUR, CAPLIGHT, .4 * Ease(.2, .8, -Math.Sin(w))), C(.085, .036, .018), .92 * Ease(3.7, 4.6, u)));
-            Pelt(m, h, .3, 3.4, -.5, Math.PI + .5, 90, .030, .0042, (u, w) => Mix(CAPFUR, CAPLIGHT, .28 * Sculpt.Dice(u * 5, w * 9)), 745, .10, .06); foreach (int s in new[] { -1, 1 }) { Ball(m, .0185 * s, .0190, .2170, .0085, .0075, .0065, C(.018, .010, .008)); Ball(m, .0560 * s, .0560, .0900, .0150, .0070, .0190, CAPFUR); m.Stick(new[] { C(0, -.0240, .2240), C(.0280 * s, -.0320, .2120), C(.0520 * s, -.0300, .1700) }, new[] { .0022, .0026, .0014 }, C(.050, .022, .014), t => 1, 4); }
-            m.Stick(new[] { C(0, .0080, .2260), C(0, -.0240, .2240) }, new[] { .0018, .0018 }, C(.050, .022, .014), t => 1, 4); Eyes(m, .0610, .0440, .0920, .0098); Ears(m, C(.0470, .0660, .0040), C(.45, 1, -.35), C(.55, .1, 1), .034, .0150, CAPDARK, C(.33, .19, .12)); Whiskers(m, .0440, -.0060, .2030, .055, C(.10, .050, .028), 4);
-        }
 
         // ---- tapirs: the mother dark, her calf in light dashes and dots
         static void TapirOf(Sculpt m, double[] fur, double[] dark, double[] pale, bool calf)
@@ -113,17 +101,6 @@ namespace TerraMir.Core
 
         // ---- mouflons
         static readonly double[] MFLFUR = { .285, .110, .042 }, MFLDARK = { .085, .036, .020 }, MFLWHITE = { .84, .79, .70 };
-        static readonly double[,] MFLLEG = { { .230, 0, .0260 }, { .190, .002, .0230 }, { .150, .002, .0150 }, { .118, .002, .0125 }, { .096, .001, .0120 }, { .050, 0, .0090 }, { .030, .001, .0110 }, { .024, .002, .0115 }, { 0, .005, .0145 } };
-        static void MouflonBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.167, .264, .018, .024, .030 }, { -.150, .263, .042, .045, .050 }, { -.080, .258, .0520, .055, .058 }, { .000, .256, .0500, .053, .057 }, { .080, .263, .0510, .057, .063 }, { .130, .280, .0400, .048, .055 }, { .160, .298, .0290, .034, .040 } }); h.Draw(m, 18, 3, (u, w) => Mix(Mix(Mix(MFLFUR, MFLDARK, .55 * Ease(.85, 1, Math.Sin(w)) + Ease(3.7, 4.6, u) * Ease(.5, -.2, Math.Sin(w))), MFLWHITE, Ease(.72, .92, -Math.Sin(w)) * Ease(4.6, 3.6, u)), MFLWHITE, Ease(.75, .35, u)));
-            foreach (int s in new[] { -1, 1 }) { double W(double a) => s > 0 ? a : Math.PI - a; Blotch(m, h, 2.45, W(.30), .034, 1.0, MFLWHITE, .0014, 801); foreach (double z in new[] { .110, -.110 }) { Orb(m, C(.028 * s, .232, z), .0195, .042, .034, y => z > 0 ? Mix(MFLFUR, MFLDARK, .4) : MFLFUR, 10, 7); Leg(m, .035 * s, z, MFLLEG, y => y > .11 ? Mix(MFLFUR, MFLDARK, .6) : MFLWHITE, C(.030, .022, .018)); } } Pelt(m, h, 3.6, 5.6, Math.PI + .5, 2 * Math.PI - .5, 46, .030, .0056, (u, w) => MFLDARK, 803, .1, .5); m.Stick(new[] { C(0, .292, -.160), C(0, .278, -.176), C(0, .262, -.174) }, new[] { .0095, .0085, .0040 }, MFLDARK, t => 1, 6);
-        }
-        static void MouflonHead(Sculpt m)
-        {
-            var neck = new Hide(new[,] { { -.014, -.026, .030, .034, .040 }, { .018, .028, .0275, .031, .036 }, { .048, .080, .0245, .028, .030 }, { .076, .124, .0220, .024, .025 } }); neck.Draw(m, 14, 3, (u, w) => Mix(MFLFUR, MFLDARK, .85 * Ease(.2, .9, -Math.Sin(w)))); Pelt(m, neck, .2, 2.4, Math.PI + .6, 2 * Math.PI - .6, 26, .026, .0052, (u, w) => MFLDARK, 805, .1, .6);
-            var head = new Hide(new[,] { { .068, .132, .017, .020, .022 }, { .092, .138, .0285, .0265, .0290 }, { .125, .132, .0280, .0245, .0270 }, { .160, .121, .0230, .0190, .0215 }, { .192, .111, .0210, .0165, .0185 }, { .212, .107, .0160, .0120, .0140 }, { .220, .106, .0090, .0070, .0080 } }); head.Draw(m, 18, 3, (u, w) => Mix(MFLFUR, MFLWHITE, Ease(3.2, 4.0, u))); Eyes(m, .0265, .1430, .1400, .0072); foreach (int s in new[] { -1, 1 }) Ball(m, .0080 * s, .1120, .2180, .0030, .0040, .0030, INK); m.Stick(new[] { C(-.0130, .0995, .2100), C(0, .0985, .2190), C(.0130, .0995, .2100) }, new[] { .0013, .0017, .0013 }, INK, t => 1, 4); Ears(m, C(.0280, .1480, .1000), C(1, -.05, -.25), C(0, .2, 1), .032, .0085, MFLFUR, C(.60, .45, .36));
-        }
         // the ram's horns, back and round beside his cheeks, ring by ring
         static void MouflonHorns(Sculpt m) { foreach (int s in new[] { -1, 1 }) { var at = new List<double[]>(); var wide = new List<double>(); const int N = 30; for (int k = 0; k <= N; k++) { double t = (double)k / N, a = 1.05 - 5.0 * -t, r = .046 - .010 * t; at.Add(C((.0200 + .050 * Math.Pow(t, .8)) * s, .122 + Math.Sin(a) * r, .082 + Math.Cos(a) * r)); wide.Add((k == N ? .0020 : .0165 * (1 - .72 * t)) * (k % 2 == 0 ? 1.05 : .93)); } m.Stick(at, wide, C(.47, .345, .205), t => (.72 + .35 * t) * (((int)Math.Round(t * N)) % 2 == 0 ? 1.12 : .82), 9); } }
 
@@ -146,10 +123,10 @@ namespace TerraMir.Core
         static readonly double[] OSLFUR = { .300, .265, .235 }, OSLPALE = { .74, .69, .61 }, OSLDARK = { .070, .058, .052 }, OSLRED = { .58, .070, .050 };
         static void DonkeyBody(Sculpt m)
         {
-            var h = new Hide(new[,] { { -.181, .267, .026, .030, .036 }, { -.165, .265, .051, .050, .054 }, { -.100, .261, .0630, .057, .064 }, { .000, .255, .0600, .056, .062 }, { .090, .257, .0620, .060, .066 }, { .145, .269, .0510, .054, .058 }, { .181, .286, .0350, .038, .042 } }); h.Draw(m, 18, 3, (u, w) => Mix(OSLFUR, OSLPALE, Ease(.55, .90, -Math.Sin(w)))); Streak(m, h, .35, Math.PI / 2, 5.8, Math.PI / 2, 0, .0130, OSLDARK, 26);
+            var h = new Hide(OSLHIDE); DonkeySkin(m);
             Cloth(m, h, 1.65, 4.05, -.10, Math.PI + .10, .0075, (s, t) => Math.Abs(s - .5) > .32 && Math.Abs(s - .5) < .43 ? C(.88, .53, .055) : Math.Abs(t - .5) > .44 ? C(.88, .53, .055) : Mix(OSLRED, C(.42, .040, .035), .5 + .5 * Math.Sin(t * 60))); foreach (int s in new[] { -1, 1 })
             {
-                double W(double a) => s > 0 ? a : Math.PI - a; Crease(m, h, 4.25, W(1.50), W(.10), .004, .0110, OSLDARK, 821); foreach (double z in new[] { .115, -.115 }) Orb(m, C(.034 * s, .232, z), .0240, .046, .042, y => OSLFUR, 10, 7);
+                double W(double a) => s > 0 ? a : Math.PI - a; 
                 // a basket, woven, with what the donkey brings
                 var b = new Hide(new[,] { { -.005, .213, .0110, .034, .034 }, { -.005, .222, .0175, .043, .043 }, { -.005, .252, .0205, .047, .047 }, { -.005, .288, .0225, .050, .050 } }); int from = m.Count; b.Draw(m, 24, 5, (u, w) => ((int)Math.Floor(u * 5 + .01) + (int)Math.Floor(w * 24 / (2 * Math.PI) / 2)) % 2 == 0 ? C(.50, .300, .095) : C(.33, .185, .055)); Shift(m, from, p => C(p[0] + .080 * s, p[1], p[2]));
                 var rim = new List<double[]>(); for (int k = 0; k <= 16; k++) { double a = 2 * Math.PI * k / 16; rim.Add(C(.080 * s + Math.Cos(a) * .0225, .2890, -.005 + Math.Sin(a) * .0500)); } m.Stick(rim, Same(17, .0042), C(.27, .145, .042), t => 1, 6); m.Stick(new[] { C(.0800 * s, .291, -.005), C(.0560 * s, .316, -.005), C(.0200 * s, .326, -.005) }, new[] { .0036, .0036, .0036 }, C(.20, .105, .035), t => 1, 5);
@@ -157,13 +134,6 @@ namespace TerraMir.Core
             foreach (int k in new[] { 0, 1, 2, 3, 4, 5 }) { int s = k < 3 ? -1 : 1; double z = -.034 + .029 * (k % 3); double[] c = k % 3 == 0 ? C(.30, .54, .095) : k % 3 == 1 ? C(.66, .050, .040) : C(.82, .33, .030); Orb(m, C(.080 * s, .2960, z), .0145, .0140, .0145, y => c, 10, 7); m.Stick(new[] { C(.080 * s, .3080, z), C(.082 * s, .3150, z + .002) }, new[] { .0014, .0010 }, C(.16, .10, .035), t => 1, 4); }
         }
         static double[] Same(int n, double v) { var a = new double[n]; for (int k = 0; k < n; k++) a[k] = v; return a; }
-        static void DonkeyHead(Sculpt m)
-        {
-            var neck = new Hide(new[,] { { -.018, -.018, .030, .036, .042 }, { .016, .042, .0275, .033, .037 }, { .048, .100, .0250, .029, .031 }, { .072, .146, .0230, .024, .025 } }); neck.Draw(m, 14, 3, (u, w) => OSLFUR); var head = new Hide(new[,] { { .056, .162, .018, .022, .026 }, { .080, .166, .0305, .0295, .0330 }, { .115, .147, .0310, .0275, .0330 }, { .150, .113, .0265, .0225, .0270 }, { .182, .083, .0275, .0220, .0245 }, { .204, .064, .0230, .0180, .0200 }, { .213, .057, .0130, .0100, .0110 } });
-            head.Draw(m, 18, 3, (u, w) => Mix(OSLFUR, OSLPALE, Math.Max(Ease(3.0, 3.6, u), .7 * Ease(.4, .9, -Math.Sin(w))))); foreach (int s in new[] { -1, 1 }) { Orb(m, C(.0290 * s, .1580, .1080), .0060, .0125, .0145, y => OSLPALE, 10, 6); Ball(m, .0120 * s, .0700, .2060, .0040, .0060, .0040, C(.030, .024, .022)); double W(double a) => s > 0 ? a : Math.PI - a; Crease(m, head, 3.15, W(-Math.PI / 2 + .02), W(Math.PI / 2 - .02), 0, .0085, OSLRED, 0, 9, .0022); Streak(m, head, 3.12, W(.05), 1.15, W(.10), 0, .0070, OSLRED, 7, .0022); Ball(m, .0275 * s, .1120, .1520, .0040, .0060, .0060, C(.75, .56, .16)); }
-            Eyes(m, .0315, .1590, .1090, .0076); Ears(m, C(.0190, .1850, .0720), C(.27, 1, -.02), C(.18, 0, 1), .102, .0195, OSLFUR, C(.55, .45, .39)); for (int k = 0; k < 44; k++) { double u = .1 + 2.9 * k / 43; double[] p = neck.At(u, Math.PI / 2); int s = k % 2 * 2 - 1; Lock(m, C(s * .003, p[1] - .002, p[2] + .003), Sculpt.Unit(C(s * .12, .55, -1)), C(s, .2, 0), .027, .0060, OSLDARK, .9 + .5 * Sculpt.Dice(k, 825), 0, true); }
-            for (int k = 0; k < 8; k++) Lock(m, C((k - 3.5) * .0022, .1900, .080), Sculpt.Unit(C((k - 3.5) * .09, -.35, 1)), C(0, 1, .4), .030, .0050, OSLDARK, 1.2, .5, true);
-        }
         static readonly double[,] OSLLEG = { { .020, 0, .0240 }, { -.030, .002, .0205 }, { -.070, .002, .0150 }, { -.095, .003, .0140 }, { -.118, .001, .0105 }, { -.160, 0, .0098 }, { -.176, .002, .0125 }, { -.180, .003, .0135 }, { -.202, .007, .0175 } };
         static void DonkeyTail(Sculpt m) { m.Stick(new[] { C(0, .006, .002), C(0, -.050, -.002), C(0, -.110, 0) }, new[] { .0085, .0060, .0045 }, OSLFUR, t => 1, 6); for (int k = 0; k < 14; k++) { double w = k * 2.4; Lock(m, C(0, -.098 - .001 * k, 0), Sculpt.Unit(C(Math.Cos(w) * .22, -1, Math.Sin(w) * .22)), C(Math.Cos(w), 0, Math.Sin(w)), .036, .0046, OSLDARK, .9 + .5 * Sculpt.Dice(k, 827), 0, true); } }
 

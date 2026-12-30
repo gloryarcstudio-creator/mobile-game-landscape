@@ -44,7 +44,7 @@ namespace TerraMir.Core
             ["tpr_mother"] = m => TapirOf(m, C(.090, .066, .050), C(.040, .030, .024), C(.40, .33, .27), false), ["tpr_calf"] = m => TapirOf(m, C(.200, .098, .045), C(.095, .046, .024), C(.85, .78, .63), true), ["tpr_leg"] = TapirLeg,
             ["atr_body"] = AnteaterBody, ["atr_leg_f"] = m => AnteaterLeg(m, true), ["atr_leg_h"] = m => AnteaterLeg(m, false), ["atr_tail"] = AnteaterTail, ["mfl_body"] = MouflonBody, ["mfl_head"] = MouflonHead, ["mfl_horn"] = MouflonHorns,
             ["dkd_body"] = Turned(DikDikBody), ["dkd_head"] = Turned(DikDikHead), ["dkd_horns"] = Turned(DikDikHorns), ["dkd_leg"] = Turned(Tall(.15, m => Leg(m, 0, 0, DKDLEG, y => Mix(DKDFUR, DKDPALE, .25), INK))),
-            ["rs_osl_body"] = DonkeyBody, ["rs_osl_head"] = DonkeyHead, ["rs_osl_leg"] = m => Leg(m, 0, 0, OSLLEG, y => y < -.12 ? Mix(OSLFUR, OSLPALE, .5) : OSLFUR, C(.030, .024, .022)), ["rs_osl_tail"] = DonkeyTail,
+            ["rs_osl_body"] = DonkeyBody, ["rs_osl_head"] = DonkeyHead, ["rs_osl_leg"] = m => Stride(m, OSLLEG, y => Mix(Mix(OSLFUR, OSLPALE, .5), OSLFUR, Ease(-.14, -.09, y)), C(.030, .024, .022), false, .74), ["rs_osl_tail"] = DonkeyTail,
             ["mng_body"] = Turned(Mongoose), ["arm_body"] = Armadillo, ["arm_ball"] = ArmadilloBall,
             // Core/Treetops (step U811)
             ["kvl_tuft"] = FeatherTuft, ["ibs_body"] = m => IbisBody(m, false), ["ibs_fly"] = m => IbisBody(m, true), ["ibs_neck"] = IbisNeck, ["ibs_head"] = IbisHead, ["rhea"] = Rhea, ["rhea_leg"] = RheaLeg, ["rhea_chick"] = RheaChick,

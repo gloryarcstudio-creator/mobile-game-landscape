@@ -80,10 +80,24 @@ namespace TerraMir.Tests
             }
         }
 
-        [TestCase("bear")] [TestCase("hare")] [TestCase("rabbit1")]
+        [TestCase("bear")] [TestCase("hare")] [TestCase("rabbit1")] [TestCase("badger")] [TestCase("capybara")]
         public void BearsAndHaresStandOnFlatPaws(string type)
         {
             var b = new Body(type); Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * x > 0 && b.P[k * 3 + 2] * z > 0), 5, type + ": it stands on a point");
+        }
+
+        // Step U1156: legs that swing by themselves are one skin down to toes or a hoof, closed all round, and stand flat
+        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)]
+        public void AHangingLegStandsFlatAndHasNoHole(string type, double foot)
+        {
+            var b = new Body(type); Assert.AreEqual(-foot, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < -foot + 1e-6), 8, type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, skin)) Assert.Less(b.P[k * 3 + 1], -foot * .80, type + ": a hole in the leg");
+        }
+
+        // the mouflon with its saddle; a badger's bands and a raccoon's mask end in a line
+        [TestCase("badger", 1.6, .30)] [TestCase("raccoon_head", 1.6, .30)] [TestCase("mfl_body", 1.7, .42)]
+        public void BandsMasksAndSaddlesHaveALineForTheirEdge(string type, double light, double dark)
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape(type, p, n, c, t); double Bright(int k) => c[k * 3] + c[k * 3 + 1] + c[k * 3 + 2]; int mixed = 0, pale = 0; for (int k = 0; k < t.Count; k += 3) { var b = Enumerable.Range(0, 3).Select(i => Bright(t[k + i])).ToList(); if (b.Min() > light) pale++; if (b.Max() > light && b.Min() < dark) mixed++; } Assert.Greater(pale, 60, type); Assert.LessOrEqual(mixed, type == "raccoon_head" ? 32 : 24, type);      // (its ears are dark inside a pale rim)
         }
 
         [Test]
