@@ -22,6 +22,7 @@ namespace TerraMir.Core
         public Func<double> StormK;                 // weather.k while it storms, else 0
         public Func<double> WaterY = () => LandShape.WATER;   // water.position.y
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;
+        public Func<int, bool> Salt;                // whether a cell is the sea (step U1139, Core/Brine); null: any water, as on the page
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public bool ReducedMotion;
         public Func<string, bool> ChronOnce;
@@ -61,7 +62,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            if (!sites.WaterAt(c) || lands.Hidden(c) || land.BridgeAt[c] != 0) return false;
+            if (!sites.WaterAt(c) || lands.Hidden(c) || land.BridgeAt[c] != 0 || Salt != null && !Salt(c)) return false;
             double d = WaterY() - land.SampleY(x, z);
             return d > .04 && d < .32;
         }

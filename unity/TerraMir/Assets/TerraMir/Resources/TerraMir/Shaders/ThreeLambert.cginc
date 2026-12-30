@@ -25,6 +25,8 @@ float3 Lamplight(float3 p, float3 n)
     float faces = saturate(.30 + .70 * dot(n, normalize(float3(way.x, clamp(up, -1.2, 1.2) + .02, -way.y))));
     float3 hand = _LampHand.xyz - p; float far = dot(hand, hand), left = saturate(1 - far * _LampHandFar.x);
     float light = lamp.r * lamp.r * 2 * faces * (1 - smoothstep(.9, 2.5, abs(up))) + _LampHand.w * left * left * saturate(.30 + .70 * dot(n, hand) / sqrt(far + .01));
+    // step U1139: so many lamps burn in the village that their light ran together into one bright lawn, and a wall beside a fire was yellow paper. What is faint fades sooner now and what is strong does not dazzle: pools of light with dusk between them
+    light *= light / (light + .30); light /= 1 + .22 * light;
     return float3(1, .53, .23) * (light * _LampRoom.z);
 }
 
@@ -34,7 +36,7 @@ inline fixed4 LightingThreeLambert(SurfaceOutput s, UnityGI gi)
     fixed4 c;
     float damp = _Wet.x * (1 - s.Specular) * smoothstep(-.1, .7, n.y); s.Albedo *= lerp(float3(1, 1, 1), float3(.80, .83, .88), damp);      // step U1134: what the rain falls on is darker; nobody's face is
     // step U1010: where a lamp shines the eye is with the lamp: the dusk's blue goes from there, and red things do not glow redder still. Orange light laid over blue made pink of every rock
-    float3 lamp = gi.indirect.specular; float lit = dot(lamp, .3333); lit = lit / (lit + .08) * .9; float red = saturate((s.Albedo.r - s.Albedo.g) / (s.Albedo.r + .02));
+    float3 lamp = gi.indirect.specular; float lit = dot(lamp, .3333); lit = lit / (lit + .13) * .9; float red = saturate((s.Albedo.r - s.Albedo.g) / (s.Albedo.r + .02));
     float3 own = lerp(s.Albedo, dot(s.Albedo, float3(.25, .60, .15)) * float3(1.35, .95, .55), .5 * red);
     c.rgb = Dusky(s.Albedo * Lively(gi.light.color * max(0, dot(n, gi.light.dir)) + gi.indirect.diffuse, max(s.Specular, lit)), (1 - s.Specular) * (1 - lit)) + own * lamp;
     c.a = s.Alpha;

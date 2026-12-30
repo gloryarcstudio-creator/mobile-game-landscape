@@ -38,9 +38,12 @@ namespace TerraMir
             var m = new Mesh { name = "Soft beam" }; m.SetVertices(p); m.SetColors(c); m.SetTriangles(tri, 0); m.RecalculateBounds(); return m;
         }
         // a round light half a unit wide, fading out without an edge
-        internal static Mesh Soft()
+        internal static Mesh Soft() => Round(new[] { .06f, .13f, .22f, .34f, .5f }, new[] { .78f, .46f, .22f, .07f, 0 });
+        // step U1139: a point of light with a glow. Light is added as light, and the eye sees a tenth of it as a third: what faded evenly was a yellow disc with a rim. This one falls steeply and ends in nothing
+        internal static Mesh Shine() => Round(new[] { .025f, .055f, .095f, .15f, .22f, .31f, .40f, .5f }, new[] { .80f, .42f, .20f, .085f, .034f, .0115f, .0032f, 0 });
+        static Mesh Round(float[] r, float[] l)
         {
-            const int N = 20; float[] r = { .06f, .13f, .22f, .34f, .5f }, l = { .78f, .46f, .22f, .07f, 0 };
+            const int N = 20;
             var v = new List<Vector3> { Vector3.zero }; var c = new List<Color> { Color.white }; var tri = new List<int>();
             for (int q = 0; q < r.Length; q++) for (int k = 0; k < N; k++) { float a = 2 * Mathf.PI * k / N; v.Add(new Vector3(Mathf.Cos(a) * r[q], Mathf.Sin(a) * r[q], 0)); c.Add(new Color(l[q], l[q], l[q], 1)); }
             for (int k = 0; k < N; k++)

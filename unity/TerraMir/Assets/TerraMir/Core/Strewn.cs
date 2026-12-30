@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public sealed class Strewn
     {
         public const int MARRAM = 7, PEBBLES = 8, SHELL = 9, WHELK = 10, DRIFT = 11, STALKS = 12, CAPPED = 13, LONE = 14;      // go on from the kinds of Lawn
-        public const int MODELS = 3;                   // of every kind
+        public const int MODELS = 7, FEW = 3;          // so many heaps of pebbles, and of every other kind
         const double LEVEL = .11, REACH = .14, DRY = LandShape.WATER + .17, SEA = 1.6, LOW = 1.5;       // as in Lawn; above the wash of the waves; so far from the water and so low lie its gifts
 
         public Turf Alps;                              // step U1114: with it low grass and small bells grow in the turf of the crags as well
@@ -76,12 +76,12 @@ namespace TerraMir.Core
         // one of the models of a kind (null for what grows on the lawn), made once
         public static Sculpt Model(int kind, int which)
         {
-            if (kind < MARRAM || kind > LONE) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - MARRAM) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
+            if (kind < MARRAM || kind > LONE) return null; which = ((which % MODELS) + MODELS) % MODELS; if (kind != PEBBLES && which >= FEW) return Model(kind, which % FEW); int at = (kind - MARRAM) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
             switch (kind)
             {
                 case MARRAM: Clump(m, which, 15, .30, .020, C(.19, .27, .08), C(.56, .58, .20), 2); break;
                 case STALKS: Clump(m, which, 7, .21, .013, C(.30, .20, .09), C(.72, .50, .20), 3); break;
-                case PEBBLES: for (int k = 0; k < 3 + which % 2; k++) { double w = 2.4 * k + which, r = k == 0 ? 0 : .085 + .03 * Sculpt.Dice(k, which); Stone(m, C(Math.Cos(w) * r, 0, Math.Sin(w) * r), (k == 0 ? .068 : .030 + .024 * Sculpt.Dice(which, k)), which * 7 + k, STONES[(which + k) % STONES.Length], k == 0); } break;
+                case PEBBLES: { var heap = HEAPS[which]; for (int k = 0; k < heap.GetLength(0); k++) { double w = heap[k, 1] + .4 * Sculpt.Dice(k, which); Stone(m, C(Math.Cos(w) * heap[k, 0], 0, Math.Sin(w) * heap[k, 0]), heap[k, 2] * (.92 + .16 * Sculpt.Dice(which, k)), which * 7 + k, STONES[(which * 2 + (k % 3 == 1 ? 1 : 0)) % STONES.Length], heap[k, 2] > .055); } } break;
                 case CAPPED: case LONE: Capped(m, C(0, 0, 0), .16, which + 31, C(.40, .41, .43), 2, kind == CAPPED); if (which != 1) Capped(m, C(.215, 0, .10 - .11 * which), .085, which + 47, C(.45, .455, .47), 1, false); else Stone(m, C(-.10, -.01, .20), .05, which + 59, C(.30, .32, .36)); break;
                 case SHELL: Scallop(m, which); break;
                 case WHELK: Whelk(m, which); break;
@@ -94,6 +94,12 @@ namespace TerraMir.Core
 
         static double[] C(params double[] c) => c;
         static readonly double[] SNOW = { .73, .83, .93 };
+        // step U1139: how far from the middle, which way and how large each pebble of a heap is. Three heaps of the same three stones lay on every beach; now one lies alone, two lean on each other, five are strewn
+        static readonly double[][,] HEAPS =
+        {
+            new[,] { { 0, 0, .068 }, { .100, .3, .040 }, { .108, 2.7, .034 } }, new[,] { { 0, 0, .076 }, { .108, 1.2, .046 }, { .100, 3.9, .032 }, { .138, 2.3, .025 } }, new[,] { { 0, 0, .084 }, { .122, 4.4, .026 } }, new[,] { { 0, 0, .060 } },
+            new[,] { { .020, 0, .040 }, { .092, 1.1, .034 }, { .105, 2.8, .042 }, { .118, 4.5, .028 }, { .142, .1, .022 } }, new[,] { { .052, .6, .060 }, { .058, 3.6, .052 } }, new[,] { { 0, 0, .046 }, { .086, 5.2, .038 }, { .148, 5.0, .029 }, { .098, 2.0, .023 } },
+        };
         static readonly double[][] STONES = { C(.42, .38, .34), C(.62, .55, .45), C(.30, .31, .34), C(.50, .33, .22), C(.72, .67, .58) };
         static double[] Mix(double[] a, double[] b, double t) => C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 

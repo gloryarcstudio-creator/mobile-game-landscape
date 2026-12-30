@@ -309,7 +309,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
-        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneFlutterMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
+        Mesh sceneDisc, sceneShine; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneFlutterMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
         Mesh wishMark;
         internal void Own(string name, Mesh m) { m.name = name; sceneMesh[name] = m; } internal Mesh SceneMesh(string name) => sceneMesh.TryGetValue(name, out var m) ? m : null; readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
@@ -3527,17 +3527,17 @@ namespace TerraMir
             if (sceneDisc == null) { sceneDisc = FireView.Disc(.5f, 20); sceneGlow = new MaterialPropertyBlock(); }
             if (sceneTints == null) { sceneTints = new MaterialPropertyBlock(); sceneTint = new MaterialPropertyBlock(); }
             if (c.Close && closeGlowMat == null) { closeGlowMat = new Material(bogGlowMat); closeGlowMat.SetVector("_Lens", new Vector4(.08f, .4f, 0, 0)); } var glow = c.Close ? closeGlowMat : bogGlowMat;
-            Vector3 eye = cam.transform.position, ahead = cam.transform.forward; var turn = cam.transform.rotation; float px = 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / Mathf.Max(320, Mathf.Min(Screen.height, 800)), a = (float)c.Alpha;
+            Vector3 eye = cam.transform.position, ahead = cam.transform.forward; var turn = cam.transform.rotation; float px = 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / Mathf.Max(320, Mathf.Min(Screen.height, 800)), a = (float)c.Alpha; var disc = c.Close ? sceneShine ??= NightLightsView.Shine() : sceneDisc; float wide = 1; if (c.Close) { wide = 2.1f; a *= 1.5f; }      // step U1139
             for (int from = 0; from < c.N; from += sceneM.Length)
             {
                 int n = Mathf.Min(c.N - from, sceneM.Length);
                 for (int k = 0; k < n; k++)
                 {
                     var p = c.P[from + k]; var at = LandView.ToWorld(p[0], p[1], p[2]); var way = eye - at; float far = way.magnitude, near = Mathf.Min(.9f / Mathf.Max(far, .01f), .5f);
-                    float size = c.Pixels ? (float)c.Size * px * Mathf.Max(0, Vector3.Dot(at - eye, ahead)) : (float)(c.Size * p[6] * .2867);
+                    float size = c.Pixels ? (float)c.Size * px * Mathf.Max(0, Vector3.Dot(at - eye, ahead)) : (float)(c.Size * p[6] * .2867) * wide;
                     sceneM[k] = Matrix4x4.TRS(at + way * near, turn, Vector3.one * (size * (1 - near))); sceneC[k] = new Vector4((float)p[3] * a, (float)p[4] * a, (float)p[5] * a, 1);
                 }
-                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(sceneDisc, 0, glow, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(disc, 0, glow, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
             }
         }
         // the pictures of a part, over all that is there (step U582: the speech bubbles, the prototype's sprites with depthTest false)
