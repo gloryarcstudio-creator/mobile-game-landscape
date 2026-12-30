@@ -59,7 +59,7 @@ namespace TerraMir.Core
         // rows of tiles from the eave up, each row half a tile aside and over the one below it. Every shade is a shade of rgb as painted (Workshops.Tint)
         static void Tiles(Sculpt m, Func<double, double, double, double[]> on, double u0, double u1, int rows, int n, int rgb, Laid kind, int seed)
         {
-            double[] V(double u, double t) => new[] { u, t }; double step = (u1 - u0) / n; for (int r = 0; r < rows; r++) for (int k = 0; k < n + r % 2; k++)
+            int from = m.Count; double[] V(double u, double t) => new[] { u, t }; double step = (u1 - u0) / n; for (int r = 0; r < rows; r++) for (int k = 0; k < n + r % 2; k++)
                 {
                     double a = Math.Max(u0, u0 + step * (k - .5 * (r % 2)) + .0012), b = Math.Min(u1, u0 + step * (k + 1 - .5 * (r % 2)) - .0012), w = b - a; if (w < .012) continue; bool half = w < step * .8; double jag = kind == Laid.Shake ? .030 * Sculpt.Dice(k, r + seed) : .006 * Sculpt.Dice(k, r + seed);
                     double t0 = (r - .22) / rows - jag / rows * 6, t1 = Math.Min(.995, (r + 1.10) / rows), long0 = t1 - t0, own = .86 + .19 * Sculpt.Dice(r * 5 + seed, k); double Up(double t) => .0016 + .0105 * (t1 - t) / long0;
@@ -71,7 +71,9 @@ namespace TerraMir.Core
                     int f = m.Count; for (int i = 0; i < e; i++) m.Corner(rim[i], up, Workshops.Tint(rgb, Math.Min(1.11, own * (i == 0 || i == e - 1 ? .70 : at[i][1] < t0 + long0 * .3 ? 1.07 : .98)))); for (int i = 1; i + 1 < e; i++) m.Face(f, f + i, f + i + 1);
                     var mid = C((rim[0][0] + rim[e / 2][0]) / 2, (rim[0][1] + rim[e / 2][1]) / 2, (rim[0][2] + rim[e / 2][2]) / 2); var side = Workshops.Tint(rgb, own * .66);
                     for (int i = 1; i + 2 < e; i++) { double[] p = rim[i], z = rim[i + 1], g = Rounding.Cross(Sculpt.Less(z, p), up); if (Rounding.Dot(g, Sculpt.Less(mid, p)) > 0) g = C(-g[0], -g[1], -g[2]); int o = m.Count; m.Corner(p, g, side); m.Corner(z, g, side); m.Corner(Plus(z, up, -.0100), g, side); m.Corner(Plus(p, up, -.0100), g, side); m.Face(o, o + 1, o + 2); m.Face(o, o + 2, o + 3); }
+                    if (kind == Laid.Shake) Planks.Board(m, f, Sculpt.Unit(Sculpt.Less(rim[0], rim[1])), Sculpt.Unit(Sculpt.Less(rim[e - 1], rim[0])), mid, r * 7 + k * 3 + seed, !Planks.Wood(Workshops.Tint(rgb, 1)));      // step U1142: split boards show their fibres
                 }
+            if (kind != Laid.Shake) Planks.Clay(m, from);
         }
 
         // a timber lying on a wall from a to b; face: the way out of the wall; wide: half its breadth, deep: how far it stands out

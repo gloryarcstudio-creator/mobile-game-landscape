@@ -13,7 +13,7 @@ Shader "TerraMir/Cladding"
         #include "ThreeLambert.cginc"
         sampler2D _MainTex;
         #include "Cladding.cginc"
-        #include "Fibres.cginc"
+        #include "Grit.cginc"
         #include "Snowcap.cginc"
         struct Input { float2 uv_MainTex; float4 color : COLOR; float3 tile; float lamp; float3 worldPos; float3 worldNormal; float snow; };
         float _Breeze, _Lamps;
@@ -28,6 +28,7 @@ Shader "TerraMir/Cladding"
         {
             o.Albedo = i.color.rgb * cladLight(i.uv_MainTex, i.tile.xy, i.color.a);
             o.Albedo *= abs(i.tile.x - 2) + i.tile.y > .1 ? 1 : Fibres(i.uv_MainTex, i.color.a);      // step U1141: the boards
+            o.Albedo = Grit(o.Albedo, i.worldPos, step(abs(i.tile.x - 3) + abs(i.tile.y - 2) + i.color.a, .1));      // step U1142; a tile of clay is told by the picture of birch bark, of which nothing is seen (SiteView.Leaf)
             o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.snow);
             float lit = saturate(i.lamp); o.Albedo *= 1 - lit;
             o.Emission = float3(1, .60, .20) * lit;

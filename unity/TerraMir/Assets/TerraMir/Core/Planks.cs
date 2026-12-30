@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public static class Planks
     {
-        sealed class Piece { public List<double> Of; public int At; public double U, V, Shift, Plank; public bool Paint; }      // a corner: along the grain and across it in cells, from the middle of its plank
+        sealed class Piece { public List<double> Of; public int At; public double U, V, Shift, Plank; public bool Paint, Clay; }      // a corner: along the grain and across it in cells, from the middle of its plank
         [ThreadStatic] static List<Piece> heard;
         [ThreadStatic] static bool white;                  // meanwhile white is paint on wood; elsewhere it may be marble or lime
         public static void Listen() => heard = new List<Piece>();
@@ -29,6 +29,9 @@ namespace TerraMir.Core
             double r = Evening.ToSrgb(c[0]), g = Evening.ToSrgb(c[1]), b = Evening.ToSrgb(c[2]), v = Math.Max(r, Math.Max(g, b)), d = v - Math.Min(r, Math.Min(g, b)); return v > .34 && (d / v > .30 || white && v > .80) && !Wood(c);
         }
         internal static void White(Action draw) { bool was = white; white = true; try { draw(); } finally { white = was; } }
+        // step U1142: roof tiles of clay, all corners from this one on: they have no place on the picture (U is CLAY)
+        public const double CLAY = -1;
+        internal static void Clay(Sculpt m, int from) { if (heard != null) for (int k = from; k < m.Count; k++) heard.Add(new Piece { Of = m.Pos, At = k, Clay = true }); }
         // a round log that lies along y, z up: its bark, not the ends
         internal static void Log(Sculpt m, int from, double seed)
         {
@@ -70,8 +73,8 @@ namespace TerraMir.Core
         public static Barks.Coat Grain(List<double> pos, double fine)
         {
             var all = heard; heard = null; if (all == null) return null; double size = Cladding.STUFF[Cladding.BOARDS].Size * fine; var widest = new Dictionary<double, double>(); var coat = new Barks.Coat();
-            foreach (var q in all) if (ReferenceEquals(q.Of, pos)) { double key = q.Shift * 8 + q.Plank; widest[key] = Math.Max(widest.TryGetValue(key, out double w) ? w : 0, Math.Abs(q.V)); }
-            foreach (var q in all) if (ReferenceEquals(q.Of, pos)) coat.Add(q.At, q.U / size + q.Shift + 8, 8 + q.Plank + q.V * Math.Min(1 / size, HALF / Math.Max(1e-6, widest[q.Shift * 8 + q.Plank])), q.Paint); return coat.At.Count == 0 ? null : coat;
+            foreach (var q in all) if (ReferenceEquals(q.Of, pos) && !q.Clay) { double key = q.Shift * 8 + q.Plank; widest[key] = Math.Max(widest.TryGetValue(key, out double w) ? w : 0, Math.Abs(q.V)); }
+            foreach (var q in all) if (ReferenceEquals(q.Of, pos)) if (q.Clay) coat.Add(q.At, CLAY, 0); else coat.Add(q.At, q.U / size + q.Shift + 8, 8 + q.Plank + q.V * Math.Min(1 / size, HALF / Math.Max(1e-6, widest[q.Shift * 8 + q.Plank])), q.Paint); return coat.At.Count == 0 ? null : coat;
         }
     }
 }

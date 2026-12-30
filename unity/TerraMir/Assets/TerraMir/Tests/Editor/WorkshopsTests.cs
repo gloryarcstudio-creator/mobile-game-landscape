@@ -64,6 +64,9 @@ namespace TerraMir.Tests
         }
         [TestCase("bld_sawmill")] [TestCase("bld_bakery")] [TestCase("bld_weaver")]
         public void EveryCornerHasOneGrain(string type) { var coat = Fibre(type); Assert.Greater(coat.At.Count, 1000); Assert.AreEqual(coat.At.Count, coat.At.Distinct().Count()); }
+        // step U1142: tiles of clay have no fibres, split boards have
+        [TestCase("bld_sawmill", false)] [TestCase("bld_bakery", true)]
+        public void TilesAreOfClayOrWood(string type, bool clay) { var coat = Fibre(type); int fired = coat.U.Count(u => u == Planks.CLAY); if (clay) Assert.Greater(fired, 3000); else Assert.AreEqual(0, fired); Assert.Greater(coat.At.Count - fired, 1000); }
 
         // doors and windows are found on the walls as before, and no timber lies across them
         [TestCase("bld_weaver", 3)] [TestCase("bld_bakery", 1)] [TestCase("bld_carpenter", 3)] [TestCase("bld_sawmill", 2)] [TestCase("bld_tools", 2)] [TestCase("bld_museum", 2)] [TestCase("garden", 4)]

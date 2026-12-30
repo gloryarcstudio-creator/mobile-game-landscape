@@ -11,7 +11,7 @@ Shader "TerraMir/Village"
         #include "ThreeLambert.cginc"
         #include "Beside.cginc"
         #include "Snowcap.cginc"
-        #include "Fibres.cginc"
+        #include "Grit.cginc"
         sampler2D _MainTex;
         // The lit windows (step U679). HeadlandArt gives the panes of glass the vertex alpha 0; _Lamps is the evening, 0..1. Each building has
         // its own moment to put the light on and its own warmth; one that is still going up (scaled down in y) stays dark.
@@ -33,6 +33,7 @@ Shader "TerraMir/Village"
             if (_PostSight.w > 0) clip(Gone(i.worldPos, i.worldNormal.y));
             #endif
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb * Fibres(i.wood.xy, i.wood.z);
+            o.Albedo = Grit(o.Albedo, i.worldPos, step(i.wood.z, -.5));      // step U1142
             o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.snow);
             float lit = (1 - i.color.a) * i.lamp;
             o.Albedo *= 1 - lit;
