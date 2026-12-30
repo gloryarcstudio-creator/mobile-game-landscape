@@ -17,9 +17,11 @@ namespace TerraMir.Core
             var body = Fourfooted((x, y, z) => { double d = barrel(x, y, z); return z < 0 ? d : Melted(d, neck(x, y, z), .045); }, Sinews(C2(.0260, .3800, -.1420, .0400), C2(.0380, .3200, -.1320, .0370)), DeerHind(), Sinews(C2(.0260, .3650, .1000, .0360), C2(.0380, .3050, .1140, .0310)), DeerFore(), .026, .004);
             var head = HartHead(0, 0); return (x, y, z) => { double d = body(x, y, z); return z < .110 ? d : Melted(d, head(x, y, z), .020); };
         }
+        const double EYEY = .5850, EYEZ = .2390;       // between the eyes of the deer's own head
         // the head of a deer; the one that turns by itself sits elsewhere
-        static Func<double, double, double, double> HartHead(double up, double on)
+        static Func<double, double, double, double> HartHead(double up, double on, double size = 1)
         {
+            if (size != 1) { var head = HartHead(0, 0); return (x, y, z) => size * head(x / size, (y - EYEY - up) / size + EYEY, (z - EYEZ - on) / size + EYEZ); }      // larger or smaller about the place between its eyes
             Sinew skull = new Sinew(0, .5880, .2050, .0245, 0, .5760, .2380, .0270), face = new Sinew(0, .5760, .2380, .0240, 0, .5500, .3040, .0150), jowl = new Sinew(.0090, .5660, .2170, .0190, .0080, .5550, .2440, .0160), jaw = new Sinew(0, .5500, .2500, .0140, 0, .5365, .3040, .0105), muzzle = new Sinew(0, .5460, .3130, .0145, .0055, .5450, .3150, .0135), chin = new Sinew(0, .5310, .3080, .0085, 0, .5310, .3120, .0085), brow = new Sinew(.0225, .5970, .2230, .0095, .0240, .5880, .2410, .0075);
             return (x, y, z) => { x = Math.Abs(x); y -= up; z -= on; double h = Melted(Melted(skull.Far(x, y, z), face.Far(x, y, z), .012), Melted(jowl.Far(x, y, z), jaw.Far(x, y, z), .016), .016); h = Melted(h, muzzle.Far(x, y, z), .014); h = Melted(h, chin.Far(x, y, z), .007); return Melted(h, brow.Far(x, y, z), .010); };
         }
@@ -33,14 +35,15 @@ namespace TerraMir.Core
             double y = p[1] - up, z = p[2] - on; if (y < .515) return c; c = Mix(c, SHANK, .45 * Ease(.4, .9, n[1]) * Ease(.215, .250, z)); c = Mix(c, PALE, .9 * Ease(.35, .85, -n[1])); double front = z - .30 * (y - .545); c = Mix(c, PALE, .60 * Ease(.284, .294, front)); return Mix(c, NOSEPAD, Ease(.3165, .3190, front + .15 * (y - .545)) * Ease(.538, .541, y));
         }
         // eyes with lids and light rims, nostrils, the mouth
-        static void HartEyes(Sculpt m, Func<double, double, double, double> field, double up, double on, double eye)
+        static void HartEyes(Sculpt m, Func<double, double, double, double> field, double up, double on, double eye, double size = 1)
         {
+            double[] P(double x, double y, double z) => C(x * size, (y - EYEY) * size + EYEY + up, (z - EYEZ) * size + EYEZ + on);
             foreach (int s in new[] { -1, 1 })
             {
-                var e = Skin(field, C(.010 * s, .5850 + up, .2390 + on), C(s, .04, .16)); Orb(m, C(e[0] - .0030 * s, e[1], e[2]), eye * .75, eye, eye * 1.12, y => C(.014, .010, .008), 9, 6); Ball(m, e[0] + eye * .32 * s, e[1] + eye * .42, e[2] + eye * .36, .0021, .0021, .0021, C(.85, .85, .82)); double[] L(double y, double z, double x) => C(e[0] + x * s, e[1] + y * eye, e[2] + z * eye);
+                var e = Skin(field, P(.010 * s, .5850, .2390), C(s, .04, .16)); Orb(m, C(e[0] - .0030 * s, e[1], e[2]), eye * .75, eye, eye * 1.12, y => C(.014, .010, .008), 9, 6); Ball(m, e[0] + eye * .32 * s, e[1] + eye * .42, e[2] + eye * .36, .0021, .0021, .0021, C(.85, .85, .82)); double[] L(double y, double z, double x) => C(e[0] + x * s, e[1] + y * eye, e[2] + z * eye);
                 m.Stick(new[] { L(.30, -1.25, -.0008), L(.98, -.42, .0008), L(.98, .42, .0008), L(.28, 1.25, -.0014) }, new[] { .0012, .0024, .0024, .0012 }, SHANK, t => .8, 5);
-                var hole = Skin(field, C(.0070 * s, .5480 + up, .3140 + on), C(.62 * s, .20, .76)); Orb(m, C(hole[0], hole[1], hole[2] - .0010), .0026, .0032, .0022, y => C(.004, .003, .003), 7, 5);
-                var mouth = new double[7][]; for (int k = 0; k < 7; k++) { double t = k / 6.0; mouth[k] = Skin(field, C(0, .5400 - .0010 * t + up, .2920 + .0230 * t + on), C(s * (1 - t), -.02, 1.1 * t * t)); } m.Stick(mouth, new[] { .0003, .0008, .0010, .0010, .0010, .0010, .0010 }, NOSEPAD, t => 1.6, 4);
+                var hole = Skin(field, P(.0070 * s, .5480, .3140), C(.62 * s, .20, .76)); Orb(m, C(hole[0], hole[1], hole[2] - .0010 * size), .0026 * size, .0032 * size, .0022 * size, y => C(.004, .003, .003), 7, 5);
+                var mouth = new double[7][]; for (int k = 0; k < 7; k++) { double t = k / 6.0; mouth[k] = Skin(field, P(0, .5400 - .0010 * t, .2920 + .0230 * t), C(s * (1 - t), -.02, 1.1 * t * t)); } m.Stick(mouth, new[] { .0003 * size, .0008 * size, .0010 * size, .0010 * size, .0010 * size, .0010 * size, .0010 * size }, NOSEPAD, t => 1.6, 4);
             }
         }
         static void Scut(Sculpt m, double y, double z) { for (int k = 0; k < 11; k++) { double x = (k % 4 - 1.5) * .0055; Lock(m, C(x, y - .004 * (k / 4), z), Sculpt.Unit(C(x * 14, -.95, -.55)), Sculpt.Unit(C(x * 20, .3, -1)), .048 + .012 * Sculpt.Dice(k, 85), .0088, k < 4 ? ROE : SCUT, .85 + .3 * Sculpt.Dice(k, 86), .1, true); } }

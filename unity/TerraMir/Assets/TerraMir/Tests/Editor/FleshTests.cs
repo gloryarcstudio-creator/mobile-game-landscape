@@ -15,8 +15,8 @@ namespace TerraMir.Tests
             // corners at one place are one here: along the edge of a patch each of the two colours has its own
             public Body(string type)
             {
-                var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Shape(type, p, n, c, t), type); var at = new Dictionary<(double, double, double), int>(); var to = new int[p.Count / 3];
-                for (int k = 0; k < to.Length; k++) { var place = (Math.Round(p[k * 3], 8), Math.Round(p[k * 3 + 1], 8), Math.Round(p[k * 3 + 2], 8)); if (p[k * 3 + 1] < 1e-6 || !at.TryGetValue(place, out to[k])) { at[place] = to[k] = Count; for (int i = 0; i < 3; i++) { P.Add(p[k * 3 + i]); N.Add(n[k * 3 + i]); C.Add(c[k * 3 + i]); } } } T.AddRange(t.Select(k => to[k]));
+                var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Shape(type, p, n, c, t), type); var at = new Dictionary<(double, double, double), int>(); var to = new int[p.Count / 3]; double sole = Enumerable.Range(0, to.Length).Min(k => p[k * 3 + 1]) + 1e-6;      // (not those it stands on)
+                for (int k = 0; k < to.Length; k++) { var place = (Math.Round(p[k * 3], 8), Math.Round(p[k * 3 + 1], 8), Math.Round(p[k * 3 + 2], 8)); if (p[k * 3 + 1] < sole || !at.TryGetValue(place, out to[k])) { at[place] = to[k] = Count; for (int i = 0; i < 3; i++) { P.Add(p[k * 3 + i]); N.Add(n[k * 3 + i]); C.Add(c[k * 3 + i]); } } } T.AddRange(t.Select(k => to[k]));
             }
             // the pieces it is made of: for every corner the number of its piece
             public int[] Pieces()
@@ -87,14 +87,14 @@ namespace TerraMir.Tests
         }
 
         // Step U1156: legs that swing by themselves are one skin down to toes or a hoof, closed all round, and stand flat
-        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)]
+        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)] [TestCase("zbr_leg", .250)] [TestCase("imp_leg", .345)] [TestCase("roe_leg", .270)]
         public void AHangingLegStandsFlatAndHasNoHole(string type, double foot)
         {
             var b = new Body(type); Assert.AreEqual(-foot, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < -foot + 1e-6), 8, type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, skin)) Assert.Less(b.P[k * 3 + 1], -foot * .80, type + ": a hole in the leg");
         }
 
         // the mouflon with its saddle; a badger's bands and a raccoon's mask end in a line
-        [TestCase("badger", 1.6, .30)] [TestCase("raccoon_head", 1.6, .30)] [TestCase("mfl_body", 1.7, .42)]
+        [TestCase("badger", 1.6, .30)] [TestCase("raccoon_head", 1.6, .30)] [TestCase("mfl_body", 1.7, .42)] [TestCase("zbr_body", 1.6, .30)] [TestCase("zbr_head", 1.6, .30)] [TestCase("zbr_leg", 1.6, .30)]
         public void BandsMasksAndSaddlesHaveALineForTheirEdge(string type, double light, double dark)
         {
             var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape(type, p, n, c, t); double Bright(int k) => c[k * 3] + c[k * 3 + 1] + c[k * 3 + 2]; int mixed = 0, pale = 0; for (int k = 0; k < t.Count; k += 3) { var b = Enumerable.Range(0, 3).Select(i => Bright(t[k + i])).ToList(); if (b.Min() > light) pale++; if (b.Max() > light && b.Min() < dark) mixed++; } Assert.Greater(pale, 60, type); Assert.LessOrEqual(mixed, type == "raccoon_head" ? 32 : 24, type);      // (its ears are dark inside a pale rim)

@@ -6,10 +6,10 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         // a leg that swings by itself, its hip in 0, 0, 0; rows: how high, how far before, how thick; the last one is the hoof's sole
-        static void Stride(Sculpt m, double[,] rows, Func<double, double[]> paint, double[] hoof, bool cloven, double size)
+        static void Stride(Sculpt m, double[,] rows, Func<double, double[]> paint, double[] hoof, bool cloven, double size, Func<double[], double> border = null)
         {
             int n = rows.GetLength(0); double foot = rows[n - 1, 0], top = (cloven ? .0330 : .0380) * size, wide = 0; int last = 0; while (last < n - 1 && rows[last + 1, 0] > foot + top) last++; var joints = new double[last + 2][]; for (int k = 0; k <= last; k++) { joints[k] = C2(0, rows[k, 0], rows[k, 1], rows[k, 2]); wide = Math.Max(wide, rows[k, 2]); }
-            joints[last + 1] = C2(0, foot + top * .72, rows[n - 1, 1] * .6, (cloven ? .0160 : .0150) * size); var leg = Sinews(joints); double cell = Math.Max(wide * .36, -foot / 40); Flesh(m, (x, y, z) => Far(leg, x, y, z, wide * .18), C(-wide * 1.25, foot + top * .72, -wide * 1.8), C(wide * 1.25, rows[0, 0] + wide * 1.3, wide * 1.8), cell, (p, g) => paint(p[1]));
+            joints[last + 1] = C2(0, foot + top * .72, rows[n - 1, 1] * .6, (cloven ? .0160 : .0150) * size); var leg = Sinews(joints); double cell = Math.Max(wide * (border != null ? .28 : .36), -foot / 40); Flesh(m, (x, y, z) => Far(leg, x, y, z, wide * .18), C(-wide * 1.25, foot + top * .72, -wide * 1.8), C(wide * 1.25, rows[0, 0] + wide * 1.3, wide * 1.8), cell, (p, g) => paint(p[1]), null, border);
             int from = m.Count; if (cloven) Cloven(m, 0, rows[n - 1, 1] - .0030 * size, hoof, size); else Hoof(m, 0, rows[n - 1, 1] - .0070 * size, hoof, size); for (int k = from; k < m.Count; k++) m.Pos[k * 3 + 1] += foot;
         }
 
