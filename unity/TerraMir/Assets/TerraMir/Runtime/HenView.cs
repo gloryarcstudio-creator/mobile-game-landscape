@@ -3587,7 +3587,7 @@ namespace TerraMir
         {
             if (p.Unlit < 0 && p.Alpha >= 1) return mat;
             if (sceneMat.TryGetValue(p, out var m)) { if (p.Unlit >= 0) { var was = m.GetVector(ColorId); if (was.w != (float)p.Alpha) { was.w = (float)p.Alpha; m.SetVector(ColorId, was); } } return m; }   // a part may fade (step U625)
-            var blob = Shader.Find("TerraMir/Blob"); if (blob == null) return mat;
+            var blob = Shader.Find("TerraMir/Blob"); if (blob == null) return mat; if (View.Land.ArtRevision >= 455 && p.Mesh == "own_lantern" && Shader.Find("TerraMir/Lantern") is Shader paper) return sceneMat[p] = new Material(paper) { enableInstancing = true };      // step U1177: paper with a flame in it
             var c = Lin(p.Unlit < 0 ? 0xffffff : p.Unlit); m = new Material(blob) { enableInstancing = true }; m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)p.Alpha));
             return sceneMat[p] = m;
         }

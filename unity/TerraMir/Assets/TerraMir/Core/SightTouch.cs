@@ -27,18 +27,33 @@ namespace TerraMir.Core
         sealed class Spot
         {
             public int K = -1; public double X, Y, Z, Size, Gone, Turn = double.NaN, Pace; double near, nx, ny, nz, ns, nt; bool put;
-            public void Begin() { near = LEAP * LEAP; ns = -1; }
+            public void Begin() { near = LEAP * LEAP; ns = -1; parts.Clear(); bs = 0; }
+            readonly List<(double X, double Y, double Z, double S)> parts = new List<(double X, double Y, double Z, double S)>(); public bool Whole;      // step U1178: what is drawn near it, to find out how large all of it is
+            double bx, by, bz, bs, bt;                           // and the largest thing beside it: the cat of the butterfly, the wolf of its eyes
             public void Meet(double x, double y, double z, double size, double turn)
             {
-                double d = (x - X) * (x - X) + (y - Y) * (y - Y) + (z - Z) * (z - Z); if (d < near) { near = d; nx = x; ny = y; nz = z; ns = size; nt = turn; }
+                double d = (x - X) * (x - X) + (y - Y) * (y - Y) + (z - Z) * (z - Z); if (d < near) { near = d; nx = x; ny = y; nz = z; ns = size; nt = turn; } if (Whole && d < BY * BY && size >= PIECE && size > bs) { bx = x; by = y; bz = z; bs = size; bt = turn; } if (Whole && d < 1 && size > 0 && size < PIECE && parts.Count < 64) parts.Add((x, y, z, size));
             }
             public void Put(double x, double y, double z, double size, double turn) { nx = x; ny = y; nz = z; ns = size; nt = turn; put = true; }
             public void Here(int k, double x, double y, double z, double size, double turn) { K = k; X = x; Y = y; Z = z; Size = size; Turn = turn; Gone = Pace = 0; }
+            void Sum() { if (!Joined(parts, nx, ny, nz, out double mx, out double my, out double mz, out double all)) return; nx = mx; ny = my; nz = mz; ns = Math.Max(ns, all); }
             public void End(double dt)
             {
-                if (K < 0) return; if (ns < 0) { Gone += dt; return; } if (put) { put = false; Pace = 0; } else if (dt > 0) Pace += (Math.Min(8, Math.Sqrt((nx - X) * (nx - X) + (nz - Z) * (nz - Z)) / dt) - Pace) * (1 - Math.Exp(-3 * dt)); X = nx; Y = ny; Z = nz; Size = ns; Turn = nt; Gone = 0;
+                if (K < 0) return; if (ns < 0) { Gone += dt; return; } if (Whole && !put && ns > 0 && ns < PIECE) { if (bs > ns * 2) { nx = bx; ny = by; nz = bz; ns = bs; nt = bt; } else if (parts.Count > 1) Sum(); } if (put) { put = false; Pace = 0; } else if (dt > 0) Pace += (Math.Min(8, Math.Sqrt((nx - X) * (nx - X) + (nz - Z) * (nz - Z)) / dt) - Pace) * (1 - Math.Exp(-3 * dt)); X = nx; Y = ny; Z = nz; Size = ns; Turn = nt; Gone = 0;
             }
         }
+        // step U1178: a snake is drawn as a row of beads, a squirrel as body, tail and acorn: the parts that touch one another, from the nearest one on, are one animal, and the camera of a walk has to know how large
+        // that is. From .8 on it is a swarm: then the nearest is meant
+        public const double PIECE = .25, SWARM = .8, BY = .7;
+        public static bool Joined(List<(double X, double Y, double Z, double S)> all, double x, double y, double z, out double mx, out double my, out double mz, out double size)
+        {
+            int n = all.Count, got = 0, first = 0; double least = 1e9; for (int k = 0; k < n; k++) { double d = Apart(all[k], (x, y, z, 0)); if (d < least) { least = d; first = k; } }
+            (all[0], all[first]) = (all[first], all[0]); int known = 1; while (got < known) { var a = all[got++]; for (int k = known; k < n; k++) if (Apart(a, all[k]) < (a.S + all[k].S) * .42 + .01) { (all[known], all[k]) = (all[k], all[known]); known++; } }
+            double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (int k = 0; k < known; k++) { var a = all[k]; double r = a.S * .3; x0 = Math.Min(x0, a.X - r); x1 = Math.Max(x1, a.X + r); y0 = Math.Min(y0, a.Y - r); y1 = Math.Max(y1, a.Y + r); z0 = Math.Min(z0, a.Z - r); z1 = Math.Max(z1, a.Z + r); }
+            mx = (x0 + x1) / 2; my = (y0 + y1) / 2; mz = (z0 + z1) / 2; size = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)); return known > 1 && size < SWARM;
+        }
+        static double Apart(in (double X, double Y, double Z, double S) a, in (double X, double Y, double Z, double S) b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
+
         Spot open = new Spot(), under = new Spot();              // the one whose card is open; the one the finger lies on, followed until it is lifted
 
         public int K => open.K;                                  // the entry whose card is open
@@ -57,6 +72,7 @@ namespace TerraMir.Core
 
         bool waits, asking, tapped, beside; double fx, fy, best, held;
 
+        public bool Whole { set => open.Whole = under.Whole = told.Whole = value; }      // step U1178: an animal of several parts is taken as one
         public SightTouch(Notebook book)
         {
             this.book = book; none = new bool[book.List.Length];

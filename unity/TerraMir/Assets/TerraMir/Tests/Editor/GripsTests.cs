@@ -28,7 +28,7 @@ namespace TerraMir.Tests
         public void EveryThingIsAMeshOfTheGame()
         {
             var known = new HashSet<string>(BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Select(b => b.Type));
-            Assert.AreEqual("", string.Join(" ", Grips.OF.Keys.Concat(new[] { "rs_slc_arm", "rs_jg_arm", "rs_hf_arm" }).Where(k => !known.Contains(k))));
+            Assert.AreEqual("", string.Join(" ", Grips.OF.Keys.Concat(new[] { "rs_slc_arm", "rs_jg_arm", "rs_hf_arm" }).Where(k => !known.Contains(k) && !(k.StartsWith("own_") && Herds.Is(k)))));
             foreach (var kv in Grips.OF) for (var g = kv.Value; g != null; g = g.Or) Assert.IsTrue(g.How == Grips.Kind.Each ? g.R.HasValue || g.L.HasValue : g.R.HasValue && (g.How == Grips.Kind.One || g.L.HasValue), kv.Key);
         }
 

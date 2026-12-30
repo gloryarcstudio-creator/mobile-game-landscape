@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class SummerBonfire : OutingScene
+    public sealed partial class SummerBonfire : OutingScene
     {
         public const int LANTERNS = 16, ROUND = 5;     // LAN_N; how many may stand round it
         const double LIFE = 17;
@@ -16,17 +16,17 @@ namespace TerraMir.Core
         public Func<bool> Will;                        // the settlement is on its feet (goalIdx over 1; null: yes)
         public Func<int, bool> Dug;                    // a cell being dug (null: none)
         public Func<double> RainK = () => 0;           // weather.k in the rain, else 0
-        public sealed class Lantern { public double X, Y, Z, Vy, Ph, Life; }
+        public sealed class Lantern { public double X, Y, Z, Vy, Ph, Life, From; public Folk.Person By; }
         public readonly List<Lantern> Lanterns = new List<Lantern>();
         public double Look, Pop = 1, Let;              // decT, decPop, lanT
         public double[] Flame = { 1, 1, 1, 0 };        // how the flame stands: its stretch x, y, z and its turn
         public readonly Light Pool, Halo;
-        public readonly Part Hearth, Flames, Inner, Heart, Paper, Rim;
+        public readonly Part Hearth, Flames, Inner, Heart, Paper, Rim, Lit;
 
         public SummerBonfire(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 41) : base(land, lands, sites, folk, seed)
         {
             Hearth = NewPart("rs_dec_fire", 1, true); Flames = NewPart("rs_dec_flame", 1, false, 0xff7a1f, .92); Inner = NewPart("rs_dec_flame2", 1, false, 0xffc23a, .92); Heart = NewPart("rs_dec_flame3", 1, false, 0xfff1a0, .92);
-            Paper = NewPart("rs_lan_paper", LANTERNS, false, 0xffc066); Rim = NewPart("rs_lan_rim", LANTERNS, false, 0xe39a4c);
+            Paper = NewPart("rs_lan_paper", LANTERNS, false, 0xffc066); Rim = NewPart("rs_lan_rim", LANTERNS, false, 0xe39a4c); if (Handwork.On(land)) Lit = NewPart("own_lantern", LANTERNS, false, 0xffc066);
             Pool = NewLight(0xffe5ad, true); Halo = NewLight(0xffb25a, false); for (int k = 0; k < LANTERNS; k++) NewLight(0xffa040, false); Pool.Far = 3.4; Pool.Power = 1.35;
         }
 
@@ -76,7 +76,7 @@ namespace TerraMir.Core
             }
             if (land.Kerbs != null) land.Kerbs.Fire = C;      // step U917
             if (Shown) Burn(dt, t);
-            Release(dt, t); St = Shown || Lanterns.Count > 0 ? "left" : "off";   // it stands there for good: not in the way of the yard's scenes
+            if (Handwork.On(land)) Launch(dt, t); else Release(dt, t); St = Shown || Lanterns.Count > 0 ? "left" : "off";   // it stands there for good: not in the way of the yard's scenes
         }
 
         void Burn(double dt, double t)   // updateSeaDec

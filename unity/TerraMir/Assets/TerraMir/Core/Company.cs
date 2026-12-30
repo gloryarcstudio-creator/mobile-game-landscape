@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public enum Way { Go, Swim, Fly }
         public const double GOES = .12; const double UP = .9, DOWN = .45, FLOWN = .25;    // so high over the ground it flies, below that no longer; so fast it is one that flies and not one that sits on a roof; so fast it is on its way
-        const double LEAST = 1.25, MOST = 9, SMALL = .32, PERCH = .55;
+        const double LEAST = 1.25, MOST = 9, SMALL = .32, PERCH = .55, TINY = .25, CLOSEST = .5;
 
         bool high, flown; double sank;
         public Way How { get; private set; }
@@ -20,13 +20,16 @@ namespace TerraMir.Core
         // its middle at x, y, z; floor: the ground there, or the bottom of the water
         public void Set(double x, double y, double z, double size, double floor, double turn, double pace, double dt)
         {
-            Size = size > 0 ? size : 1; Pace = pace; if (!double.IsNaN(turn)) Turn = turn; bool wet = floor < LandShape.WATER - .02; double low = Math.Max(floor, LandShape.WATER), over = y - Math.Min(Size * .5, .8) - low;
+            Size = size > 0 ? Snug && known ? Math.Max(Size, size) : size : 1; known = size > 0; Pace = pace; if (!double.IsNaN(turn)) Turn = turn; bool wet = floor < LandShape.WATER - .02; double low = Math.Max(floor, LandShape.WATER), over = y - Math.Min(Size * .5, .8) - low;
             high = over > (high ? DOWN : UP); if (high && pace > FLOWN) flown = true; else if (!high) flown = false;
             sank = wet ? sank + ((y < low - .03 ? 1 : 0) - sank) * (dt > 0 ? 1 - Math.Exp(-2 * dt) : 1) : 0; Under = sank > .5; How = flown ? Way.Fly : wet && !high ? Way.Swim : Way.Go;
-            Above = y - low; X = x; Z = z; Y = Math.Max(y + Math.Min(.15 * Size, .3), low + .1);
+            Above = y - low; X = x; Z = z; Y = Math.Max(y + Math.Min(.15 * Size, .3), low + (Snug ? Math.Min(.1, Size * .5) : .1));
         }
 
-        public double Dist => Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
+        bool known;                                                      // one that comes out of its burrow is small at first: it is taken for as large as it has been
+        public bool Snug;      // step U1178: the camera comes quite close to a grasshopper or a snail: from a step away it was a green dot in the grass
+        public double Dist => Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
+        public static bool Alone(string name) => !name.Contains(" и ") && !name.Contains(" с ");      // «Кошка и бабочка»: from beside the butterfly nothing is seen of the cat
         public double Pitch => High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
         public double Lowest => High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
 

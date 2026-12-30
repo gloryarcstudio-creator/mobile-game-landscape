@@ -26,16 +26,16 @@ namespace TerraMir.Core
         // step U1097: the ground at a place, NaN where it is not known. The camera follows softly, so that at a ledge it went through the ground for a while: the land had a hole there and what lies under it was seen.
         // Now it is lifted over the edge of a ledge, and before a wall that is higher than LIP it comes nearer at once; but what it has under it already is no wall, when they go down from there it stays above.
         // LENS: how far before the eye the picture begins; CONE: how steeply it rises towards an edge; under: the ground right under the eye in the last frame
-        public Func<double, double, double> Ground; const double LENS = .27, LIP = .6, CONE = 2.2, SINKS = 3; static readonly double[] RINGS = { 0, .14, .27, .42, .60 }; double under = double.NegativeInfinity; public double Lift { get; private set; }
+        public Func<double, double, double> Ground; const double LENS = .27, LIP = .6, CONE = 2.2, SINKS = 3; static readonly double[] RINGS = { 0, .14, .27, .42, .60 }; double under = double.NegativeInfinity, snug = 1; public double Lift { get; private set; }
 
         // how much higher the eye has to be at that distance; wall: more than a ledge stands in the lens
         double Need(double dist, out bool wall, out double top)
         {
-            double c = Math.Cos(Pitch), ex = X + dist * c * Math.Sin(Yaw), ey = Y + dist * Math.Sin(Pitch), ez = Z + dist * c * Math.Cos(Yaw), fx = -Math.Sin(Yaw), fz = -Math.Cos(Yaw), high = Math.Max(0, dist * Math.Sin(Pitch) + Lift), clear = .14 + .20 * high / Math.Sqrt(high * high + dist * dist * c * c), most = 0; wall = false; top = double.NegativeInfinity;
+            double c = Math.Cos(Pitch), ex = X + dist * c * Math.Sin(Yaw), ey = Y + dist * Math.Sin(Pitch), ez = Z + dist * c * Math.Cos(Yaw), fx = -Math.Sin(Yaw), fz = -Math.Cos(Yaw), high = Math.Max(0, dist * Math.Sin(Pitch) + Lift), clear = .14 * snug + .20 * snug * high / Math.Sqrt(high * high + dist * dist * c * c), most = 0; wall = false; top = double.NegativeInfinity;
             foreach (double r in RINGS) for (int k = 0; k < (r == 0 ? 1 : 10); k++)
                 {
-                    double w = Math.PI * k / 5, a = r * Math.Cos(w), b = r * Math.Sin(w), g = Ground(ex + fx * a + fz * b, ez + fz * a - fx * b); if (double.IsNaN(g)) continue;      // what lies behind the eye is not in the picture so soon
-                    double need = g + clear - ey, off = Math.Max(0, Math.Sqrt((a < 0 ? 4 * a * a : a * a) + b * b) - LENS); if (need > LIP && g > under + .10) { wall |= off <= 0; continue; } if (r == 0) top = g; most = Math.Max(most, need - off * CONE);
+                    double w = Math.PI * k / 5, a = r * snug * Math.Cos(w), b = r * snug * Math.Sin(w), g = Ground(ex + fx * a + fz * b, ez + fz * a - fx * b); if (double.IsNaN(g)) continue;      // what lies behind the eye is not in the picture so soon
+                    double need = g + clear - ey, off = Math.Max(0, Math.Sqrt((a < 0 ? 4 * a * a : a * a) + b * b) - LENS * snug); if (need > LIP && g > under + .10) { wall |= off <= 0; continue; } if (r == 0) top = g; most = Math.Max(most, need - off * CONE);
                 }
             return most;
         }
@@ -53,7 +53,13 @@ namespace TerraMir.Core
         // step U877: with whom: the height of the head over the feet, from how far and how high; quick: how closely the camera keeps up. Without anything: a resident
         public void Fit(double head = HEAD, double dist = DIST, double pitch = PITCH, double lowest = LOWEST, double quick = 7)
         {
-            this.head = head; wantDist = dist; wantPitch = Math.Max(lowest, pitch); Lowest = lowest; this.quick = quick; waist = Math.Min(WAIST, head > 0 ? head * .35 : dist * .04); leash = Math.Min(LEASH, dist / 3); nearest = Math.Min(NEAREST, dist * .5); farthest = Math.Max(FARTHEST, dist * 1.3); low = Math.Min(.7, dist * .4); next = 0;
+            this.head = head; wantDist = dist; wantPitch = Math.Max(lowest, pitch); Lowest = lowest; this.quick = quick; waist = Math.Min(WAIST, head > 0 ? head * .35 : dist * .04); leash = Math.Min(LEASH, dist / 3); nearest = Math.Min(NEAREST, dist * .5); farthest = Math.Max(FARTHEST, dist * 1.3); low = Math.Min(.7, dist * .4); snug = Math.Max(.4, Math.Min(1, dist / 1.25)); next = 0;
+        }
+
+        // step U1178: it has turned out larger or smaller than it was taken for: as much farther or nearer, and what the player has turned stays
+        public void Resize(double was, double dist)
+        {
+            wantDist *= dist / was; waist = Math.Min(WAIST, dist * .04); leash = Math.Min(LEASH, dist / 3); nearest = Math.Min(NEAREST, dist * .5); farthest = Math.Max(FARTHEST, dist * 1.3); low = Math.Min(.7, dist * .4); snug = Math.Max(.4, Math.Min(1, dist / 1.25)); next = 0;
         }
 
         // feet at x, y, z; rot: which way they face; from: on which side the camera begins, where it is not behind them

@@ -24,7 +24,7 @@ namespace TerraMir
         void BeginStrollSight()
         {
             var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; bool first = Rig.Walk == null; walker = null; walkerKid = null; Draws.Mate = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
-            if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company(), 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); View.Lantern?.With(null, null, b); AnswerView.Now?.Sight();
+            if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company { Snug = View.Land.ArtRevision >= 455 && Company.Alone(View.Notebook.List[t.K].n) }, 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); View.Lantern?.With(null, null, b); AnswerView.Now?.Sight();
             if (first) StrollHint();
         }
         // as the notebook sees it just now (Core/SightTouch)

@@ -45,7 +45,7 @@ namespace TerraMir.Core
             ["rs_yk_yoke"] = Pair(.17, .3, -.01), ["rs_sv_basket"] = One(.05, .03, 0),
             // what is eaten, played, read, led, thrown
             ["rs_arb_slice"] = new Grip { How = Kind.Pair, R = P(0, -.02, -.035), L = P(0, -.02, .035) }, ["rs_dk_bread"] = Left(P(0, 0, 0)), ["rs_uha_fish"] = Left(P(0, 0, .03)), ["rs_crf_cray"] = Left(P(0, 0, 0)), ["rs_brt_comb"] = Left(P(0, 0, 0)),
-            ["rs_bee_frame"] = Pair(.065, 0, 0), ["rs_kng_half"] = Each(P(.055, 0, 0), P(.055, 0, 0)), ["rs_vz_scarf"] = Pair(.038, 0, .005), ["rs_wr_ring"] = Pair(.062, 0, 0), ["rs_shp_horn"] = Each(P(0, -.012, .04), P(0, -.015, .1)),
+            ["rs_bee_frame"] = Pair(.065, 0, 0), ["rs_kng_half"] = Each(P(.055, 0, 0), P(.055, 0, 0)), ["rs_vz_scarf"] = Pair(.038, 0, .005), ["rs_wr_ring"] = Pair(.062, 0, 0), ["own_lantern"] = Pair(.094, .012, -.030), ["rs_shp_horn"] = Each(P(0, -.012, .04), P(0, -.015, .1)),
             ["rs_ork_trumpet"] = Each(P(0, -.012, .075), P(0, -.012, .1)), ["rs_ork_tuba"] = Pair(.045, 0, .01), ["rs_bln_line"] = Left(P(0, 0, 0)), ["rs_sbk_stick"] = One(0, 0, 0), ["rs_vnk_twig"] = Left(P(0, 0, 0)), ["rs_vnk_broom"] = Left(P(0, .02, 0)),
             ["rs_cs_rope"] = Left(P(0, 1, 0)), ["rs_kn_rope"] = Along(P(-.5, 0, 0), P(.5, 0, 0)), ["rs_osl_rope"] = Along(P(0, -.5, 0), P(0, .5, 0)), ["rs_snv_float"] = Each(P(0, .01, 0), P(0, .01, 0)),
             ["rs_mk_pail"] = new Grip { How = Kind.Each, R = P(-.02, .13, 0), L = P(.02, .13, 0), St = "milk", Or = One(0, .125, 0) },       // at the udder over the pail, then on its way home

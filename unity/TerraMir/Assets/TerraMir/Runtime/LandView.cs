@@ -1535,7 +1535,7 @@ namespace TerraMir
             };
             if (Notebook != null && Land.ArtRevision >= 455) Touch = new SightTouch(Notebook)   // step U721
             {
-                Clear = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; return v.Between(x, y, z, p.x, p.y, -p.z, .1); }
+                Whole = true, Clear = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; return v.Between(x, y, z, p.x, p.y, -p.z, .1); }
             };
             var tidings = Touch == null ? null : Resources.Load<TextAsset>("TerraMir/tidings");
             if (Touch != null && tidings == null) Debug.LogError("TerraMir: Resources/TerraMir/tidings.json is missing");
