@@ -1112,10 +1112,16 @@ namespace TerraMir.Core
             }
             if (opts.Count == 0) { if (++f.Stuck > 3) Rescue(f); f.Wait = 1; return; }
             if (InFlowers(f) && opts.TrueForAll(x => Full(x) > 2)) { var away = BfsPath(c, x => Full(x) == 0, Steps(8)); if (away != null && away.Count > 0 && away.Count <= 8) { f.Stuck = 0; f.Wait = .5 + R() * 2.6; Go(f, away); return; } }      // step U917: bed beside bed: out of all of them
-            if (Many && opts.Count > 1) Roomy(opts);
+            if (Many && opts.Count > 1) Roomy(opts); if (opts.Count > 1) Dry(opts);
             f.Stuck = 0; f.Wait = .5 + R() * 2.6;
             Go(f, new List<int> { opts[(int)Math.Floor(R() * opts.Count)] });
         }
+
+        // step U1176: where one stands in a cell: a little beside its middle, each on their own side, but at the shore not in the water there
+        public void Foothold(Person f, int c, out double x, out double z) { x = c % land.W + .5 + f.OX; z = c / land.W + .5 + f.OZ; if (land.Drowned(x, z)) { x -= f.OX; z -= f.OZ; } }
+
+        // and of the cells beside those where one does not stand in the sea (on the page nobody asks)
+        void Dry(List<int> opts) { int wet = 0; foreach (int x in opts) if (land.Drowned(x)) wet++; if (wet == 0 || wet == opts.Count) return; for (int k = opts.Count - 1; k >= 0; k--) if (land.Drowned(opts[k])) opts.RemoveAt(k); }
 
         // step U861: of the cells beside, those where there is room: no bed of flowers or table, and nobody else. On the page any of them will do, and with a hundred residents they stood in crowds
         void Roomy(List<int> opts)
@@ -1669,7 +1675,8 @@ namespace TerraMir.Core
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
-                    double tx = tc % land.W + .5 + f.OX, tz = tc / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
+                    Foothold(f, tc, out double tx, out double tz);
+                    double dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
                     if (c != tc && !f.SegOK) { if (!CanGo(f, c, tc, tx, tz)) { Abort(f); continue; } f.SegOK = true; }
                     double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt; if (f.Climb && c != tc && !CanStep(c, tc)) sp *= SLOWLY;
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
@@ -1746,7 +1753,8 @@ namespace TerraMir.Core
                     double d = Math.Sqrt(dx * dx + dz * dz); if (d >= ELBOW || Math.Abs(f.Y - o.Y) > .5) continue; if (d < .01) { double w = 2.4 * k; dx = Math.Cos(w); dz = Math.Sin(w); d = 1; px += dx * ELBOW; pz += dz * ELBOW; } else { px += dx / d * (ELBOW - d); pz += dz / d * (ELBOW - d); }
                 }
                 double l = Math.Sqrt(px * px + pz * pz); if (l < .004 || !Stands(f)) continue; double go = Math.Min(most, l * .5) / l; int c = CellOf(f), i = c % land.W, j = c / land.W;
-                f.X = Math.Max(i + .06, Math.Min(i + .94, f.X + px * go)); f.Z = Math.Max(j + .06, Math.Min(j + .94, f.Z + pz * go));
+                double nx = Math.Max(i + .06, Math.Min(i + .94, f.X + px * go)), nz = Math.Max(j + .06, Math.Min(j + .94, f.Z + pz * go)); if (land.Drowned(nx, nz) && !land.Drowned(f.X, f.Z)) continue;      // step U1176: nobody is pushed into the sea
+                f.X = nx; f.Z = nz;
             }
         }
 

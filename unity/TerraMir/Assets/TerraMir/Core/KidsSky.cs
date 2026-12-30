@@ -28,7 +28,7 @@ namespace TerraMir.Core
         // kiteCell(x, h): no fair is ported, so no fair cell to keep off
         bool KiteCell(int x, Kid h)
         {
-            if (!Land(x, h.B) || land.Obj[x] != 0 || land.Path[x] != 0 || List.Exists(o => o != h && o.Pk == PK_KITE && o.Play == x && (o.St == "play" || o.St == "walk" && o.Next == "play"))) return false;
+            if (!Land(x, h.B) || land.Drowned(x) || land.Obj[x] != 0 || land.Path[x] != 0 || List.Exists(o => o != h && o.Pk == PK_KITE && o.Play == x && (o.St == "play" || o.St == "walk" && o.Next == "play"))) return false;
             int i = x % land.W, j = x / land.W;
             if (Math.Abs(i - h.B.I - .5) + Math.Abs(j - h.B.J - .5) < 3) return false;
             for (int b = j - 1; b <= j + 1; b++)
@@ -55,7 +55,7 @@ namespace TerraMir.Core
         void KitePose(Kid h, double t, double cx, double cz, out double lift, out double hop)
         {
             double a = Wind != null ? Wind.A : 0, e = h.KiteE >= 0 ? Math.Min(1, h.KiteE) : 0, o = .15 - .4 * e;
-            h.X = cx + Math.Sin(a) * o; h.Z = cz + Math.Cos(a) * o; h.Rot = a;
+            h.X = cx + Math.Sin(a) * o; h.Z = cz + Math.Cos(a) * o; h.Rot = a; if (land.Drowned(h.X, h.Z)) { h.X = cx; h.Z = cz; }      // step U1176
             lift = double.NaN;
             hop = e < 1 ? Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05 : Math.Sin(t * .8 + h.Ph) > .6 ? Math.Abs(Math.Sin(t * 7 + h.Ph)) * .06 : 0;
         }

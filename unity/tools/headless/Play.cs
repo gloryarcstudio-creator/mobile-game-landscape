@@ -74,6 +74,7 @@ static class Play
         if (Opt(a, "loads", "") is var hauls && hauls.Contains(",")) Loads.Begin(view, hauls);      // loads=20,17: a row of residents, each with another load on the back
         if (Opt(a, "reach", "") != "") Plot.Reach(view, Opt(a, "reach", ""));      // who can walk where (step U1175)
         if (Opt(a, "plot", "") != "") { Plot.Print(view.Land, Opt(a, "plot", "")); Sorts.Print(view.GetComponent<FloraView>()); }      // Plot.cs
+        if (Opt(a, "wade", "") != "") Wade.Begin(view);
         if (Opt(a, "feet", "") == "2") Feet.BeginWet(view.Land); else if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view); if (Opt(a, "huddle", "") != "") Huddle.Begin(Opt(a, "huddle", "") == "2");
         if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
@@ -89,6 +90,7 @@ static class Play
                 var may = view.Sites.List.FindAll(b => Construction.MoveRefusal(b) == ""); if (may.Count > 0) { var b = may[dice.Next(may.Count)]; for (int q = 0; q < 200; q++) { int i = b.I + dice.Next(-9, 10), j = b.J + dice.Next(-9, 10); if (view.Land.Inb(i, j) && view.Land.Inb(i + 1, j + 1) && view.Sites.MoveCheck(b, i, j) == "") { if (view.Sites.Move(b, i, j) != null) moved++; break; } } }
             }
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
+            Wade.Look(dt);
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Opt(a, "blow", "") is string blown && blown.Contains(",") && k % 24 == 0) { double blowX = Num(blown.Split(',')[0]), blowZ = Num(blown.Split(',')[1]); view.Bubbles.Blow(blowX, view.Land.StandY(blowX, blowZ) + .3, blowZ); }      // blow=X,Z: soap bubbles there
             if (Sit(view, rig, Opt(a, "sit", ""), k)) { n = k + 1; break; }
@@ -197,6 +199,7 @@ static class Play
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}; coarse copies {Distant.Spent.TotalMilliseconds:f0} ms for {Distant.Made} models");
         foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame{(l.heavy > 0 ? $", over 16 KB in {l.heavy} of {n}" : "")}");
         if (Opt(a, "strolls", "") != "") { Strolls(view, rig, (float)Num(Opt(a, "strolls", "20"))); }      // strolls=SECONDS (step U875): a walk of so long beside each of twenty residents: how far, how high the camera is, how fast it goes and turns, how often something is in its way
+        if (Wade.On) Wade.Tell();
         if (Huddle.On) Huddle.Tell();
         if (Opt(a, "crowds", "") != "")      // crowds=1 (step U861): how many idle residents share a cell, and stand among the flowers of a decoration
         {

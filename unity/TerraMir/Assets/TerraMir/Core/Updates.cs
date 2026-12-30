@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1176, "@people", "Сухие ноги", "Тележка с мороженым у моря повёрнута к суше, скамейки смотрят на волны, и никто больше не стоит в прибое."),
             New(1175, "@dusk", "Большой салют", "Над ратушей на празднике расцветают ивы, кольца и пальмы. К дому, который отрезала вода, можно насыпать подход."),
             New(1174, "@sun", "Огонь на углях", "Костёр у ратуши горит от углей и сыплет искрами. Уху варят и лодки смолят на открытом берегу."),
             New(1173, "@camera", "Снимки как на память", "Блокнот снимает зверей и жителей вблизи и с лица, вдвое чётче. Игра больше не замирает при снимке."),

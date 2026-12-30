@@ -82,6 +82,27 @@ namespace TerraMir.Core
         // Math.round(hash(i + 5, j + 9) * 4): JS rounds halves up, C#'s Math.Round would round them to even
         public static double QuarterTurns(int i, int j) => Math.Floor(TerraMath.Hash(i + 5, j + 9) * 4 + .5);
 
+        // Step U1176: which way a decoration stands that nobody has turned. The page leaves it to chance, and so the ice-cream cart sold to people who stood in the sea, and the telescope looked at a cliff.
+        // Now a chance that puts the water before it or behind it, where those who use it stand, or a wall of earth before it, gives way to the next quarter turn that does not; a bench, a rocking chair
+        // and a telescope at the shore look out to sea.
+        const int BENCH = 12, ROCKER = 50, TELESCOPE = 67;
+        public static int Quarter(LandShape land, int c, int t)
+        {
+            int way = (int)QuarterTurns(c % land.W, c / land.W), least = int.MaxValue, best = way; if (land.ArtRevision < 455 || !CanTurn(t)) return way; bool sea = t == BENCH || t == ROCKER || t == TELESCOPE;
+            for (int q = 0; q < 4; q++)
+            {
+                int w = (way + q) % 4, before = Lies(land, c, w), behind = Lies(land, c, w + 2), bad = sea ? (before < 0 ? -4 : 0) + (behind < 0 ? 5 : 0) + (before > 1 ? 1 : 0) : (before < 0 ? 4 : 0) + (behind < 0 ? 3 : 0) + (before > 1 ? 1 : 0);
+                if (bad < least) { least = bad; best = q == 0 ? way : w; }
+            }
+            return best;
+        }
+        // the cell beside it that way (0: +z, 1: +x, 2, 3): -1 water, else how much higher it lies
+        static int Lies(LandShape land, int c, int way)
+        {
+            way %= 4; int i = c % land.W + (way == 1 ? 1 : way == 3 ? -1 : 0), j = c / land.W + (way == 0 ? 1 : way == 2 ? -1 : 0); if (!land.Inb(i, j)) return -1; int n = land.Idx(i, j);
+            return land.Heights[n] < 2 && land.BridgeAt[n] == 0 ? -1 : Math.Max(0, land.Heights[n] - land.Heights[c]);
+        }
+
         // decRot(c): the shore ones face the water, the easel stands at .45, the rest a quarter turn by the cell's hash
         public double Rot(int c)
         {
@@ -160,7 +181,7 @@ namespace TerraMir.Core
         }
 
         // dragShow's turn: the shore ones face the water, the rest a quarter turn by the cell's hash
-        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : Statues.Is(LiftedT) || Souvenirs.Is(LiftedT) ? 0 : QuarterTurns(c % land.W, c / land.W)) * Math.PI / 2;
+        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : Statues.Is(LiftedT) || Souvenirs.Is(LiftedT) ? 0 : Quarter(land, c, LiftedT)) * Math.PI / 2;
 
         // Step U862: a decoration stands turned as its cell has it, by chance; here the player turns it, a quarter at a time. It stays so when it is moved, and the next one put down after «Поставить ещё»
         // stands the same way. What lies on the shore looks at the water, a fence goes to its neighbours.

@@ -73,7 +73,7 @@ namespace TerraMir.Core
             return spots;
         }
 
-        bool Free(int c) => land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Thorny(c) && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c);
+        bool Free(int c) => land.Bld[c] == 0 && land.Obj[c] == 0 && !land.Drowned(c) && !land.Thorny(c) && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c);
 
         bool Go(Folk.Person f, Building b, int most, string words)
         {
@@ -94,7 +94,7 @@ namespace TerraMir.Core
             foreach (var f in folk.People)
             {
                 var home = f.Role == null && f.State == "idle" ? Home(f) : null; if (home == null || !home.Done) continue;
-                var L = Spots(home); while (L.Count > 0) { int k = rnd.Next(L.Count), c = L[k]; L.RemoveAt(k); if (hall >= 0 && !folk.Reaches(hall, c)) continue; f.X = c % land.W + .5 + f.OX; f.Z = c / land.W + .5 + f.OZ; n++; break; }
+                var L = Spots(home); while (L.Count > 0) { int k = rnd.Next(L.Count), c = L[k]; L.RemoveAt(k); if (hall >= 0 && !folk.Reaches(hall, c)) continue; folk.Foothold(f, c, out f.X, out f.Z); n++; break; }
             }
             if (Folk.Many) Spread(); return n;
         }
@@ -106,8 +106,8 @@ namespace TerraMir.Core
             var taken = new HashSet<int>(); int moved = 0; foreach (var f in folk.People) if (f.State != "idle") taken.Add(folk.CellOf(f));
             foreach (var f in folk.People)
             {
-                if (f.State != "idle") continue; int from = folk.CellOf(f), to = Near(from, taken); if (to < 0) continue; taken.Add(to); if (to == from) continue;
-                f.X = to % land.W + .5 + f.OX; f.Z = to / land.W + .5 + f.OZ; moved++;
+                if (f.State != "idle") continue; int from = folk.CellOf(f), to = Near(from, taken); if (to < 0) continue; taken.Add(to); if (to == from) { if (land.Drowned(f.X, f.Z)) folk.Foothold(f, to, out f.X, out f.Z); continue; }
+                folk.Foothold(f, to, out f.X, out f.Z); moved++;
             }
             return moved;
         }
