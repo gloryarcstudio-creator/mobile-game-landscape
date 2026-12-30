@@ -15,7 +15,8 @@ float Aside(float3 at)
 {
     float3 way = _LeafSight.xyz - _WorldSpaceCameraPos, to = at - _WorldSpaceCameraPos; float part = dot(to, way) / max(.01, dot(way, way)), off = length(to - way * part) / _LeafSight.w;
     float kept = max(smoothstep(.75, 1.25, off / max(.3, min(1, part))), smoothstep(-.36, -.10, (part - 1.) * length(way) / _LeafSight.w));
-    return kept;
+    // step U1141: in a thicket of firs the boughs hung right before the lens, as wide as the picture, and were a blue haze of dots over all of it. What is nearer than an arm goes, whichever side it is on
+    return kept * smoothstep(.30, .85, length(to));
 }
 float Beside(float3 at) { return Aside(at) - Dots(at); }
 

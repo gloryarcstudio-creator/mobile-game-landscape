@@ -110,6 +110,24 @@ namespace TerraMir.Tests
     // Step U1062: the town hall, the store, the bank at the port and the houses of the lumberjacks, gatherers and fishers, on their models (village455.bytes)
     public class WorkplacesTests
     {
+        // step U1141 (Core/Planks): painted boards are of wood too
+        [Test]
+        public void FibresShowThroughThePaint()
+        {
+            foreach (var c in new[] { new[] { .04, .30, .31 }, new[] { .75, .09, .05 }, new[] { .85, .66, .10 } }) Assert.IsTrue(Planks.Painted(c), string.Join(" ", c)); foreach (var c in new[] { new[] { .30, .16, .07 }, new[] { .05, .048, .054 }, new[] { .30, .29, .27 }, new[] { .80, .735, .61 } }) Assert.IsFalse(Planks.Painted(c), "bare wood, iron, stone, marble " + string.Join(" ", c));
+            foreach (string key in new[] { "bld_house_v0", "bld_house2_v1", "bld_house_forest1_v2" })
+            {
+                var h = CottagesTests.Load(k => k == key ? k : null)[key]; var pos = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Planks.Listen(); Cottages.Make(key, h.P, h.C, new List<int>(), pos, new List<double>(), col, tri); var coat = Planks.Grain(pos, 1); Assert.IsNotNull(coat, key);
+                var kind = new int[pos.Count / 3]; var u = new double[kind.Length]; var v = new double[kind.Length]; for (int k = 0; k < coat.At.Count; k++) { int at = coat.At[k]; kind[at] = coat.Pale[k] ? 2 : 1; u[at] = coat.U[k]; v[at] = coat.V[k]; }
+                int paint = kind.Count(k => k == 2), wood = kind.Count(k => k == 1), white = 0; Assert.Greater(paint, 800, key); Assert.Greater(wood, 300, key + ": the porch"); for (int k = 0; k < kind.Length; k++) if (kind[k] == 2 && col[k * 3 + 2] > .45 && col[k * 3] > .8) white++; Assert.Greater(white, 100, key + ": the trims");
+                for (int t = 0; t < tri.Count; t += 3)
+                {
+                    int a = tri[t], b = tri[t + 1], c = tri[t + 2]; Assert.IsTrue(kind[a] == kind[b] && kind[a] == kind[c], key + ": a face is of one stuff"); if (kind[a] == 0) continue;
+                    foreach (var (p, q) in new[] { (a, b), (b, c), (c, a) }) { double x = pos[p * 3] - pos[q * 3], y = pos[p * 3 + 1] - pos[q * 3 + 1], z = pos[p * 3 + 2] - pos[q * 3 + 2]; Assert.LessOrEqual(Math.Abs(u[p] - u[q]) * Cladding.STUFF[Cladding.BOARDS].Size, Math.Sqrt(x * x + y * y + z * z) * 1.05 + 1e-6, key + ": the grain is not drawn together"); Assert.LessOrEqual(Math.Abs(v[p] - v[q]), .2, key + ": it stays on its plank"); }
+                }
+            }
+        }
+
         static readonly string[] KEYS = { "bld_hall", "bld_lumber", "bld_lumber2", "bld_gather", "bld_gather2", "bld_fisher", "bld_fisher2", "bld_store", "bld_store2", "bld_portbank", "bld_teahouse", "bld_teahouse2" };
         static Dictionary<string, CottagesTests.House> all; static CottagesTests.House Of(string key) => (all ??= CottagesTests.Load(k => k == "hall" ? "bld_hall" : Workplaces.Kind(k) != null ? k : null))[key];
         // how many corners of its new parts have this colour (linear), within reach

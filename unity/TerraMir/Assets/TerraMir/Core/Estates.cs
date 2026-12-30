@@ -13,7 +13,8 @@ namespace TerraMir.Core
         // a plain block with twelve triangles, for what stands in long rows
         static void Tooth(Sculpt m, double[] o, double hx, double hy, double hz, double[] c)
         {
-            for (int a = 0; a < 3; a++) for (int s = -1; s <= 1; s += 2) { var h = C(hx, hy, hz); int u = (a + 1) % 3, v = (a + 2) % 3, f = m.Count; var n = new double[3]; n[a] = s; for (int k = 0; k < 4; k++) { var p = new[] { o[0], o[1], o[2] }; p[a] += s * h[a]; p[u] += (k == 1 || k == 2 ? 1 : -1) * h[u]; p[v] += (k > 1 ? 1 : -1) * h[v]; m.Corner(p, n, c, a == 1 ? s > 0 ? 1.06 : .66 : .96); } m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); }
+            int from = m.Count; for (int a = 0; a < 3; a++) for (int s = -1; s <= 1; s += 2) { var h = C(hx, hy, hz); int u = (a + 1) % 3, v = (a + 2) % 3, f = m.Count; var n = new double[3]; n[a] = s; for (int k = 0; k < 4; k++) { var p = new[] { o[0], o[1], o[2] }; p[a] += s * h[a]; p[u] += (k == 1 || k == 2 ? 1 : -1) * h[u]; p[v] += (k > 1 ? 1 : -1) * h[v]; m.Corner(p, n, c, a == 1 ? s > 0 ? 1.06 : .66 : .96); } m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); }
+            Planks.Box(m, from, o, C(hx, hy, hz), c);      // step U1141
         }
         // a gable of plaster between the wall's top and the roof, with a round window in it (r: how large; 0: none)
         static void Plastered(Sculpt m, Roofing r, int end, double foot, int rgb, double window, int seed)

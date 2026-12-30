@@ -157,27 +157,29 @@ namespace TerraMir
         static void Restock(Sheet m, string type)
         {
             var v = m.vertices; var col = m.colors; var old = m.triangles; var p = new float[old.Length * 3]; var c = new float[old.Length * 3]; for (int k = 0; k < old.Length; k++) { int a = old[k]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; c[k * 3] = col[a].r; c[k * 3 + 1] = col[a].g; c[k * 3 + 2] = col[a].b; }
-            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); if (!Cottages.Is(type)) Posts.Note(type, p, c); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); var veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); if (!some) return; b.Veins = veins; Edged(b, type); rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
+            var rest = new List<int>(); var b = new Bushes(); Leafage.Listen(); Hamlets.Listen(); Planks.Listen(); if (!Cottages.Is(type)) Posts.Note(type, p, c); bool some = Cottages.Is(type); if (some) Cottages.Make(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); else some = Fittings.Strip(type, p, c, rest, b.Pos, b.Nor, b.Col, b.Tri); var veins = Leafage.Refine(b.Pos, b.Nor, b.Col, b.Tri, b.Green); b.Grain = Planks.Grain(b.Pos, 1); if (!some) return; b.Veins = veins; Edged(b, type); rest.Sort(); var tri = new List<int>(rest.Count + b.Tri.Count); foreach (int k in rest) tri.Add(old[k]);
             var at = new List<Vector3>(v); var nr = new List<Vector3>(m.normals); var paint = new List<Color>(col); var uv = new List<Vector2>(m.uv); int first = at.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { at.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); paint.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], Festivities.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) || HutWindows.Lit(b.Col[k], b.Col[k + 1], b.Col[k + 2]) ? 0 : 1)); uv.Add(Vector2.zero); }   // alpha 0: lit in the evening
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
             foreach (var (corner, u, w) in Hamlets.Laid(b.Pos)) uv[first + corner] = new Vector2((float)u, (float)w);      // step U1064: straw
+            List<Vector4> wood = null; if (b.Grain != null) { wood = new List<Vector4>(at.Count); for (int k = 0; k < at.Count; k++) wood.Add(Vector4.zero); for (int k = 0; k < b.Grain.At.Count; k++) wood[first + b.Grain.At[k]] = new Vector4((float)b.Grain.U[k], (float)b.Grain.V[k], 0, b.Grain.Pale[k] ? (float)Planks.VEIL : .6f); }      // step U1141
             float rise = (float)Festivities.Rise(type); if (rise > 0) { for (int k = 0; k < at.Count; k++) at[k] += new Vector3(0, rise, 0); b.Green.Lift(rise); }      // step U789
-            m.Clear(); m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(uv); m.SetTriangles(tri); m.Grow(b.Green);
+            m.Clear(); m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(uv); if (wood != null) m.SetOn(wood); m.SetTriangles(tri); m.Grow(b.Green);
         }
         // step U1039 (Core/Joinery): curtains in the windows of the island's own houses; an alpha of .6 lets some of the evening's light through them, .1 (the gleam) nearly all; glass itself has 0
         static void Veil(Sheet m)
         {
             var p = Soup(m, out var glass, out _); var lit = new List<float>(); for (int t = 0; t < glass.Length; t++) if (glass[t]) for (int q = 0; q < 9; q++) lit.Add(p[t * 9 + q]); if (lit.Count == 0) return; var b = new Bushes(); var s = new Sculpt(b.Pos, b.Nor, b.Col, b.Tri); int seed = 0; foreach (var pane in OwnHouse.Glass(lit.ToArray())) if (Joinery.Glazed(pane)) Joinery.Veil(s, pane, seed++); if (b.Tri.Count == 0) return;
-            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); if (uv.Count != v.Count) return; var tri = new List<int>(m.triangles); int first = v.Count;
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); if (uv.Count != v.Count) return; var tri = new List<int>(m.triangles); int first = v.Count; var on = new List<Vector4>(); m.GetOn(on);
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], b.Col[k + 2] > b.Col[k] * 2 ? .1f : .6f)); uv.Add(Vector2.zero); }
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }
-            m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetTriangles(tri);
+            m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); Grown(m, on); m.SetTriangles(tri);
         }
+        static void Grown(Sheet m, List<Vector4> on) { if (on.Count == 0) return; while (on.Count < m.vertexCount) on.Add(Vector4.zero); m.SetOn(on); }      // step U1141: what is new has no grain
         // step U880 (Core/Backs): windows on the walls that have none
         void Reglaze(Sheet m, string name)
         {
-            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var tri = new List<int>(m.triangles); int n = tri.Count; if (uv.Count != v.Count) return; var p = Soup(m, out var glass, out var corner);
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var tri = new List<int>(m.triangles); int n = tri.Count; if (uv.Count != v.Count) return; var p = Soup(m, out var glass, out var corner); var on = new List<Vector4>(); m.GetOn(on);
             string from = Backs.Lender(name); Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { var its = lender; if (its == null) return; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
             foreach (var w in Backs.Find(p, glass, window, from != null))
             {
@@ -189,7 +191,7 @@ namespace TerraMir
                 }
                 for (int k = first; k < tri.Count; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]);
             }
-            if (tri.Count == n) return; m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetTriangles(tri);
+            if (tri.Count == n) return; m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); Grown(m, on); m.SetTriangles(tri);
         }
         // the corners of a model in the page's space, z mirrored and each triangle turned back; which of its vertices each is; which triangles are glass
         static float[] Soup(Sheet m, out bool[] glass, out int[] corner)
@@ -215,7 +217,8 @@ namespace TerraMir
             var tri = new List<int>(m.triangles); int first = v.Count;
             for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], 0)); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (sway == null ? 0 : (float)sway(type, b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])))); }
             void Wear(Barks.Coat coat, int stuff, int pale) { if (coat != null) for (int k = 0; k < coat.At.Count; k++) { int at = first + coat.At[k], what = coat.Pale[k] ? pale : stuff; var q = Cladding.STUFF[what]; uv[at] = new Vector2((float)coat.U[k], (float)coat.V[k]); on[at] = new Vector4(q.Col, q.Row, what, on[at].w); var paint = col[at]; paint.a = (float)q.Strength; col[at] = paint; } }
-            Wear(b.Grain, Cladding.BOARDS, Cladding.BOARDS); Wear(b.Coat, Cladding.BARK, Cladding.BIRCH); Wear(b.Veins, Cladding.LEAF, Cladding.LEAVES);   // steps U1023, U1007, U1021
+            Wear(b.Grain, Cladding.BOARDS, Cladding.BOARDS); if (b.Grain != null) for (int k = 0; k < b.Grain.At.Count; k++) if (b.Grain.Pale[k]) { int at = first + b.Grain.At[k]; var paint = col[at]; paint.a = (float)Planks.VEIL; col[at] = paint; var tile = on[at]; tile.z = Cladding.NONE; on[at] = tile; }      // step U1141: under paint
+            Wear(b.Coat, Cladding.BARK, Cladding.BIRCH); Wear(b.Veins, Cladding.LEAF, Cladding.LEAVES);   // steps U1023, U1007, U1021
             for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }      // the space is mirrored
             m.Clear(); m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(uv); m.SetOn(on); m.SetTriangles(tri); m.Grow(b.Green); if (b.Sod != null) m.Turf(b.Sod);
         }

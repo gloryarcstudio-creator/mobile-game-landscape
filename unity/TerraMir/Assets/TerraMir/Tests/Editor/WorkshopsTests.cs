@@ -57,6 +57,14 @@ namespace TerraMir.Tests
             Assert.Greater(roof, 3000); Assert.Greater(other, 3000);
         }
 
+        // step U1141: a log in its place marked all that stood before it as bark, the stones of the sawmill's footing too
+        static Barks.Coat Fibre(string type)
+        {
+            var old = ALL.FirstOrDefault(q => q.name == type); var s = new Shape(); var pos = (float[])old.pos.Clone(); Hips.Straighten(type, pos); Planks.Listen(); Assert.IsTrue(Fittings.Strip(type, pos, old.col, s.Rest, s.P, s.N, s.C, s.T), type); return Planks.Grain(s.P, 1);
+        }
+        [TestCase("bld_sawmill")] [TestCase("bld_bakery")] [TestCase("bld_weaver")]
+        public void EveryCornerHasOneGrain(string type) { var coat = Fibre(type); Assert.Greater(coat.At.Count, 1000); Assert.AreEqual(coat.At.Count, coat.At.Distinct().Count()); }
+
         // doors and windows are found on the walls as before, and no timber lies across them
         [TestCase("bld_weaver", 3)] [TestCase("bld_bakery", 1)] [TestCase("bld_carpenter", 3)] [TestCase("bld_sawmill", 2)] [TestCase("bld_tools", 2)] [TestCase("bld_museum", 2)] [TestCase("garden", 4)]
         public void NoTimberCrossesADoorOrAWindow(string type, int windows)
