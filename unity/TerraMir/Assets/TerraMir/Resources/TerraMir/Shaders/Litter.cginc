@@ -5,7 +5,7 @@
 // one leaf in a cell at most (dense: cells to a step), in so many of them; pixel: how wide a dot of the screen is there
 float3 Leaves(float3 ground,float2 uv,float many,float pixel,float dense)
 {
- float2 q=uv*dense, id=floor(q); float4 luck=Luck(id+dense*3.7); if(luck.w>many) return ground;
+ float2 q=uv*dense, id=floor(q); float4 luck=Luck(id+floor(dense*37.)); if(luck.w>many) return ground;
  float turn=luck.z*6.2832, co=cos(turn), si=sin(turn); float2 o=(q-id-.5-(luck.xy-.5)*.42)/dense; o=float2(o.x*co+o.y*si,o.y*co-o.x*si);
  float across=.62+.38*frac(luck.z*7.3), half_=.29/dense, l=o.x/half_, rim=across*.46*(1.-l*l)*(1.-.30*l), off=rim-abs(o.y)/half_, soft=max(pixel/half_*.9,.05), leaf=smoothstep(-soft*.5,soft*.5,off)*step(abs(l),1.);
  float pick=frac(luck.w*37.); float3 own=pick<.45 ? float3(.250,.125,.045) : pick<.75 ? float3(.430,.270,.055) : pick<.94 ? float3(.150,.250,.040) : float3(.66,.13,.30);

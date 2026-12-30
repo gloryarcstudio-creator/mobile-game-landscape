@@ -250,6 +250,19 @@ namespace TerraMir.Tests
             for (int k = 0; k < TONES.Length; k++) CollectionAssert.AreEqual(TONES[k], tones[k], "sound " + k);
         }
 
+        double Nearest()
+        {
+            double least = 9; for (int q = 0; q < 700; q++) { Step(90 + q * .05); if (q == 200) hh.Turn(); if (hh.Init) foreach (var a in hh.A) foreach (var b in hh.A) if (a != b) least = System.Math.Min(least, TerraMath.JsHypot(a.X - b.X, a.Z - b.Z)); }
+            return least;
+        }
+
+        // step U1138: on the page a shark is .82 long and the next one .33 behind it, so each swam in the one before
+        [Test]
+        public void TheSchoolLeavesRoomForEachShark()
+        {
+            Assert.AreEqual(1.0, hh.Spread, "the page's school"); hh.Spread = 2.6; Assert.Greater(Nearest(), .68, "a shark's length apart"); Assert.LessOrEqual(HammerheadSharks.N * .3 * hh.Spread, 6.2832, "the last does not run into the first");
+        }
+
         [Test]
         public void TheSharksStayInDeepOpenSeaAndNeedTheAtoll()
         {

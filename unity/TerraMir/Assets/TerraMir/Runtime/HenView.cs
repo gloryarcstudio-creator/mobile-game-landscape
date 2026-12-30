@@ -2259,6 +2259,18 @@ namespace TerraMir
             return m;
         }
 
+        // step U1138: animals of one scene that are drawn by their matrices alone keep out of one another too (Core/Berths). Each is a bar so long and so thick for a model of size 1, along its model's z; most: no further aside than this. One that flies needs no room
+        Berths puffinRoom;
+        void Give(ref Berths room, Matrix4x4[] m, int n, float length, float thick, float most)
+        {
+            if (View.Land.ArtRevision < 455 || n < 1) return; room ??= new Berths(View.Land, 24, length, thick, false, most) { Seen = true };
+            for (int k = 0; k < n; k++)
+            {
+                var q = m[k]; Vector3 way = q.GetColumn(2); double x = q.m03, z = -q.m23; bool down = q.m13 < View.Land.Underfoot(x, z) + .12; double up = room.At(k, ref x, ref z, System.Math.Atan2(way.x, -way.z), down, false, way.magnitude); q.m03 = (float)x; q.m23 = -(float)z; q.m13 += (float)up; m[k] = q;
+            }
+            room.Part(Mathf.Min(Time.deltaTime, .1f));
+        }
+
         // updatePuffin267's drawing (pfnD0, YXZ; z mirrored: pitch and the turn the other way): each bird at its size, its wings at
         // (0, .072, 0) on it, the second mirrored, turned about y; the fish in the beak on the bird; the burrows at their size. The
         // birds cast shadows; the rest don't, as in the prototype
@@ -2279,8 +2291,8 @@ namespace TerraMir
                 var a = pf.BodyAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
                 bodies[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]);
-                Draws.One(pfnMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
+            Give(ref puffinRoom, bodies, pf.NBodies, .115f, .070f, .22f); for (int k = 0; k < pf.NBodies; k++) Draws.One(pfnMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < pf.NWings; k++)
             {
                 var root = bodies[pf.WingOf[k]] * Matrix4x4.Translate(new Vector3(0, .072f, 0));

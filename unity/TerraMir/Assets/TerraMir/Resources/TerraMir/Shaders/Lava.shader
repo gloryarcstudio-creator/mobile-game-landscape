@@ -25,7 +25,8 @@ Shader "TerraMir/Lava"
         struct Input { float2 uv_MainTex; };
         sampler2D _MainTex;
 
-        float2 dice(float2 p) { float3 q = frac(p.xyx * float3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return frac((q.xx + q.yz) * q.zy); }
+        #include "Luck.cginc"
+        float2 dice(float2 p) { return Luck(p).xy; }
         float noise(float2 p)
         {
             float2 i = floor(p), f = p - i; f = f * f * (3 - 2 * f);

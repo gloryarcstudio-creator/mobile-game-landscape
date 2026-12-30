@@ -387,6 +387,15 @@ namespace TerraMir.Tests
             for (int k = 0; k < TONES.Length; k++) CollectionAssert.AreEqual(TONES[k], tones[k], "sound " + k);
         }
 
+        // step U1138: a whale is longer than the page's gap to the next one
+        [Test]
+        public void TheWhalesLeaveRoomForOneAnother()
+        {
+            Assert.AreEqual(1.0, gr.Spread, "the page's pod"); gr.Spread = 1.8; double least = 9;
+            for (int q = 0; q < 900; q++) { Step(90 + q * .05); if (gr.Init) for (int i = 0; i < gr.A.Count; i++) for (int j = i + 1; j < gr.A.Count; j++) least = System.Math.Min(least, TerraMath.JsHypot(gr.A[i].X - gr.A[j].X, gr.A[i].Z - gr.A[j].Z)); }
+            Assert.That(least, Is.InRange(1.0, 3.0));
+        }
+
         [Test]
         public void TheWhalesKeepToTheOpenSea()
         {

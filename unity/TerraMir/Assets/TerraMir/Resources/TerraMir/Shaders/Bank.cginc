@@ -8,7 +8,7 @@ float Cobbles(float3 q,float many,out float3 to,out float4 own)
  float3 base=floor(q-.5); float best=9.; to=float3(0.,1.,0.); own=.5;
  for(int k=0;k<8;k++)
  {
-  float3 o=base+float3(k%2,(k/2)%2,k/4); float4 luck=Luck(o.xz+o.y*float2(17.3,41.7)); if(frac(luck.x*7.31+luck.w*3.17)>many) continue;
+  float3 o=base+float3(k%2,(k/2)%2,k/4); float4 luck=Flake(o); if(frac(luck.x*7.31+luck.w*3.17)>many) continue;
   float3 r=q-o-.5-(luck.xyz-.5)*.52; float d=length(r)/(.15+.31*luck.w*luck.w); if(d<best) { best=d; to=r; own=luck; }
  }
  return best;

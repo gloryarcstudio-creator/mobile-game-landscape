@@ -41,6 +41,7 @@ namespace TerraMir.Core
         // drawn while Shown: NShark sharks at SharkAt [x, y, z, turn about y, size], each tail on its shark moved .25 back and turned
         // TailAt[k] about y; NRing rings at RingAt [x, y, z, size, size y], see-through
         public bool Shown;
+        public double Spread = 1;                   // step U1138: how much further apart they swim round their circle than on the page, where one swam in another
         public int NShark, NRing;
         public readonly double[][] SharkAt = new double[N][], RingAt = new double[NR][];
         public readonly double[] TailAt = new double[N];
@@ -113,7 +114,7 @@ namespace TerraMir.Core
             X = best[0]; Z = best[1]; Dep = best[2]; Ml = best[3]; Th = 0; W = .22; Dir = 1;
             A = new List<Shark>();
             for (int q = 0; q < N; q++) A.Add(new Shark { Q = q, Da = -q * .3, Dr = (q % 3 - 1) * .2, Dy = q % 2 == 1 ? -.17 : -.08, Ph = q * 1.3, Wt = Rand() * .5 });
-            foreach (var s in A) { double a = Th + s.Da, r = 1.1 + s.Dr; s.X = X + Math.Cos(a) * r; s.Z = Z + Math.Sin(a) * r; s.H = a + 1.571; }
+            foreach (var s in A) { double a = Th + s.Da * Spread, r = 1.1 + s.Dr; s.X = X + Math.Cos(a) * r; s.Z = Z + Math.Sin(a) * r; s.H = a + 1.571; }
             R = new List<Ring>(); Turning = false; T = 12; Init = true;
             return true;
         }
@@ -159,7 +160,7 @@ namespace TerraMir.Core
                 if (Math.Floor(Math.Abs(Th) / 6.283) > Math.Floor(Math.Abs(th0) / 6.283)) Laps++;
                 foreach (var s in A)
                 {
-                    double a = Th + s.Da, r = 1.1 + s.Dr + .05 * Math.Sin(tt * .4 + s.Ph), nx = X + Math.Cos(a) * r, nz = Z + Math.Sin(a) * r, vx = nx - s.X, vz = nz - s.Z;
+                    double a = Th + s.Da * Spread, r = 1.1 + s.Dr + .05 * Math.Sin(tt * .4 + s.Ph), nx = X + Math.Cos(a) * r, nz = Z + Math.Sin(a) * r, vx = nx - s.X, vz = nz - s.Z;
                     s.X = nx; s.Z = nz; s.Y = W0 + s.Dy + .008 * Math.Sin(tt * 1.5 + s.Ph);
                     double want = W >= 0 ? a + 1.571 : a - 1.571, dh = want - s.H; dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh)); s.H += Math.Max(-1.6 * d, Math.Min(1.6 * d, dh));
                     if (s.Dy > -.12 && TerraMath.JsHypot(vx, vz) > .002 && (s.Wt -= d) <= 0)

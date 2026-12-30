@@ -6,12 +6,13 @@ namespace TerraMir.Core
 {
     public static class Crags
     {
-        static double Frac(double v) => v - Math.Floor(v);
-        // the shader's Luck: four numbers from 0 to 1 that belong to a square
+        // the shader's Luck (Luck.cginc): four numbers from 0 to 1 that belong to a square
+        static readonly double[] FAR = { 0, 67, 139, 211 };
         static void Luck(double x, double y, double[] r)
         {
-            double a = Frac(x * .1031), b = Frac(y * .1030), c = Frac(x * .0973), d = Frac(y * .1099), plus = a * (d + 33.33) + b * (c + 33.33) + c * (a + 33.33) + d * (b + 33.33); a += plus; b += plus; c += plus; d += plus;
-            r[0] = Frac((a + b) * c); r[1] = Frac((a + c) * b); r[2] = Frac((b + c) * d); r[3] = Frac((c + d) * a);
+            double Perm(double v) { v = (v * 34 + 1) * v; return v - 289 * Math.Floor(v / 289); }
+            double row = Perm(x - 289 * Math.Floor(x / 289)) + y - 289 * Math.Floor(y / 289);
+            for (int k = 0; k < 4; k++) r[k] = (Perm(Perm(row + k) + FAR[k]) + .5) / 289;
         }
 
         // how far a place of the world lies from the nearest slab: above 0 it is turf, below stone; rock: how much of a crag the land is there, 0 to 1

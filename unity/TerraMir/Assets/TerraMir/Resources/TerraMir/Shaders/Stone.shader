@@ -19,7 +19,8 @@ Shader "TerraMir/Stone"
         #include "ThreeLambert.cginc"
         #include "Cinder.cginc"
         sampler2D _MainTex, _Biomes;
-        float4 _MapScale; float _Grey;
+        float4 _MapScale; float _Grey, _GroundFine;
+        #include "Chisel.cginc"
         struct Input { float4 color : COLOR; float3 worldPos; float3 worldNormal; };
         void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); }
         void surf(Input i, inout SurfaceOutput o)
@@ -29,6 +30,7 @@ Shader "TerraMir/Stone"
             float snow = smoothstep(.3, .8, zones.b), rock = saturate(zones.g + zones.b), meadow = saturate(1 - zones.g - zones.b - zones.a);
             float3 w = pow(abs(n), 4); w /= max(.0001, w.x + w.y + w.z);
             float3 mineral = tex2D(_MainTex, p.zy * .52).rgb * w.x + tex2D(_MainTex, p.xz * .52 + .37).rgb * w.y + tex2D(_MainTex, p.xy * .52).rgb * w.z;
+            float3 bend = float3(sin(p.y * 9.1 + p.x * 6.3), sin(p.x * 7.7 + p.z * 5.9), sin(p.z * 8.3 - p.y * 5.1)) * .16; mineral *= Chisel(p, bend, min(length(ddx(p)), length(ddy(p))));      // step U1138
             float light = dot(mineral, float3(.3, .5, .2));
             // step U1126: the banks between the meadows are of earth with grey stones in it, and what lies on the meadows is of that stone; in the dry lands it stays as red as the rock there
             float3 local = lerp(mineral, light * float3(1.13, 1.02, .87), saturate(meadow * 1.4) * .80);

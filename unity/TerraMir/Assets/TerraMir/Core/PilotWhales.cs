@@ -49,6 +49,7 @@ namespace TerraMir.Core
         // drawn while Shown: NWhale whales at the three.js matrices M[k * 3 + part] (16 numbers, column by column) of the body, the
         // dorsal fin and the tail; NSplash splashes at SplashAt [x, y, z, size]; NRing rings at RingAt [x, y, z, size in x and z]
         public bool Shown;
+        public double Spread = 1;                   // step U1138: how much further apart they swim round their circle than on the page
         public int NWhale, NSplash, NRing;
         public readonly double[][] M = new double[N * 3][], SplashAt = new double[NS][], RingAt = new double[NR][];
         readonly double[] m = new double[16], x4 = new double[16];
@@ -201,7 +202,7 @@ namespace TerraMir.Core
                 if ((Bt -= d) <= 0) Breach();
                 foreach (var w in A)
                 {
-                    double a = Th + w.Da, r = 2 + w.Dr;
+                    double a = Th + w.Da * Spread, r = 2 + w.Dr;
                     w.X = X + Math.Cos(a) * r; w.Z = Z + Math.Sin(a) * r; w.H = a + 1.571; w.Tb += d * (w.St == Doing.Breach ? 2 : 4.5);
                     if (w.St == Doing.Breach)
                     {
