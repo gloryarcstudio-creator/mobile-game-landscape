@@ -174,6 +174,12 @@ static class Play
         if (Opt(a, "tarns", "") != "") Tarns.Watch(view, rig, (float)Num(Opt(a, "tarns", "40")), (int)Num(Opt(a, "only", "0")), Opt(a, "brine", "") == "1", d => Step(d));      // Tarns.cs
         if (Opt(a, "climes", "") != "") Climes.Watch(view, rig, (float)Num(Opt(a, "climes", "20")), (int)Num(Opt(a, "only", "0")), d => Step(d));      // Climes.cs
         if (Opt(a, "rocks", "") != "") Rocks.Tell(view);
+        if (Opt(a, "hills", "") != "")      // hills=1 (step U1169): the hilltops where the wolf may howl, and how many places of the map it finds one from
+        {
+            var w = view.HillWolf; var L = view.Land; var beside = typeof(HillWolf).GetMethod("NearB", ALL); var tops = new List<int>(); int low = 0, close = 0; for (int c = 0; c < L.W * L.H; c++) { int i = c % L.W, j = c / L.W, h = L.Heights[c]; if (h < 2 || L.Obj[c] != 0 || L.Bld[c] != 0 || L.Path[c] != 0 || L.StairCell[c] != 0 || L.BridgeAt[c] != 0 || view.Lands.Hidden(c)) continue; bool top = true; for (int y = j - 1; y <= j + 1; y++) for (int x = i - 1; x <= i + 1; x++) if (L.Inb(x, y) && L.Heights[L.Idx(x, y)] > h) top = false; if (!top) continue; if ((bool)beside.Invoke(w, new object[] { c })) { close++; continue; } if (!w.Hill(i, j)) { low++; continue; } tops.Add(c); }
+            int seen = 0, asked = 0; for (int j = 4; j < L.H; j += 4) for (int i = 4; i < L.W; i += 4) { asked++; if (tops.Any(c => Math.Sqrt(Math.Pow(c % L.W + .5 - i, 2) + Math.Pow(c / L.W + .5 - j, 2)) is >= 8 and <= 20)) seen++; }
+            Console.WriteLine($"hills: {tops.Count}, near houses {close}, low or wet {low}; from {seen} of {asked} places; " + string.Join(" ", tops.Take(60).Select(c => $"{c % L.W},{c / L.W}:{L.Heights[c]}")));
+        }
         if (Opt(a, "sunk", "") != "") Sunk.Watch(view, (float)Num(Opt(a, "sunk", "300")), d => Step(d)); if (Opt(a, "trample", "") != "") Trample.Watch(view, (float)Num(Opt(a, "trample", "120")), d => Step(d));
         if (Opt(a, "beasts", "") != "") Beasts(view, rig, (float)Num(Opt(a, "beasts", "4")), (int)Num(Opt(a, "many", "40")), Opt(a, "shot", "") != "", Opt(a, "only", ""));      // beasts=SECONDS [many=N] (step U877): the same beside up to N animals, the nearest first; with shot=… the picture is beside the last one; only=KEY,KEY: these, waited for up to two minutes
         MANY = (int)Num(Opt(a, "many", "20")); if (Opt(a, "each", "") != "") WALKS = (float)Num(Opt(a, "each", ""));

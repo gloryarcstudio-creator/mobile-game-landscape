@@ -83,7 +83,7 @@ namespace TerraMir.Core
                         for (int x = i - 1; x <= i + 1; x++)
                             if (land.Inb(x, y) && land.Heights[land.Idx(x, y)] > h) { top = false; break; }
                     if (!top) continue;
-                    if (NearB(c)) continue;
+                    if (NearB(c) || land.ArtRevision >= 455 && !Hill(i, j)) continue;
                     if (Project != null)
                     {
                         var v = Project(i + .5, LandShape.LevelY(h) + .3, j + .5);
@@ -95,10 +95,16 @@ namespace TerraMir.Core
             return best;
         }
 
+        // step U1169: on Glory's island the lowest land has no neighbour higher than itself on a spit of sand either, and the wolf howled there up to its belly in the sea: a hill has a step under it and is dry all round
+        public bool Hill(int i, int j)
+        {
+            if (land.Heights[land.Idx(i, j)] < 3) return false; for (int k = 0; k < 8; k++) if (!land.DryWay(i + .5, j + .5, i + .5 + .9 * Math.Sin(k * Math.PI / 4), j + .5 + .9 * Math.Cos(k * Math.PI / 4))) return false; return true;
+        }
+
         // step U977: how far it can go from its hilltop, up to `most`, before the ground falls away under it: it came up out of the sea and went off through the air over a ledge
         double Way(double x, double z, double dx, double dz, double most)
         {
-            if (land.ArtRevision < 455) return most; double y = land.Underfoot(x, z), last = y; for (double s = .1; s <= most + 1e-9; s += .1) { double px = x + dx * s, pz = z + dz * s; int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j) || land.Heights[land.Idx(i, j)] < 2) return Math.Max(.1, s - .25); double h = land.Underfoot(px, pz); if (Math.Abs(h - last) > .20 || Math.Abs(h - y) > .75) return Math.Max(.1, s - .25); last = h; }
+            if (land.ArtRevision < 455) return most; double y = land.Underfoot(x, z), last = y; for (double s = .1; s <= most + 1e-9; s += .1) { double px = x + dx * s, pz = z + dz * s; int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j) || land.Heights[land.Idx(i, j)] < 2 || !land.DryWay(px, pz, px + dx * .3, pz + dz * .3)) return Math.Max(.1, s - .25); double h = land.Underfoot(px, pz); if (Math.Abs(h - last) > .20 || Math.Abs(h - y) > .75) return Math.Max(.1, s - .25); last = h; }
             return most;
         }
 

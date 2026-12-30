@@ -81,10 +81,10 @@ namespace TerraMir.Core
             body = Fourfooted((x, y, z) => z < 0 ? barrel(x, y, z) : Melted(barrel(x, y, z), throat.Far(x, y, z), .028), Sinews(C2(.0180, .1290, -.0790, .0260), C2(.0280, .1110, -.0750, .0250)), HoundHind(), Sinews(C2(.0180, .1450, .0580, .0240), C2(.0280, .1180, .0690, .0225)), HoundFore(), .020, .003); return (x, y, z) => { double d = body(x, y, z); return z < .04 ? d : Melted(d, head(x, y, z), .015); };
         }
         // nose, mouth and eyes of a dog, laid on its skin
-        static void DogFace(Sculpt m, Func<double, double, double, double> field, double up, double on, double size, double slim, double eye, double[] lid)
+        static void DogFace(Sculpt m, Func<double, double, double, double> field, double up, double on, double size, double slim, double eye, double[] lid, double[] iris = null, double snout = 1)
         {
-            var nose = Skin(field, C(0, up - .0165 * size, on + .0600 * size), C(0, .10, 1)); Ball(m, 0, nose[1], nose[2] - .0020 * size, .0132 * size * (.5 + .5 * slim), .0098 * size, .0088 * size, NOSEY); Peepers(m, field, C(.0100 * size, up + .0050 * size, on + .0080 * size), C(.72, .16, .92), eye, null, 0, lid);
-            foreach (int s in new[] { -1, 1 }) { var lip = new double[7][]; for (int k = 0; k < 7; k++) { double t = k / 6.0; lip[k] = Skin(field, C(0, up + (-.0385 + .0040 * t) * size, on + (.0360 + .0380 * t) * size), C(s * (1 - t), -.10 + .10 * t, 1.1 * t * t)); } m.Stick(lip, new[] { .0004, .0012, .0014, .0014, .0014, .0014, .0014 }, C(.10, .065, .055), t => 1, 4); }
+            var nose = Skin(field, C(0, up - .0165 * size, on + .0600 * size), C(0, .10, 1)); Ball(m, 0, nose[1], nose[2] - .0020 * size, .0132 * size * (.5 + .5 * slim) * snout, .0098 * size * snout, .0088 * size * snout, NOSEY); Peepers(m, field, C(.0100 * size, up + .0050 * size, on + .0080 * size), C(.72, .16, .92), eye, iris, iris == null ? 0 : .64, lid, iris == null ? .74 : .66);
+            foreach (int s in new[] { -1, 1 }) { var lip = new double[7][]; for (int k = 0; k < 7; k++) { double t = k / 6.0; lip[k] = Skin(field, C(0, up + (-.0385 + .0040 * t) * size, on + (.0360 + .0380 * t) * size), C(s * (1 - t), -.10 + .10 * t, 1.1 * t * t)); } double wide = size > 1 ? 1 + 3 * (size - 1) : 1; m.Stick(lip, new[] { .0004 * wide, .0012 * wide, .0014 * wide, .0014 * wide, .0014 * wide, .0014 * wide, .0014 * wide }, C(.10, .065, .055), t => 1, 4); }
         }
         static void DogTuft(Sculpt m, Func<double, double, double, double> field, double y0, double y1, double z0, double z1, int n, double length, double[] c, int seed)
         {

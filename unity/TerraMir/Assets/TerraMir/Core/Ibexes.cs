@@ -174,20 +174,42 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         static readonly double[] IBXCOAT = { .43, .295, .175 }, IBXPALE = { .74, .62, .46 }, IBXDARK = { .135, .085, .052 }, IBXBILLY = { .215, .136, .077 }, IBXHORN = { .200, .150, .105 };
+        // step U1169: body, head and legs each of one skin (Core/Flesh): the legs come out of the shoulders and the hams, the face is broad and straight with lips and nostrils, the hoofs are cloven. The joints and the horns stay
+        internal static Func<double, double, double, double> IbexField()
+        {
+            var trunk = Along(new[,] { { -.130, .038, .024, .026, .030 }, { -.108, .036, .043, .041, .045 }, { -.070, .032, .052, .044, .051 }, { -.010, .030, .055, .044, .056 }, { .050, .032, .054, .047, .060 }, { .090, .038, .048, .050, .064 }, { .118, .044, .037, .042, .056 } });
+            Sinew haunch = new Sinew(.0250, .0380, -.0900, .0390, .0340, -.0060, -.0860, .0265), blade = new Sinew(.0250, .0400, .0800, .0350, .0340, -.0080, .0860, .0205), root = new Sinew(0, .0400, .0880, .0500, 0, .0520, .1200, .0440);
+            return (x, y, z) => { x = Math.Abs(x); double d = Melted(trunk(x, y, z), (z < 0 ? haunch : blade).Far(x, y, z), .022); return z < 0 ? d : Melted(d, root.Far(x, y, z), .020); };
+        }
+        internal static Func<double, double, double, double> IbexHeadField()
+        {
+            var neck = Sinews(C2(0, -.0190, -.0200, .0320), C2(0, .0000, -.0040, .0410), C2(0, .0420, .0260, .0345), C2(0, .0820, .0460, .0285), C2(0, .1080, .0570, .0245));
+            Sinew skull = new Sinew(0, .1190, .0520, .0235, 0, .1120, .0800, .0258), face = new Sinew(0, .1070, .0860, .0236, 0, .0760, .1270, .0168), jowl = new Sinew(.0095, .1000, .0620, .0180, .0070, .0820, .0980, .0150), jaw = new Sinew(0, .0860, .0920, .0140, 0, .0615, .1340, .0108), muzzle = new Sinew(0, .0670, .1370, .0145, .0050, .0625, .1440, .0136), chin = new Sinew(0, .0535, .1330, .0100, 0, .0515, .1405, .0094), brow = new Sinew(.0205, .1250, .0700, .0098, .0230, .1190, .0860, .0080), stub = new Sinew(.0110, .1270, .0600, .0120, .0110, .1370, .0610, .0112);
+            return (x, y, z) => { x = Math.Abs(x); double d = Far(neck, x, y, z, .010); if (y < .028) return d; double h = Melted(Melted(skull.Far(x, y, z), face.Far(x, y, z), .012), Melted(jowl.Far(x, y, z), jaw.Far(x, y, z), .014), .014); h = Melted(h, muzzle.Far(x, y, z), .012); h = Melted(h, chin.Far(x, y, z), .007); return Melted(d, Melted(h, Math.Min(brow.Far(x, y, z), stub.Far(x, y, z)), .009), .018); };
+        }
+        static void IbexThigh(Sculpt m, Sinew[] bone, double wide) => Flesh(m, (x, y, z) => Far(bone, x, y, z, .004), C(-wide, -.104, -wide), C(wide, .078, wide), .0074, (p, n) => Mix(IBXCOAT, IBXPALE, .14 * Dusty(p)), (p, n) => .88 + .12 * Ease(-.08, .01, p[1]));
         // the body, its joints at the height of the origin
         static void IbexBody(Sculpt m)
         {
-            var h = new Hide(new[,] { { -.142, .040, .012, .014, .018 }, { -.128, .038, .038, .036, .040 }, { -.092, .034, .055, .046, .050 }, { -.030, .030, .061, .047, .058 }, { .035, .030, .061, .048, .060 }, { .080, .036, .056, .052, .060 }, { .112, .044, .044, .048, .050 }, { .134, .052, .028, .032, .034 }, { .144, .056, .014, .016, .018 } });
-            double[] Paint(double u, double w) { double s = Math.Sin(w); var c = Mix(IBXCOAT, IBXDARK, .75 * Ease(.86, .99, s)); c = Mix(c, IBXDARK, .55 * Math.Exp(-Math.Pow((s + .42) / .15, 2)) * Ease(1.4, 2.4, u) * Ease(6.4, 5.4, u)); return Mix(Mix(c, IBXPALE, .9 * Ease(.62, .88, -s)), IBXPALE, .7 * Ease(1.0, .3, u) * Ease(.6, 0, s)); }
-            h.Draw(m, 18, 3, Paint); Fur(m, h, .8, 7.2, .1, Math.PI - .1, 130, .024, .0060, (u, w) => Lit(Paint(u, w), .84), 9811); Fur(m, h, 1.4, 6.8, -2.2, -.95, 46, .030, .0065, Paint, 9813, .4);
+            var field = IbexField(); double[] Coat(double[] p, double[] n)
+            {
+                double high = (p[1] - .034) / .055, s = n[1]; var c = Mix(Mix(IBXCOAT, IBXPALE, .16 * Dusty(p)), IBXDARK, .75 * Ease(.012, .005, Math.Abs(p[0])) * Ease(.3, .8, s)); c = Mix(c, IBXDARK, .55 * Math.Exp(-Math.Pow((high + .42) / .20, 2)) * Ease(-.110, -.070, p[2]) * Ease(.120, .085, p[2])); return Mix(Mix(c, IBXPALE, .9 * Ease(.55, .85, -s) * Ease(.040, .020, Math.Abs(p[0]))), IBXPALE, .7 * Ease(-.118, -.134, p[2]) * Ease(.6, 0, s));
+            }
+            Flesh(m, field, C(-.076, -.050, -.162), C(.076, .108, .184), .0102, Coat, (p, n) => Open(field, p, n, .026, .74));
+            Shag(m, field, -.080, .030, .110, .036, -1.45, -.95, 40, .026, .0060, p => Coat(p, Slope(field, p)), 9813, .35, .20);
             m.Stick(new[] { C(0, .066, -.134), C(0, .074, -.152), C(0, .062, -.166) }, new[] { .0090, .0095, .0030 }, IBXDARK, t => 1, 7);
         }
         // neck, head and horns, turning about the withers; long: of the horns, 0 the kid's buds
         static void IbexHead(Sculpt m, double[] coat, double horns, bool beard)
         {
-            var neck = new Hide(new[,] { { -.022, -.026, .034, .036, .040 }, { -.004, -.004, .042, .043, .050 }, { .028, .042, .034, .036, .041 }, { .052, .082, .0275, .028, .031 }, { .062, .102, .0180, .016, .020 } }); neck.Draw(m, 15, 3, (u, w) => Mix(coat, IBXDARK, .5 * Ease(.75, .98, Math.Sin(w)))); Fur(m, neck, .4, 3.6, -Math.PI, Math.PI, beard ? 70 : 44, beard ? .032 : .022, .0058, (u, w) => Mix(coat, IBXDARK, .5 * Ease(.75, .98, Math.Sin(w))), 9821, .25);
-            var head = new Hide(new[,] { { .036, .112, .013, .013, .016 }, { .050, .115, .0255, .0215, .029 }, { .076, .106, .0275, .0215, .030 }, { .104, .088, .0210, .0175, .0235 }, { .127, .072, .0165, .0145, .0175 }, { .144, .060, .0150, .0125, .0145 }, { .153, .055, .0090, .0085, .0090 } }); head.Draw(m, 16, 3, (u, w) => { double s = Math.Sin(w); var c = Mix(coat, IBXDARK, .45 * Ease(.55, .95, s) * Ease(1, 2, u)); c = Mix(c, IBXPALE, .75 * Ease(.35, .85, -s)); return Mix(c, C(.52, .42, .33), .8 * Ease(4.3, 5.2, u)); });
-            Gaze(m, .0232, .1105, .0830, .0066, C(.80, .52, .12), 1.0, .46); Ears(m, C(.0215, .1230, .0500), C(1, .10, -.35), C(.1, .15, 1), .044, .0115, coat, C(.70, .52, .42)); foreach (int s in new[] { -1, 1 }) Ball(m, .0062 * s, .0640, .1500, .0025, .0021, .0024, INK);
+            var field = IbexHeadField(); double[] Coat(double[] p, double[] n)
+            {
+                double head = Ease(.100, .114, p[1] + .8 * Math.Max(0, p[2] - .06)); var c = Mix(Mix(coat, IBXPALE, .12 * Dusty(p)), IBXDARK, .50 * Ease(.55, .95, head > .5 ? n[1] : -n[2]) * Ease(.020, .010, Math.Abs(p[0]))); c = Mix(c, IBXPALE, .70 * head * Ease(.35, .85, -n[1])); return Mix(c, C(.52, .42, .33), .80 * Ease(.128, .142, p[2] - .3 * (p[1] - .066)));
+            }
+            Flesh(m, field, C(-.050, -.070, -.066), C(.050, .158, .164), .0080, Coat, (p, n) => Open(field, p, n, .016, .76)); double[] Tone(double[] p) => Coat(p, Slope(field, p));
+            for (int k = 0; k < (beard ? 78 : 46); k++) { double t = (k * .7548777 + .3) % 1, w = k * 2.39996, y = -.010 + .096 * t; var g = C(Math.Cos(w), 0, Math.Sin(w)); var p = Skin(field, C(0, y, -.006 + .56 * Math.Max(0, y)), g); if (Math.Abs(field(p[0], p[1], p[2])) > .002) continue; g = Slope(field, p); Lock(m, Plus(p, g, -.0020), Sculpt.Unit(C(g[0] * .30, -1, g[2] * .30 - .10)), g, (beard ? .030 : .020) * (.8 + .4 * Sculpt.Dice(k, 9821)), .0056, Tone(p), .84 + .3 * Sculpt.Dice(k, 9822), .06); }
+            Peepers(m, field, C(.0205, .1125, .0820), C(1, .12, .34), .0066, C(.58, .34, .070), .92, Mix(IBXDARK, coat, .3), .42); Dish(m, C(.0205, .1230, .0500), C(1, .10, -.35), C(.1, .15, 1), .0460, .0130, .0055, coat, C(.70, .52, .42)); Lips(m, field, .0565, .1400, .026, .003, .0060, .0011, C(.055, .042, .034));
+            foreach (int s in new[] { -1, 1 }) { var from = new double[6][]; var way = new double[6][]; var wide = new double[6]; for (int k = 0; k < 6; k++) { double t = k / 5.0; from[k] = C(0, .0690 - .005 * t, .1380 + .004 * t); way[k] = C(s * (.86 - .40 * t), .36 - .36 * t * t, .62 + .3 * t); wide[k] = .0021 * Math.Sin(Math.PI * (.12 + .80 * t)); } Ribbon(m, field, from, way, wide, INK, .0006); }
             foreach (int s in new[] { -1, 1 })
             {
                 if (horns <= 0) { m.Stick(new[] { C(.0105 * s, .1330, .0600), C(.0125 * s, .1480, .0560), C(.0135 * s, .1580, .0500) }, new[] { .0050, .0040, .0012 }, IBXHORN, t => 1, 7); continue; }
@@ -202,9 +224,9 @@ namespace TerraMir.Core
         static void IbexNanny(Sculpt m) => IbexHead(m, IBXCOAT, .42, false);
         static void IbexKid(Sculpt m) => IbexHead(m, Mix(IBXCOAT, IBXPALE, .15), 0, false);
         static double[] IbexShank(double y) => Mix(IBXCOAT, IBXDARK, .75 * Ease(-.01, -.05, y));
-        static void IbexUpFore(Sculpt m) => m.Stick(new[] { C(0, .040, -.004), C(0, .016, 0), C(0, -.020, .001), C(0, -.055, .001), C(0, -.084, 0), C(0, -.093, 0) }, new[] { .0200, .0245, .0205, .0140, .0108, .0095 }, IBXCOAT, t => 1, 10);
-        static void IbexUpHind(Sculpt m) => m.Stick(new[] { C(0, .046, .006), C(0, .016, .004), C(0, -.022, .003), C(0, -.056, .001), C(0, -.084, 0), C(0, -.093, 0) }, new[] { .0240, .0330, .0285, .0175, .0112, .0098 }, IBXCOAT, t => 1, 11);
-        static void IbexLowFore(Sculpt m) => Leg(m, 0, 0, new[,] { { .008, 0, .0088 }, { .000, .001, .0110 }, { -.012, .001, .0096 }, { -.040, 0, .0072 }, { -.070, 0, .0074 }, { -.080, .001, .0092 }, { -.088, .003, .0098 }, { -.099, .006, .0122 } }, IbexShank, INK);
-        static void IbexLowHind(Sculpt m) => Leg(m, 0, 0, new[,] { { .010, -.002, .0080 }, { .002, -.002, .0108 }, { -.010, 0, .0096 }, { -.040, 0, .0074 }, { -.070, 0, .0074 }, { -.080, .001, .0092 }, { -.088, .003, .0098 }, { -.099, .006, .0122 } }, IbexShank, INK);
+        static void IbexUpFore(Sculpt m) => IbexThigh(m, Sinews(C2(0, .040, -.004, .0190), C2(0, .014, 0, .0235), C2(0, -.030, .002, .0180), C2(0, -.060, .002, .0130), C2(0, -.086, 0, .0112)), .032);
+        static void IbexUpHind(Sculpt m) => IbexThigh(m, Sinews(C2(0, .040, .006, .0240), C2(0, .010, .004, .0310), C2(0, -.026, .005, .0250), C2(0, -.060, .003, .0160), C2(0, -.086, 0, .0122)), .042);
+        static void IbexLowFore(Sculpt m) => Stride(m, new[,] { { .008, 0, .0098 }, { -.004, .001, .0112 }, { -.020, 0, .0092 }, { -.045, 0, .0078 }, { -.068, 0, .0080 }, { -.076, .001, .0094 }, { -.099, .004, .0100 } }, IbexShank, INK, true, .56);
+        static void IbexLowHind(Sculpt m) => Stride(m, new[,] { { .010, -.002, .0094 }, { .000, -.003, .0110 }, { -.018, -.001, .0094 }, { -.045, 0, .0080 }, { -.068, 0, .0080 }, { -.076, .001, .0094 }, { -.099, .004, .0100 } }, IbexShank, INK, true, .56);
     }
 }

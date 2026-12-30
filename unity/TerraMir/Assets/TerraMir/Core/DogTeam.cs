@@ -93,22 +93,6 @@ namespace TerraMir.Core
 
     public static partial class Herds
     {
-        static readonly double[] HUSKYGREY = { .165, .172, .190 }, HUSKYRED = { .37, .185, .085 }, HUSKYWHITE = { .87, .87, .86 }, HARNESS = { .62, .060, .040 };
-        static void Husky(Sculpt m, double[] coat)
-        {
-            var h = new Hide(new[,] { { -.118, .131, .014, .018, .018 }, { -.106, .130, .037, .037, .036 }, { -.070, .126, .0500, .047, .046 }, { -.020, .124, .0540, .047, .051 }, { .030, .126, .0550, .051, .057 }, { .070, .134, .0510, .053, .058 }, { .096, .142, .0390, .044, .046 }, { .110, .148, .0230, .026, .028 } });
-            double[] In(double u, double w) => Mix(coat, HUSKYWHITE, Ease(-.02, -.42, Math.Sin(w) + .10 * Math.Sin(u * 3))); h.Draw(m, 18, 4, In); foreach (int s in new[] { -1, 1 }) { double W(double a) => s > 0 ? a : Math.PI - a; Fur(m, h, .5, 6.3, W(-.55), W(1.45), 74, .024, .0072, In, 9600 + s, 1.3); }
-            var neck = new Hide(new[,] { { .050, .144, .044, .044, .052 }, { .076, .166, .0425, .040, .049 }, { .098, .183, .0380, .035, .040 }, { .112, .192, .0280, .025, .029 } }); double[] On(double u, double w) => Mix(coat, HUSKYWHITE, Ease(.25, -.25, Math.Sin(w))); neck.Draw(m, 16, 3, On);
-            for (int k = 0; k < 46; k++) { double u = .3 + 2.3 * Sculpt.Dice(k, 9611), w = 2 * Math.PI * Sculpt.Dice(k, 9612); double[] p = neck.At(u, w), g = neck.Out(u, w); Lock(m, Plus(p, g, -.003), Sculpt.Unit(C(g[0] * .4, -.75, -.65)), g, .024 + .010 * Sculpt.Dice(k, 9613), .0080, On(u, w), .85 + .3 * Sculpt.Dice(k, 9614), 0); }
-            var head = new Hide(new[,] { { .086, .194, .024, .021, .026 }, { .100, .197, .0420, .034, .038 }, { .126, .195, .0470, .036, .042 }, { .152, .186, .0380, .0285, .036 }, { .172, .176, .0260, .0190, .0255 }, { .194, .172, .0220, .0165, .0210 }, { .211, .171, .0185, .0140, .0165 }, { .220, .171, .0110, .0090, .0100 } });
-            // a dark cap that comes down to a point between the eyes, white cheeks and brows
-            head.Draw(m, 20, 4, (u, w) => { double s = Math.Sin(w); return Mix(HUSKYWHITE, coat, Math.Max(Ease(.30, .55, s) * Ease(3.1, 2.4, u), Ease(.90, .97, s) * Ease(5.2, 4.2, u))); });
-            Ball(m, 0, .1830, .2165, .0112, .0088, .0082, NOSEY); foreach (int s in new[] { -1, 1 }) { Ball(m, .0300 * s, .2030, .1590, .0052, .0072, .0072, C(.26, .50, .70)); Ball(m, .0322 * s, .2030, .1618, .0036, .0040, .0044, C(.012, .010, .010)); Ball(m, .0330 * s, .2058, .1640, .0018, .0018, .0018, C(.9, .9, .9)); }
-            Ears(m, C(.0270, .2240, .1120), C(.20, 1, -.02), C(.22, .05, 1), .0460, .0170, coat, C(.52, .42, .38));
-            // the harness: round the chest, behind the fore legs and along the back
-            foreach (double u in new[] { 5.15, 3.4 }) { var ring = new List<double[]>(); for (int k = 0; k <= 16; k++) { double w = 2 * Math.PI * k / 16; ring.Add(Plus(h.At(u, w), h.Out(u, w), .0075)); } m.Stick(ring, Even(17, .0050), HARNESS, t => 1.05, 6); }
-            foreach (int s in new[] { -1, 1 }) { var line = new List<double[]>(); for (int k = 0; k <= 6; k++) { double u = 5.15 - 4.4 * k / 6, w = Math.PI / 2 - s * (.75 - .60 * k / 6); line.Add(Plus(h.At(u, w), h.Out(u, w), .0080)); } m.Stick(line, Even(7, .0042), HARNESS, t => 1.05, 5); } foreach (int s in new[] { -1, 1 }) Orb(m, Plus(h.At(5.15, Math.PI / 2 - s * .45), h.Out(5.15, Math.PI / 2 - s * .45), .0150), .0072, .0072, .0072, y => Lit(C(.86, .60, .12), .9 + .4 * y), 9, 6);
-        }
         static void HuskyGrey(Sculpt m) => Husky(m, HUSKYGREY);
         static void HuskyRed(Sculpt m) => Husky(m, HUSKYRED);
         // a brush curled over the back
@@ -120,8 +104,6 @@ namespace TerraMir.Core
             for (int k = 0; k < 70; k++) { double t = (k + .5) / 70 * 4.7; int i = Math.Min(4, (int)t); double e = t - i, w = k * 2.4; var p = C(0, at[i][1] + (at[i + 1][1] - at[i][1]) * e, at[i][2] + (at[i + 1][2] - at[i][2]) * e); var d = Sculpt.Unit(Sculpt.Less(at[i + 1], at[i])); var g = Sculpt.Unit(C(Math.Cos(w), Math.Sin(w) * d[2], -Math.Sin(w) * d[1])); Lock(m, Plus(p, g, .009), Sculpt.Unit(C(g[0] * .55 + d[0], g[1] * .55 + d[1], g[2] * .55 + d[2])), g, .032 + .010 * Sculpt.Dice(k, 9621), .0078, t > 3.3 ? HUSKYWHITE : coat, .9 + .3 * Sculpt.Dice(k, 9622), 0, true); }
         }
         static double[,] Hung(double[,] row, double hip) { var r = (double[,])row.Clone(); for (int k = 0; k < r.GetLength(0); k++) r[k, 0] -= hip; return r; }
-        static void HuskyFore(Sculpt m) => Leg(m, 0, 0, Hung(HPAW, .125), y => HUSKYWHITE, HUSKYWHITE);
-        static void HuskyHind(Sculpt m) => Leg(m, 0, 0, Hung(HHOCK, .128), y => HUSKYWHITE, HUSKYWHITE);
         static void TugLine(Sculpt m) => m.Stick(new[] { C(0, 0, 0), C(0, .5, 0), C(0, 1, 0) }, Even(3, .0036), C(.085, .070, .060), t => 1, 5);
 
         static void SnowPuff(Sculpt m) => Orb(m, C(0, 0, 0), 1, 1, 1, y => C(1, 1, 1), 10, 7);

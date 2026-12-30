@@ -116,35 +116,5 @@ namespace TerraMir.Core
         }
         static void GanderHead(Sculpt m) => Placed(m, GooseHead, 1, 0, -.282, -.091);
 
-        // ---- the wolf on the hill: long legs, a grey saddle over pale flanks, a thick ruff, a brush that hangs down. Its head is a model of its own, it turns round the end of the neck
-        static readonly double[] WOLFGREY = { .110, .106, .108 }, WOLFFLANK = { .300, .270, .230 }, WOLFPALE = { .66, .60, .51 };
-        static double[] WolfCoat(double up) => up > .15 ? Mix(WOLFFLANK, WOLFGREY, Ease(.15, .75, up)) : Mix(WOLFPALE, WOLFFLANK, Ease(-.75, -.05, up));
-        static double[,] Longer(double[,] row, double high, double wide) { var r = (double[,])row.Clone(); for (int k = 0; k < r.GetLength(0); k++) { r[k, 0] *= high; r[k, 2] *= wide; } return r; }
-        static void WolfBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.160, .210, .015, .018, .020 }, { -.147, .209, .039, .040, .040 }, { -.100, .206, .0530, .0490, .0480 }, { -.030, .204, .0540, .0500, .0500 }, { .040, .205, .0580, .0560, .0660 }, { .095, .213, .0560, .0620, .0700 }, { .130, .223, .0440, .0500, .0540 }, { .148, .229, .0260, .0300, .0320 } });
-            double[] In(double u, double w) => WolfCoat(Math.Sin(w) + .10 * Math.Sin(u * 5)); h.Draw(m, 18, 3, In); foreach (int s in new[] { -1, 1 }) { double W(double a) => s > 0 ? a : Math.PI - a; Fur(m, h, .4, 6.3, W(-1.2), W(1.45), 84, .030, .0078, In, 9790 + s, 1.3); }
-            var neck = new Hide(new[,] { { .070, .224, .0520, .0520, .0640 }, { .108, .242, .0520, .0480, .0620 }, { .144, .257, .0460, .0410, .0500 }, { .172, .264, .0360, .0320, .0360 } }); double[] On(double u, double w) => WolfCoat(Math.Sin(w) + .15); neck.Draw(m, 16, 3, On); Orb(m, C(0, .260, .170), .0350, .0350, .0350, y => WolfCoat(y), 12, 8);
-            for (int k = 0; k < 74; k++) { double u = .2 + 2.6 * ((k * .7548777 + .3) % 1), w = 2 * Math.PI * ((k * .5698403 + .7) % 1); double[] p = neck.At(u, w), g = neck.Out(u, w); Lock(m, Plus(p, g, -.003), Sculpt.Unit(C(g[0] * .45, g[1] * .3 - .75, -.70)), g, .034 + .014 * Sculpt.Dice(k, 9793), .0085, On(u, w), .82 + .36 * Sculpt.Dice(k, 9794), 0); }
-            foreach (int s in new[] { -1, 1 }) { Leg(m, .0340 * s, .0880, Longer(HPAW, 1.46, 1.02), y => Mix(WOLFPALE, WOLFFLANK, Ease(.05, .17, y)), WOLFPALE); Leg(m, .0360 * s, -.1080, Longer(HHOCK, 1.44, 1.05), y => Mix(WOLFPALE, WOLFFLANK, Ease(.05, .17, y)), WOLFPALE); }
-            var at = new[] { C(0, .216, -.146), C(0, .206, -.176), C(0, .170, -.204), C(0, .126, -.218), C(0, .086, -.220) }; m.Stick(at, new[] { .0150, .0180, .0205, .0190, .0070 }, WOLFFLANK, t => 1, 9);
-            for (int k = 0; k < 84; k++)
-            {
-                double t = (k + .5) / 84 * 3.8; int i = Math.Min(3, (int)t); double e = t - i, w = k * 2.4; var p = Mix(at[i], at[i + 1], e); var d = Sculpt.Unit(Sculpt.Less(at[i + 1], at[i])); var g = Sculpt.Unit(C(Math.Cos(w), -Math.Sin(w) * d[2], Math.Sin(w) * d[1]));
-                Lock(m, Plus(p, g, .012), Sculpt.Unit(C(g[0] * .35 + d[0], g[1] * .35 + d[1], g[2] * .35 + d[2])), g, .036 + .012 * Sculpt.Dice(k, 9795), .0085, t > 3.1 ? WOLFGREY : Mix(WOLFFLANK, WOLFGREY, g[2] < -.2 ? .7 : 0), .85 + .35 * Sculpt.Dice(k, 9796), 0, true);
-            }
-        }
-        static void WolfHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.014, .010, .026, .024, .028 }, { .004, .017, .0460, .0380, .0420 }, { .034, .018, .0510, .0400, .0450 }, { .064, .010, .0400, .0310, .0370 }, { .088, .001, .0265, .0205, .0260 }, { .122, -.003, .0215, .0165, .0200 }, { .150, -.005, .0185, .0140, .0165 }, { .163, -.006, .0110, .0090, .0100 } });
-            double[] In(double u, double w) { double s = Math.Sin(w); return Mix(WOLFPALE, Mix(WOLFFLANK, WOLFGREY, Ease(.45, .85, s) * Ease(5.6, 4.0, u)), Ease(-.05, .42, s + .16 * Math.Sin(u * 2.4))); }
-            h.Draw(m, 20, 4, In); Ball(m, 0, .0055, .1610, .0112, .0088, .0082, NOSEY);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Ball(m, .0290 * s, .0268, .0690, .0050, .0060, .0068, C(.60, .34, .040)); Ball(m, .0312 * s, .0268, .0712, .0034, .0042, .0044, C(.012, .010, .010)); Ball(m, .0326 * s, .0290, .0732, .0015, .0015, .0015, C(.9, .9, .9)); m.Stick(new[] { C(.0130 * s, -.0130, .1540), C(.0195 * s, -.0125, .1200), C(.0290 * s, -.0080, .0880) }, new[] { .0014, .0020, .0008 }, NOSEY, t => 1, 4);
-                for (int k = 0; k < 13; k++) { double u = .8 + 1.7 * k / 12, w = -.95 + 1.15 * ((k * .618) % 1); w = s > 0 ? w : Math.PI - w; double[] p = h.At(u, w), g = h.Out(u, w); Lock(m, Plus(p, g, -.003), Sculpt.Unit(C(g[0] * .55, -.55, -.75)), g, .028 + .008 * Sculpt.Dice(k, 9797), .0070, In(u, w), .85 + .3 * Sculpt.Dice(k, 9798), 0); }
-            }
-            Ears(m, C(.0285, .0480, .0200), C(.22, 1, -.04), C(.24, .05, 1), .0520, .0180, WOLFGREY, C(.42, .33, .27));
-        }
     }
 }
