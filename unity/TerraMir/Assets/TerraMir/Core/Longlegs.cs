@@ -27,7 +27,7 @@ namespace TerraMir.Core
         // tail feathers that lie flat behind: n of them, long, spread so far
         static void Rump(Sculpt m, double y, double z, double length, double wide, double spread, int n, Func<double, double[]> paint, double lift = 0)
         {
-            for (int k = 0; k < n; k++) { double u = n == 1 ? 0 : 2.0 * k / (n - 1) - 1, a = u * spread, sn = Math.Sin(a), cs = Math.Cos(a), l = length * (1 - .14 * u * u), h = y - .10 * wide * Math.Abs(u) * n / 2; Quill(m, new[] { C(u * wide * .9, h, z), C(u * wide * 1.3 + sn * l * .5, h + lift * .4 * l, z - cs * l * .5), C(u * wide * 1.6 + sn * l, h + lift * l, z - cs * l) }, C(cs, 0, sn), wide, paint, .8); }
+            for (int k = 0; k < n; k++) { double u = n == 1 ? 0 : 2.0 * k / (n - 1) - 1, a = u * spread, sn = Math.Sin(a), cs = Math.Cos(a), l = length * (1 - .14 * u * u), h = y - .10 * wide * Math.Abs(u) * n / 2; var at = new double[4][]; for (int q = 0; q < 4; q++) { double v = TAILED[q]; at[q] = C(u * wide * (.9 + .8 * v - .1 * v * v) + sn * l * v, h + lift * l * v * (.6 + .4 * v), z - cs * l * v); } Quill(m, at, C(cs, 0, sn), wide * 1.12, v => paint(Reached(TAILED, v)), .8); }
         }
 
         static readonly double[] PLUME = { .95, .94, .90 }, PLUMEROOT = { .74, .72, .66 }, INK = { .018, .019, .024 }, INKEDGE = { .070, .075, .090 };

@@ -17,10 +17,10 @@ namespace TerraMir.Core
             m.Stick(new[] { C(0, y - .30 * h, z - .06 * h), C(0, y - .52 * h, z + .28 * h), C(0, y - .50 * h, z + .42 * h) }, new[] { .27 * h, .17 * h, .04 * h }, lower, t => 1, 8);
         }
         // a long neck between the breast and the head: feathers, paler before
-        static void NeckOf(Sculpt m, Bird b, double z4)
+        static Husk NeckRow(Bird b, double z4)
         {
             double y0 = b.Y + .34 * b.Rise + .10 * b.H, y1 = b.HeadY - .10 * b.HeadR, z1 = b.HeadZ - .22 * b.HeadR, n = b.Neck; var h = b.Upright ? new Hide(new[,] { { z1 - .10 * n, y0 + .10 * b.H, 1.60 * n, 1.55 * n, 1.55 * n }, { z1 - .06 * n, y0 + .10 * b.H + .40 * (y1 - y0 - .10 * b.H), 1.28 * n, 1.24 * n, 1.24 * n }, { z1 - .02 * n, y0 + .10 * b.H + .72 * (y1 - y0 - .10 * b.H), 1.06 * n, 1.04 * n, 1.04 * n }, { z1, y1, n, n, n } }) : new Hide(new[,] { { z4 - .06 * (b.Front - b.Back), y0, .74 * b.W, .70 * b.H, .74 * b.H }, { z4 + .45 * (z1 - z4) + .30 * n, y0 + .36 * (y1 - y0), 1.45 * n, 1.40 * n, 1.45 * n }, { z1 - .10 * n, y0 + .70 * (y1 - y0), n, n, n }, { z1, y1, n, n, n } });
-            double[] In(double u, double w) => Mix(Mix(b.Breast ?? b.Under, b.Throat ?? b.Cheek ?? b.Crown, Ease(.6, 2.4, u)), Mix(b.Top, b.Crown, Ease(.4, 1.6, u)), Ease(-.35, .25, Math.Sin(w))); h.Draw(m, 12, 3, In); Tiles(m, h, b.Upright ? .9 : .3, 2.8, 0, 2 * Math.PI, 5, 7, In, (u, w) => Lit(In(u, w), 1.20), 1.8, .05, 1101);
+            double[] In(double u, double w) => Mix(Mix(b.Breast ?? b.Under, b.Throat ?? b.Cheek ?? b.Crown, Ease(.6, 2.4, u)), Mix(b.Top, b.Crown, Ease(.4, 1.6, u)), Ease(-.35, .25, Math.Sin(w))); return new Husk(h, In);
         }
         // a forked tail: the outer feathers are the longest and turn away
         static void Forked(Sculpt m, Bird b)

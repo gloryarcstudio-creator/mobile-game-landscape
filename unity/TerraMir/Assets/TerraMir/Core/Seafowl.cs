@@ -14,6 +14,9 @@ namespace TerraMir.Core
         // round marks strewn over a body
         static void Strew(Sculpt m, Hide h, double u0, double u1, double w0, double w1, int n, double r, double off, double[] c, int seed) { for (int k = 0; k < n; k++) { double u = u0 + (u1 - u0) * (k + .5) / n, w = w0 + (w1 - w0) * ((k * .381966 + Sculpt.Dice(k, seed) * .10) % 1); var g = h.Out(u, w); Spot(m, Plus(h.At(u, w), g, off), g, r * (.85 + .3 * Sculpt.Dice(k, seed + 1)), 1.1, c); } }
         // two wings spread in flight, for a bird that has them in its own model: along the front edge from the root over the wrist to the tip; paint(t, u): t along the wing, u along a feather
+        // step U1180: a long feather has a round end: its last places lie close together (before, each ended in a point, and the wing of a swallow was a saw)
+        static readonly double[] ROUNDED = { 0, .45, .80, .96, 1 }, TAILED = { 0, .50, .90, 1 };
+        static double Reached(double[] places, double u) { double q = u * (places.Length - 1); int k = Math.Min(places.Length - 2, (int)q); return places[k] + (places[k + 1] - places[k]) * (q - k); }
         static void Outspread(Sculpt m, double[] root, double reach, double chord, int n, double thick, Func<double, double, double[]> paint, double rise = .05)
         {
             foreach (int s in new[] { -1, 1 })
@@ -21,7 +24,7 @@ namespace TerraMir.Core
                 double[] F(double t) => C(s * (root[0] + reach * t), root[1] + rise * reach * Math.Sin(t * 2.4), root[2] + chord * (.34 * Math.Sin(Math.PI * Math.Min(1, t * 1.10)) - .30 * t * t)); var edge = new List<double[]>(); for (int k = 0; k <= 7; k++) edge.Add(F(k / 7.0 * .90)); m.Stick(edge, new[] { thick, thick * .95, thick * .85, thick * .75, thick * .60, thick * .45, thick * .30, thick * .10 }, paint(.2, .1), t => 1, 7);
                 for (int k = 0; k < n; k++)
                 {
-                    double t = (k + .5) / n, a = 1.32 * Math.Pow(t, 2.6), l = chord * (.98 + .22 * Math.Sin(Math.PI * Math.Pow(t, 1.8))), sn = Math.Sin(a), cs = Math.Cos(a); var p = F(Math.Min(.90, .02 + .92 * t)); var at = new List<double[]>(); for (int q = 0; q <= 3; q++) { double v = q / 3.0; at.Add(C(p[0] + s * sn * l * v, p[1] - .0012 * (k % 2) - .05 * l * v * v, p[2] - cs * l * v)); } Quill(m, at, C(cs, 0, s * sn), reach / n * (.72 + .10 * t), u => Lit(paint(t, u), k % 2 == 0 ? 1 : .90), .55, 1.14);
+                    double t = (k + .5) / n, a = 1.32 * Math.Pow(t, 2.6), l = chord * (.98 + .22 * Math.Sin(Math.PI * Math.Pow(t, 1.8))), sn = Math.Sin(a), cs = Math.Cos(a); var p = F(Math.Min(.90, .02 + .92 * t)); var at = new List<double[]>(); foreach (double v in ROUNDED) { at.Add(C(p[0] + s * sn * l * v, p[1] - .0012 * (k % 2) - .05 * l * v * v, p[2] - cs * l * v)); } Quill(m, at, C(cs, 0, s * sn), reach / n * (.80 + .12 * t), u => Lit(paint(t, Reached(ROUNDED, u)), k % 2 == 0 ? 1 : .90), .55, 1.14);
                 }
                 for (int row = 1; row >= 0; row--) for (int up = -1; up <= 1; up += 2) for (int k = 0; k < n - 2; k++) { double t = (k + .5 + .5 * (row % 2)) / (n - 1), l = chord * (.40 - .07 * row); var p = F(.90 * t); Tile(m, C(p[0], p[1] + up * thick * .75, p[2] - chord * (.02 + .20 * row)), Sculpt.Unit(C(s * .35 * t * t, 0, -1)), C(0, up, 0), l, reach / n * .74, paint(t, .16), Lit(paint(t, .22), 1.2), .05); }
             }

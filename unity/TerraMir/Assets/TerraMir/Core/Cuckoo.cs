@@ -71,7 +71,7 @@ namespace TerraMir.Core
             if (c < 0) return false;
             var p = owl.TreeTop(c); double a = CamYaw() + (Rand() - .5) * 2;
             On = true; St = "in"; C = c; U = 0; T = 0; A = a; N = 0; Rounds = 1 + (Rand() < .45 ? 1 : 0);
-            Bx = p[0]; By = p[1] + .1; Bz = p[2]; Sx = p[0] + Math.Sin(a) * 7; Sy = p[1] + 2.2; Sz = p[2] + Math.Cos(a) * 7;
+            Bx = p[0]; By = p[1] + owl.Upon(c, .1); Bz = p[2]; Sx = p[0] + Math.Sin(a) * 7; Sy = p[1] + 2.2; Sz = p[2] + Math.Cos(a) * 7;
             Visits++;
             return true;
         }

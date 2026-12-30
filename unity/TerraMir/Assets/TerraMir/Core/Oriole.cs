@@ -68,7 +68,7 @@ namespace TerraMir.Core
             var p = owl.TreeTop(c); double a = CamYaw() + (Rand() - .5) * 2;
             On = true; St = "in"; C = c; U = 0; Tm = 0; A = a; Dur = 2.4; Trees = 3 + (Rand() < .5 ? 1 : 0);
             Seen.Clear(); Seen.Add(c);
-            Bx = p[0]; By = p[1] + .09; Bz = p[2]; Sx = p[0] + Math.Sin(a) * 7; Sy = p[1] + 2; Sz = p[2] + Math.Cos(a) * 7;
+            Bx = p[0]; By = p[1] + owl.Upon(c, .09); Bz = p[2]; Sx = p[0] + Math.Sin(a) * 7; Sy = p[1] + 2; Sz = p[2] + Math.Cos(a) * 7;
             Visits++;
             return true;
         }
@@ -89,7 +89,7 @@ namespace TerraMir.Core
             Trees--;
             if (c < 0) { Out(); return; }
             var p = owl.TreeTop(c);
-            Sx = Bx; Sy = By; Sz = Bz; C = c; Seen.Add(c); Bx = p[0]; By = p[1] + .09; Bz = p[2];
+            Sx = Bx; Sy = By; Sz = Bz; C = c; Seen.Add(c); Bx = p[0]; By = p[1] + owl.Upon(c, .09); Bz = p[2];
             St = "hop"; U = 0; Dur = Math.Max(.9, TerraMath.JsHypot(Bx - Sx, Bz - Sz) / 4.2); A = Math.Atan2(Bx - Sx, Bz - Sz);
         }
 

@@ -46,6 +46,9 @@ namespace TerraMir.Core
             return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, sc), z + TerraMath.Wdz(x, z) };
         }
 
+        // step U1180: a fir's top is thin air between needles: whoever sits on it sits a little lower than on a round crown
+        public double Upon(int c, double high) => land.Needles(c) ? high - .10 : high;
+
         // owlTree(near): a grown tree out of the fog within 9 × 8 of near, not the one it is on (-1 when none)
         public int Tree(double nx, double nz)
         {

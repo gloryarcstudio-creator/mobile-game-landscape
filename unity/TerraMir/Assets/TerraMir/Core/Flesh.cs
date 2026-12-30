@@ -48,7 +48,7 @@ namespace TerraMir.Core
         }
 
         // the skin of a field between two corners of a box, in cubes of this size. paint: the colour at a place of the skin, whose light looks to n; light: how light it is there
-        internal static void Flesh(Sculpt m, Func<double, double, double, double> field, double[] lo, double[] hi, double cell, Func<double[], double[], double[]> paint, Func<double[], double[], double> light = null, Func<double[], double> border = null)
+        internal static void Flesh(Sculpt m, Func<double, double, double, double> field, double[] lo, double[] hi, double cell, Func<double[], double[], double[]> paint, Func<double[], double[], double> light = null, Func<double[], double> border = null, int sharp = 0)
         {
             const int B = 4; int nx = Math.Max(1, (int)Math.Ceiling((hi[0] - lo[0]) / cell)), ny = Math.Max(1, (int)Math.Ceiling((hi[1] - lo[1]) / cell)), nz = Math.Max(1, (int)Math.Ceiling((hi[2] - lo[2]) / cell)), wx = nx + 1, wy = ny + 1;
             var f = new double[wx * wy * (nz + 1)]; var own = new int[f.Length]; int At(int i, int j, int k) => (k * wy + j) * wx + i; for (int k = 0; k < own.Length; k++) own[k] = -1; double wide = cell * B * .5 * 1.7321 * 1.35 + cell;
@@ -79,7 +79,24 @@ namespace TerraMir.Core
                 bool inside = f[At(i, j, k)] < 0; if (j > 0 && k > 0 && inside != f[At(i + 1, j, k)] < 0) Four(own[At(i, j - 1, k - 1)], own[At(i, j, k - 1)], own[At(i, j, k)], own[At(i, j - 1, k)], !inside);
                 if (i > 0 && k > 0 && inside != f[At(i, j + 1, k)] < 0) Four(own[At(i - 1, j, k - 1)], own[At(i - 1, j, k)], own[At(i, j, k)], own[At(i, j, k - 1)], !inside); if (i > 0 && j > 0 && inside != f[At(i, j, k + 1)] < 0) Four(own[At(i - 1, j - 1, k)], own[At(i, j - 1, k)], own[At(i, j, k)], own[At(i - 1, j, k)], !inside);
             }
-            if (border != null) Divide(m, first, border); m.Settle(first);
+            if (border != null) Divide(m, first, border); for (int k = 0; k < sharp && m.Tri.Count - first < 3 * FINEST; k++) Sharpen(m, first, field, paint, light); m.Settle(first);
+        }
+        // Step U1180: where the colour changes along the edge of a triangle (a stripe through the eye, the edge of a cap), there is one more corner in the middle of it, so that a small mark stays a mark and is no smudge; not where one colour passes evenly into the other
+        const double CHANGE = .22; const int FINEST = 2200;
+        static void Sharpen(Sculpt m, int first, Func<double, double, double, double> field, Func<double[], double[], double[]> paint, Func<double[], double[], double> light)
+        {
+            var was = new List<int>(m.Tri.GetRange(first, m.Tri.Count - first)); var mid = new Dictionary<(int, int), int>(); m.Tri.RemoveRange(first, m.Tri.Count - first);
+            int Mid(int a, int b)
+            {
+                var key = a < b ? (a, b) : (b, a); if (mid.TryGetValue(key, out int k)) return k; double far = 0; for (int i = 0; i < 3; i++) far += Math.Abs(m.Col[a * 3 + i] - m.Col[b * 3 + i]); if (far < CHANGE) return mid[key] = -1;
+                double[] p = new double[3], n = new double[3]; for (int i = 0; i < 3; i++) { p[i] = (m.Pos[a * 3 + i] + m.Pos[b * 3 + i]) / 2; n[i] = m.Nor[a * 3 + i] + m.Nor[b * 3 + i]; } n = Sculpt.Unit(n); double off = field(p[0], p[1], p[2]); for (int i = 0; i < 3; i++) p[i] -= n[i] * off; double bright = light == null ? 1 : light(p, n), odd = 0; var c = paint(p, n); for (int i = 0; i < 3; i++) odd += Math.Abs(c[i] * bright - (m.Col[a * 3 + i] + m.Col[b * 3 + i]) / 2); return mid[key] = odd < .25 * far ? -1 : m.Corner(p, n, c, bright);
+            }
+            for (int t = 0; t < was.Count; t += 3)
+            {
+                int a = was[t], b = was[t + 1], c = was[t + 2], x = Mid(a, b), y = Mid(b, c), z = Mid(c, a), n = (x >= 0 ? 1 : 0) + (y >= 0 ? 1 : 0) + (z >= 0 ? 1 : 0); if (n == 0) { m.Lay(a, b, c); continue; } if (n == 3) { m.Lay(a, x, z); m.Lay(x, b, y); m.Lay(z, y, c); m.Lay(x, y, z); continue; }
+                // turned until the first edge has a corner more, and with two the last one has none
+                while (n == 1 ? x < 0 : z >= 0) (a, b, c, x, y, z) = (b, c, a, y, z, x); if (n == 1) { m.Lay(a, x, c); m.Lay(x, b, c); } else { m.Lay(x, b, y); m.Lay(a, x, y); m.Lay(a, y, c); }
+            }
         }
         // Step U1154: patches of a coat have a line for an edge: a triangle that the border goes through (border: above 0 on one side of it, below on the other) is cut along it, and each side keeps the colour of its own corners
         static void Divide(Sculpt m, int first, Func<double[], double> border)

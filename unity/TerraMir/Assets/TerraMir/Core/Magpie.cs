@@ -194,7 +194,7 @@ namespace TerraMir.Core
                             if (d < bd && d > 1.2) { bd = d; best = c; }
                         }
                     Sx = x; Sy = y; Sz = z; U = 0;
-                    if (best >= 0) { var p = owl.TreeTop(best); Tree = best; Tx = p[0]; Ty = p[1] + .06; Tz = p[2]; St = "out"; }
+                    if (best >= 0) { var p = owl.TreeTop(best); Tree = best; Tx = p[0]; Ty = p[1] + owl.Upon(best, .06); Tz = p[2]; St = "out"; }
                     else { St = "away"; A = Rand() * 6.28; }
                 }
             }
