@@ -26,12 +26,12 @@ float3 Cliff(float3 p,float bend,float rough,float grain,float3 moss,float pixel
  float4 bed=Luck(float2(course*3.7+11.,course*1.3+5.)); float size=lerp(.75,1.7,bed.x); float2 q=p.xz*size+bed.yz*17.+float2(rough-.5,.5-rough)*.16+bend*.35, cell=floor(q); float a=9., b=9.; float4 own=0, next=0;
  for(int k=0;k<9;k++) { float2 o=float2(k%3-1,k/3-1); float4 luck=Luck(cell+o+course*7.3); float2 r=o+.08+.84*luck.xy-(q-cell); float d=dot(r,r); if(d<a) { b=a; next=own; a=d; own=luck; } else if(d<b) { b=d; next=luck; } }
  // a joint runs through the whole course between some of the blocks, and dies away half way up between others
- float joint=(sqrt(b)-sqrt(a))*.5/size, reach=frac(own.w*3.1+next.w*3.1); joint+=.05*smoothstep(reach*1.5-.35,reach*1.5+.05,f)*step(reach,.93)+.2*step(.62,reach);
+ float joint=(sqrt(b)-sqrt(a))*.5/size, inner=smoothstep(.0,.14,joint), reach=frac(own.w*3.1+next.w*3.1); joint+=.05*smoothstep(reach*1.5-.35,reach*1.5+.05,f)*step(reach,.93)+.2*step(.62,reach);
  float lower=f/4.3, upper=(1.-f)/4.3, soft=max(pixel*1.2,.007), wide=.002+.009*rough;
  float open=1.-smoothstep(wide-soft*.6,wide+soft,min(joint,min(lower,upper)+.004)), clear=1.-smoothstep(.035,.10,pixel);
  float3 stone=lerp(lerp(float3(.345,.322,.285),float3(.430,.372,.285),own.z*.45+bed.w*.55),float3(.330,.335,.330),.6*smoothstep(.70,.85,bed.z))*(.84+.20*own.w+.14*bed.y)*lerp(1.,grain,1.1);
  stone*=1.+clear*(.30*smoothstep(.060,.0,upper)-.30*smoothstep(.095,.0,lower)-.04);
- stone=lerp(stone,moss,clear*.80*smoothstep(.04,-.02,upper-.07*own.x+(rough-.5)*.07)*smoothstep(.50,.62,bed.y*.5+own.y*.5));
+ stone=lerp(stone,moss,clear*.80*smoothstep(.04,-.02,upper+.06-(.06+.07*own.x)*inner+(rough-.5)*.07)*smoothstep(.50,.62,bed.y*.5+own.y*.5));
  return stone*(1.-.50*open*clear);
 }
 #endif

@@ -177,7 +177,18 @@ Shader "TerraMir/Land"
    // in the dry lands sand trickles over the edge of a terrace and lies at its foot, and the wall between is bare sandstone (step U1075; it was half of each everywhere)
    sand=lerp(sand,dot(sand,float3(.34,.33,.33))*float3(1.10,1.02,.92),smoothstep(.05,.5,zones.b)*.88);      // step U1116: under the snow the beach is pale too, no orange rim round a white land
    sand*=1.-.26*shade;
-   float beach=shore, naked=(1.-lying)*smoothstep(.06,.30,face); shore=max(shore,drySand*(1.-lerp(face*.45,naked,wall_)));
+   // step U1130: the dry lands were turf and sand mixed half and half in every dot, an olive fog. The grass stands there in patches now, dry and yellow, thick in the hollows and in tufts at its rim, and between
+   // them lies trodden earth; the walls are beds of red sandstone (Crag.cginc)
+   float arid=smoothstep(.10,.45,drySand), open=arid*sharp*(1.-wall_), patchy=(drySand-.62)*1.5+.5+((noise452(uv*.62+float2(41.,7.))-.5)*1.5+(lobe-.5)*.85+(blade-.5)*.45)*smoothstep(0.,.25,drySand)*(1.-smoothstep(.85,1.,drySand)), dust=smoothstep(.40,.60,patchy);
+   UNITY_BRANCH if(arid>.01)
+   {
+    float hay=dot(ground,float3(.20,.72,.08)), tuftd=smoothstep(.30,.70,noise452(uv*1.9+float2(3.,61.))*.6+lobe*.4);
+    ground=lerp(ground,hay*lerp(float3(1.22,1.10,.30),float3(1.62,1.10,.42),tuftd)*(.86+.30*blade),smoothstep(.02,.40,drySand)*(1.-face));
+    sand=lerp(sand,sand*float3(.93,.78,.60)*(.90+.22*lobe)*(1.-.20*smoothstep(.20,.40,patchy)*(1.-smoothstep(.55,.95,patchy))),open);
+    float3 red=lerp(float3(1.42,1.06,.68),float3(1.86,.98,.52),smoothstep(.25,.75,layer));
+    stone=lerp(stone,Cliff(p,macro+(lobe-.5)*.30,blade,grit/.41,sand*.92/red,dot_)*red*brow,arid*wall_*step(.02,face));
+   }
+   float beach=shore, naked=(1.-lying)*smoothstep(.06,.30,face); shore=max(shore,lerp(drySand,dust,open)*(1.-lerp(face*.45,naked,wall_)));
    ground=lerp(ground,stone,naked*wall_*smoothstep(.10,.45,drySand));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    float cold=snow*smoothstep(.95,1.35,p.y); shore*=1.-Crisp(cold,(lobe-.5)*.70+(blade-.5)*.40+macro*.55);
