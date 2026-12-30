@@ -51,7 +51,7 @@ namespace TerraMir.Core
 
         // lifeGround68(c, 5) with no object
         public bool Meadow(int c) => land.Region[c] == 5 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0
-            && land.Path[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c);
+            && land.Path[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c) && !land.Drowned(c);
 
         // drfCell(i, j, h)
         public bool Cell(int i, int j, int h) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return Meadow(c) && land.Heights[c] == h; }
@@ -67,7 +67,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 24; n++)
             {
                 if (!Cell(i, j, h)) return false;
-                if (i == i1 && j == j1) return true;
+                if (i == i1 && j == j1) return land.DryWay(x0, z0, x1, z1);      // step U1165
                 if (tx < tz) { tx += tdx; i += si; } else { tz += tdz; j += sj; }
             }
             return false;

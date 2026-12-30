@@ -88,7 +88,7 @@ namespace TerraMir.Core
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
-            return Life(land.Idx(i, j));
+            return Life(land.Idx(i, j)) && !land.Drowned(x, z);
         }
 
         // agmFar's list of the other warm-land scenes' spots (the porcupine's dkbFar adds to it)

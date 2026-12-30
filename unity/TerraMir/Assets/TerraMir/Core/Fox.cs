@@ -60,7 +60,7 @@ namespace TerraMir.Core
                     int i = ci + (int)Math.Floor((Rand() - .5) * 16), j = cj + (int)Math.Floor((Rand() - .5) * 12);
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (!Ok(c) || folk.People.Exists(f => Math.Abs(f.X - i - .5) + Math.Abs(f.Z - j - .5) < 5)) continue;
+                    if (!Ok(c) || land.Drowned(c) || folk.People.Exists(f => Math.Abs(f.X - i - .5) + Math.Abs(f.Z - j - .5) < 5)) continue;
                     On = true; X = i + .5; Z = j + .5; Rot = Rand() * 6.283; St = "trot"; T = 3 + Rand() * 3; G = 0; Life = 30 + Rand() * 15; Out = false; Ms = 0;
                     Tx = X + Math.Sin(Rot) * 6; Tz = Z + Math.Cos(Rot) * 6;
                     break;
@@ -77,7 +77,7 @@ namespace TerraMir.Core
             if (St == "trot")
             {
                 double a = Math.Atan2(Tx - X, Tz - Z) + Math.Sin(t * .7 + Life) * .25, sp = (Out ? 1.8 : .8) * dt, nx = X + Math.Sin(a) * sp, nz = Z + Math.Cos(a) * sp;
-                if (Ok(Guide.CellAt(land, nx, nz)) || Out) { X = nx; Z = nz; Rot = a; }
+                if ((Ok(Guide.CellAt(land, nx, nz)) || Out) && !land.Drowned(nx, nz)) { X = nx; Z = nz; Rot = a; }
                 else { Rot += Math.PI * (.5 + Rand()); Tx = X + Math.Sin(Rot) * 6; Tz = Z + Math.Cos(Rot) * 6; }
                 double dx = Tx - X, dz = Tz - Z;
                 if (Math.Sqrt(dx * dx + dz * dz) < .4) { Rot += Rand() * 2 - 1; Tx = X + Math.Sin(Rot) * 6; Tz = Z + Math.Cos(Rot) * 6; }
@@ -93,7 +93,7 @@ namespace TerraMir.Core
             {
                 T += dt;
                 double e = Math.Min(1, T / .7), nx = Px + Math.Sin(Rot) * .8 * e, nz = Pz + Math.Cos(Rot) * .8 * e;
-                if (Ok(Guide.CellAt(land, nx, nz))) { X = nx; Z = nz; }
+                if (Ok(Guide.CellAt(land, nx, nz)) && !land.Drowned(nx, nz)) { X = nx; Z = nz; }
                 lift = Math.Sin(Math.PI * e) * .35; pitch = -.6 + 1.6 * e;
                 if (e >= 1)
                 {

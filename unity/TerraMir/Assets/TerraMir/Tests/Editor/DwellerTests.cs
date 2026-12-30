@@ -299,6 +299,21 @@ namespace TerraMir.Tests
         }
 
         // step U952: nobody of the warm meadows on the snow, nobody of the woods in the sands
+        // Step U1165: the drawn coast is smooth and cuts the corners of the cells off; jerboas hopped there half a cell under the sea
+        [Test]
+        public void NobodyWalksOnTheBottomOfTheSea()
+        {
+            int corners = 0; for (int c = 0; c < land.N; c++) if (land.Heights[c] >= 2 && !land.Drowned(c)) foreach (double x in new[] { .02, .98 }) foreach (double z in new[] { .02, .98 }) if (land.Drowned(c % land.W + x, c / land.W + z))
+                { corners++; Assert.IsFalse(land.DryWay(c % land.W + .5, c / land.W + .5, c % land.W + x, c / land.W + z)); }
+            for (int k = 0; k < 60000; k++) { double x = dice.NextDouble() * land.W, z = dice.NextDouble() * land.H; Assert.AreEqual(land.StandY(x, z) < LandShape.WATER - LandShape.WADE, land.Drowned(x, z), "at " + x + " " + z); }
+            Assert.Greater(corners, 40); Assert.IsTrue(land.DryWay(9.5, 59.5, 10.5, 59.5)); int seen = 0;
+            void Dry(double x, double z) { seen++; Assert.IsFalse(land.Drowned(x, z), "at " + x + " " + z); }
+            void At(Dweller s, double seconds, Action look) { s.Settle(); foreach (int h in s.Homes.ToArray()) { cx = h % land.W + .5; cz = h / land.W + .5; Run(s, seconds, look); } Assert.Greater(seen, 1000); seen = 0; }
+            var train = Wire(new CamelTrain(land, lands, town, folk)); train.Settle(); var j = Wire(new Jerboas(land, lands, town, folk) { Beside = new Dweller[] { train } }); At(j, 30, () => { foreach (var o in j.All) if (o.Does != Jerboas.Does.Hides) Dry(o.X, o.Z); });
+            var r = Wire(new Reindeer(land, lands, town, folk)); At(r, 30, () => { foreach (var o in r.Herd) Dry(o.X, o.Z); });
+            var p = Wire(new Ptarmigans(land, lands, town, folk) { Beside = new Dweller[] { r } }); At(p, 30, () => { foreach (var o in p.Covey) if (o.Does != Ptarmigans.Does.Flies) Dry(o.X, o.Z); });
+        }
+
         [Test]
         public void EveryoneKeepsToTheLandThatSuitsThem()
         {

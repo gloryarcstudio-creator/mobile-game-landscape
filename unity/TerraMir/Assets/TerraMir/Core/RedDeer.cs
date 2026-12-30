@@ -69,7 +69,7 @@ namespace TerraMir.Core
         {
             int o = land.Obj[c];
             return !land.Thorny(c) && land.Region[c] == LAND && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
-                && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || (tr && o == Flora.T_TREE)) && !lands.Hidden(c);
+                && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || (tr && o == Flora.T_TREE)) && !lands.Hidden(c) && !land.Drowned(c);
         }
 
         // walk68(5, x0, z0, x1, z1, true)
@@ -83,7 +83,7 @@ namespace TerraMir.Core
                 if (!Life(c, true) || Math.Abs(land.Heights[c] - land.Heights[pc]) > 1) return false;
                 pc = c;
             }
-            return land.Obj[CellAt(x1, z1)] != Flora.T_TREE;
+            return land.Obj[CellAt(x1, z1)] != Flora.T_TREE && land.DryWay(x0, z0, x1, z1);      // step U1165: the coast of Glory's island is smooth, corners of its cells lie in the sea
         }
 
         // spot68(5, cx, cz, r): of 30 random cells within r, the wild ground one with the most such ground round it, near the middle

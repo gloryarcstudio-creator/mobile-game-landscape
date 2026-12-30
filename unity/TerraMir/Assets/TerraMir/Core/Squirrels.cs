@@ -64,10 +64,16 @@ namespace TerraMir.Core
             return L;
         }
 
+        // step U1165: it does not run through the water to another tree
+        bool Afoot(Squirrel q, int c) { if (land.ArtRevision < 455) return true; var p = TrunkAt(c); return land.DryWay(q.X, q.Z, p[0], p[1]); }
+
+        // nor sits down in it beside its tree: it goes round the trunk to a dry side
+        double Side(double[] p, double a) { for (int k = 0; k < 8 && land.Drowned(p[0] + Math.Sin(a) * .22, p[1] + Math.Cos(a) * .22); k++) a += Math.PI / 4; return a; }
+
         // sqGo(q, c)
         void Go(Squirrel q, int c)
         {
-            var p = TrunkAt(c); double a = Rand() * 6.283;
+            var p = TrunkAt(c); double a = Side(p, Rand() * 6.283);
             q.C = c; q.Tx = p[0] + Math.Sin(a) * .2; q.Tz = p[1] + Math.Cos(a) * .2; q.St = "run";
         }
 
@@ -91,7 +97,7 @@ namespace TerraMir.Core
                     });
                     if (q != null && L.Count > 0)
                     {
-                        int c = L[(int)Math.Floor(Rand() * L.Count)]; var p = TrunkAt(c); double a = Rand() * 6.283;
+                        int c = L[(int)Math.Floor(Rand() * L.Count)]; var p = TrunkAt(c); double a = Side(p, Rand() * 6.283);
                         q.On = true; q.C = c; q.X = p[0] + Math.Sin(a) * .22; q.Z = p[1] + Math.Cos(a) * .22; q.Y = 0; q.St = "look"; q.T = 1 + Rand() * 2;
                         q.G = 0; q.Rot = a + Math.PI; q.Life = 30 + Rand() * 25; q.Nut = false; q.Out = false; q.Ph = Rand() * 6;
                     }
@@ -107,7 +113,7 @@ namespace TerraMir.Core
                 if (q.Life < 0 || eve > .75) q.Out = true;
                 if (!q.Out && Near(q.X, q.Z, 1.2) && q.St != "climb" && q.St != "cling")
                 {
-                    var L = Trees((int)Math.Floor(q.X), (int)Math.Floor(q.Z), 3).FindAll(c => c != q.C);
+                    var L = Trees((int)Math.Floor(q.X), (int)Math.Floor(q.Z), 3).FindAll(c => c != q.C && Afoot(q, c));
                     if (L.Count > 0) Go(q, L[(int)Math.Floor(Rand() * L.Count)]); else q.Out = true;
                 }
                 q.G = q.Out ? q.G - dt * 1.5 : Math.Min(1, q.G + dt * 1.5);
@@ -120,10 +126,10 @@ namespace TerraMir.Core
                     {
                         double r = Rand();
                         if (r < .5) { q.St = "climb"; q.A = Math.Atan2(q.X - p[0], q.Z - p[1]); q.T = 0; }
-                        else if (r < .8) { double a = Rand() * 6.283; q.Tx = p[0] + Math.Sin(a) * .22; q.Tz = p[1] + Math.Cos(a) * .22; q.St = "run"; }
+                        else if (r < .8) { double a = Side(p, Rand() * 6.283); q.Tx = p[0] + Math.Sin(a) * .22; q.Tz = p[1] + Math.Cos(a) * .22; q.St = "run"; }
                         else
                         {
-                            var L = Trees((int)Math.Floor(q.X), (int)Math.Floor(q.Z), 3).FindAll(c => c != q.C);
+                            var L = Trees((int)Math.Floor(q.X), (int)Math.Floor(q.Z), 3).FindAll(c => c != q.C && Afoot(q, c));
                             if (L.Count > 0) Go(q, L[(int)Math.Floor(Rand() * L.Count)]); else q.T = 1;
                         }
                     }

@@ -53,7 +53,7 @@ namespace TerraMir.Core
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
                 if (!land.Inb(i, j)) continue;
                 int c = land.Idx(i, j);
-                if (!Free(c) || land.Path[c] != 0) continue;
+                if (!Free(c) || land.Path[c] != 0 || land.Drowned(x, z)) continue;
                 g.X = x; g.Z = z; g.St = 0; g.T = .5 + Rand() * 3; g.A = Rand() * 6.283;
                 return true;
             }
@@ -83,7 +83,7 @@ namespace TerraMir.Core
                         double d = .3 + Rand() * .45;
                         g.X0 = g.X; g.Z0 = g.Z; g.X1 = g.X + Math.Cos(g.A) * d; g.Z1 = g.Z - Math.Sin(g.A) * d;
                         int c = Guide.CellAt(land, g.X1, g.Z1);
-                        if (c < 0 || !Free(c)) { g.A += Math.PI; g.X1 = g.X; g.Z1 = g.Z; }
+                        if (c < 0 || !Free(c) || land.Drowned(g.X1, g.Z1)) { g.A += Math.PI; g.X1 = g.X; g.Z1 = g.Z; }
                         Jumps++;
                     }
                 }

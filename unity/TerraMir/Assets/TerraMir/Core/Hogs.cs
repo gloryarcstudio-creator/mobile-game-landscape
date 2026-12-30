@@ -50,6 +50,11 @@ namespace TerraMir.Core
                 && (k == 0 || k == 10 || k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY);
         }
 
+        // step U1165: on Glory's island the coast is smooth and lies under the sea in the corner of a cell of land: no hedgehog goes into the water there, nor down a bank. By a bush: the side of it where one comes out
+        bool Firm(double x, double z, int c0) => land.ArtRevision < 455 || !land.Drowned(x, z) && Math.Abs(land.StandY(x, z) - land.StandY(c0 % land.W + .5, c0 / land.W + .5)) < .15;
+        bool Way(double x, double z, double tx, double tz, int c0) { if (land.ArtRevision >= 455) for (int k = 1; k <= 8; k++) if (!Firm(x + (tx - x) * k / 8, z + (tz - z) * k / 8, c0)) return false; return true; }
+        bool Door(int c, out double x, out double z) { for (int k = 0; k < 8; k++) { double a = Math.PI / 4 * (k % 2 == 0 ? k / 2 : -(k + 1) / 2); x = c % land.W + .5 + Math.Sin(a) * .35; z = c / land.W + .5 + Math.Cos(a) * .35; if (Firm(x, z, c)) return true; } x = z = 0; return false; }
+
         // hogHome(): a bush, orchard or fruit tree out of the fog round where the camera looks, not another's (-1 when none)
         public int Home(double cx, double cz)
         {
@@ -60,7 +65,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j), k = land.Obj[c];
-                    if ((k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY || k == Flora.T_ORCHARD || k == Flora.T_FRUIT) && !lands.Hidden(c) && !List.Exists(q => q.C0 == c)) L.Add(c);
+                    if ((k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY || k == Flora.T_ORCHARD || k == Flora.T_FRUIT) && !lands.Hidden(c) && !List.Exists(q => q.C0 == c) && Door(c, out _, out _)) L.Add(c);
                 }
             return L.Count > 0 ? L[(int)Math.Floor(Rand() * L.Count)] : -1;
         }
@@ -73,7 +78,7 @@ namespace TerraMir.Core
             {
                 double x = i0 + .5 + (Rand() - .5) * 4, z = j0 + .5 + (Rand() - .5) * 4;
                 int c = Guide.CellAt(land, x, z);
-                if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Ok(c, h0) && Ok(Guide.CellAt(land, (q.X + x) / 2, (q.Z + z) / 2), h0)) { q.Tx = x; q.Tz = z; return true; }
+                if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Ok(c, h0) && Ok(Guide.CellAt(land, (q.X + x) / 2, (q.Z + z) / 2), h0) && Way(q.X, q.Z, x, z, q.C0)) { q.Tx = x; q.Tz = z; return true; }
             }
             return false;
         }
@@ -91,7 +96,7 @@ namespace TerraMir.Core
                 {
                     int i = c0 % land.W, j = c0 / land.W, k = land.Obj[c0];
                     var h = new Hog { C0 = c0, X = i + .5, Z = j + .5, Tx = i + .5, Tz = j + .5, St = "sniff", T = 1, G = 0, Apple = k == Flora.T_ORCHARD || k == Flora.T_FRUIT };
-                    h.Rot = Rand() * 6.28; h.Z += .35;
+                    h.Rot = Rand() * 6.28; if (Door(c0, out double ox, out double oz)) { h.X = ox; h.Z = oz; } else h.Z += .35;
                     List.Add(h);
                 }
             }

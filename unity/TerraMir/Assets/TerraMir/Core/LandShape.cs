@@ -289,8 +289,20 @@ namespace TerraMir.Core
         // Step U1107: on Glory's island the coast is smooth, and here and there the corner of a cell of land lies under the sea as it is drawn: people talked, chopped wood and caught tadpoles there up to the
         // waist in the water. Drowned: the ground of a place is more than a hand under the water. Brink: how far one who faces the water (a) from x, z can go, s at the most, with the feet no deeper than deep.
         public const double WADE = .08;
-        public bool Drowned(double x, double z) => ArtRevision >= 455 && StandY(x, z) < WATER - WADE;
+        public bool Drowned(double x, double z) => ArtRevision >= 455 && Coast((int)Math.Floor(x), (int)Math.Floor(z)) && StandY(x, z) < WATER - WADE;
+        // step U1165: is there water in the cell or beside it? Asked first, for the height of a point takes long
+        bool Coast(int i, int j)
+        {
+            if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return true;
+            for (int c = (j - 1) * W + i - 1, n = 0; n < 3; n++, c += W) if (Heights[c] < 2 || Heights[c + 1] < 2 || Heights[c + 2] < 2) return true;
+            return false;
+        }
         public bool Drowned(int c) => Drowned(c % W + .5, c / W + .5);
+        // step U1165: nobody gets wet on the straight way from x0, z0 to x1, z1 (in the page nobody asks)
+        public bool DryWay(double x0, double z0, double x1, double z1)
+        {
+            if (ArtRevision < 455) return true; int n = 1 + (int)(Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)) / .15); for (int k = 1; k <= n; k++) if (Drowned(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false; return true;
+        }
         public double Brink(double x, double z, double a, double s, double deep = WADE)
         {
             if (ArtRevision < 455) return s; double sa = Math.Sin(a), ca = Math.Cos(a); for (double e = s; e > s - .8; e -= .04) if (StandY(x + sa * e, z + ca * e) >= WATER - deep) return e; return s;

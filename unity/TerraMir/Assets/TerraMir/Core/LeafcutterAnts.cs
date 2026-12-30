@@ -134,7 +134,7 @@ namespace TerraMir.Core
                             foreach (double o in new[] { 0, -.07, .07 })
                             {
                                 int c = Guide.CellAt(land, p[0] - Math.Cos(p[2]) * o, p[1] + Math.Sin(p[2]) * o);
-                                if (land.Heights[c] != h0 || c != bc && !drf.Meadow(c)) ok = false;
+                                if (land.Heights[c] != h0 || c != bc && !drf.Meadow(c) || o == 0 && land.Drowned(p[0], p[1])) ok = false;
                             }
                             if (k % 3 == 0 && !Clear(p[0], p[1])) ok = false;
                         }

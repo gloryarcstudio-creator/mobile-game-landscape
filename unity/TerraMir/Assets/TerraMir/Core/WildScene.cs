@@ -30,7 +30,7 @@ namespace TerraMir.Core
                 && (o == 0 || land.ArtRevision < 455 && (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) || trees && o == Flora.T_TREE)   // round the bushes, not through them (step U867)
                 && land.Protected[c] == 0          // nor between the stones of a monument (step U950)
                 && !(land.Acre != null && land.Acre.Contains(c))   // nor through the rye of a ploughed field (step U921)
-                && !lands.Hidden(c);
+                && !lands.Hidden(c) && !land.Drowned(c);
         }
         protected virtual bool Step(int a, int b) => Math.Abs(land.Heights[a] - land.Heights[b]) <= 1;
 
@@ -43,7 +43,7 @@ namespace TerraMir.Core
                 int c = CellAt(x0 + (x1 - x0) * q / n, z0 + (z1 - z0) * q / n); if (!Life(c, trees) || !Step(c, was)) return false;
                 was = c;
             }
-            return !trees || land.Obj[CellAt(x1, z1)] != Flora.T_TREE;
+            return (!trees || land.Obj[CellAt(x1, z1)] != Flora.T_TREE) && land.DryWay(x0, z0, x1, z1);      // step U1165
         }
 
         // line71: every cell the straight line crosses
@@ -58,7 +58,7 @@ namespace TerraMir.Core
                 if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); if (!Life(c) || !Step(c, was)) return false;
                 was = c;
             }
-            return true;
+            return land.DryWay(x0, z0, x1, z1);
         }
 
         // spot68 near the view, kept so far inside the island: of thirty cells the one with the most wild ground round it, near the middle
@@ -86,7 +86,7 @@ namespace TerraMir.Core
                 foreach (var d in DIRS)
                 {
                     int x = c % land.W + d[0], y = c / land.W + d[1]; if (!land.Inb(x, y)) continue;
-                    int e = land.Idx(x, y); if (back[e] != -2 || !Life(e) || !Step(e, c)) continue;
+                    int e = land.Idx(x, y); if (back[e] != -2 || !Life(e) || !Step(e, c) || !land.DryWay(c % land.W + .5, c / land.W + .5, x + .5, y + .5)) continue;
                     back[e] = c; steps[e] = steps[c] + 1; all.Add(e);
                 }
             }

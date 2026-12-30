@@ -73,7 +73,7 @@ namespace TerraMir.Core
                 if (!land.Inb(i, j)) continue;
                 int c = land.Idx(i, j), m = CellAt((h.X + x) / 2, (h.Z + z) / 2);
                 if (!Ok(c) || !Ok(m) || Math.Abs(land.Heights[c] - h0) > 1 || Math.Abs(land.Heights[m] - h0) > 1) continue;
-                h.Tx = TerraMath.Clamp(x, i + .15, i + .85); h.Tz = TerraMath.Clamp(z, j + .15, j + .85);
+                double tx = TerraMath.Clamp(x, i + .15, i + .85), tz = TerraMath.Clamp(z, j + .15, j + .85); if (!land.DryWay(h.X, h.Z, tx, tz)) continue; h.Tx = tx; h.Tz = tz;      // step U1165: hares ran through the sea
                 return true;
             }
             return false;
@@ -91,7 +91,7 @@ namespace TerraMir.Core
                     for (int n = 0; n < 40; n++)
                     {
                         int c = (int)Math.Floor(Rand() * land.N);
-                        if (!Ok(c) || !Far(c)) continue;
+                        if (!Ok(c) || !Far(c) || land.Drowned(c)) continue;
                         double x = c % land.W + .5, z = c / land.W + .5;
                         if (folk.People.Exists(f => Math.Abs(f.X - x) + Math.Abs(f.Z - z) < 4)) continue;
                         h.X = h.Tx = x; h.Z = h.Tz = z; h.Ok = true; h.Wait = 1 + Rand() * 4; h.Grow = 0; h.Fast = false; h.White = land.Cold(c) ? 1 : 0;

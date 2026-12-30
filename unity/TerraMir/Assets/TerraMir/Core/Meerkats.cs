@@ -71,7 +71,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            if (!Life(c) || land.Obj[c] != 0) return false;
+            if (!Life(c) || land.Obj[c] != 0 || land.Drowned(x, z)) return false;      // step U1165: no guineafowl on the bottom of the sea
             double y = land.Underfoot(x, z); if (!(Math.Abs(y - y0) <= off)) return false;
             foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .06) return false;
             return true;

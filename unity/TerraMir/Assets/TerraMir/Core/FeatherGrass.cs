@@ -62,7 +62,7 @@ namespace TerraMir.Core
                 for (int q = 0; q < N * 4 && P.Count < N; q++)
                 {
                     double a = Rand() * 6.283, r = Math.Sqrt(Rand()) * 1.9, x = bx + Math.Sin(a) * r, z = bz + Math.Cos(a) * r;
-                    if (!drf.Cell((int)Math.Floor(x), (int)Math.Floor(z), bh)) continue;
+                    if (!drf.Cell((int)Math.Floor(x), (int)Math.Floor(z), bh) || land.Drowned(x, z)) continue;
                     var p = new Plume { X = x, Z = z, Y = land.SampleY(x, z) };
                     p.S = .9 + Rand() * .5; p.Jy = (Rand() - .5) * .7; p.Ph = Rand() * 6.283;
                     P.Add(p);

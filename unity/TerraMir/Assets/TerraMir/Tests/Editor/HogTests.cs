@@ -3,6 +3,7 @@
 // 250 s: hedgehogs coming out by the bushes, sniffing and trundling about; at frame 2400 the camera looks at 15.5, 25.5 and
 // the bushes round it turn to orchards (the next one comes with an apple); heavy rain from 4000 to 4300 (they fade); the
 // evening gone at 4600: the hedgehogs and their apples as three.js places them, and the chronicle.
+using System.Linq;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -608,6 +609,19 @@ namespace TerraMir.Tests
                 }
             }
             Assert.AreEqual(TRACE.Length, e);
+        }
+
+        // Step U1165: on Glory's island the coast is smooth: hedgehogs walked on the bottom of the sea by the pier
+        [Test]
+        public void TheyStayOutOfTheWater()
+        {
+            land.ArtRevision = 455; int coast = 0, seen = 0; double t = 40;
+            for (int c = 0; c < land.W * land.H; c++) if ((land.Obj[c] == Flora.T_BUSH || land.Obj[c] == Flora.T_BUSH_EMPTY) && !lands.Hidden(c) && Enumerable.Range(0, 16).Any(k => land.Drowned(c % land.W + .5 + 1.5 * System.Math.Cos(k * .3927), c / land.W + .5 + 1.5 * System.Math.Sin(k * .3927))))
+            {
+                if (coast++ > 11) break; camX = c % land.W + .5; camZ = c / land.W + .5; hogs.HogT = 0;
+                for (int q = 0; q < 1600; q++) { hogs.Update(.1, t += .1); foreach (var h in hogs.List) { seen++; Assert.IsFalse(land.Drowned(h.X, h.Z), "at " + h.X + " " + h.Z); } }
+            }
+            Assert.Greater(coast, 3); Assert.Greater(seen, 5000);
         }
     }
 }

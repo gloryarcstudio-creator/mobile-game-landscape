@@ -24,7 +24,7 @@ namespace TerraMir.Core
         // the haunch, the shin and the foot (0: straight down, forward is more), how the body lies and how high its hips are: as it sits, stands up, pushes off, flies, comes down
         static readonly double[] SITS = { 1.25, -.75, 1.57, -.28, .0430 }, STANDS = { .55, -.42, 1.45, -1.02, .0660 }, PUSHES = { -.25, -.70, -.35, -.62, .0980 }, FLIES = { 1.35, -.55, .75, -.10, .0600 }, LANDS = { 1.15, .10, 1.35, .22, .0700 };
 
-        bool Same(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return Life(c) && land.Heights[c] == land.Heights[Home]; }
+        bool Same(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return Life(c) && land.Heights[c] == land.Heights[Home] && !land.Drowned(x, z); }
         bool Clear(double x0, double z0, double x1, double z1) { for (int q = 1; q <= 8; q++) if (!Same(x0 + (x1 - x0) * q / 8, z0 + (z1 - z0) * q / 8)) return false; return Straight(x0, z0, x1, z1); }
         bool Free(One me, double x, double z) => All.TrueForAll(o => o == me || o.Does == Does.Hides || Hyp(o.X1 - x, o.Z1 - z) > .20);
         bool Somebody(double x, double z, double r) { foreach (var f in folk.People) if (Math.Abs(f.X - x) < r && Math.Abs(f.Z - z) < r && Hyp(f.X - x, f.Z - z) < r) return true; return KidsNear != null && KidsNear(x, z, r) > 0; }
