@@ -87,16 +87,6 @@ namespace TerraMir.Core
             for (int k = 0; k < 7; k++) { double t = k / 6.0, a = -.9 + 1.5 * t; var p = C(-.020 - .040 * t, Math.Sin(a) * .094, Math.Cos(a) * .094); Tile(m, p, Sculpt.Unit(C(-.35, Math.Cos(a), -Math.Sin(a))), Sculpt.Unit(p), .044, .022 - .012 * t, SCALEROOT, SCALETIP, .10); }       // the tail laid over
         }
 
-        // ---- the aardvark: a pig's snout, a hare's ears, bristles, digging claws
-        static readonly double[,] ORYLEG = { { .105, 0, .0300 }, { .076, .002, .0270 }, { .046, .003, .0215 }, { .028, .004, .0200 }, { .015, .008, .0220 }, { 0, .012, .0240 } };
-        static void TheAardvark(Sculpt m)
-        {
-            double[] skin = C(.45, .335, .265), dark = C(.29, .205, .155), pink = C(.60, .415, .335); var h = new Hide(new[,] { { -.152, .132, .024, .026, .028 }, { -.130, .142, .0560, .0560, .0580 }, { -.076, .148, .0740, .0745, .0720 }, { -.004, .144, .0765, .0750, .0740 }, { .070, .137, .0680, .0660, .0680 }, { .122, .133, .0500, .0480, .0500 }, { .158, .134, .0390, .0370, .0380 } }); double[] In(double u, double w) => Mix(Mix(skin, dark, .35 * Ease(.5, 1, Math.Sin(w))), pink, .5 * Ease(.3, .9, -Math.Sin(w))); h.Draw(m, 18, 3, In); Pelt(m, h, .4, 5.4, -.4, Math.PI + .4, 130, .018, .0014, (u, w) => dark, 1391, .22, .12);
-            for (int k = 0; k < 4; k++) Crease(m, h, 4.4 + .34 * k, .4, Math.PI - .4, .002, .0022, dark, 1393 + k, 10); var head = new Hide(new[,] { { .138, .138, .0330, .0320, .0330 }, { .174, .139, .0370, .0345, .0345 }, { .214, .129, .0300, .0270, .0275 }, { .262, .119, .0225, .0200, .0205 }, { .304, .115, .0190, .0175, .0175 }, { .330, .115, .0210, .0195, .0185 }, { .339, .115, .0170, .0155, .0150 } }); head.Draw(m, 16, 3, (u, w) => Mix(In(u, w), pink, Ease(1.5, 4.5, u))); Orb(m, C(0, .115, .3370), .0185, .0165, .0060, y => C(.66, .39, .33), 12, 7);
-            foreach (int s in new[] { -1, 1 }) { Ball(m, .0072 * s, .1155, .3425, .0036, .0052, .0020, C(.12, .055, .045)); foreach (double z in new[] { .090, -.100 }) { Leg(m, .050 * s, z, ORYLEG, y => Mix(dark, skin, Ease(.02, .09, y)), dark); for (int k = -1; k <= 1; k++) m.Stick(new[] { C((.050 + .0110 * k) * s, .0110, z + .028), C((.050 + .0125 * k) * s, .0070, z + .044), C((.050 + .0130 * k) * s, .0012, z + .052) }, new[] { .0062, .0052, .0010 }, C(.52, .44, .34), t => 1, 5); } }
-            Eyes(m, .0320, .1500, .1980, .0062); Whiskers(m, .0150, .1080, .3260, .026, dark); Ears(m, C(.0190, .1650, .1500), C(.24, 1, -.18), C(.32, 0, 1), .100, .0185, pink, C(.72, .47, .40)); Trail(m, new[,] { { -.130, .140, .0320 }, { -.182, .114, .0235 }, { -.238, .080, .0145 }, { -.288, .050, .0075 }, { -.307, .040, .0030 } }, (u, w) => Mix(skin, dark, .5 * Ease(1, 4, u)), 10, 2);
-        }
-
         // ---- the porcupine and its quills
         static void PorcupineBody(Sculpt m)
         {

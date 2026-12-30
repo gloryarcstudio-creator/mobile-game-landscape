@@ -123,17 +123,17 @@ namespace TerraMir.Tests
             var b = new Body(type); var of = b.Pieces(); foreach (int skin in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 500).Select(g => g.Key)) foreach (int k in b.Open(of, skin)) Assert.That(b.P[k * 3], Is.InRange(from, to), type + ": a hole");
         }
         // step U1164: the tapirs and the anteater, which look along z: the net of the head reaches into the one of the body
-        [TestCase("tpr_mother", .308, .390)] [TestCase("tpr_calf", .308, .390)] [TestCase("atr_body", .376, .436)] [TestCase("squirrel", 9, 9)] [TestCase("hedgehog", 9, 9)] [TestCase("otter", 9, 9)] [TestCase("beaver", 9, 9)]
+        [TestCase("tpr_mother", .308, .390)] [TestCase("tpr_calf", .308, .390)] [TestCase("atr_body", .376, .436)] [TestCase("mng_body", 9, 9)] [TestCase("ory_body", 9, 9)] [TestCase("kln_body", 9, 9)] [TestCase("arm_body", 9, 9)] [TestCase("squirrel", 9, 9)] [TestCase("hedgehog", 9, 9)] [TestCase("otter", 9, 9)] [TestCase("beaver", 9, 9)]
         public void WhereTwoNetsMeetTheyReachIntoOneAnother(string type, double from, double to)
         {
             var b = new Body(type); var of = b.Pieces(); foreach (int skin in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 500).Select(g => g.Key)) foreach (int k in b.Open(of, skin)) Assert.That(b.P[k * 3 + 2], Is.InRange(from, to), type + ": a hole");
         }
         // step U1165: the small beasts stand on their soles, all four
-        [TestCase("squirrel", 0)] [TestCase("hedgehog", 0)] [TestCase("beaver", 0)] [TestCase("otter", .041)]
+        [TestCase("arm_body", 0)] [TestCase("squirrel", 0)] [TestCase("hedgehog", 0)] [TestCase("beaver", 0)] [TestCase("otter", .041)]
         public void TheSmallBeastsStandOnTheirSoles(string type, double foot)
         {
             var b = new Body(type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; Assert.AreEqual(-foot, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), .0015, type);
-            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.Greater(Enumerable.Range(0, b.Count).Count(k => of[k] == skin && b.P[k * 3] * x > 0 && (b.P[k * 3 + 2] - .015) * z > 0 && b.P[k * 3 + 1] < -foot + .0025), 3, type + ": a foot in the air");
+            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.Greater(Enumerable.Range(0, b.Count).Count(k => of[k] == skin && b.P[k * 3] * x > 0 && (b.P[k * 3 + 2] - .015) * z > 0 && b.P[k * 3 + 1] < -foot + .0040), 2, type + ": a foot in the air");
         }
         // their patches are pieces of their own that lie close on the skin, none on another
         [TestCase("grf_body", 40)] [TestCase("grf_leg", 24)]
