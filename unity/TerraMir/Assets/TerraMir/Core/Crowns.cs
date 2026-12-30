@@ -24,12 +24,15 @@ namespace TerraMir.Core
         // coat: which corners wear bark (step U1007)
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri, Barks.Coat coat)
         {
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; bool posy = Posies.Is(type); var parts = Sculpt.Split(p, c); var trees = Boughs.Of(parts.FindAll(q => Ball(q) && Green(q.Col)));      // step U965: a tree is more than a large bush
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; bool posy = Posies.Is(type); var parts = Sculpt.Split(p, c); if (Leafage.Awake) foreach (var q in parts) if (Ball(q) && Green(q.Col)) Fresh(q.Col); var trees = Boughs.Of(parts.FindAll(q => Ball(q) && Green(q.Col)));      // step U965: a tree is more than a large bush
             var stems = new List<(Sculpt.Part wood, Sculpt.Part ball)>(); foreach (var q in trees) { var s = parts.Find(x => Boughs.Stem(x, q)); if (s != null && !stems.Exists(x => x.wood == s)) stems.Add((s, q)); } bool bears = trees.Count > 0 && Boughs.Bearer(type); double[] bark = null;
             foreach (var q in parts) { seed++; if (trees.Contains(q) || stems.Exists(x => x.wood == q)) continue; if (bears && Boughs.Timber(type, q)) { bark ??= q.Col; continue; } if (trees.Count > 0 && Boughs.Fruit(q, trees)) { Boughs.Hang(m, q, trees); continue; } if (Ball(q) || posy && (q.Faces == 80 || q.Faces == 20) && q.Half(1) > .3 * q.Half(0) && Green(q.Col)) Clump(m, q, seed); else if (posy && Posies.Flower(q)) Posies.Make(m, q, seed); else rest.AddRange(q.At); }
             if (trees.Count > 0) { Boughs.Note(type, trees); Boughs.Grow(m, trees); for (int k = 0; k < stems.Count; k++) Boughs.Wood(m, stems[k].wood, stems[k].ball, k + 1, coat); if (bark != null) Boughs.Bear(m, type, bark, coat); } return tri.Count > 0;
         }
         static bool Ball(Sculpt.Part q) { double most = Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2))), least = Math.Min(q.Half(0), Math.Min(q.Half(1), q.Half(2))); return (q.Faces == 80 && most > .075 || q.Faces == 20 && most > .065) && least > .32 * most && Math.Abs(q.Half(0) - q.Half(2)) < .25 * most && (Green(q.Col) || most > .12 && Rosy(q.Col)); }
+        // step U1150: the bushes of the big island and the mills were olive brown, withered beside the meadow's grass: nearer to its green, each still a little its own
+        public static void Fresh(double[] c) { double r = c[0] / c[1]; if (r <= FRESH) return; double g = c[1] + .6 * Math.Max(0, .38 - c[1]); c[2] = Math.Min(c[2] * 1.12, g * .26); c[0] = g * (FRESH + .35 * (r - FRESH)); c[1] = g; }
+        internal const double FRESH = .34;
         static bool Rosy(double[] c) => c[0] > .85 && c[0] > 1.2 * c[1] && c[2] > 1.04 * c[1];   // a cherry in blossom (step U754)
 
         // a single leaf in the place of a flat little box

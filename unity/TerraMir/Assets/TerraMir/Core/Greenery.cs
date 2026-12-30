@@ -17,9 +17,9 @@ namespace TerraMir.Core
         Sculpt m; Sculpt Mine => m ??= new Sculpt(Pos, Nor, Col, Tri);
 
         // instead of the leaf from foot to tip whose upper side looks along n; c: its colour at its foot, there it is dimmed (Crowns.Blade); flat: it lies close to the crown and is shorter, under a blossom
-        internal void Twig(double[] foot, double[] tip, double[] n, double[] c, bool flat)
+        internal void Twig(double[] foot, double[] tip, double[] n, double[] c, bool flat, double part = 1)
         {
-            var o = Sculpt.Less(tip, foot); double size = Math.Sqrt(Rounding.Dot(o, o)) / 1.15 * LONG * (flat ? SHORT : 1); n = Sculpt.Unit(n); double up = Rounding.Dot(o, n); if (flat) for (int i = 0; i < 3; i++) o[i] -= n[i] * up; o = Sculpt.Unit(o); for (int i = 0; i < 3; i++) o[i] += n[i] * (flat ? FLAT : OUT); o = Sculpt.Unit(o); var at = new double[3]; for (int i = 0; i < 3; i++) at[i] = foot[i] - o[i] * size * (flat ? .42 : .20) + (flat ? n[i] * size * LIES : 0);
+            var o = Sculpt.Less(tip, foot); double size = Math.Sqrt(Rounding.Dot(o, o)) / 1.15 * LONG * (flat ? SHORT : 1) * part; n = Sculpt.Unit(n); double up = Rounding.Dot(o, n); if (flat) for (int i = 0; i < 3; i++) o[i] -= n[i] * up; o = Sculpt.Unit(o); for (int i = 0; i < 3; i++) o[i] += n[i] * (flat ? FLAT : OUT); o = Sculpt.Unit(o); var at = new double[3]; for (int i = 0; i < 3; i++) at[i] = foot[i] - o[i] * size * (flat ? .42 : .20) + (flat ? n[i] * size * LIES : 0);
             int no = Tri.Count / 6; double k = (.78 + .40 * Sculpt.Dice(no, 1114)) / .8; Sprigs.Sprig(Mine, Card, at, o, n, size, size * WIDE, new[] { c[0] * .52, c[1] * .55, c[2] * .60 }, new[] { c[0] * k, c[1] * k, c[2] * k * .9 }, 1, .14, 1);
         }
 

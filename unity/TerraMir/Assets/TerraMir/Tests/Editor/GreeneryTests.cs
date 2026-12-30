@@ -38,6 +38,19 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U1150: the bushes at the manors and mills were olive brown, and the small ones had a bald ball between a few long twigs
+        [Test]
+        public void TheBushesAreAsFreshAsTheMeadow()
+        {
+            int dull = 0, fresh = 0; foreach (var (type, b) in Models())
+            {
+                foreach (var q in Sculpt.Split(b.Pos, b.Col)) if (q.Faces == 80 && q.Col[1] > 1.35 * q.Col[0] && q.Col[1] > 1.6 * q.Col[2] && q.Col[0] > .5 * q.Col[1]) dull++;
+                var g = Of(b, true).Twigs; double red = 0, leaf = 0; int n = 0; for (int k = 0; k < g.Col.Count; k += 3) if (g.Col[k + 1] > g.Col[k] && g.Col[k + 1] > g.Col[k + 2]) { n++; red += g.Col[k]; leaf += g.Col[k + 1]; } fresh += n; if (n > 0) Assert.Less(red / leaf, .60, type);
+            }
+            Assert.Greater(dull, 30, "in the page's models"); Assert.Greater(fresh, 1000);
+            double[] c = { .10, .16, .04 }; Crowns.Fresh(c); Assert.Greater(c[1], .25); Assert.Less(c[0] / c[1], .45); double[] green = { .10, .36, .10 }; Crowns.Fresh(green); CollectionAssert.AreEqual(new[] { .10, .36, .10 }, green, "a green one stays");
+        }
+
         // a card lies before a corner when the line from there away from the crown goes through its middle part, where the leaves are thick
         static bool Covered(Greenery g, double[] p, double[] o)
         {

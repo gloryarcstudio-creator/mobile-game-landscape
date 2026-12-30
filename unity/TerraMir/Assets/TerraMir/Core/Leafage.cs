@@ -12,6 +12,7 @@ namespace TerraMir.Core
         [ThreadStatic] static Greenery grown;
         // step U1118: twigs: whoever shapes a tree of a scene may put its wood and its sprigs right there
         internal static Greenery Twigs => grown;
+        public static bool Awake => heard != null;      // leaves are being grown for the picture
         public static void Listen(Greenery twigs = null) { heard = new List<(List<double>, int, int)>(); grown = twigs; Sods.Listen(); }
         internal static void Heard(Sculpt m, int at) => heard?.Add((m.Pos, at, 0));
         // the dark ball under the leaves, all the corners from this one on: it shows between them, and wears a picture of more leaves
@@ -55,15 +56,20 @@ namespace TerraMir.Core
         }
 
         // step U1111: a twig in the place of every third leaf of a crown, and the two beside it go; where one would cover a blossom or a fruit, it lies close to the crown. The ball under them is darker, for more of it is seen
+        const double SMALL = .082;                                       // how long the leaves of a small bush are, on the mean
         static void Grow(Greenery twigs, Dictionary<int, int> crowns, Dictionary<int, int> mine, HashSet<int> own, List<(int at, int many)> balls, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             var bare = new Greenery.Bare(pos, col, k => own.Contains(k) || Green(col, k)); double[] Of(List<double> l, int k) => new[] { l[k * 3], l[k * 3 + 1], l[k * 3 + 2] };
             foreach (var (at, many) in balls) for (int k = at * 3; k < (at + many) * 3; k++) col[k] *= BETWEEN;
             // a crown in blossom has more of them, for those that lie close are smaller
             var under = new HashSet<int>(); var thick = new HashSet<int>(); int ball = -1; foreach (var (a, k) in crowns) { if (k == 0) ball = a; if (bare.Under(Of(pos, a), Of(pos, a + 1), Sculpt.Unit(Of(nor, a)))) { under.Add(a); thick.Add(ball); } }
+            // step U1150: a bush no larger than a pumpkin had few twigs, as long as itself, and a bald ball between them: every leaf is a twig there, a shorter one
+            var small = new HashSet<int>(); int leaves = 0; double all = 0; ball = -1; void Told() { if (leaves > 0 && all / leaves < SMALL) small.Add(ball); } foreach (var (a, k) in crowns) { if (k == 0) { Told(); ball = a; leaves = 0; all = 0; } var o = Sculpt.Less(Of(pos, a + 1), Of(pos, a)); all += Math.Sqrt(Rounding.Dot(o, o)); leaves++; } Told();
             foreach (var (a, k) in crowns)
             {
-                if (k == 0) ball = a; int t = mine[a]; if (t < 0) continue; double[] foot = Of(pos, a), tip = Of(pos, a + 1), n = Sculpt.Unit(Of(nor, a)); if (k % (thick.Contains(ball) ? 2 : Greenery.EVERY) == 0) twigs.Twig(foot, tip, n, Of(col, a), under.Contains(a)); mine[a] = -1; for (int q = 0; q < 6; q++) tri[t + q] = -1;
+                if (k == 0) ball = a; int t = mine[a]; if (t < 0) continue; double[] foot = Of(pos, a), tip = Of(pos, a + 1), n = Sculpt.Unit(Of(nor, a)); bool low = small.Contains(ball); if (low || k % (thick.Contains(ball) ? 2 : Greenery.EVERY) == 0) twigs.Twig(foot, tip, n, Of(col, a), under.Contains(a), low ? .62 : 1);
+                if (low && k < 6 && !under.Contains(a)) { var o = Sculpt.Less(tip, foot); double up = Rounding.Dot(o, n); for (int i = 0; i < 3; i++) tip[i] = foot[i] + 2 * n[i] * up - o[i]; twigs.Twig(foot, tip, n, Of(col, a), false, .62); }      // and those on top hold one that looks the other way, over the middle
+                mine[a] = -1; for (int q = 0; q < 6; q++) tri[t + q] = -1;
             }
         }
     }

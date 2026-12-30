@@ -51,19 +51,33 @@ namespace TerraMir.Core
             for (int j = 0; j < M; j++) for (int i = 0; i < N; i++) { int a = first + j * N + i, b = first + j * N + (i + 1) % N; if (j > 0) { tri.Add(a); tri.Add(b); tri.Add(a + N); } if (j < M - 1) { tri.Add(b); tri.Add(b + N); tri.Add(a + N); } }
         }
 
+        // step U1150: a round stem, hollow and reddish at its foot, that ends in the pale seat of the seeds with the green bracts bent back below it: with the fluff blown away it was a stick cut off. The leaves
+        // are cut into teeth that look back to the root
+        static readonly double[] ROOT = { .34, .20, .10 }, SEAT = { .80, .78, .58 }, PIT = { .50, .46, .28 }, BRACT = { .20, .40, .10 }, RIB = { .36, .56, .20 };
+        static readonly (double y, double r)[] STEM_AT = { (0, .0058), (.030, .0050), (.066, .0045), (.104, .0041), (.123, .0040), (.1285, .0074), (.1335, .0086), (.1380, .0066), (.1408, .0032) };
         static void Stem(List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            const int SIDES = 4, RINGS = 4; int first = pos.Count / 3;
-            for (int j = 0; j < RINGS; j++) { double t = j / (RINGS - 1.0), lean = .010 * Math.Sin(t * Math.PI), r = .0055 - .0015 * t; for (int i = 0; i < SIDES; i++) { double a = Math.PI * 2 * i / SIDES; Corner(pos, nor, col, lean + Math.Cos(a) * r, t * (TOP - .012), Math.Sin(a) * r, Math.Cos(a), .3, Math.Sin(a), STALK, .7 + .4 * t); } }
-            for (int j = 0; j + 1 < RINGS; j++) for (int i = 0; i < SIDES; i++) { int a = first + j * SIDES + i, b = first + j * SIDES + (i + 1) % SIDES; tri.Add(a); tri.Add(a + SIDES); tri.Add(b); tri.Add(b); tri.Add(a + SIDES); tri.Add(b + SIDES); }
-            for (int k = 0; k < LEAVES; k++)                                    // toothed leaves, which rise and hang over
+            const int SIDES = 7; int first = pos.Count / 3, rings = STEM_AT.Length; for (int j = 0; j < rings; j++)
             {
-                double a = Math.PI * 2 * k / LEAVES + .5 * Math.Sin(k * 2.7), cos = Math.Cos(a), sin = Math.Sin(a), l = .082 + .026 * ((k * 3) % 4) / 3; double[] on = { .06, .34, .46, .66, .76, 1 }, wide = { .0035, .0125, .0075, .0155, .0085, 0 }; int[] left = new int[6], right = new int[6]; int mid = -1, was = -1;
-                for (int i = 0; i < 6; i++)
+                var (y, r) = STEM_AT[j]; double t = Math.Min(1, y / .13), lean = .010 * Math.Sin(t * Math.PI); double[] c = j == 0 ? ROOT : j < 5 ? STALK : j == 5 ? BRACT : SEAT; double rise = j < 5 ? .2 : j == 5 ? -.5 : (j - 5) * .9;
+                for (int i = 0; i < SIDES; i++) { double a = Math.PI * 2 * (i + .5 * (j & 1)) / SIDES; Corner(pos, nor, col, lean + Math.Cos(a) * r, y, Math.Sin(a) * r, Math.Cos(a), rise, Math.Sin(a), j > 6 && (i + j) % 2 == 0 ? PIT : c, j < 5 ? .8 + .3 * t : 1); }
+            }
+            for (int j = 0; j + 1 < rings; j++) for (int i = 0; i < SIDES; i++) { int a = first + j * SIDES + i, b = first + j * SIDES + (i + 1) % SIDES, c = a + SIDES, d = b + SIDES; if ((j & 1) == 0) { tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d); } else { tri.Add(a); tri.Add(c); tri.Add(d); tri.Add(a); tri.Add(d); tri.Add(b); } }
+            int top = Corner(pos, nor, col, 0, .1416, 0, 0, 1, 0, SEAT); for (int i = 0; i < SIDES; i++) { tri.Add(top); tri.Add(first + (rings - 1) * SIDES + (i + 1) % SIDES); tri.Add(first + (rings - 1) * SIDES + i); }
+            for (int k = 0; k < 9; k++) { double a = Math.PI * 2 * k / 9, x = Math.Cos(a), z = Math.Sin(a), w = .0024, far = .0125 + .003 * (k % 3) / 2, y = .1185 - .004 * (k % 2); Both(tri, Corner(pos, nor, col, x * .0068 - z * w, .1295, z * .0068 + x * w, x, .5, z, BRACT), Corner(pos, nor, col, x * .0068 + z * w, .1295, z * .0068 - x * w, x, .5, z, BRACT), Corner(pos, nor, col, x * far, y, z * far, x, .5, z, BRACT, 1.3)); }
+            for (int k = 0; k < LEAVES; k++)
+            {
+                double a = Math.PI * 2 * k / LEAVES + .5 * Math.Sin(k * 2.7), cos = Math.Cos(a), sin = Math.Sin(a), l = .088 + .026 * ((k * 3) % 4) / 3; const int TEETH = 5; double High(double t) => .006 + .036 * Math.Sin(t * Math.PI * .92) * (l / .1);
+                int At(double t, double w, double up, double[] c, double light) => Corner(pos, nor, col, cos * t * l - sin * w, High(t) + up, sin * t * l + cos * w, cos * .25 - sin * w * 24, 1, sin * .25 + cos * w * 24, c, light * (.80 + .55 * t));
+                for (int side = -1; side < 2; side += 2)
                 {
-                    double t = on[i], x = t * l, y = .006 + .034 * Math.Sin(t * Math.PI * .92) * (l / .1), w = wide[i], light = .80 + .75 * t; was = mid; mid = Corner(pos, nor, col, cos * x, y - .003 * (w > 0 ? 1 : 0), sin * x, cos * .25, 1, sin * .25, LEAF, light * .86);
-                    left[i] = Corner(pos, nor, col, cos * x - sin * w, y + .002, sin * x + cos * w, cos * .25 - sin * .3, 1, sin * .25 + cos * .3, LEAF, light); right[i] = Corner(pos, nor, col, cos * x + sin * w, y + .002, sin * x - cos * w, cos * .25 + sin * .3, 1, sin * .25 - cos * .3, LEAF, light);
-                    if (i == 0) continue; Both(tri, was, left[i - 1], left[i]); Both(tri, was, left[i], mid); Both(tri, was, right[i], right[i - 1]); Both(tri, was, mid, right[i]);
+                    int rib = At(.02, 0, -.001, RIB, .9), edge = At(.02, side * .0022, 0, LEAF, .9); for (int q = 0; q < TEETH; q++)
+                    {
+                        // from the notch behind it out to the tooth's end and back to the next notch; the last one is the leaf's point
+                        double t0 = .10 + .17 * q, t1 = t0 + .17, big = .0085 + .0024 * q; bool last = q == TEETH - 1; int end = At(t0 - .030, side * big, .004, LEAF, 1.15), full = At(t0 + .075, side * big * .62, .002, LEAF, 1), notch = last ? At(1, 0, 0, LEAF, 1.1) : At(t1 - .02, side * (.0030 + .0006 * q), .0005, LEAF, .92), on = last ? notch : At(t1, 0, -.001, RIB, .9);
+                        Turned(rib, edge, end); Turned(rib, end, full); if (last) Turned(rib, full, notch); else { Turned(rib, full, on); Turned(on, full, notch); } rib = on; edge = notch;
+                    }
+                    void Turned(int x, int y, int z) { if (side > 0) Both(tri, x, z, y); else Both(tri, x, y, z); }
                 }
             }
         }
