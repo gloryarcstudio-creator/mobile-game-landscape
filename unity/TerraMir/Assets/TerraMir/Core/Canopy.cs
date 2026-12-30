@@ -42,7 +42,7 @@ namespace TerraMir.Core
             return all < .2 ? NONE : sum / all;
         }
 
-        bool Tree(int c, out Crown crown, out Flora.Inst at) { at = default; string kind = Orchard.Old(land.Obj[c]) ? "blossom" : Flora.TreeZone(c, land.W, land.ArtRevision); if (!kinds.TryGetValue(kind, out crown)) return false; at = Flora.Place(land, c, 1); return true; }
+        bool Tree(int c, out Crown crown, out Flora.Inst at) { at = default; string kind = Orchard.Old(land.Obj[c]) ? "blossom" : Acacias.Kind(land, c) ?? Flora.TreeZone(c, land.W, land.ArtRevision); if (!kinds.TryGetValue(kind, out crown)) return false; at = Flora.Place(land, c, 1); return true; }
         // a place of the world as the tree sees it (three.js turns by Rot), and back
         static void Turn(double x, double z, double a, out double u, out double v) { double cos = Math.Cos(a), sin = Math.Sin(a); u = x * cos - z * sin; v = x * sin + z * cos; }
 

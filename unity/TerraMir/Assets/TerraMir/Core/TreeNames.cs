@@ -11,9 +11,9 @@ namespace TerraMir.Core
         public static string Of(LandShape land, int c, bool golden = false)
         {
             if (land.ArtRevision < 455) return PLAIN; int i = c % land.W, j = c / land.W;
-            return Flora.TreeZone(c, land.W, land.ArtRevision) switch { "meadow" => "Дуб", "birch" => "Липа", "fir" => "Ель", "rock" => "Ель", "snow" => "Ель в снегу", Palms.TREE => PALMS[Palms.Look(i, j)], Lianas.TREE => WILD[WildTrees.Look(i, j, golden)], _ => PLAIN };
+            return Flora.TreeZone(c, land.W, land.ArtRevision) switch { "meadow" => "Дуб", "birch" => "Липа", "fir" => "Ель", "rock" => "Ель", "snow" => "Ель в снегу", Palms.TREE => Acacias.On(land, c) ? Acacias.NAME : PALMS[Palms.Look(i, j)], Lianas.TREE => WILD[WildTrees.Look(i, j, golden)], _ => PLAIN };
         }
         // «срубит его», «срубит её»
-        public static bool She(string name) => name.EndsWith("пальма") || name.StartsWith("Ель") || name == "Липа" || name == "Жакаранда";
+        public static bool She(string name) => name.EndsWith("пальма") || name.StartsWith("Ель") || name == "Липа" || name == "Жакаранда" || name == Acacias.NAME;
     }
 }

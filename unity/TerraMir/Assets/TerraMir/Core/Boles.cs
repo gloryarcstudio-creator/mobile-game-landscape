@@ -13,7 +13,7 @@ namespace TerraMir.Core
         readonly LandShape land; readonly Dictionary<string, Bole> kinds = new Dictionary<string, Bole>();
         public Boles(LandShape land) { this.land = land; }
         public bool Knows(string kind) => kinds.ContainsKey(kind);
-        public static string Kind(LandShape land, int c) => Orchard.Old(land.Obj[c]) ? "blossom" : land.Obj[c] == Flora.T_TREE ? Flora.TreeZone(c, land.W, land.ArtRevision) : "";
+        public static string Kind(LandShape land, int c) => Orchard.Old(land.Obj[c]) ? "blossom" : land.Obj[c] == Flora.T_TREE ? Acacias.Kind(land, c) ?? Flora.TreeZone(c, land.W, land.ArtRevision) : "";
 
         // a tree's mesh: corners in the page's space, three numbers each, and the triangles
         public void Add(string kind, IReadOnlyList<float> pos, IReadOnlyList<int> tri)

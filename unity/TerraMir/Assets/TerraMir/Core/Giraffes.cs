@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public const string CHRON = "grf426";       // «У опушки Тёплой земли жирафы объедают листья с деревьев»
         public const string SEEN_T = "Жирафы объедают листья с деревьев!";
         public const double SIZE = 1.1;             // GRF_S
+        public const double BACK = .42, LEAN = .22;             // step U1163: so far from the middle of its cell it stands at an acacia at the most
         public const int NL = 16, PH3 = 100;        // grfF's count; the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
@@ -100,9 +101,21 @@ namespace TerraMir.Core
                 int a = o[0], b = o[1];
                 if (!land.Inb(i + a, j + b) || land.Obj[land.Idx(i + a, j + b)] != Flora.T_TREE || land.Region[land.Idx(i + a, j + b)] != 7) continue;
                 if (!Good(x - a, z - b)) continue;
-                return new[] { x - a * .15, z - b * .15, Math.Atan2(b, a) };
+                if (land.Climate != null && Acacias.On(land, land.Idx(i + a, j + b))) return Under(x, z, a, b); return new[] { x - a * .15, z - b * .15, Math.Atan2(b, a) };
             }
             return null;
+        }
+
+        // step U1163: the place at an acacia one cell on: so far from it that the giraffe's lips are in the leaves at the rim of its crown (Core/Canopy), and how far her neck leans for it
+        double[] Under(double x, double z, int a, int b)
+        {
+            double back = BACK, lean = LEAN; var rim = land.Canopy?.Rim(land.Idx((int)Math.Floor(x) + a, (int)Math.Floor(z) + b), 1, Math.Atan2(-b, -a), .86);
+            if (rim != null)
+            {
+                double up = (rim[1] - land.Underfoot(x, z)) / SIZE; for (lean = .10; lean < .80 && .19 * Math.Sin(-lean) + .62 * Math.Cos(lean) + .74 > up + .05; ) lean += .02;
+                back = Math.Max(0, Math.Min(BACK, (x - rim[0]) * a + (z - rim[2]) * b + SIZE * (.19 * Math.Cos(lean) + .62 * Math.Sin(lean) + .16)));
+            }
+            return new[] { x - a * back, z - b * back, Math.Atan2(b, a), lean };
         }
 
         // grfPath(x0, z0, x1, z1): a clear walk in steps of .12
@@ -169,6 +182,18 @@ namespace TerraMir.Core
                     var e = Edge(i, j);
                     if (e != null) c0.Add(e);
                 }
+            // step U1163: they browsed at the edge of the jungle, their necks and heads in its crowns, and nobody saw them. Now by the acacias of the plains, if there are two such places a walk apart; better not behind the tree,
+            // as the player looks at it
+            if (land.Climate != null) { var plains = c0.FindAll(e => { var (a, b) = Tree(e); return Acacias.On(land, land.Idx((int)Math.Floor(e[0]) + a, (int)Math.Floor(e[1]) + b)); }); if (Settle(plains.FindAll(e => Tree(e).b < 1)) || Settle(plains)) return true; }
+            return Settle(c0);
+        }
+
+        // from a place's cell to that of its tree
+        static (int a, int b) Tree(double[] e) => ((int)Math.Round(Math.Cos(e[2])), (int)Math.Round(Math.Sin(e[2])));
+
+        // the first of these places that starts a ring of three, or else of two
+        bool Settle(List<double[]> c0)
+        {
             if (c0.Count == 0) { Init = false; return false; }
             var C = c0.OrderBy(p => TerraMath.Hash(Math.Floor(p[0]) * 2.3, Math.Floor(p[1]) * 1.1)).ToList();   // a stable sort, as the prototype's
             List<double[]> s = new List<double[]>(); List<List<double[]>> r = new List<List<double[]>>();
@@ -301,7 +326,7 @@ namespace TerraMir.Core
             }
             else aw = St == Doing.Walk;
             double nib = St == Doing.Browse ? .05 * Math.Abs(Math.Sin(Tt * 2.2)) : 0;
-            Draw(A, 0, kk, aw, St == Doing.Browse ? .22 + .06 * Math.Sin(Tt * .9) + nib : .45 + .05 * Math.Sin(A.Wph));
+            Draw(A, 0, kk, aw, St == Doing.Browse ? (T0.Length > 3 ? T0[3] : LEAN) + .06 * Math.Sin(Tt * .9) + nib : .45 + .05 * Math.Sin(A.Wph));
             Draw(Y, 1, kk, yw, !yw && St == Doing.Browse ? .25 + .06 * Math.Sin(Tt * 1.1 + 1) + nib : .5 + .05 * Math.Sin(Y.Wph));
             Shown = true;
             int n = 0;

@@ -135,7 +135,9 @@ namespace TerraMir
             {
                 string key = all[look] = Palms.Key(look); if (kinds.TryGetValue(key, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); } kinds[key] = new Kind { Mesh = Palm(1, false, gamma, look), LowMesh = Palm(1, true, gamma, look), Mat = palmy };
             }
-            looks[Palms.TREE] = (all, c => Palms.Key(Palms.Look(c % View.Land.W, c / View.Land.W)));
+            // step U1163: away from the water umbrella acacias (Core/Acacias)
+            var thorny = new List<string>(all); for (int look = 0; barked && look < Acacias.LOOKS; look++) { string key = Acacias.Key(look); thorny.Add(key); kinds[key] = new Kind { Mesh = Acacia(look, false, gamma), LowMesh = Acacia(look, true, gamma), Mat = foliage }; }
+            looks[Palms.TREE] = (thorny.ToArray(), c => barked && Acacias.On(View.Land, c) ? Acacias.Key(Acacias.Look(c % View.Land.W, c / View.Land.W)) : Palms.Key(Palms.Look(c % View.Land.W, c / View.Land.W)));
         }
         // trees that are not all alike: under what names they are drawn and which of them stands on a cell
         readonly Dictionary<string, (string[] keys, System.Func<int, string> of)> looks = new Dictionary<string, (string[], System.Func<int, string>)>(); int gold;
@@ -151,7 +153,7 @@ namespace TerraMir
         // step U770: how high the drawn crowns reach (Core/Canopy)
         Canopy Reach(LandShape land)
         {
-            var r = new Canopy(land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom" })
+            var r = new Canopy(land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", Acacias.Key(0), Acacias.Key(1) })
             {
                 if (!kinds.TryGetValue(key, out var k) || k.Mesh == null) continue; var v = k.Mesh.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; }
                 r.Add(key, pos, k.Mesh.triangles);
@@ -162,7 +164,7 @@ namespace TerraMir
         // step U1009: the trunks as they are drawn (Core/Boles), for whoever sits on them, and the bands of lime round them (Core/Whitewash)
         void Stems(bool gamma)
         {
-            var r = new Boles(View.Land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom" })
+            var r = new Boles(View.Land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", Acacias.Key(0), Acacias.Key(1) })
             {
                 if (!kinds.TryGetValue(key, out var k) || k.Mesh == null) continue; var v = k.Mesh.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; } var tri = k.Mesh.triangles; for (int q = 0; q + 2 < tri.Length; q += 3) (tri[q], tri[q + 1]) = (tri[q + 1], tri[q]); r.Add(key, pos, tri);
             }
@@ -195,6 +197,7 @@ namespace TerraMir
         {
             if (!barked) return foliage; var m = new Material(foliage); m.SetTexture("_Needles", Paints.Of("Frond")); m.SetTexture("_Bark", Paints.Of("Palm")); m.SetFloat("_Frond", 1); return m;
         }
+        static Mesh Acacia(int look, bool far, bool gamma) { var g = Acacias.Make(look, far); return Carded(Acacias.Key(look) + (far ? "__lod" : ""), g.Pos, g.Nor, g.Col, g.Tri, Acacias.Twig(g), gamma); }
         static Mesh Shrub(string kind, bool gamma)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var twig = new List<float>(); Shrubs.Make(kind, pos, nor, col, tri, twig); return Carded("Building " + kind, pos, nor, col, tri, twig, gamma);

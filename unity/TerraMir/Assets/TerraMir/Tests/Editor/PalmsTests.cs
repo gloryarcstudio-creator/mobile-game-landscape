@@ -55,7 +55,7 @@ namespace TerraMir.Tests
             for (int c = 0; c < land.N; c++)
             {
                 if (land.Obj[c] != Flora.T_TREE) continue; string name = TreeNames.Of(land, c); names.Add(name); Assert.AreNotEqual(TreeNames.PLAIN, name, "cell " + c); if (Flora.TreeZone(c, land.W, 455) != Palms.TREE) { Assert.IsFalse(name.EndsWith("пальма")); continue; }
-                int look = Palms.Look(c % land.W, c / land.W); all[look]++; n++; Assert.AreEqual(new[] { "Кокосовая пальма", "Финиковая пальма", "Старая пальма" }[look], name);
+                if (Acacias.On(land, c)) { Assert.AreEqual(Acacias.NAME, name); continue; } int look = Palms.Look(c % land.W, c / land.W); all[look]++; n++; Assert.AreEqual(new[] { "Кокосовая пальма", "Финиковая пальма", "Старая пальма" }[look], name);
             }
             Assert.Greater(n, 20); foreach (int k in all) Assert.Greater(k, n * .12); Assert.GreaterOrEqual(names.Count, 9); Assert.AreEqual(Palms.LOOKS, Enumerable.Range(0, Palms.LOOKS).Select(Palms.Key).Distinct().Count()); Assert.AreEqual(Palms.TREE, Palms.Key(Palms.NUTS));
             Assert.IsTrue(TreeNames.She("Ель в снегу")); Assert.IsTrue(TreeNames.She("Старая пальма")); Assert.IsFalse(TreeNames.She("Дуб")); Assert.IsFalse(TreeNames.She("Замшелое дерево")); land.ArtRevision = 0; Assert.AreEqual(TreeNames.PLAIN, TreeNames.Of(land, 0));
