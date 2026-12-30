@@ -615,5 +615,13 @@ namespace TerraMir.Tests
             land.ArtRevision = 455; double t = 90; for (int q = 0; q < 20; q++) Step(t += .05); Assert.AreEqual(2, hy.NHyena); foreach (var o in hy.A) Assert.AreEqual(Hyenas.Doing.Lie, o.St);
             foreach (var o in hy.A) { double ground = land.Underfoot(o.X, o.Z); Assert.AreEqual(0, Lowest("hyn_body", hy.B[o.Q]) - ground, .02, "on their bellies"); for (int k = 0; k < 4; k++) Assert.AreEqual(0, Lowest("hyn_leg", hy.Lm[o.Q * 4 + k]) - ground, .02, "with their paws on it"); }
         }
+        // Step U1164: the giraffes went to their acacias, the lioness after them, and the hyenas came to lie at the baboons' rock
+        [Test]
+        public void TheyKeepAwayFromTheBaboonsRock()
+        {
+            double t = 90; for (int q = 0; q < 20; q++) Step(t += .05); Assert.AreEqual(2, hy.NHyena); double x = hy.L[0], z = hy.L[1];
+            hy.Others = () => new[] { x, z }; if (hy.Start()) Assert.GreaterOrEqual(TerraMath.JsHypot(hy.L[0] - x, hy.L[1] - z), 2);
+            hy.Others = null; Assert.IsTrue(hy.Start()); Assert.AreEqual(x, hy.L[0], 1e-9); Assert.AreEqual(z, hy.L[1], 1e-9);
+        }
     }
 }

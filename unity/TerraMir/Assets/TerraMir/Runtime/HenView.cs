@@ -218,7 +218,7 @@ namespace TerraMir
         readonly Matrix4x4[] lnfFM = new Matrix4x4[2];   // step U321: the lionfish's fans
         readonly Matrix4x4[] shkBM = new Matrix4x4[BeeEaters.NB], shkWM = new Matrix4x4[BeeEaters.NB * 2], shkYM = new Matrix4x4[BeeEaters.NY];   // step U322: the bee-eaters and bees
         readonly Matrix4x4[] rkbEM = new Matrix4x4[2], rkbCM = new Matrix4x4[2], rkbKM = new Matrix4x4[MantisShrimp.NK]; Material rkbFlashMat; MaterialPropertyBlock rkbProps;   // step U323: the mantis shrimp's eyes, clubs, shell chips and flash (white, see-through)
-        readonly Matrix4x4[] bbnBM = new Matrix4x4[Baboons.N], bbnHM = new Matrix4x4[Baboons.N], bbnLM = new Matrix4x4[Baboons.N * 4], bbnTM = new Matrix4x4[Baboons.N];   // step U324: the baboons
+        readonly Matrix4x4[] bbnBM = new Matrix4x4[Baboons.N], bbnHM = new Matrix4x4[Baboons.N], bbnLM = new Matrix4x4[Baboons.N * 4], bbnTM = new Matrix4x4[Baboons.N], bbnSM = new Matrix4x4[Baboons.N * 2]; Mesh bbnSquatMesh;   // step U324: the baboons
         readonly Matrix4x4[] fbtBM = new Matrix4x4[FlyingFoxes.N], fbtCM = new Matrix4x4[FlyingFoxes.N], fbtRM = new Matrix4x4[FlyingFoxes.N], fbtLM = new Matrix4x4[FlyingFoxes.N];   // step U325: the flying foxes
         readonly Matrix4x4[] orlDM = new Matrix4x4[FishEagle.ND];   // step U326: the fish eagle's splash (the hippo's drop material: 0xf2fbff at .85, unlit)
         readonly Matrix4x4[] skrHM = new Matrix4x4[FiddlerCrabs.NB], skrMM = new Matrix4x4[FiddlerCrabs.NB], skrFM = new Matrix4x4[FiddlerCrabs.NB], skrLM = new Matrix4x4[FiddlerCrabs.NB], skrCM = new Matrix4x4[FiddlerCrabs.NB], skrKM = new Matrix4x4[FiddlerCrabs.NB * 2], skrDM = new Matrix4x4[FiddlerCrabs.ND];   // step U327: the fiddler crabs
@@ -1183,7 +1183,7 @@ namespace TerraMir
                 else if (b.Type == "bbn_body") bbnBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bbn_head") bbnHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bbn_limb") bbnLimbMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "bbn_tail") bbnTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bbn_tail") { bbnTailMesh = BuildingView.ToMesh(b, gamma); bbnSquatMesh = BuildingView.Later("bbn_squat", gamma); }
                 else if (b.Type == "bbn_mouth") bbnMouthMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fbt_body") fbtBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fbt_cloak") fbtCloakMesh = BuildingView.ToMesh(b, gamma);
@@ -5477,8 +5477,8 @@ namespace TerraMir
             Draws.One(bbnRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < Baboons.N; q++)
             {
-                var a = bb.At[q];
-                var root = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]);
+                var a = bb.At[q]; float seat = bbnSquatMesh != null && q == 0 && bb.Sitting[0] ? .035f * (float)a[4] : 0;      // the page's leader sits a little above its rock
+                var root = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1] - seat, a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]);
                 var body = root * Matrix4x4.Translate(new Vector3(-.1f, .16f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)bb.Pitch[q] * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Translate(new Vector3(.1f, -.16f, 0));
                 bbnBM[q] = body;
                 bbnHM[q] = body * Matrix4x4.Translate(new Vector3(.13f, .26f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)bb.HeadY[q] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)bb.HeadZ[q] * Mathf.Rad2Deg, Vector3.forward));
@@ -5495,7 +5495,17 @@ namespace TerraMir
             Draws.Instanced(bbnBodyMesh, 0, mat, bbnBM, Baboons.N, null, ShadowCastingMode.Off, true);
             Draws.Instanced(bbnHeadMesh, 0, mat, bbnHM, Baboons.N, null, ShadowCastingMode.Off, true);
             Draws.Instanced(bbnTailMesh, 0, mat, bbnTM, Baboons.N, null, ShadowCastingMode.Off, true);
-            Draws.Instanced(bbnLimbMesh, 0, mat, bbnLM, Baboons.N * 4, null, ShadowCastingMode.Off, true);
+            // step U1164: one that sits has its knees up and its hands before them
+            if (bbnSquatMesh != null)
+            {
+                int walk = 0, sit = 0; for (int q = 0; q < Baboons.N; q++) for (int l = 0; l < 4; l++)
+                {
+                    if (bb.Sitting[q] && l >= 2) { var a = bb.At[q]; bbnSM[sit++] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1] - (q == 0 ? .035 * a[4] : 0), a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]) * Matrix4x4.Translate(new Vector3(-.06f, .14f, l == 3 ? .052f : -.052f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(l == 3 ? -16 : 16, Vector3.up)); continue; }
+                    bbnLM[walk++] = bb.Sitting[q] && bb.LimbZ[q][l] < -1 ? bbnLM[q * 4 + l] * Matrix4x4.Rotate(Quaternion.AngleAxis(29, Vector3.forward)) : bbnLM[q * 4 + l];
+                }
+                if (sit > 0) Draws.Instanced(bbnSquatMesh, 0, mat, bbnSM, sit, null, ShadowCastingMode.Off, true); if (walk > 0) Draws.Instanced(bbnLimbMesh, 0, mat, bbnLM, walk, null, ShadowCastingMode.Off, true);
+            }
+            else Draws.Instanced(bbnLimbMesh, 0, mat, bbnLM, Baboons.N * 4, null, ShadowCastingMode.Off, true);
             if (bb.MouthShown) Draws.One(bbnMouthMesh, bbnHM[0], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 

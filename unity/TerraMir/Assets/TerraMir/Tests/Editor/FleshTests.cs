@@ -87,7 +87,7 @@ namespace TerraMir.Tests
         }
 
         // Step U1156: legs that swing by themselves are one skin down to toes or a hoof, closed all round, and stand flat
-        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)] [TestCase("zbr_leg", .250)] [TestCase("imp_leg", .345)] [TestCase("roe_leg", .270)] [TestCase("okp_leg", .305)] [TestCase("wtg_leg", .150)] [TestCase("rhn_leg", .1985)] [TestCase("jgr_leg", .248)] [TestCase("leo_leg", .148)] [TestCase("kdu_leg", 1)] [TestCase("dkd_leg", 1)]
+        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("tpr_leg", .306)] [TestCase("atr_leg_f", .256)] [TestCase("atr_leg_h", .256)] [TestCase("bbn_squat", .020)] [TestCase("rs_osl_leg", .202)] [TestCase("zbr_leg", .250)] [TestCase("imp_leg", .345)] [TestCase("roe_leg", .270)] [TestCase("okp_leg", .305)] [TestCase("wtg_leg", .150)] [TestCase("rhn_leg", .1985)] [TestCase("jgr_leg", .248)] [TestCase("leo_leg", .148)] [TestCase("kdu_leg", 1)] [TestCase("dkd_leg", 1)]
         public void AHangingLegStandsFlatAndHasNoHole(string type, double foot)
         {
             var b = new Body(type); Assert.AreEqual(-foot, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < -foot + 1e-6), 8, type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, skin)) Assert.Less(b.P[k * 3 + 1], -foot * .80, type + ": a hole in the leg");
@@ -109,6 +109,7 @@ namespace TerraMir.Tests
 
         // Step U1161: hyenas, wild dogs and lion cubs: a body and a head of one closed skin, the same on both sides, with a round ear on each
         [TestCase("hyn_body", .118)] [TestCase("hyn_head", .09)] [TestCase("lcn_body", .050)] [TestCase("lcn_head", .043)] [TestCase("lnc_body", .125)]
+        [TestCase("bbn_body", .078)] [TestCase("bbn_head", .043)] [TestCase("otc_body", .050)] [TestCase("otc_head", .031)]
         public void ThePacksAreOfOneClosedSkin(string type, double broad)
         {
             var b = new Body(type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; Assert.IsEmpty(b.Open(of, skin), type + ": a hole");
@@ -120,6 +121,12 @@ namespace TerraMir.Tests
         public void TheGreatBeastsHaveNoHoles(string type, double from, double to)
         {
             var b = new Body(type); var of = b.Pieces(); foreach (int skin in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 500).Select(g => g.Key)) foreach (int k in b.Open(of, skin)) Assert.That(b.P[k * 3], Is.InRange(from, to), type + ": a hole");
+        }
+        // step U1164: the tapirs and the anteater, which look along z: the net of the head reaches into the one of the body
+        [TestCase("tpr_mother", .308, .390)] [TestCase("tpr_calf", .308, .390)] [TestCase("atr_body", .376, .436)]
+        public void WhereTwoNetsMeetTheyReachIntoOneAnother(string type, double from, double to)
+        {
+            var b = new Body(type); var of = b.Pieces(); foreach (int skin in Enumerable.Range(0, b.Count).GroupBy(k => of[k]).Where(g => g.Count() > 500).Select(g => g.Key)) foreach (int k in b.Open(of, skin)) Assert.That(b.P[k * 3 + 2], Is.InRange(from, to), type + ": a hole");
         }
         // their patches are pieces of their own that lie close on the skin, none on another
         [TestCase("grf_body", 40)] [TestCase("grf_leg", 24)]

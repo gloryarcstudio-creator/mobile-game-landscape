@@ -22,7 +22,7 @@ namespace TerraMir.Core
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         // step U831: how far from the lioness a place is looked for, and how long after a search in vain the next one comes, s (0: the next frame, as on the page)
-        public double[] Radii = { 4, 3.6, 4.4 }; public double Again; double rest;
+        public double[] Radii = { 4, 3.6, 4.4 }; public double Again; double rest; public Func<double[]> Others;      // step U1164: whose place they keep away from too (the baboons' rock)
         public bool Hold;                           // frozen (G.hynHold holds the lioness too)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -110,7 +110,7 @@ namespace TerraMir.Core
             if (rhn.Init) { Zs.Add(rhn.Hm); Zs.Add(rhn.P); }
             if (wtg.Init) Zs.Add(wtg.N);
             if (scb.Init) Zs.Add(scb.C);
-            if (wvr.Init) Zs.Add(new[] { wvr.Tx, wvr.Tz });
+            if (wvr.Init) Zs.Add(new[] { wvr.Tx, wvr.Tz }); if (Others?.Invoke() is double[] other) Zs.Add(other);
             foreach (double r in Radii)
                 for (int q = 0; q < 16; q++)
                 {

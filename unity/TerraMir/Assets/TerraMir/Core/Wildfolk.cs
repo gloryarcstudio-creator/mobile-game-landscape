@@ -16,21 +16,6 @@ namespace TerraMir.Core
         // cloth laid on a back, off above it, from w0 on one side to w1 on the other
         static void Cloth(Sculpt m, Hide h, double u0, double u1, double w0, double w1, double off, Func<double, double, double[]> paint) { const int A = 8, B = 14; int from = m.Count; for (int i = 0; i <= A; i++) for (int k = 0; k <= B; k++) { double s = (double)i / A, t = (double)k / B, u = u0 + (u1 - u0) * s, w = w0 + (w1 - w0) * t; var g = h.Out(u, w); m.Corner(Plus(h.At(u, w), g, i == 0 || i == A || k == 0 || k == B ? off * .3 : off), g, paint(s, t)); } for (int i = 0; i < A; i++) for (int k = 0; k < B; k++) { int a = from + i * (B + 1) + k; m.Face(a, a + 1, a + B + 1); m.Face(a + 1, a + B + 2, a + B + 1); } }
 
-        // ---- baboons
-        static readonly double[] BBNFUR = { .275, .215, .105 }, BBNLIGHT = { .46, .37, .19 }, BBNSKIN = { .085, .062, .048 };
-        static void BaboonBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.133, .198, .028, .032, .034 }, { -.112, .198, .050, .049, .050 }, { -.050, .198, .057, .055, .058 }, { .020, .208, .061, .065, .064 }, { .080, .220, .064, .072, .072 }, { .125, .228, .047, .054, .056 }, { .146, .232, .030, .034, .036 } }); h.Draw(m, 16, 2, (u, w) => Mix(BBNFUR, BBNLIGHT, .35 * Ease(.3, .9, -Math.Sin(w))));
-            Pelt(m, h, .5, 3.0, 0, 2 * Math.PI, 110, .024, .0048, (u, w) => Mix(BBNFUR, BBNLIGHT, Sculpt.Dice(u * 9, w * 7) * .7), 701, .22, .20); Pelt(m, h, 2.8, 5.7, -.6, Math.PI + .6, 170, .046, .0062, (u, w) => Mix(BBNFUR, BBNLIGHT, .15 + .75 * Sculpt.Dice(u * 9, w * 7)), 705, .30, .30); foreach (int s in new[] { -1, 1 }) Orb(m, C(.0190 * s, .1860, -.1240), .0190, .0230, .0150, y => C(.66, .28, .26), 10, 6);
-        }
-        static void BaboonHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.020, .024, .028, .030, .031 }, { .002, .030, .0365, .0380, .0370 }, { .028, .031, .0365, .0350, .0350 }, { .050, .022, .0275, .0280, .0290 }, { .072, .012, .0190, .0205, .0235 }, { .098, .008, .0165, .0190, .0215 }, { .120, .007, .0165, .0175, .0195 }, { .134, .006, .0140, .0125, .0160 }, { .139, .005, .0070, .0060, .0080 } });
-            h.Draw(m, 18, 4, (u, w) => { double top = Math.Sin(w); return Mix(Mix(BBNFUR, BBNLIGHT, .3), Mix(BBNSKIN, C(.20, .150, .120), .75 * Ease(.55, .95, top) * Ease(3, 4, u)), Math.Max(Ease(3.5, 4.1, u), Ease(2.05, 2.5, u) * Ease(.90, .70, Math.Abs(Math.Cos(w))) * Ease(-.7, -.3, top))); }); Orb(m, C(0, .0535, .0455), .0290, .0070, .0110, y => BBNFUR, 12, 6); Gaze(m, .0150, .0425, .0555, .0068, C(.42, .22, .055), .80, .55);
-            foreach (int s in new[] { -1, 1 }) { Ball(m, .0065 * s, .0130, .1355, .0036, .0044, .0040, C(.010, .007, .007)); m.Stick(new[] { C(.0105 * s, .0290, .070), C(.0110 * s, .0240, .096), C(.0095 * s, .0220, .118) }, new[] { .0036, .0046, .0028 }, C(.150, .108, .085), t => 1, 5); m.Stick(new[] { C(0, -.0040, .1380), C(.0125 * s, -.0055, .1270), C(.0160 * s, -.0050, .0980) }, new[] { .0014, .0016, .0010 }, C(.020, .014, .012), t => 1, 4); Orb(m, C(.0365 * s, .0340, -.0010), .0055, .0130, .0110, y => BBNSKIN, 9, 6); for (int k = 0; k < 15; k++) { double a = -1.1 + 2.0 * k / 14; Lock(m, C(.0320 * s, .024 + Math.Sin(a) * .022, .020 - .010 * Math.Abs(Math.Sin(a))), Sculpt.Unit(C(s * .62, Math.Sin(a) * .55 - .1, -.95)), C(s, .2, .4), .038, .0056, Mix(BBNFUR, BBNLIGHT, .3 + .6 * Sculpt.Dice(k, 711)), .9 + .25 * Sculpt.Dice(k, 712), .08, true); } }
-        }
-        static void BaboonTail(Sculpt m) { m.Stick(new[] { C(0, -.004, .006), C(0, .036, -.018), C(0, .070, -.040), C(0, .084, -.064), C(0, .074, -.084), C(0, .036, -.093), C(0, -.020, -.093), C(0, -.066, -.090) }, new[] { .0130, .0125, .0115, .0105, .0095, .0085, .0075, .0065 }, BBNFUR, t => 1.05 - .1 * t, 8); for (int k = 0; k < 14; k++) { double w = k * 2.4; Lock(m, C(Math.Cos(w) * .004, -.050 - .0012 * k, -.090 + Math.Sin(w) * .004), Sculpt.Unit(C(Math.Cos(w) * .28, -1, Math.Sin(w) * .28)), C(Math.Cos(w), 0, Math.Sin(w)), .030, .0050, BBNSKIN, .9 + .6 * Sculpt.Dice(k, 715), 0, true); } }
-
         // ---- the sea otter lies on its back
         static void SeaOtter(Sculpt m)
         {
@@ -45,54 +30,10 @@ namespace TerraMir.Core
             var tail = new Hide(new[,] { { -.208, .003, .0060, .0030, .0030 }, { -.185, .003, .0170, .0055, .0055 }, { -.150, .003, .0205, .0085, .0085 }, { -.118, .002, .0230, .0140, .0140 } }); tail.Draw(m, 14, 3, (u, w) => Mix(wet, fur, Ease(0, 1, Math.Sin(w))));
         }
 
-        // ---- bat-eared foxes
-        static readonly double[] OTCFUR = { .33, .245, .150 }, OTCPALE = { .66, .55, .38 }, OTCDARK = { .036, .026, .020 };
-        static void BatFoxBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.089, .098, .014, .016, .018 }, { -.072, .098, .031, .033, .034 }, { -.015, .098, .0370, .039, .040 }, { .040, .104, .0355, .040, .041 }, { .076, .118, .0280, .033, .034 }, { .096, .131, .0200, .021, .022 } }); h.Draw(m, 16, 2, (u, w) => Mix(OTCFUR, OTCPALE, Ease(.2, .8, -Math.Sin(w)))); Pelt(m, h, .4, 4.8, -.7, Math.PI + .7, 200, .022, .0036, (u, w) => Mix(OTCFUR, OTCPALE, .15 + .7 * Sculpt.Dice(u * 9, w * 7)), 731, .24, .18);
-            var tail = new Hide(new[,] { { -.070, .100, .010, .010, .010 }, { -.095, .096, .0150, .0150, .0150 }, { -.130, .080, .0160, .0160, .0160 }, { -.160, .062, .0120, .0120, .0120 }, { -.172, .054, .0060, .0060, .0060 } }); tail.Draw(m, 9, 2, (u, w) => u > 2.4 ? OTCDARK : OTCFUR); Bush(m, tail, .3, 3.9, 90, .026, .0048, 1, .10, u => u > 2.3 ? OTCDARK : Mix(OTCFUR, OTCPALE, .4), 735);
-        }
-        static void BatFoxHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.012, .004, .017, .017, .019 }, { .008, .008, .0255, .0225, .0225 }, { .030, .008, .0245, .0205, .0210 }, { .050, .002, .0170, .0140, .0150 }, { .074, -.002, .0110, .0085, .0095 }, { .092, -.003, .0070, .0055, .0065 }, { .097, -.003, .0035, .0030, .0035 } });
-            h.Draw(m, 18, 4, (u, w) => { double top = Math.Sin(w); return Mix(Mix(Mix(OTCFUR, OTCPALE, .6 * Ease(.35, .8, top)), OTCPALE, Ease(.2, .6, -top)), OTCDARK, Math.Max(Ease(1.7, 2.1, u) * Ease(.62, .40, top) * Ease(-.45, -.20, top), Ease(3.0, 3.6, u))); });
-            Ball(m, 0, -.0005, .0970, .0056, .0046, .0042, C(.010, .008, .008)); Eyes(m, .0175, .0140, .0440, .0056); Ears(m, C(.0165, .0220, -.0020), C(.44, 1, -.06), C(.26, 0, 1), .080, .0205, OTCDARK, OTCPALE); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 7; k++) Lock(m, C((.0115 + .0024 * k) * s, .0255, .0040), Sculpt.Unit(C(s * (.10 + .10 * k), 1, .16)), C(0, 0, 1), .022, .0030, C(.80, .72, .56), .95, 0, true);
-        }
-
         // ---- the capybara
         static readonly double[] CAPFUR = { .295, .140, .058 }, CAPDARK = { .175, .078, .032 }, CAPLIGHT = { .46, .255, .120 };
 
-        // ---- tapirs: the mother dark, her calf in light dashes and dots
-        static void TapirOf(Sculpt m, double[] fur, double[] dark, double[] pale, bool calf)
-        {
-            var h = new Hide(new[,] { { -.408, .440, .066, .070, .080 }, { -.372, .446, .144, .124, .140 }, { -.240, .450, .186, .174, .184 }, { -.050, .426, .178, .160, .172 }, { .140, .422, .170, .160, .170 }, { .270, .438, .130, .134, .150 }, { .330, .452, .100, .108, .122 } }); h.Draw(m, 24, 3, (u, w) => Mix(fur, dark, .5 * Ease(.2, .9, -Math.Sin(w)) + .3 * Dust(u, w, 31)));
-            var head = new Hide(new[,] { { .262, .452, .088, .104, .114 }, { .350, .462, .100, .104, .108 }, { .436, .446, .088, .084, .090 }, { .516, .412, .062, .058, .064 }, { .574, .380, .0450, .040, .045 }, { .616, .350, .0360, .034, .040 }, { .642, .330, .0290, .024, .034 }, { .653, .322, .0150, .012, .017 } }); head.Draw(m, 20, 3, (u, w) => Mix(Mix(fur, pale, .22 * Ease(.2, .8, -Math.Sin(w))), dark, .6 * Ease(4.2, 6, u)));
-            foreach (int s in new[] { -1, 1 }) { Ball(m, .0110 * s, .3200, .6520, .0070, .0060, .0060, C(.010, .008, .008)); foreach (double z in new[] { .210, -.250 }) Orb(m, C(.098 * s, .350, z), .066, .120, .098, y => fur, 12, 8); m.Stick(new[] { C(.0100 * s, .3300, .588), C(.0420 * s, .3560, .530), C(.0600 * s, .3800, .470) }, new[] { .0030, .0040, .0020 }, C(.010, .008, .008), t => 1, 4); for (int k = 0; k < 3; k++) Crease(m, head, 4.6 + .5 * k, s > 0 ? 1.4 : Math.PI - 1.4, s > 0 ? -.2 : Math.PI + .2, .002, .0040, dark, 751 + k); }
-            Eyes(m, .0830, .4720, .4580, .0125); Ears(m, C(.0600, .5360, .3560), C(.42, 1, -.12), C(.50, 0, 1), .078, .0290, dark, C(.34, .23, .19)); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 5; k++) Lock(m, C((.0850 + .0040 * (k - 2)) * s, .5960, .3500 + (k % 2) * .004), Sculpt.Unit(C(s * (.40 + .12 * (k - 2)), 1, 0)), C(0, 0, 1), .020, .0070, C(.86, .81, .72), 1, 0, true);
-            for (int k = 0; k < 64; k++) { double t = k / 63.0, u = t < .5 ? 3.0 - 6 * t * .5 : 0; int s = k % 2 * 2 - 1; double[] p = t < .5 ? head.At(.2 + 4.6 * t, Math.PI / 2) : h.At(6.0 - 3.6 * (t - .5), Math.PI / 2); Lock(m, C(s * .006 * Sculpt.Dice(k, 755), p[1] - .006, p[2]), Sculpt.Unit(C(s * (.12 + .3 * Sculpt.Dice(k, 756)), 1, -.65)), C(s, .2, 0), .038, .0070, dark, .8 + .8 * Sculpt.Dice(k, 757), .05, true); }
-            m.Stick(new[] { C(0, .460, -.398), C(0, .425, -.420), C(0, .400, -.415) }, new[] { .022, .015, .008 }, fur, t => 1, 7); if (!calf) return;
-            int n = 0; foreach (int s in new[] { -1, 1 }) for (int line = 0; line < 5; line++) for (int k = 0; k < 9; k++, n++) { double u = .75 + .60 * k + .30 * (line % 2) + .12 * (Sculpt.Dice(n, 761) - .5), a = 1.20 - .40 * line; if (line % 2 == 0) Streak(m, h, u, s > 0 ? a : Math.PI - a, u + .42, s > 0 ? a - .03 : Math.PI - a + .03, 0, .022, pale, 4, .0020); else Spot(m, h.At(u, s > 0 ? a : Math.PI - a), h.Out(u, s > 0 ? a : Math.PI - a), .0125, 1.2, pale); }
-        }
-        static void TapirLeg(Sculpt m) { double[] dark = C(.040, .030, .024), claw = C(.020, .016, .014); Limb(m, .306, .0400, dark, dark, .9, null); for (int k = -1; k <= 1; k++) Ball(m, k * .0230, -.2900, .0640 - .006 * Math.Abs(k), .0130, .0150, .0130, claw); }
-
         // ---- the giant anteater
-        static readonly double[] ATRFUR = { .215, .175, .140 }, ATRLIGHT = { .43, .37, .29 }, ATRDARK = { .030, .024, .020 }, ATRWHITE = { .82, .77, .67 };
-        static void AnteaterBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.374, .306, .046, .050, .056 }, { -.335, .306, .108, .104, .110 }, { -.200, .306, .148, .138, .145 }, { .000, .306, .155, .142, .150 }, { .170, .316, .134, .130, .136 }, { .290, .331, .096, .096, .100 }, { .400, .336, .079, .078, .080 }, { .500, .325, .0620, .060, .062 }, { .600, .306, .0465, .043, .046 }, { .720, .292, .0345, .031, .033 }, { .820, .288, .0255, .022, .024 }, { .862, .287, .0150, .013, .014 } });
-            h.Draw(m, 22, 3, (u, w) => Mix(Mix(ATRFUR, ATRDARK, .8 * Ease(.55, .95, -Math.Sin(w)) * Ease(5.5, 4, u)), ATRLIGHT, .25 * Ease(6, 8, u))); foreach (int s in new[] { -1, 1 })
-            {
-                double W(double a) => s > 0 ? a : Math.PI - a; Pelt(m, h, .4, 3.0, W(-.35), W(1.5), 130, .070, .0068, (u, w) => Mix(ATRFUR, Sculpt.Dice(u * 7, w * 5) > .5 ? ATRLIGHT : ATRDARK, .6 * Sculpt.Dice(u * 5, w * 9)), 771 + s, .10, .30); Streak(m, h, 5.35, W(-1.05), 2.75, W(1.02), .10 * s, .088, ATRDARK, 18, .0060); Streak(m, h, 5.65, W(-.72), 3.10, W(1.20), .10 * s, .0190, ATRWHITE, 18, .0072); Streak(m, h, 4.75, W(-1.05), 2.45, W(.72), .10 * s, .0150, ATRWHITE, 18, .0072);
-                Orb(m, C(.0660 * s, .3650, .5000), .0060, .0080, .0100, y => C(.010, .008, .008), 9, 6); Ball(m, .0600 * s, .3750, .4980, .0100, .0050, .0150, ATRFUR); for (int k = 0; k < 34; k++) { double u = .8 + 3.4 * k / 33; double[] p = h.At(u, W(-.45)), g = h.Out(u, W(-.45)); Lock(m, Plus(p, g, -.004), Sculpt.Unit(C(g[0] * .22, -1, -.35)), g, .085, .0090, Mix(ATRFUR, ATRDARK, Sculpt.Dice(k, 775)), .8 + .5 * Sculpt.Dice(k, 776), 0, true); }
-            }
-            for (int k = 0; k < 70; k++) { double u = 4.9 - 4.5 * k / 69; double[] p = h.At(u, Math.PI / 2); int s = k % 2 * 2 - 1; Lock(m, C(s * .012 * Sculpt.Dice(k, 777), p[1] - .006, p[2]), Sculpt.Unit(C(s * (.2 + .5 * Sculpt.Dice(k, 778)), .75, -1)), C(s, .3, 0), .070, .0090, Mix(ATRDARK, ATRLIGHT, .8 * Sculpt.Dice(k, 779)), .95, .15, true); }
-            Ears(m, C(.0540, .3930, .4400), C(.70, .9, -.30), C(.5, .1, 1), .038, .0170, ATRFUR, C(.27, .20, .16)); foreach (int s in new[] { -1, 1 }) Ball(m, .0080 * s, .2920, .8650, .0040, .0050, .0040, C(.008, .006, .006)); m.Stick(new[] { C(-.0130, .2780, .850), C(0, .2770, .866), C(.0130, .2780, .850) }, new[] { .0018, .0024, .0018 }, ATRDARK, t => 1, 4);
-        }
-        static void AnteaterLeg(Sculpt m, bool front)
-        {
-            var h = new Hide(new[,] { { 0, .040, .046, .050, .050 }, { 0, -.050, .0440, .048, .048 }, { .002, -.120, .0385, .042, .042 }, { .002, -.170, .0360, .040, .040 }, { .002, -.210, .0360, .040, .040 }, { .006, -.240, .0400, .048, .042 }, { .008, -.256, .0370, .044, .038 } }); h.Draw(m, 14, 4, (u, w) => front ? (u > 3.0 && u < 4.1 ? ATRDARK : u > 5.0 ? Mix(ATRDARK, ATRFUR, .3) : ATRWHITE) : Mix(ATRDARK, ATRFUR, .35));
-            Bush(m, h, .5, front ? 2.8 : 4.4, 50, .045, .0070, 1, .15, u => front ? ATRWHITE : Mix(ATRDARK, ATRFUR, .6), front ? 781 : 785); for (int k = -1; k <= 1; k++) { if (front) m.Stick(new[] { C(k * .0200, -.2380, .0440), C(k * .0210, -.2480, .0660), C(k * .0190, -.2570, .0560) }, new[] { .0095, .0070, .0020 }, C(.075, .060, .050), t => 1, 6); else m.Stick(new[] { C(k * .0190, -.2440, .0480), C(k * .0200, -.2555, .0640) }, new[] { .0075, .0022 }, C(.075, .060, .050), t => 1, 5); }
-        }
         static void AnteaterTail(Sculpt m)
         {
             var h = new Hide(new[,] { { .010, .000, .034, .034, .034 }, { -.120, .030, .030, .034, .034 }, { -.280, .034, .026, .030, .030 }, { -.440, .010, .020, .024, .024 }, { -.580, -.040, .013, .015, .015 }, { -.650, -.075, .006, .007, .007 } }); h.Draw(m, 10, 3, (u, w) => ATRFUR);
