@@ -82,5 +82,26 @@ namespace TerraMir.Tests
             town.Stock.Wood = town.Stock.Stone = 0; c = BuildingCard.Of(b, town); if (p.Wood + p.Stone > 0) { Assert.IsFalse(c.Acts[0].Can); Assert.AreEqual(1, c.Acts.Count(a => a.What == BuildingCard.Do.Buy)); m.Update(200, "campaign"); Assert.AreNotEqual(Meanwhile.What.Way, m.Now); Assert.IsFalse(town.Access.Make(b)); }
             town.Stock.Wood = town.Stock.Stone = 60; Assert.IsTrue(town.Access.Make(b)); c = BuildingCard.Of(b, town); Assert.IsFalse(c.Acts.Exists(a => a.What == BuildingCard.Do.Way)); StringAssert.DoesNotContain("не дойти", c.Note);
         }
+
+        // step U1175: a house on an islet of its own, as a canal and the sea leave it
+        Building Islet(int deep) { var b = Walled(2); foreach (int c in Ring(b)) { land.Heights[c] = deep; town.Lands.BaseH[c] = deep; } town.Version++; Assert.IsTrue(town.Access.Cut(b)); return b; }
+
+        [Test]
+        public void ShallowsAreFilledWhereABridgeIsNoHelp([Values(1, 0, -1)] int deep)
+        {
+            var b = Islet(deep); Assert.IsNull(town.Access.To(b), "a bridge, as before"); int bridge = 0; var before = town.List.Where(q => town.Reached(q, town.Reach())).ToList();
+            town.Access = new Approach(town, land, works, new Stairs(land, town.Lands, town.Stock)) { Toast = (m, bad) => told.Add(m), Bridge = q => bridge }; var heights = (int[])land.Heights.Clone(); var p = town.Access.To(b);
+            Assert.IsNotNull(p); Assert.IsTrue(p.Wet); Assert.Greater(p.Stone, 0); CollectionAssert.AreEqual(heights, land.Heights, "only looked at"); Assert.AreSame(b, town.Access.Next(true));
+            var c = BuildingCard.Of(b, town); Assert.AreEqual(BuildingCard.Do.Way, c.Acts[0].What); StringAssert.Contains("вода отрезала берег", c.Note);
+            bridge = p.Stone + p.Wood; town.Version++; Assert.IsNull(town.Access.To(b), "a bridge that takes no more is better"); bridge++; town.Version++; Assert.IsNotNull(town.Access.To(b));
+            int at = land.Idx(b.I, b.J); byte own = land.Region[at]; land.Region[at] = (byte)(own + 1); town.Version++; Assert.IsNull(town.Access.To(b), "no strait between two lands is filled up"); land.Region[at] = own; town.Version++; p = town.Access.To(b);
+            int stone = town.Stock.Stone; Assert.IsTrue(town.Access.Make(b)); Assert.AreEqual(stone - p.Stone, town.Stock.Stone); Assert.IsFalse(town.Access.Cut(b)); var reach = town.Reach(); foreach (var q in before) Assert.IsTrue(town.Reached(q, reach), q.T);
+        }
+
+        [Test]
+        public void NothingIsFilledUpBesideAPier()
+        {
+            var b = Islet(0); town.Access = new Approach(town, land, works, new Stairs(land, town.Lands, town.Stock)) { Bridge = q => 0 }; Assert.IsNotNull(town.Access.To(b)); b.T = "pier"; town.Version++; Assert.IsTrue(town.Access.Cut(b)); Assert.IsNull(town.Access.To(b), "the pier's own water");
+        }
     }
 }

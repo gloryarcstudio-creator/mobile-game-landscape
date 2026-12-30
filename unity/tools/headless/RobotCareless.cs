@@ -5,6 +5,8 @@ using System; using System.Collections.Generic; using System.Linq; using TerraMi
 static partial class Robot
 {
     public static string Carelessness = ""; static Random luck; static readonly Dictionary<string, int> silly = new Dictionary<string, int>(); static int sillyTimes = 1, sillyEach = 2, calls;
+    // what the game offers against it (Core/Approach): the way's cost, or that it knows none
+    static string Path(Building b) { if (S.Access == null) return ""; var p = S.Access.To(b); return p == null ? " NO WAY OFFERED" : $" (a way for wood {p.Wood} stone {p.Stone})"; }
     static void Careless(int session)
     {
         if (Carelessness == "") return; if (luck == null) { var q = Carelessness.Split(',').Select(int.Parse).ToArray(); sillyTimes = q.Length > 1 ? q[1] : 1; sillyEach = q.Length > 2 ? q[2] : 2; luck = new Random(q[0] * 1000 + session); }
@@ -47,7 +49,7 @@ static partial class Robot
 
     static void Regrets()
     {
-        var reach = S.Reach(); var lost = S.List.Where(b => !b.LocalCrew && !(b.Ruin && v.Lands.Hidden(v.Land.Idx(b.I, b.J))) && !b.Ruin && !S.Reached(b, reach)).ToList(); if (lost.Count > 0) Say("nobody can walk to: " + string.Join(", ", lost.Select(b => $"{b.T} {b.I},{b.J}{(b.Done ? "" : " (a site)")}")));
+        var reach = S.Reach(); var lost = S.List.Where(b => !b.LocalCrew && !(b.Ruin && v.Lands.Hidden(v.Land.Idx(b.I, b.J))) && !b.Ruin && !S.Reached(b, reach)).ToList(); if (lost.Count > 0) Say("nobody can walk to: " + string.Join(", ", lost.Select(b => $"{b.T} {b.I},{b.J}{(b.Done ? "" : " (a site)")}{Path(b)}")));
         int all = 0, near = 0, grown = 0; for (int c = 0; c < v.Land.N; c++) if (v.Land.Obj[c] == Flora.T_TREE && !v.Lands.Hidden(c)) { all++; if (Beside(c, reach)) { near++; if (v.Folk.GrowS[c] >= .6) grown++; } }
         Say($"trees: {all}, {near} of them within reach, {grown} fit to be felled");
         var alone = v.Folk.People.Where(f => reach[v.Folk.CellOf(f)] == 0).ToList(); if (alone.Count > 0) Say(alone.Count + " residents stand where nobody can walk to: " + string.Join("; ", alone.Take(9).Select(f => $"{f.X:0.0},{f.Z:0.0} land {v.Land.Region[v.Folk.CellOf(f)]} level {v.Land.Heights[v.Folk.CellOf(f)]}, {Piece(v.Folk.CellOf(f))} cells to walk on, {f.Role?.T ?? "no work"} {f.State}")));

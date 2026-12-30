@@ -961,7 +961,7 @@ namespace TerraMir
                 Eve = () => EveningView.Eve, WeatherK = () => Weather.K, Wind = Tables.Wind,
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
             };   // step U543
-            Salute = new Salute { Eve = () => EveningView.Eve, Fest = () => Folk.FestT, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U636
+            Salute = new Salute { Eve = () => EveningView.Eve, Fest = () => Folk.FestT, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce, Grand = Land.ArtRevision >= 455 };   // step U636; its own shells: step U1175
             Sailboat = new Sailboat(Land, Sites, Dolphins)
             {
                 Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Wind = Tables.Wind,
@@ -1546,7 +1546,7 @@ namespace TerraMir
             Sites.TripInfo = Voyage.TripLine;   // step U700
             Onward = new Onward(Sites, Lands, Land) { Book = Notebook, Journal = Folk.Journal, Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
-            Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) : null;   // step U887
+            Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) { Bridge = b => Crossing.Toward(Bridges, Land, Lands, Sites.Reach(), Crossing.Doorstep(Sites, b).Contains, out int all) is BridgeCheck way ? Bridges.Cost(way.Br) * all : 0 } : null;   // step U887
             Meanwhile = new Meanwhile(Sites) { Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91

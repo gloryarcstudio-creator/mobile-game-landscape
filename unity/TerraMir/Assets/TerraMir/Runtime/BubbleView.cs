@@ -1,6 +1,7 @@
 // Draws and moves the children's soap bubbles (step U102) with Core/Bubbles, as the prototype's bubM: a small ball
 // (SphereGeometry(.05, 12, 8)) for each bubble in its colour (BUB_COL), see-through and shiny (Shaders/Bubble), growing in,
 // wobbling and shrinking away as Bubbles.Look has it. updateBubbles runs here each frame.
+// Step U1175: in this game's own picture each is a quad with a film of soap on it (Shaders/Soap), a little larger.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh ball;
-        Material mat;
+        Material mat; bool soap; const float LARGER = 1.3f;
         readonly Matrix4x4[] mats = new Matrix4x4[Bubbles.MAX];
         readonly Vector4[] cols = new Vector4[Bubbles.MAX];
         MaterialPropertyBlock props;
@@ -27,6 +28,12 @@ namespace TerraMir
 
         void Start()
         {
+            var film = View != null && View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Soap") : null;
+            if (film != null)
+            {
+                soap = true; mat = new Material(film) { enableInstancing = true }; float r = .05f * LARGER; ball = new Mesh { name = "Soap film" }; ball.vertices = new[] { new Vector3(-r, -r, 0), new Vector3(r, -r, 0), new Vector3(-r, r, 0), new Vector3(r, r, 0) };
+                ball.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }; ball.triangles = new[] { 0, 2, 1, 2, 3, 1 }; ball.RecalculateBounds(); return;
+            }
             var sh = Shader.Find("TerraMir/Bubble");
             if (sh == null) { Debug.LogError("TerraMir: the Bubble shader is missing"); enabled = false; return; }
             ball = Ball(.05f, 12, 8);
@@ -67,12 +74,12 @@ namespace TerraMir
             if (bs == null || ball == null) return;
             bs.Update(Mathf.Min(Time.deltaTime, .05f));
             double t = Time.time;
-            int n = 0;
+            int n = 0; var eye = soap ? Camera.main : null; var turn = eye != null ? eye.transform.rotation : Quaternion.identity;
             foreach (var b in bs.List)
             {
                 if (n >= Bubbles.MAX) break;
                 if (!Bubbles.Look(b, t, out double x, out double y, out double z, out double sx, out double s)) continue;
-                mats[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.identity, new Vector3((float)sx, (float)s, (float)s));
+                mats[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, new Vector3((float)sx, (float)s, soap ? 1 + (float)b.Ph : (float)s));
                 cols[n] = Lin(Bubbles.COL[b.Col]);
                 n++;
             }

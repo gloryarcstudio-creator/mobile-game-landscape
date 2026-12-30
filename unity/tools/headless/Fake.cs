@@ -111,6 +111,7 @@ namespace UnityEngine
     public struct Matrix4x4
     {
         public float m00, m10, m20, m30, m01, m11, m21, m31, m02, m12, m22, m32, m03, m13, m23, m33; public static Matrix4x4 identity => new Matrix4x4 { m00 = 1, m11 = 1, m22 = 1, m33 = 1 }; public static Matrix4x4 zero => default;
+        public Matrix4x4(Vector4 a, Vector4 b, Vector4 c, Vector4 d) { m00 = a.x; m10 = a.y; m20 = a.z; m30 = a.w; m01 = b.x; m11 = b.y; m21 = b.z; m31 = b.w; m02 = c.x; m12 = c.y; m22 = c.z; m32 = c.w; m03 = d.x; m13 = d.y; m23 = d.z; m33 = d.w; }
         public static Matrix4x4 operator *(Matrix4x4 a, Matrix4x4 b) => new Matrix4x4
         {
             m00 = a.m00 * b.m00 + a.m01 * b.m10 + a.m02 * b.m20 + a.m03 * b.m30, m01 = a.m00 * b.m01 + a.m01 * b.m11 + a.m02 * b.m21 + a.m03 * b.m31, m02 = a.m00 * b.m02 + a.m01 * b.m12 + a.m02 * b.m22 + a.m03 * b.m32, m03 = a.m00 * b.m03 + a.m01 * b.m13 + a.m02 * b.m23 + a.m03 * b.m33,

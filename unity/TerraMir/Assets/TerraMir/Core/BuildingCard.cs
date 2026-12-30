@@ -41,7 +41,7 @@ namespace TerraMir.Core
             }
             // step U887: a building nobody can walk to says that before anything else
             bool cut = town.Access != null && town.Access.Cut(b); if (cut && !c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true);
-            BuildingCard Told() { if (cut) c.Note = "Жителям сюда не дойти: " + (c.Acts[0].What == Do.Way ? "вокруг крутой уступ" : "нужен мост"); return c; }
+            BuildingCard Told() { if (cut) c.Note = "Жителям сюда не дойти: " + (c.Acts[0].What == Do.Way ? town.Access.To(b).Wet ? "вода отрезала берег" : "вокруг крутой уступ" : "нужен мост"); return c; }
             var venue = IslandCampaign.Venue(b.T);
             if (venue != null)
             {

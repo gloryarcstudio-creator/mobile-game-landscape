@@ -56,7 +56,7 @@ static partial class Robot
     {
         var w = v.Works; w.Cancel(); w.Mode = how; w.Brush = 1; int n = 0, was = w.Stone; for (int c = 0; c < v.Land.N && n < cells; c++)
         {
-            int nh = v.Land.Heights[c] + (how == EarthMode.Lower ? -1 : 1); if (!fits(c) || w.EarthReason(c, nh) != "") continue; var before = w.Op?.Clone(); for (int t = 0; t < times; t++) { w.SaveCheckpoint(); w.BeginStroke(c); w.EndStroke(); } if (w.Short) break; n++;
+            int nh = v.Land.Heights[c] + (how == EarthMode.Lower ? -1 : 1); if (!fits(c) || w.EarthReason(c, nh) != "") continue; var before = w.Op?.Clone(); for (int t = 0; t < times; t++) { w.SaveCheckpoint(); w.BeginStroke(c); w.EndStroke(); } if (S.Access?.Cuts() is Building cut) { Once("is told that digging would cut off " + cut.T); for (int t = 0; t < times; t++) w.Undo(); continue; } if (w.Short) break; n++;
         }
         if (n == 0) { int need = w.Op?.Stone ?? 0; w.Cancel(); wait = need > 0 ? "the earth: " + need + " stone" : "NO PLACE to dig (" + how + ")"; return false; }
         if (w.Short) { w.Undo(); if (w.Short) w.Undo(); } bool ok = !w.Short && w.Confirm(); if (!ok) { wait = "the earth: REFUSED or no stone"; w.Cancel(); return false; } Once(how + " the earth for " + (was - w.Stone) + " stone"); return true;

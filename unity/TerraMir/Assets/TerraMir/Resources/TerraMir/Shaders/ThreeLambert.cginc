@@ -17,6 +17,14 @@ float3 _HemiSky, _HemiGround;
 // _LampRoom: 1 / the map's size, and how bright the lamps are now (0 by day, and nothing is read then).
 // _LampHand: a lamp that somebody carries (x, y, z, how bright), _LampHandFar: 1 / the square of how far it reaches.
 sampler2D _LampMap; float4 _LampRoom, _LampHand, _LampHandFar;
+// step U1175: a salute's burst over the village: where (x, y, z) and its colour, which fades with it; its light falls on roofs and lawns from above
+float4 _Burst, _BurstTint;
+float3 Burstlight(float3 p, float3 n)
+{
+    if (_Burst.w < .004) return float3(0, 0, 0);
+    float3 way = _Burst.xyz - p; float far = dot(way, way), left = saturate(1 - far * .0065);
+    return _BurstTint.rgb * (_Burst.w * left * left * saturate(.12 + .88 * dot(n, way) / sqrt(far + .01)));
+}
 float3 Lamplight(float3 p, float3 n)
 {
     if (_LampRoom.z < .004) return float3(0, 0, 0);
@@ -53,7 +61,7 @@ inline void LightingThreeLambert_GI(SurfaceOutput s, UnityGIInput data, inout Un
     float skin = saturate((s.Albedo.r - s.Albedo.g) * 5 / (s.Albedo.r + .05)) * saturate((s.Albedo.g - s.Albedo.b) * 5 / (s.Albedo.r + .05));
     gi.indirect.diffuse = lerp(gi.indirect.diffuse, dot(gi.indirect.diffuse, float3(.26, .60, .14)) * lerp(float3(1.06, .985, .955), float3(1.25, .925, .74), skin), s.Specular);
     float dim = Overcast(data.worldPos.xz); gi.light.color *= 1 - .62 * dim; gi.indirect.diffuse *= 1 - .08 * dim;      // step U1136: the shade of the small cloud with its shower
-    gi.indirect.specular = Lamplight(data.worldPos, n);     // nothing here shines: the lamps' light goes in its place, for the dusk leaves it alone (step U975)
+    gi.indirect.specular = Lamplight(data.worldPos, n) + Burstlight(data.worldPos, n);     // nothing here shines: the lamps' light goes in its place, for the dusk leaves it alone (step U975)
 }
 
 #endif
