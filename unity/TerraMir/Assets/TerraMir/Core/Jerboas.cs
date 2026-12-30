@@ -115,23 +115,8 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         static readonly double[] JRBSAND = { .60, .365, .150 }, JRBDARK = { .36, .200, .080 }, JRBWHITE = { .92, .87, .78 }, JRBPINK = { .82, .46, .36 };
-        static double[] JerboaCoat(double w) => Mix(JRBWHITE, JRBSAND, Ease(-.42, -.05, Math.Sin(w)));
         // the body from the tail to the neck, its hips at the origin; the small fore paws are held before the breast
-        static void JerboaBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.0330, .0040, .0060, .0060, .0060 }, { -.0240, .0050, .0190, .0180, .0170 }, { -.0060, .0080, .0275, .0260, .0245 }, { .0140, .0110, .0265, .0240, .0240 }, { .0310, .0150, .0200, .0180, .0190 }, { .0440, .0180, .0120, .0110, .0120 } }); h.Draw(m, 14, 3, (u, w) => JerboaCoat(w));
-            Fur(m, h, .2, 4.6, .15, Math.PI - .15, 150, .0140, .0030, (u, w) => Mix(JRBSAND, JRBDARK, .55 * Ease(.75, 1, Math.Sin(w))), 2601); Fur(m, h, .4, 4.6, Math.PI + .3, 2 * Math.PI - .3, 60, .0110, .0030, (u, w) => JRBWHITE, 2603);
-            foreach (int s in new[] { -1, 1 }) { m.Stick(new[] { C(.0120 * s, .0040, .0330), C(.0130 * s, -.0060, .0410), C(.0070 * s, -.0050, .0510) }, new[] { .0056, .0040, .0028 }, JRBSAND, t => 1, 7); Ball(m, .0055 * s, -.0040, .0535, .0034, .0030, .0040, JRBPINK); }
-            Ball(m, 0, -.0020, .0560, .0046, .0036, .0050, C(.42, .27, .06));      // a seed
-        }
         // a round head with large eyes far to the sides, a short nose, very long ears
-        static void JerboaHead(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.0170, .0050, .0090, .0085, .0090 }, { -.0080, .0070, .0195, .0185, .0180 }, { .0060, .0070, .0225, .0205, .0195 }, { .0200, .0030, .0165, .0150, .0145 }, { .0300, -.0010, .0095, .0085, .0085 }, { .0360, -.0025, .0045, .0042, .0045 } }); h.Draw(m, 15, 3, (u, w) => Mix(JerboaCoat(w), JRBWHITE, .7 * Ease(2.6, 3.3, u) * Ease(.35, 0, Math.Sin(w))));
-            Fur(m, h, .3, 3.2, .2, Math.PI - .2, 60, .0085, .0024, (u, w) => Mix(JRBSAND, JRBDARK, .4 * Ease(.8, 1, Math.Sin(w))), 2605); Gem(m, .0178, .0105, .0140, .0062, C(.88, .74, .52)); Ball(m, 0, -.0005, .0385, .0034, .0028, .0024, JRBPINK);
-            Ears(m, C(.0110, .0220, -.0040), C(.30, 1, -.22), C(.45, 0, 1), .0600, .0110, JRBSAND, JRBPINK);
-            foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 4; k++) m.Stick(new[] { C(.0060 * s, -.0010, .0320), C((.0200 + .003 * k) * s, .0030 - .0042 * k, .0300), C((.0330 + .003 * k) * s, .0010 - .0075 * k, .0240) }, new[] { .00055, .00045, .00015 }, C(.16, .12, .09), t => 1, 3);
-        }
         static void JerboaHaunch(Sculpt m) { double l = Jerboas.HAUNCH; m.Stick(new[] { C(0, .0080, 0), C(0, 0, 0), C(0, -l * .5, .0010), C(0, -l, 0), C(0, -l - .0045, 0) }, new[] { .0095, .0150, .0135, .0078, .0030 }, JRBSAND, t => 1.02 - .1 * t, 10); }
         static void JerboaShin(Sculpt m) { double l = Jerboas.SHIN; m.Stick(new[] { C(0, .0040, 0), C(0, -.0060, 0), C(0, -l * .55, 0), C(0, -l, 0), C(0, -l - .0025, 0) }, new[] { .0068, .0072, .0042, .0036, .0020 }, Mix(JRBSAND, JRBWHITE, .35), t => 1, 8); }
         // the long narrow foot, from the heel to three toes with stiff hair under them

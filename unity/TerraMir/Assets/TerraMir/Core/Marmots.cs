@@ -148,30 +148,11 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         static readonly double[] MRMFUR = { .340, .210, .105 }, MRMGREY = { .185, .145, .108 }, MRMWARM = { .600, .350, .150 }, MRMDARK = { .085, .060, .045 }, MRMPALE = { .720, .610, .460 };
-        static double[] MarmotCoat(double w) { double s = Math.Sin(w); return Mix(Mix(MRMWARM, MRMFUR, Ease(-.45, .15, s)), MRMGREY, .75 * Ease(.35, .95, s)); }
         // a stout body, widest at its hips, which are at the origin
-        static void MarmotBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.0520, .0020, .0100, .0100, .0110 }, { -.0430, .0030, .0300, .0260, .0280 }, { -.0180, .0050, .0430, .0370, .0370 }, { .0200, .0070, .0455, .0385, .0390 }, { .0600, .0100, .0400, .0360, .0360 }, { .0950, .0140, .0330, .0310, .0320 }, { .1200, .0180, .0250, .0250, .0250 }, { .1320, .0200, .0130, .0140, .0140 } }); h.Draw(m, 16, 3, (u, w) => MarmotCoat(w));
-            Fur(m, h, .4, 6.6, .05, Math.PI - .05, 190, .0230, .0052, (u, w) => Lit(MarmotCoat(w), .92), 3101); Fur(m, h, .6, 6.4, Math.PI + .2, 2 * Math.PI - .2, 90, .0190, .0052, (u, w) => Lit(MRMWARM, .95), 3103, .5);
-        }
         // a broad blunt head, dark on the crown, pale round the mouth, small round ears, two orange teeth
-        static void MarmotHead(Sculpt m)
-        {
-            double[] Paint(double u, double w) { double s = Math.Sin(w); return Mix(Mix(MarmotCoat(w), MRMDARK, .70 * Ease(.25, .8, s) * Ease(4.6, 3.2, u)), MRMPALE, .85 * Ease(3.4, 4.3, u) * Ease(.75, .2, s)); }
-            var h = new Hide(new[,] { { -.0260, -.0040, .0160, .0160, .0170 }, { -.0120, .0010, .0275, .0245, .0250 }, { .0080, .0040, .0300, .0245, .0245 }, { .0280, .0020, .0255, .0205, .0215 }, { .0430, -.0020, .0190, .0150, .0165 }, { .0530, -.0040, .0110, .0090, .0100 }, { .0570, -.0050, .0040, .0040, .0040 } }); h.Draw(m, 16, 3, Paint); Fur(m, h, .3, 3.6, -Math.PI, Math.PI, 110, .0120, .0038, (u, w) => Lit(Paint(u, w), .94), 3107);
-            Gem(m, .0225, .0125, .0270, .0056, C(.30, .20, .12)); Ball(m, 0, .0030, .0550, .0052, .0040, .0036, C(.055, .040, .036)); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0024 * s, -.0120, .0520), C(.0024 * s, -.0190, .0530) }, new[] { .0022, .0019 }, C(.86, .50, .13), t => 1, 5);
-            Ears(m, C(.0190, .0190, -.0030), C(.60, 1, -.15), C(.35, 0, 1), .0150, .0085, MRMFUR, C(.45, .28, .20)); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 4; k++) m.Stick(new[] { C(.0100 * s, -.0040, .0480), C((.0240 + .003 * k) * s, .0010 - .0050 * k, .0460), C((.0360 + .003 * k) * s, -.0010 - .0085 * k, .0400) }, new[] { .0006, .0005, .0002 }, C(.12, .09, .07), t => 1, 3);
-        }
         // four dark fingers with claws at the end of a short arm, straight down to the ground
-        static void MarmotArm(Sculpt m) { m.Stick(new[] { C(0, .0120, -.0020), C(0, 0, 0), C(0, -.0220, .0010), C(0, -.0400, .0010), C(0, -.0470, .0030) }, new[] { .0110, .0155, .0120, .0086, .0070 }, MRMFUR, t => 1.05 - .1 * t, 9); for (int k = 0; k < 4; k++) m.Stick(new[] { C((k - 1.5) * .0036, -.0460, .0040), C((k - 1.5) * .0048, -.0485, .0110), C((k - 1.5) * .0052, -.0500, .0160) }, new[] { .0030, .0026, .0009 }, MRMDARK, t => 1, 5); }
         // a haunch and the long foot before it
-        static void MarmotLeg(Sculpt m) { m.Stick(new[] { C(0, .0200, .0020), C(.0000, .0040, .0060), C(0, -.0180, .0060), C(0, -.0340, -.0020), C(0, -.0400, -.0040) }, new[] { .0150, .0265, .0230, .0120, .0080 }, Mix(MRMFUR, MRMWARM, .35), t => 1, 11); m.Stick(new[] { C(0, -.0390, -.0080), C(0, -.0400, .0080), C(0, -.0415, .0240) }, new[] { .0070, .0082, .0070 }, MRMDARK, t => 1.1, 8); for (int k = 0; k < 5; k++) m.Stick(new[] { C((k - 2) * .0034, -.0415, .0240), C((k - 2) * .0046, -.0430, .0330), C((k - 2) * .0050, -.0445, .0380) }, new[] { .0030, .0026, .0009 }, MRMDARK, t => 1, 5); }
         // a bushy tail, darker to its end, along -z
-        static void MarmotTail(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.0760, .0010, .0020, .0020, .0020 }, { -.0680, .0010, .0110, .0085, .0085 }, { -.0450, .0010, .0150, .0110, .0110 }, { -.0180, 0, .0120, .0100, .0100 }, { .0040, 0, .0090, .0090, .0090 } }); double[] Paint(double u, double w) => Mix(MRMDARK, MRMFUR, Ease(1, 3.4, u)); h.Draw(m, 10, 2, Paint); Fur(m, h, .3, 3.8, -Math.PI, Math.PI, 90, .0190, .0046, Paint, 3111, 1.4);
-        }
         // a heap of earth and pebbles thrown out before the hole, the dark inside
         static void MarmotHole(Sculpt m)
         {
