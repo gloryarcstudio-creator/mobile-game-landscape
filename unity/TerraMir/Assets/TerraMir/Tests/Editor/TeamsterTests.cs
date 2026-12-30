@@ -14,7 +14,7 @@ namespace TerraMir.Tests
         static Shape Of(string type) { var s = new Shape(); Assert.IsTrue(Herds.Is(type), type); Assert.IsTrue(Herds.Shape(type, s.P, s.N, s.C, s.T), type); return s; }
         static MeshData Page(string name) => MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(d => d.name == name);
 
-        [TestCase("own_stb_body", 2500)] [TestCase("own_stb_head", 2500)] [TestCase("own_crt_horse", 6000)] [TestCase("own_crt_head", 3500)] [TestCase("own_crt_body", 11000)] [TestCase("own_crt_bow", 3000)] [TestCase("own_crt_wheel", 3500)] [TestCase("own_crt_logs", 4000)] [TestCase("own_crt_hay", 8000)] [TestCase("own_crt_shaft", 120)] [TestCase("own_crt_rein", 60)]
+        [TestCase("own_stb_body", 3300)] [TestCase("own_stb_head", 2800)] [TestCase("own_crt_horse", 6000)] [TestCase("own_crt_head", 3500)] [TestCase("own_crt_body", 11000)] [TestCase("own_crt_bow", 3000)] [TestCase("own_crt_wheel", 3500)] [TestCase("own_crt_logs", 4000)] [TestCase("own_crt_hay", 8000)] [TestCase("own_crt_shaft", 120)] [TestCase("own_crt_rein", 60)]
         public void Sound(string type, int most)
         {
             var s = Of(type); Assert.That(s.Count, Is.InRange(12, most), type); Assert.AreEqual(s.P.Count, s.N.Count); Assert.AreEqual(s.P.Count, s.C.Count); Assert.AreEqual(0, s.T.Count % 3); foreach (int k in s.T) Assert.IsTrue(k >= 0 && k < s.Count, type);

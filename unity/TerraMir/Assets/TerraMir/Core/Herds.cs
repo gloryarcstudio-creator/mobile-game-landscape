@@ -211,7 +211,7 @@ namespace TerraMir.Core
         sealed class Hide
         {
             readonly double[,] row; public readonly int N; public Hide(double[,] rows) { row = rows; N = rows.GetLength(0); }
-            double[] Row(double u) { int k = Math.Max(0, Math.Min(N - 2, (int)u)); double t = Math.Max(0, Math.Min(1, u - k)); var r = new double[5]; for (int i = 0; i < 5; i++) { double b = row[k, i], c = row[k + 1, i], a = k > 0 ? row[k - 1, i] : 2 * b - c, d = k < N - 2 ? row[k + 2, i] : 2 * c - b; r[i] = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); } return r; }
+            public double[] Row(double u) { int k = Math.Max(0, Math.Min(N - 2, (int)u)); double t = Math.Max(0, Math.Min(1, u - k)); var r = new double[5]; for (int i = 0; i < 5; i++) { double b = row[k, i], c = row[k + 1, i], a = k > 0 ? row[k - 1, i] : 2 * b - c, d = k < N - 2 ? row[k + 2, i] : 2 * c - b; r[i] = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); } return r; }
             // the place on the hide: u rows from the back, w round it (0: the right side, π/2: the top)
             public double[] At(double u, double w)
             {
@@ -278,28 +278,6 @@ namespace TerraMir.Core
 
         // ---- horses: their coat is painted by the herd, so what is white here is of the coat's colour
         static readonly double[] COAT = { 1, 1, 1 }, BELLY = { .84, .79, .72 }, MANE = { .030, .024, .018 }, HOOF = { .035, .028, .022 }, MUZZLE = { .16, .12, .10 };
-        static readonly double[,] FORE = { { .315, .004, .040 }, { .255, .004, .033 }, { .205, .003, .0255 }, { .165, .004, .0225 }, { .150, .005, .0235 }, { .125, .002, .0175 }, { .075, 0, .0155 }, { .052, .001, .0190 }, { .034, .003, .0180 }, { 0, .008, .0265 } },
-            HIND = { { .330, .012, .046 }, { .275, .010, .043 }, { .225, .008, .034 }, { .185, -.006, .025 }, { .160, -.014, .0245 }, { .135, -.012, .0185 }, { .080, -.004, .0165 }, { .052, -.001, .0195 }, { .034, .002, .0180 }, { 0, .008, .0265 } };
-        static void HorseBody(Sculpt m)
-        {
-            HorseTrunk(m); double[] Shin(double y) => Mix(C(.62, .58, .54), COAT, Ease(.05, .19, y));
-            foreach (int s in new[] { -1, 1 }) { Leg(m, .053 * s, .15, FORE, Shin, HOOF); Leg(m, .053 * s, -.15, HIND, Shin, HOOF); }
-        }
-        // the same without its legs
-        static void HorseTrunk(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.212, .368, .022, .024, .026 }, { -.198, .365, .054, .052, .060 }, { -.160, .358, .074, .080, .084 }, { -.100, .352, .080, .086, .092 }, { -.020, .345, .081, .078, .092 }, { .060, .346, .080, .082, .096 }, { .120, .350, .077, .096, .102 }, { .165, .352, .068, .092, .098 }, { .200, .356, .052, .070, .078 }, { .224, .362, .030, .040, .044 } });
-            h.Draw(m, 18, 3, (u, w) => Mix(COAT, BELLY, Ease(.15, .95, -Math.Sin(w))));
-            HorseTail(m, C(0, .414, -.200), .260, MANE, 1.7);
-        }
-        static void HorseHead(Sculpt m)
-        {
-            var neck = new Hide(new[,] { { -.048, -.074, .036, .032, .054 }, { -.012, -.014, .054, .057, .075 }, { .024, .052, .049, .062, .068 }, { .054, .112, .042, .053, .055 }, { .082, .163, .037, .046, .047 }, { .106, .196, .032, .032, .036 } });
-            neck.Draw(m, 18, 3, (u, w) => Mix(COAT, MANE, Ease(.80, .93, Math.Sin(w)))); var head = new Hide(new[,] { { .072, .188, .024, .024, .030 }, { .092, .196, .038, .038, .052 }, { .126, .188, .0415, .037, .054 }, { .166, .168, .035, .030, .043 }, { .206, .146, .028, .025, .030 }, { .240, .127, .0265, .024, .026 }, { .264, .113, .021, .018, .020 } });
-            head.Draw(m, 14, 3, (u, w) => Mix(COAT, MUZZLE, Ease(4.0, 5.2, u))); Eyes(m, .0385, .200, .126, .0085); foreach (int s in new[] { -1, 1 }) Ball(m, .0185 * s, .128, .254, .005, .0058, .0062, C(.012, .009, .008));
-            Ears(m, C(.021, .222, .086), C(.22, 1, .10), C(.35, 0, 1), .058, .0135, COAT, C(.30, .24, .20));
-            HorseMane(m, neck, 1.45, 4.85, MANE, 1.7); double Top(double z) => z < .092 ? .212 + 1.10 * (z - .072) : z < .126 ? .234 - .265 * (z - .092) : z < .166 ? .225 - .675 * (z - .126) : .198 - .675 * (z - .166); Forelock(m, Top, .086, .176, MANE, 1.7);
-        }
 
         // ---- bison
         static readonly double[] RUMP = { .165, .088, .042 }, SHAG = { .092, .046, .022 }, DARK = { .050, .026, .013 }, HORN = { .62, .53, .38 };

@@ -16,11 +16,11 @@ namespace TerraMir.Core
         // a horse without its head, in this coat; its shins as dark or as white as sock
         static void HorseOf(Sculpt m, double[] coat, double[] mane, double[] sock)
         {
-            int from = m.Count; HorseTrunk(m); Dyed(m, from, coat, mane); double[] Shin(double y) => Mix(sock, coat, Ease(.07, .15, y)); foreach (int s in new[] { -1, 1 }) { Leg(m, FEET_X * s, FEET_Z, FORE, Shin, HOOF); Leg(m, FEET_X * s, -FEET_Z, HIND, Shin, HOOF); }
+            int from = m.Count; HorseSkin(m, true, COAT, BELLY); HorseTail(m, C(0, .414, -.200), .260, MANE, 1.7); Dyed(m, from, coat, mane); HorseShanks(m, y => Mix(sock, coat, Ease(.07, .15, y)), HOOF);
         }
         static void HeadOf(Sculpt m, double[] coat, double[] mane, double blaze)
         {
-            int from = m.Count; HorseHead(m); Dyed(m, from, coat, mane); for (int k = from; k < m.Count; k++) if (Math.Abs(m.Pos[k * 3]) < .006 && m.Pos[k * 3 + 1] > .13 && m.Pos[k * 3 + 2] > .10 && m.Pos[k * 3 + 2] < blaze && m.Nor[k * 3 + 1] > .5 && m.Col[k * 3] > coat[0] * .8) for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = SOCKS[i];
+            int from = m.Count; HorseHead(m); Dyed(m, from, coat, mane); for (int k = from; k < m.Count; k++) if (Math.Abs(m.Pos[k * 3]) < .013 && m.Pos[k * 3 + 1] > .13 && m.Pos[k * 3 + 2] > .10 && m.Nor[k * 3 + 1] > .4 && m.Col[k * 3] > coat[0] * .5) { double on = Ease(.0125, .0065, Math.Abs(m.Pos[k * 3])) * Ease(.10, .112, m.Pos[k * 3 + 2]) * Ease(blaze + .010, blaze - .020, m.Pos[k * 3 + 2]); for (int i = 0; i < 3; i++) m.Col[k * 3 + i] += (SOCKS[i] - m.Col[k * 3 + i]) * on; }
         }
         static void PaddockHorse(Sculpt m) => HorseOf(m, SORREL, C(.150, .060, .022), SOCKS);
         static void PaddockHead(Sculpt m) => HeadOf(m, SORREL, C(.150, .060, .022), .212);
@@ -29,17 +29,19 @@ namespace TerraMir.Core
         static void CartHorse(Sculpt m)
         {
             HorseOf(m, DARKBAY, C(.026, .018, .014), C(.040, .026, .020)); var ring = new List<double[]>(); for (int k = 0; k <= 22; k++) { double a = 2 * Math.PI * (k % 22) / 22; ring.Add(C(.0700 * Math.Cos(a), .4050 + .0880 * Math.Sin(a), .1900 - .0200 * Math.Sin(a))); }
-            m.Stick(ring, Even(23, .0140), LEATHER, t => 1.35, 8);
+            m.Stick(ring, Even(23, .0140), LEATHER, t => 1.35, 8); var body = Barrel(true);
             foreach (int s in new[] { -1, 1 })
             {
                 m.Stick(new[] { C(.0320 * s, .3260, .2140), C(.0800 * s, .3900, .2010), C(.0530 * s, .4740, .1840), C(.0180 * s, .5120, .1780) }, new[] { .0065, .0085, .0080, .0055 }, BIRCHEN, t => 1, 7); Orb(m, C(.0830 * s, .3900, .2010), .0070, .0070, .0070, y => BRASSY, 8, 5); Orb(m, C(.0700 * s, .4550, .1880), .0055, .0055, .0055, y => BRASSY, 7, 5);
                 m.Stick(new[] { C(.0800 * s, .3850, .1950), C(.1000 * s, .3560, .1830), C(.1130 * s, .3400, .1800) }, Even(3, .0062), LEATHER, t => 1.1, 5);      // from the collar to its shaft
-                m.Stick(new[] { C(.0780 * s, .3800, .1700), C(.0850 * s, .3620, .0900), C(.0855 * s, .3580, -.0200), C(.0845 * s, .3580, -.1000), C(.0780 * s, .3600, -.1620), C(.0560 * s, .3620, -.2030), C(.0050 * s, .3620, -.2230) }, Even(7, .0052), LEATHER, t => 1.2, 5);
-                m.Stick(new[] { C(.0840 * s, .3590, -.1050), C(.0660 * s, .4080, -.1100), C(.0340 * s, .4360, -.1130), C(0, .4425, -.1140) }, Even(4, .0046), LEATHER, t => 1.1, 5); m.Stick(new[] { C(.0600 * s, .4180, .0580), C(.0980 * s, .3700, .0600), C(.1140 * s, .3300, .0620) }, Even(3, .0050), LEATHER, t => 1.1, 5);
-                for (int k = 0; k < 4; k++) Orb(m, C(.0885 * s, .3590 + .0010 * k, .0600 - .0450 * k), .0032, .0050, .0050, y => BRASSY, 6, 4);
+                // the trace along the flank and round the haunches, a strap over the croup that carries it, one down from the pad: they lie on the hide
+                double[] On(double y, double z, double over = .0036) { var p = Skin(body, C(0, y, z), C(s, 0, 0)); p[0] += over * s; return p; } double[] Over(double x, double z) { var p = Skin(body, C(x * s, .36, z), C(0, 1, 0)); p[1] += .0030; return p; }
+                m.Stick(new[] { On(.3800, .1700), On(.3660, .1300), On(.3620, .0900), On(.3600, .0350), On(.3580, -.0200), On(.3580, -.0700), On(.3580, -.1100), On(.3600, -.1500), On(.3620, -.1850), C(.0360 * s, .3620, -.2160), C(.0040 * s, .3620, -.2230) }, Even(11, .0050), LEATHER, t => 1.2, 5);
+                m.Stick(new[] { On(.3590, -.1050), On(.3850, -.1070), On(.4080, -.1100, .0030), Over(.0480, -.1120), Over(.0240, -.1130), Over(0, -.1140) }, Even(6, .0046), LEATHER, t => 1.1, 5); m.Stick(new[] { C(.0600 * s, .4180, .0220), C(.0980 * s, .3700, .0400), C(.1140 * s, .3300, .0620) }, Even(3, .0050), LEATHER, t => 1.1, 5);
+                for (int k = 0; k < 4; k++) { var o = On(.3590, .0600 - .0450 * k, .0070); Orb(m, o, .0032, .0050, .0050, y => BRASSY, 6, 4); }
             }
-            Plate(m, 10, 3, (s, t) => { double a = (s * 2 - 1) * 1.02; return C(.0850 * Math.Sin(a), .3480 + .0890 * Math.Cos(a), .0250 + .0680 * t); }, (s, t) => .0045, (s, t, up) => Lit(t < .2 || t > .8 || s < .06 || s > .94 ? SAFFRON : BOWRED, 1)); var girth = new List<double[]>();
-            for (int k = 0; k <= 18; k++) { double a = 2 * Math.PI * (k % 18) / 18; girth.Add(C(.0835 * Math.Cos(a), .3460 + .0950 * Math.Sin(a), .0590)); } m.Stick(girth, Even(19, .0050), LEATHER, t => 1.1, 5);
+            Plate(m, 10, 3, (s, t) => { double a = (s * 2 - 1) * 1.02; return C(.0860 * Math.Sin(a), .3480 + .0890 * Math.Cos(a), -.0150 + .0600 * t); }, (s, t) => .0045, (s, t, up) => Lit(t < .2 || t > .8 || s < .06 || s > .94 ? SAFFRON : BOWRED, 1)); var girth = new List<double[]>();
+            for (int k = 0; k <= 18; k++) { double a = 2 * Math.PI * (k % 18) / 18; girth.Add(C(.0840 * Math.Cos(a), .3450 + .0940 * Math.Sin(a), .0150)); } m.Stick(girth, Even(19, .0050), LEATHER, t => 1.1, 5);
         }
         // its head in a bridle; the reins run to the rings of the collar, which stand still while it nods
         static void CartHead(Sculpt m)
