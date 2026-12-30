@@ -23,7 +23,7 @@ namespace TerraMir
             if (bytes == null || smooth == null) { Debug.LogError("TerraMir: umbmesh.bytes or the Smooth shader is missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var b in BuildingMesh.Read(bytes.bytes))
-                if (b.Type.Length == 4 && b.Type.StartsWith("umb")) { int k = b.Type[3] - '0'; if (k >= 0 && k < 7) umb[k] = BuildingView.ToMesh(b, gamma); }
+                if (b.Type.Length == 4 && b.Type.StartsWith("umb")) { int k = b.Type[3] - '0'; if (k < 0 || k >= 7) continue; BuildingView.Living = true; umb[k] = BuildingView.ToMesh(b, gamma); BuildingView.Living = false; }      // step U1134 (Core/Brollies)
             for (int k = 0; k < 7; k++)
             {
                 if (umb[k] == null) { Debug.LogError("TerraMir: umbmesh.bytes lacks an umbrella"); enabled = false; return; }
@@ -52,7 +52,7 @@ namespace TerraMir
                 Over(f, k % 7); n++;
             }
             if (View.Villagers != null) foreach (var m in View.Villagers.People) if (m.Here && m.F.Umb > .01 && umbN[(m.K * 2 + 1) % 7] < Umbrellas.MAX) Over(m.F, (m.K * 2 + 1) % 7);      // step U988
-            for (int k = 0; k < 7; k++) if (umbN[k] > 0) Draws.Instanced(umb[k], 0, mat, umbM[k], umbN[k], null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 7; k++) if (umbN[k] > 0) Draws.Instanced(umb[k], 0, mat, umbM[k], umbN[k], null, View.Land.ArtRevision >= 455 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
         }
     }
 }

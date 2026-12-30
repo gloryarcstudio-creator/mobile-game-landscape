@@ -3563,11 +3563,13 @@ namespace TerraMir
             if (p.Sheet)   // step U566: a sheet, without light, from both sides
             {
                 if (sceneSheetMat == null) { var wing = Shader.Find("TerraMir/Wing"); if (wing == null) return; sceneSheetMat = new Material(wing) { enableInstancing = true }; sceneFlutterMat = new Material(wing) { enableInstancing = true }; sceneFlutterMat.SetFloat("_Painted", 1); }
-                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, TerraMir.Core.Flutter.Is(p.Mesh) ? sceneFlutterMat : sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
+                bool pool = p.Mesh == "rs_lu_puddle" && Pools(mesh); if (p.Mesh == "rs_lu_ring" && poolMat != null) return;      // step U1134: the drops draw their rings in the puddle itself (Shaders/Pool)
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, pool ? poolMat : TerraMir.Core.Flutter.Is(p.Mesh) ? sceneFlutterMat : sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
             }
             if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
             for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Draws.One(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }
         }
+        Material poolMat; bool Pools(Mesh disc) { if (poolMat != null) return true; var s = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Pool") : null; if (s == null) return false; poolMat = new Material(s) { enableInstancing = true, renderQueue = 3001 }; poolMat.SetFloat("_Rim", disc.bounds.extents.x); return true; }
         // a part's material: the critters' own, or a plain colour without light
         Material SceneMat(ResidentScene.Part p)
         {

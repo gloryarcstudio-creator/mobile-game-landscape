@@ -106,6 +106,7 @@ namespace TerraMir.Core
             // step U819 (Core/Townsfolk)
             ["swallow"] = VillageSwallow,
             // step U1095 (Core/Upturned, Core/Oddments): the boat on its trestles, and the last flat things of the scenes
+            ["umb0"] = m => Brolly(m, 0), ["umb1"] = m => Brolly(m, 1), ["umb2"] = m => Brolly(m, 2), ["umb3"] = m => Brolly(m, 3), ["umb4"] = m => Brolly(m, 4), ["umb5"] = m => Brolly(m, 5), ["umb6"] = m => Brolly(m, 6), ["hl_stone"] = Hailstone,      // step U1134
             ["own_smb_hull0"] = m => Skiffs.Hullpart(m, 0), ["own_smb_hull1"] = m => Skiffs.Hullpart(m, 1), ["own_smb_hull2"] = m => Skiffs.Hullpart(m, 2), ["own_smb_hull3"] = m => Skiffs.Hullpart(m, 3), ["own_smb_hull4"] = m => Skiffs.Hullpart(m, 4), ["own_smb_rim"] = Skiffs.Hullrim,
             ["rs_pl_horse"] = Sawhorse, ["rs_thr_canvas"] = Threshcloth, ["rs_thr_grain"] = Grainheap, ["rs_brt_hole"] = Beehole, ["rs_brt_honey"] = Honeytop, ["rs_kra_cloth"] = Dyedcloth, ["rs_kra_hump"] = Dunked, ["rs_kra_dye"] = Dyebath, ["rs_wn_rag"] = Washrag, ["rs_kn_rope"] = Tugrope,
             ["rs_kn_ribbon"] = Tugribbon, ["rs_kn_line"] = Chalkline, ["rs_fks_scarf"] = Silkscarf, ["rs_hrb_fl"] = Floret, ["rs_hrb_line"] = Herbline, ["rs_jg_ball"] = Juggleball, ["rs_sbk_stick"] = Fetchstick, ["rs_lm_pole"] = Lampman, ["rs_pn_roll"] = Rolledrug, ["rs_snv_rope"] = Netrope,

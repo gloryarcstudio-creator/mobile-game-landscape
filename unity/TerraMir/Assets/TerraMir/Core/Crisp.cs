@@ -14,7 +14,7 @@ namespace TerraMir.Core
         {
             "gmk_cloth", "wsh_front", "wsh_rear", "own_buoy_green", "own_buoy_red", "rs_fks_table", "shp_goods", "rs_pn_basket", "rs_pn_plate", "rs_pn_jug", "own_acc_bel", "own_smb_rim", "or_tel", "own_ld_sheet", "own_ld_towel", "own_ld_shirt", "own_ld_dress",
             "rs_mlk_saucer", "rs_vz_stool", "rs_ku_bowl", "rs_fks_hat", "rs_bee_frame", "rs_pm_pram", "bk_frame", "bl_balloon", "own_crt_wheel", "own_crt_body", "rs_ski_blue", "rs_ski_red", "own_cml_rug", "own_cml_packs", "own_cml_jars", "lgk_duck", "lv_can", "shp_helm",
-            "rs_ri_rider", "own_cml_man", "shp_merchant", "plt_man", "own_dsg_man", "own_clm_lead", "own_clm_mate", "zbr_body", "zbr_head", "zbr_leg", "cow", "clf_body",
+            "rs_ri_rider", "own_cml_man", "shp_merchant", "plt_man", "own_dsg_man", "own_clm_lead", "own_clm_mate", "zbr_body", "zbr_head", "zbr_leg", "cow", "clf_body", "umb0", "umb1", "umb2", "umb3", "umb4", "umb5", "umb6",
         };
         public static bool Is(string type) => THINGS.Contains(type);
         public static IEnumerable<string> Things => THINGS;

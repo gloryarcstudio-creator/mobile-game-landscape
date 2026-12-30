@@ -9,6 +9,7 @@
 
 #include "UnityGlobalIllumination.cginc"
 #include "Dusk.cginc"
+#include "Rain.cginc"
 
 float3 _HemiSky, _HemiGround;
 
@@ -31,6 +32,7 @@ inline fixed4 LightingThreeLambert(SurfaceOutput s, UnityGI gi)
 {
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
     fixed4 c;
+    float damp = _Wet.x * (1 - s.Specular) * smoothstep(-.1, .7, n.y); s.Albedo *= lerp(float3(1, 1, 1), float3(.80, .83, .88), damp);      // step U1134: what the rain falls on is darker; nobody's face is
     // step U1010: where a lamp shines the eye is with the lamp: the dusk's blue goes from there, and red things do not glow redder still. Orange light laid over blue made pink of every rock
     float3 lamp = gi.indirect.specular; float lit = dot(lamp, .3333); lit = lit / (lit + .08) * .9; float red = saturate((s.Albedo.r - s.Albedo.g) / (s.Albedo.r + .02));
     float3 own = lerp(s.Albedo, dot(s.Albedo, float3(.25, .60, .15)) * float3(1.35, .95, .55), .5 * red);

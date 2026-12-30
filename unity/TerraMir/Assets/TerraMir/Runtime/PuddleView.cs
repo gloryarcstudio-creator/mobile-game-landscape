@@ -22,6 +22,7 @@ namespace TerraMir
             var lin = Evening.Lin(Puddles.COLOR);
             mat = new Material(shader) { enableInstancing = true, renderQueue = 3001 };
             mat.SetVector("_Color", new Vector4((float)lin[0], (float)lin[1], (float)lin[2], .72f));   // already linear
+            var pool = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Pool") : null; if (pool != null) { mat = new Material(pool) { enableInstancing = true, renderQueue = 3001 }; mat.SetVector("_Color", new Vector4(1, 1, 1, 1)); mat.SetFloat("_Rim", .5f); }      // step U1134
             disc = BarrelView.Disc(.5f, 16);
         }
 

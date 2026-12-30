@@ -240,6 +240,13 @@ Shader "TerraMir/Land"
    float distanceFade=1.-smoothstep(.18,.50,fwidth(IN.layer));
    ground*=1.-lower*_Ink*.16*distanceFade;
    ground*=1.+macro*.065;
+   // Step U1134 (Rain.cginc): the rain makes sand, earth, paths and rock dark, the grass a little; in their hollows a thin film of water stands, which gives back the sky, and the drops draw rings on it
+   UNITY_BRANCH if(_Wet.x>.01 && p.y>.95)
+   {
+    float dull=1.-smoothstep(.02,.10,ground.g-ground.r), white=smoothstep(.45,.62,ground.b), film=smoothstep(.60,.70,noise452(uv*.71+float2(13.,71.))*.62+lobe*.38+.10*_Wet.x-.10)*dull*(1.-white)*(1.-smoothstep(.02,.12,face))*_Wet.x*(1.-lane*wood);
+    ground*=lerp(float3(1.,1.,1.),lerp(float3(.93,.95,.98),float3(.66,.66,.72),dull*(1.-white)),_Wet.x);
+    UNITY_BRANCH if(film>.01) ground=lerp(ground,lerp(ground*.70,float3(.34,.43,.50),.30+.22*blade)+float3(.24,.27,.29)*Rings(p.xz,dot_*.7),film*.80);
+   }
    // Brush preview, cells that cannot change and the red refusal flash (LandSurface.Mark, linear cSel, cBad, cFlash).
    ground=lerp(ground,float3(1.,.686,.133),saturate(IN.color.r));
    ground=lerp(ground,float3(1.,.275,.112),saturate(IN.color.g));
