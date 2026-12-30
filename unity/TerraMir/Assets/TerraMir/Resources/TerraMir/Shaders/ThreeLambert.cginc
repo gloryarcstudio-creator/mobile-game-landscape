@@ -48,6 +48,10 @@ inline void LightingThreeLambert_GI(SurfaceOutput s, UnityGIInput data, inout Un
     gi = UnityGlobalIllumination(data, 1.0, s.Normal);
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
     gi.indirect.diffuse = lerp(_HemiGround, _HemiSky, .5 * n.y + .5);
+    // step U1140: the light from the lawn is green, and in it a face in the shade was grey, a hand olive. The people of the island have a shade without that green, and where it falls on skin
+    // (peach to brown) a warm one: skin lets the light through
+    float skin = saturate((s.Albedo.r - s.Albedo.g) * 5 / (s.Albedo.r + .05)) * saturate((s.Albedo.g - s.Albedo.b) * 5 / (s.Albedo.r + .05));
+    gi.indirect.diffuse = lerp(gi.indirect.diffuse, dot(gi.indirect.diffuse, float3(.26, .60, .14)) * lerp(float3(1.06, .985, .955), float3(1.25, .925, .74), skin), s.Specular);
     float dim = Overcast(data.worldPos.xz); gi.light.color *= 1 - .62 * dim; gi.indirect.diffuse *= 1 - .08 * dim;      // step U1136: the shade of the small cloud with its shower
     gi.indirect.specular = Lamplight(data.worldPos, n);     // nothing here shines: the lamps' light goes in its place, for the dusk leaves it alone (step U975)
 }

@@ -37,6 +37,8 @@ namespace TerraMir
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+        // the light from below, as the ground throws it back (step U1140: as bright as the page's .31, .40, .38, whose green made olive walls and grey faces in the shade)
+        static readonly Color BOUNCE = new Color(.40f, .372f, .345f);
         static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night"), MoonlitId = Shader.PropertyToID("_Moonlit"), SeaDayId = Shader.PropertyToID("_SeaDay"), CloudLitId = Shader.PropertyToID("_CloudLit"), CloudDimId = Shader.PropertyToID("_CloudDim"), LampsId = Shader.PropertyToID("_Lamps");
 
         void Start()
@@ -356,7 +358,7 @@ namespace TerraMir
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
-            Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f,.40f,.38f) * hk));
+            Shader.SetGlobalVector(HemiGroundId, (Vector4)(BOUNCE * hk));
             if (dusk)
             {
                 Color Of(double[] v) => new Color((float)v[0], (float)v[1], (float)v[2], 1);
@@ -364,7 +366,7 @@ namespace TerraMir
                 if (Sun != null) { float dull = (float)(rain + .9 * murk); Sun.intensity *= 1 - .30f * dull; Sun.color = Color.Lerp(Sun.color, new Color(.86f, .93f, 1f), .75f * dull); Sun.shadowStrength = Mathf.Lerp(.78f, .34f, dull); }      // step U1134: under the clouds the light is even and cool
                 if (Sun != null && Moves) { Sun.transform.rotation = Quaternion.LookRotation(-way); Sun.intensity *= (float)SunPath.Over(way.y); }   // step U870
                 hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear; h *= Color.Lerp(Color.white, new Color(.90f, .97f, 1.06f), (float)rain);
-                Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
+                Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(BOUNCE * h * hk));
                 Shader.SetGlobalFloat(LampsId, (float)e);   // the windows of the island's own buildings (step U679)
                 var n = Dusk.Night(e); Shader.SetGlobalVector(NightId, new Vector4((float)n[0], (float)n[1], (float)n[2], 0)); n = Dusk.Moon(e); Shader.SetGlobalVector(MoonlitId, new Vector4((float)n[0], (float)n[1], (float)n[2], (float)n[3]));
                 Shader.SetGlobalVector(SeaDayId, new Vector4(way.x, way.y, way.z, (float)((1 - e) * (1 - rain) * (1 - murk)) * (1f - (Rig != null ? Rig.WalkK : 0))));      // step U976: the wind's lanes and the sun's glitter on the open sea; a walk has its own path of light

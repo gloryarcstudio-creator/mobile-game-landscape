@@ -110,7 +110,7 @@ namespace TerraMir.Core
         // a wall of round logs from a to b, whose colour is a shade of the wall's own (Workshops.Tint), so that the brush of Core/Paintwork finds it; the ends show their rings
         static void Loglaid(Sculpt m, double[] a, double[] b, double r, int rgb, int seed)
         {
-            var d = Sculpt.Less(b, a); double l = Math.Sqrt(Rounding.Dot(d, d)), own = .88 + .16 * Sculpt.Dice(seed, 7); Posed(m, a, d, C(0, 1, 0), q => Turn(q, new[,] { { 0, 0 }, { r * .50, 0 }, { r * .92, 0 }, { r * .92, 0 }, { r, .0045 }, { r, l - .0045 }, { r * .92, l }, { r * .92, l }, { r * .50, l }, { 0, l } }, 10, (k, w) => { int e = Math.Min(k, 9 - k); return e == 0 ? HEARTWOOD : e == 1 ? Lit(SAPWOOD, .80) : e == 2 ? SAPWOOD : Workshops.Tint(rgb, own * (.80 + .26 * Sculpt.Dice(Math.Round(w * 1.5915), seed))); }));
+            var d = Sculpt.Less(b, a); double l = Math.Sqrt(Rounding.Dot(d, d)), own = .88 + .16 * Sculpt.Dice(seed, 7); Posed(m, a, d, C(0, 1, 0), q => Turn(q, new[,] { { 0, 0 }, { r * .92, 0 }, { r * .92, 0 }, { r, .0045 }, { r, l - .0045 }, { r * .92, l }, { r * .92, l }, { 0, l } }, r > .03 ? 14 : 10 /* step U1140: on a walk one stands under the ends of the logs, and they had ten corners */, (k, w) => { int e = Math.Min(k, 7 - k); return e == 0 ? HEARTWOOD : e == 1 ? SAPWOOD : Workshops.Tint(rgb, own * (.80 + .26 * Sculpt.Dice(Math.Round(w * 1.5915), seed))); }));
         }
         // four walls of them round a house, notched into one another at the corners; holes: which wall (0 front, 1 back, 2 left, 3 right), from where to where along it and up
         static void Loghouse(Sculpt m, double x0, double x1, double z0, double z1, double y0, double y1, double r, int rgb, int seed, params double[][] holes)
