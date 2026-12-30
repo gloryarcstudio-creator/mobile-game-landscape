@@ -439,5 +439,22 @@ namespace TerraMir.Tests
             foreach (int c in hw.T) { Assert.IsTrue(hw.Holds(c)); Assert.IsFalse(tc.Free(c), "the toucans keep off"); }
             Assert.IsTrue(hw.Chorus()); Assert.AreEqual(1, hw.Choruses);
         }
+
+        // Step U1167: on Glory's island the jaw turns in its hinge under the muzzle, wherever the head looks, and opens for the howl
+        [Test]
+        public void TheJawKeepsToItsHinge()
+        {
+            land.ArtRevision = 455; eveV = .5; int open = 0, seen = 0; double most = 0, t = 90;
+            for (int q = 0; q < 1500; q++)
+            {
+                hw.Update(.05, t += .05);
+                for (int n = 0; n < hw.NDrawn; n++)
+                {
+                    var h = hw.HeadAt[n]; var j = hw.JawAt[n]; seen++; double dx = j[0] - h[0], dy = j[1] - h[1], dz = j[2] - h[2], on = dx * System.Math.Sin(h[3]) + dz * System.Math.Cos(h[3]), c = System.Math.Cos(h[4]), s = System.Math.Sin(h[4]);
+                    Assert.AreEqual(Herds.HINGEY * h[5], dy * c + on * s, 1e-9); Assert.AreEqual(Herds.HINGEZ * h[5], on * c - dy * s, 1e-9); Assert.AreEqual(h[5], j[5], 1e-12); double wide = j[4] - h[4]; Assert.That(wide, Is.InRange(-.06, .57)); most = System.Math.Max(most, wide); if (wide > .4) open++;
+                }
+            }
+            Assert.Greater(seen, 1000); Assert.Greater(open, 20); Assert.Greater(most, .5);
+        }
     }
 }

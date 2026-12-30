@@ -42,7 +42,7 @@ namespace TerraMir.Core
             return all < .2 ? NONE : sum / all;
         }
 
-        bool Tree(int c, out Crown crown, out Flora.Inst at) { at = default; string kind = Orchard.Old(land.Obj[c]) ? "blossom" : Acacias.Kind(land, c) ?? Flora.TreeZone(c, land.W, land.ArtRevision); if (!kinds.TryGetValue(kind, out crown)) return false; at = Flora.Place(land, c, 1); return true; }
+        bool Tree(int c, out Crown crown, out Flora.Inst at) { at = default; string kind = Orchard.Old(land.Obj[c]) ? "blossom" : Acacias.Kind(land, c) ?? Flora.TreeZone(c, land.W, land.ArtRevision); string own = Named?.Invoke(c, kind); if ((own == null || !kinds.TryGetValue(own, out crown)) && !kinds.TryGetValue(kind, out crown)) return false; at = Flora.Place(land, c, 1); return true; }
         // a place of the world as the tree sees it (three.js turns by Rot), and back
         static void Turn(double x, double z, double a, out double u, out double v) { double cos = Math.Cos(a), sin = Math.Sin(a); u = x * cos - z * sin; v = x * sin + z * cos; }
 
@@ -50,6 +50,24 @@ namespace TerraMir.Core
         public double Over(int c, double sc, double x, double z)
         {
             sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.High, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
+        }
+
+        // step U1167: in a wood the crowns grow into one another, and what sits on one of them would be inside its neighbour's leaves: the height of the highest leaves over the place, whichever tree round the cell c they are of
+        public Func<int, string, string> Named;       // under what name the tree of a cell is drawn where the trees of its kind are not all alike
+        public Func<int, double> Grown;               // how far it has grown; nothing: all of them wholly
+        public double Highest(int c, double x, double z, double own)
+        {
+            int i0 = c % land.W, j0 = c / land.W; for (int j = Math.Max(0, j0 - 1); j <= Math.Min(land.H - 1, j0 + 1); j++) for (int i = Math.Max(0, i0 - 1); i <= Math.Min(land.W - 1, i0 + 1); i++)
+            {
+                int n = land.Idx(i, j); if (n == c || land.Obj[n] != Flora.T_TREE) continue; double grown = Grown?.Invoke(n) ?? 1; if (grown <= 0) grown = 1; double h = Over(n, (.85 + TerraMath.Hash(i + 13, j + 29) * .4) * grown, x, z); if (h > own) own = h;
+            }
+            return own;
+        }
+
+        // and how a tail so long lies on the crown of the tree c that hangs down from x, y, z towards dx, dz (of length 1): the angle it is lifted from the vertical, a little of it over the leaves
+        public double Laid(int c, double sc, double x, double y, double z, double dx, double dz, double length)
+        {
+            double h = Over(c, sc, x + dx * length * .8, z + dz * length * .8); if (double.IsNaN(h)) return .35; h = Highest(c, x + dx * length * .8, z + dz * length * .8, h) + .03; return Math.PI / 2 - Math.Asin(Math.Max(-.30, Math.Min(.94, (y - h) / (length * .85))));
         }
 
         // the very top over the trunk: a fir's ends in a point, narrower than a cell

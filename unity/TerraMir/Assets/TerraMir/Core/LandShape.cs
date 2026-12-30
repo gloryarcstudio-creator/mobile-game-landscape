@@ -347,8 +347,8 @@ namespace TerraMir.Core
         public Scree Scree;                            // step U970: the large stones, for whoever goes over them; null without the scene
         public readonly HashSet<int> Small = new HashSet<int>();       // the cells before the old places of the archipelago (step U841)
         public double Young(int c) => ArtRevision >= 455 && Obj[c] != Flora.T_ORCHARD ? Small.Contains(c) ? Monuments.SAPLING : Monuments.Young(c % W, c / W) : 1;      // the trees before a monument are smaller (step U790)
-        public double Treetop(int c, double sc) { if (Canopy != null) { double y = Canopy.Top(c, sc); if (!double.IsNaN(y)) return y - .02 * sc; } return CurY[c] + 1.31 * sc; }
-        public double Perch(int c, double sc, double x, double z, double up, double y) { if (Canopy == null) return y; double h = Canopy.Over(c, sc, x, z); return double.IsNaN(h) ? y : h + up; }
+        public double Treetop(int c, double sc) { if (Canopy != null) { double y = Canopy.Top(c, sc); if (!double.IsNaN(y)) { int i = c % W, j = c / W; double x = StandX(i, j, TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5)), z = StandZ(i, j, TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1)); return Canopy.Highest(c, x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z), y) - .02 * sc; } } return CurY[c] + 1.31 * sc; }
+        public double Perch(int c, double sc, double x, double z, double up, double y) { if (Canopy == null) return y; double h = Canopy.Over(c, sc, x, z); return double.IsNaN(h) ? y : Canopy.Highest(c, x, z, h) + up; }
 
         // a conifer, whose boughs hide the trunk: no place for a nest box, a hollow or a woodpecker (in the page every trunk is bare)
         public bool Needles(int c) { if (Canopy == null) return false; string kind = Flora.TreeZone(c, W, ArtRevision); return kind == "fir" || kind == "rock" || kind == "snow"; }

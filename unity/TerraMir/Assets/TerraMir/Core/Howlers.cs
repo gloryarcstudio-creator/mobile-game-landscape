@@ -157,7 +157,12 @@ namespace TerraMir.Core
                 double hy = y + .36 * sk, hx = x + sr * .03 * sk, hz = z + cr * .03 * sk, hr = q.Ry + q.La * (1 - h) + Math.Sin(t * 7 + q.Ph) * .05 * h * m, hp = -.9 * h + Math.Sin(t * 1.3 + q.Ph) * .05 * m;
                 var he = HeadAt[n]; he[0] = hx; he[1] = hy; he[2] = hz; he[3] = hr; he[4] = hp; he[5] = sk * (1 + .12 * h);
                 var ja = JawAt[n]; ja[0] = hx + Math.Sin(hr) * .06 * sk; ja[1] = hy - .08 * sk + .03 * h * sk; ja[2] = hz + Math.Cos(hr) * .06 * sk; ja[3] = hr; ja[4] = hp + .7 * h + Math.Sin(t * 20 + q.Ph) * .08 * h * m; ja[5] = sk;
-                var ta = TailAt[n]; ta[0] = x - sr * .09 * sk; ta[1] = y + .06 * sk; ta[2] = z - cr * .09 * sk; ta[3] = q.Ry + Math.Sin(t * .9 + q.Ph) * .3 * m; ta[4] = .35; ta[5] = Math.Sin(t * 1.1 + q.Ph) * .2 * m; ta[6] = sk;
+                if (land.ArtRevision >= 455)      // step U1167: in the page the jaw hung in the air under the throat, and when the head went up it stayed below; here it turns in its hinge
+                {
+                    double hs = he[5], up = hs * (Herds.HINGEY * Math.Cos(hp) - Herds.HINGEZ * Math.Sin(hp)), on = hs * (Herds.HINGEY * Math.Sin(hp) + Herds.HINGEZ * Math.Cos(hp));
+                    ja[0] = hx + Math.Sin(hr) * on; ja[1] = hy + up; ja[2] = hz + Math.Cos(hr) * on; ja[4] = hp - .05 + .55 * h + Math.Sin(t * 20 + q.Ph) * .06 * h * m; ja[5] = hs;
+                }
+                var ta = TailAt[n]; ta[0] = x - sr * .09 * sk; ta[1] = y + .06 * sk; ta[2] = z - cr * .09 * sk; ta[3] = q.Ry + Math.Sin(t * .9 + q.Ph) * .3 * m; ta[4] = land.Canopy == null ? .35 : land.Canopy.Laid(T[q.Ti], tcn.SizeOf(T[q.Ti]), ta[0], ta[1], ta[2], -sr, -cr, .46 * sk); ta[5] = Math.Sin(t * 1.1 + q.Ph) * .2 * m; ta[6] = sk;
                 n++;
             }
             NDrawn = n;

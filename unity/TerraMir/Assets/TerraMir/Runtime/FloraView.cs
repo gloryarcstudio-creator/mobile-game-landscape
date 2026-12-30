@@ -153,7 +153,8 @@ namespace TerraMir
         // step U770: how high the drawn crowns reach (Core/Canopy)
         Canopy Reach(LandShape land)
         {
-            var r = new Canopy(land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", Acacias.Key(0), Acacias.Key(1) })
+            var r = new Canopy(land) { Named = (c, kind) => looks.TryGetValue(kind, out var l) ? l.of(c) : null, Grown = c => View.Folk != null ? View.Folk.GrowS[c] : 1 }; var all = new List<string> { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", Acacias.Key(0), Acacias.Key(1) }; for (int look = 0; look < Palms.LOOKS; look++) if (!all.Contains(Palms.Key(look))) all.Add(Palms.Key(look));
+            foreach (string key in all)
             {
                 if (!kinds.TryGetValue(key, out var k) || k.Mesh == null) continue; var v = k.Mesh.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; }
                 r.Add(key, pos, k.Mesh.triangles);

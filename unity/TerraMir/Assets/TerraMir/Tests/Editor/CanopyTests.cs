@@ -55,10 +55,42 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U1167: the howlers sat inside the crown of the tree beside theirs, and nobody saw them
+        [Test]
+        public void NobodySitsInTheLeavesOfTheTreeBesideHis()
+        {
+            land.Canopy = Box(land); int over = 0, seen = 0; foreach (int c in Enumerable.Range(0, land.N).Where(q => land.Obj[q] == Flora.T_TREE && land.Canopy.Knows(Flora.TreeZone(q, land.W, land.ArtRevision))))
+            {
+                double sc = Size(land, c); var p = Flora.Place(land, c, 1); for (int k = 0; k < 6; k++)
+                {
+                    double x = p.X + Math.Cos(k * 1.047) * .35 * sc, z = p.Z + Math.Sin(k * 1.047) * .35 * sc, own = land.Canopy.Over(c, sc, x, z), y = land.Perch(c, sc, x, z, .01, 0); if (double.IsNaN(own)) continue; seen++; if (y > own + .02) over++;
+                    foreach (int n in new[] { c - 1, c + 1, c - land.W, c + land.W, c - land.W - 1, c - land.W + 1, c + land.W - 1, c + land.W + 1 }) if (n >= 0 && n < land.N && Math.Abs(n % land.W - c % land.W) < 2 && land.Obj[n] == Flora.T_TREE) { double h = land.Canopy.Over(n, Size(land, n), x, z); if (!double.IsNaN(h)) Assert.GreaterOrEqual(y, h + .01 - 1e-9, "tree " + c + " in the leaves of " + n); }
+                }
+                Assert.GreaterOrEqual(land.Treetop(c, sc), land.Canopy.Top(c, sc) - .02 * sc - 1e-9);
+            }
+            Assert.Greater(seen, 100); Assert.Greater(over, 5, "in a wood the crowns do overlap");
+        }
+
+        [Test]
+        public void TreesOfOtherLooksAndYoungOnesHaveTheirOwnHeight()
+        {
+            land.Canopy = Box(land); double sc = Size(land, tree); var p = Flora.Place(land, tree, 1); var pos = new List<float> { -1, 3, -1, 1, 3, -1, 1, 3, 1, -1, 3, 1 }; land.Canopy.Add("meadow7", pos, new[] { 0, 1, 2, 0, 2, 3 });
+            land.Canopy.Named = (c, kind) => c == tree && kind == "meadow" ? "meadow7" : null; Assert.AreEqual(p.Y + 3 * sc, land.Canopy.Over(tree, sc, p.X, p.Z), 1e-6); land.Canopy.Named = (c, kind) => "unheard of"; Assert.Less(land.Canopy.Over(tree, sc, p.X, p.Z), p.Y + 2.1 * sc);
+            land.Canopy.Named = null; int near = tree + 1; double old = land.Canopy.Highest(near, p.X, p.Z, -9); Assert.Greater(old, p.Y + 1.5 * sc); land.Canopy.Grown = c => .5; Assert.Less(land.Canopy.Highest(near, p.X, p.Z, -9), p.Y + 1.1 * sc);
+        }
+
+        [Test]
+        public void ATailLiesOnTheLeaves()
+        {
+            land.Canopy = new Canopy(land) { Grown = c => .01 }; land.Canopy.Add("meadow", new List<float> { -.6f, 1.5f, -.6f, .6f, 1.5f, -.6f, .6f, 1.5f, .6f, -.6f, 1.5f, .6f }, new[] { 0, 1, 2, 0, 2, 3 }); double sc = Size(land, tree); var p = Flora.Place(land, tree, 1); double y = p.Y + 1.5 * sc + .10;
+            for (int k = 0; k < 8; k++) { double a = land.Canopy.Laid(tree, sc, p.X, y, p.Z, Math.Cos(k * .785), Math.Sin(k * .785), .3); Assert.That(a, Is.InRange(1.2, 1.4), "out over the crown, not down through it"); Assert.That(y - .3 * Math.Cos(a), Is.InRange(y - .10, y - .05), "its end is on the leaves"); }
+            Assert.AreEqual(.35, land.Canopy.Laid(tree, sc, p.X, y, p.Z, 1, 0, 4), 1e-12, "beyond the crown it hangs");
+        }
+
         [Test]
         public void GlorysTreesAreHigherThanThePages()
         {
-            land.Canopy = new Canopy(land); foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes) if (new[] { "meadow", "birch", "jungle", "blossom" }.Contains(m.name)) land.Canopy.Add(m.name, m.pos, m.idx);
+            land.Canopy = new Canopy(land) { Grown = c => .01 }; foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes) if (new[] { "meadow", "birch", "jungle", "blossom" }.Contains(m.name)) land.Canopy.Add(m.name, m.pos, m.idx);
             Assert.IsTrue(land.Canopy.Knows("birch")); foreach (int c in Enumerable.Range(0, land.N).Where(q => land.Obj[q] == Flora.T_TREE).Take(400))
             {
                 string kind = Flora.TreeZone(c, land.W, land.ArtRevision); double sc = Size(land, c), y = (land.Treetop(c, sc) - Flora.Place(land, c, 1).Y) / sc; if (land.Canopy.Knows(kind)) Assert.That(y, Is.InRange(1.45, 2.1), kind); Assert.AreEqual(kind == "fir" || kind == "rock" || kind == "snow", land.Needles(c));

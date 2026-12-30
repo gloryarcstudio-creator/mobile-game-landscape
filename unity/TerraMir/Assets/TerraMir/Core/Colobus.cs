@@ -177,6 +177,8 @@ namespace TerraMir.Core
                 o[0] = m.X; o[1] = m.Y; o[2] = m.Z; o[3] = -m.H; o[4] = pitch + bob; o[5] = S; o[6] = S * (1 - .1 * f); o[7] = S * (1 + .5 * f);
                 var tl = TailAt[n];
                 tl[0] = lp ? 1 : 0; tl[1] = lp ? -1.27 : .08 * Math.Sin(Tt * 1.3 + m.Q);
+                // step U1167: in the page the tail of a sitting one hangs down through the leaves, and nobody sees it; here it lies on them, behind the monkey
+                if (!lp && land.Canopy != null) { double bx = -Math.Cos(m.H), bz = -Math.Sin(m.H); int c = Trees[m.Ti]; tl[0] = 1; tl[1] = -land.Canopy.Laid(c, orl.TrunkAt(c)[2], m.X + bx * .04 * S, m.Y + .03 * S, m.Z + bz * .04 * S, bx, bz, .236 * S) - bob + .05 * Math.Sin(Tt * 1.3 + m.Q); }
                 n++;
             }
             NBody = n;
