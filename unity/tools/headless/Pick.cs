@@ -10,6 +10,20 @@ static class Pick
         string find = Environment.GetEnvironmentVariable("FIND"); if (!string.IsNullOrEmpty(find)) foreach (string name in find.Split(',')) { var at = new List<string>(); foreach (var q in Rec.Draws) if (q.mesh?.name != null && q.mesh.name.Contains(name)) for (int k = 0; k < q.n; k++) at.Add($"{q.at[k].m03:0.00},{-q.at[k].m23:0.00}"); if (at.Count > 0) Console.WriteLine($"FIND {name}: {at.Count}  {string.Join("  ", at.Distinct().Take(4))}"); }
         // OFFS=.1 (step U1118): the solid models at least so large that are drawn without a shadow, the largest first
         if (float.TryParse(Environment.GetEnvironmentVariable("OFFS"), NumberStyles.Float, CultureInfo.InvariantCulture, out float least)) { var off = new Dictionary<string, (float size, int n)>(); int own = 0; foreach (var q in Rec.Draws) for (int k = 0; k < q.n; k++) { if (q.mesh?.V == null || q.mat.renderQueue >= 3000) continue; var b = q.mesh.bounds; float size = Mathf.Max(b.extents.x * q.at[k].MultiplyVector(Vector3.right).magnitude, Mathf.Max(b.extents.y * q.at[k].MultiplyVector(Vector3.up).magnitude, b.extents.z * q.at[k].MultiplyVector(Vector3.forward).magnitude)) * 2; if (size < least) continue; if (q.cast) { own++; continue; } string name = $"{q.mesh.name} [{q.mat.shader?.name}]"; off.TryGetValue(name, out var was); off[name] = (Mathf.Max(was.size, size), was.n + 1); } Console.WriteLine($"OFFS: {own} with a shadow, {off.Values.Sum(v => v.n)} without"); foreach (var kv in off.OrderByDescending(v => v.Value.size).Take(70)) Console.WriteLine($"  {kv.Value.size:0.00}  {kv.Value.n}  {kv.Key}"); }
+        // HANG=.07 (step U1147): what stands on the ground with one side of its foot and hangs so high over it with the other: name, how many of how many, the worst and where it is
+        if (float.TryParse(Environment.GetEnvironmentVariable("HANG"), NumberStyles.Float, CultureInfo.InvariantCulture, out float high) && TerraMir.Carpets.Ground is { } ground)
+        {
+            var worst = new Dictionary<string, (int n, int all, float gap, string at)>(); foreach (var q in Rec.Draws)
+            {
+                if (q.mesh?.V == null || q.mesh.V.Length == 0 || q.mat.renderQueue >= 3000) continue; var b = q.mesh.bounds; float foot = b.min.y + b.size.y * .10f; var low = q.mesh.V.Where(v => v.y <= foot).ToArray(); int step = Math.Max(1, low.Length / 60);
+                for (int k = 0; k < q.n; k++)
+                {
+                    float least_ = 9, most = -9; for (int i = 0; i < low.Length; i += step) { var p = q.at[k].MultiplyPoint3x4(low[i]); float gap = p.y - (float)ground(p.x, -p.z); least_ = Math.Min(least_, gap); most = Math.Max(most, gap); }
+                    worst.TryGetValue(q.mesh.name, out var was); bool hangs = least_ < .03f && least_ > -.5f && most > high; worst[q.mesh.name] = (was.n + (hangs ? 1 : 0), was.all + 1, hangs ? Math.Max(was.gap, most) : was.gap, hangs && most > was.gap ? $"{q.at[k].m03:0.00},{-q.at[k].m23:0.00}" : was.at);
+                }
+            }
+            foreach (var kv in worst.Where(w => w.Value.n > 0).OrderByDescending(w => w.Value.gap).Take(60)) Console.WriteLine($"HANG {kv.Key}: {kv.Value.n} of {kv.Value.all}, {kv.Value.gap:0.00} at {kv.Value.at}");
+        }
         string say = Environment.GetEnvironmentVariable("PICK"); if (string.IsNullOrEmpty(say) || cam == null) return; var t = cam.transform; float up = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), wide = up * cam.aspect;
         foreach (var at in say.Split(';'))
         {

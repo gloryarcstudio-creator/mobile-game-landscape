@@ -41,9 +41,9 @@ namespace TerraMir.Tests
 
         // a gazebo is as wide as its cell
         [Test]
-        public void UnderABroadOneItIsLevelToTheEdge([Values(1, 2)] int higher)
+        public void UnderABroadOneItIsLevelToTheEdge([Values(1, 2)] int higher, [Values(81, 59, 72, 78)] int what)      // the last three: step U1147
         {
-            var land = Land(higher, (I, J)); land.Obj[land.Idx(I, J)] = 81; double flat = land.CurY[land.Idx(I, J)]; var was = new double[8]; for (int k = 0; k < 8; k++) was[k] = land.SampleY(I + .5, J - k / 14.0); land.Pads.Look();
+            var land = Land(higher, (I, J)); land.Obj[land.Idx(I, J)] = (byte)what; double flat = land.CurY[land.Idx(I, J)]; var was = new double[8]; for (int k = 0; k < 8; k++) was[k] = land.SampleY(I + .5, J - k / 14.0); land.Pads.Look();
             for (double t = 0; t < 1; t += .05) foreach (var (x, z) in new[] { (I + t, J + 1e-7), (I + t, J + 1 - 1e-7), (I + 1e-7, J + t), (I + 1 - 1e-7, J + t), (I + t, J - 1e-7), (I - 1e-7, J + t) }) Assert.AreEqual(flat, land.SampleY(x, z), 1e-4, x + ", " + z);
             for (int k = 3; k < 8; k++) Assert.AreEqual(was[k], land.SampleY(I + .5, J - k / 14.0), 1e-9, "the row behind keeps its ground"); Assert.Less(was[0], was[2]); Assert.Less(flat, was[0]);
             land.Bld[land.Idx(I, J - 1)] = 1; Assert.AreEqual(was[1], land.SampleY(I + .5, J - 1 / 14.0), 1e-9, "nothing is dug away under a house");

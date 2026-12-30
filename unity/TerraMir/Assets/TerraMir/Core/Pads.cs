@@ -14,7 +14,8 @@ namespace TerraMir.Core
         public Pads(LandShape land) { this.land = land; on = new byte[land.N]; round = new int[land.N]; }
         public bool this[int c] => on[c] != 0;
         // those as wide as their cell, whose corners would stand in the air on the bank: the hammock, the loom, the gazebo, the swing boat, the stage, the giant strides, the storyteller's bench, the quoits
-        static readonly HashSet<int> BROAD = new HashSet<int> { 44, 79, 81, 83, 85, 87, 88, 92 };
+        // (step U1147) and the potter's shelves, the barrows, the drying racks and the archers' stand
+        static readonly HashSet<int> BROAD = new HashSet<int> { 44, 59, 72, 78, 89, 79, 81, 83, 85, 87, 88, 92 };
 
         // those by the water stand on piles or lie on the beach as it is
         bool Wants(int c) => land.Obj[c] >= 10 && !Decor.Shore(land.Obj[c]) && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0;

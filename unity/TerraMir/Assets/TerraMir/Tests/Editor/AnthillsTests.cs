@@ -38,6 +38,17 @@ namespace TerraMir.Tests
             ah.Toast += (m, s) => toasts.Add(m + " " + s);
         }
 
+        // step U1147: in the scene each mound lies with all of its foot on the ground and beside the trees; the page's hung over the brows
+        [Test]
+        public void InTheSceneTheyLieOnLevelGround()
+        {
+            int Hanging(bool settled, out int all)
+            {
+                ah.Settled = settled; int bad = 0; all = 0; var seen = new HashSet<int>(); for (camz = 8; camz < land.H; camz += 8) for (camx = 8; camx < land.W; camx += 8) { ah.Scan(); foreach (var h in ah.List) if (seen.Add(h.C)) { all++; Assert.IsTrue(ah.Cell(h.C)); Assert.AreEqual(h.C, land.Idx((int)h.X, (int)h.Z), "in its own cell"); if (!ah.Rests(h.X, h.Z, h.S)) bad++; } } return bad;
+            }
+            int before = Hanging(false, out int page), after = Hanging(true, out int scene); Assert.Greater(before, 0, "the page's"); Assert.AreEqual(0, after); Assert.Greater(scene, page / 3, "enough of them are left"); TestContext.WriteLine($"{before} of {page}, then {after} of {scene}");
+        }
+
         double Lehmer() { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646.0; }
 
         // each time the anthills changed: the frame, how many; for each its cell, x, z, size, turn and trails, each trail's start

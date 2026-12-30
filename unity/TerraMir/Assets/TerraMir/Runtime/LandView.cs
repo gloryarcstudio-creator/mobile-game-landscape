@@ -1505,7 +1505,7 @@ namespace TerraMir
                 Rain = () => (Weather.IsRain || Weather.Cur == "storm") && Weather.K > .25, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
                 ChronOnce = Folk.ChronOnce };   // step U441
             Brood.Alarm = Hawk.AlarmAt;   // step U521: the brood hen sits while the hawk is over her farm
-            Anthills = new Anthills(Land, Lands, Sites, Folk, Bear) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0,
+            Anthills = new Anthills(Land, Lands, Sites, Folk, Bear) { Settled = Land.ArtRevision >= 455, Eve = () => EveningView.Eve, RainK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0,
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Sett = () => Badger.C, ChronOnce = Folk.ChronOnce };   // step U442
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;

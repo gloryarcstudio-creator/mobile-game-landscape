@@ -138,6 +138,8 @@ namespace TerraMir.Core
                 foreach (int s in new[] { -1, 1 }) { Barks.Bough(m, coat, C(.02 * s, .42, Z), C(.52 * s, .66, Z - .10), C(.24 * s, 1.52, -.20 + .04 * s), .060, .028, col, 60 + s); Barks.Bough(m, coat, C(.388 * s, .93, -.165), C(.45 * s, 1.18, -.06), C(.26 * s, 1.55, .00), .028, .013, col, 63 + s); }
                 Barks.Bough(m, coat, C(0, .50, Z), C(.03, .74, -.56), C(-.04, 1.50, -.42), .058, .026, col, 66); Ornaments.Put(m, Herds.WatchLamp, C(0, HUT_Y + .0570 * 1.20, HUT_Z), 1.20, .3); return;
             }
+            // step U1147: the board to jump off lay half over the water on nothing: it has piles down to the bottom, and so has the stand of the paddles
+            foreach (int s in new[] { -1, 1 }) foreach (double z in new[] { .022, .178 }) m.Stick(new[] { C(.108 * s, -.80, z), C(.108 * s, -.30, z), C(.108 * s, .04, z) }, new[] { .0170, .0165, .0150 }, C(.20, .095, .035), t => .8 + .3 * t, 6); m.Stick(new[] { C(-.26, -.45, .04), C(-.26, .02, .04) }, new[] { .019, .019 }, C(.25, .10, .03), t => 1, 6);
             Barks.Trunk(m, coat, C(0, -.03, -.235), C(.012, .74, -.02), C(0, 1.31, .62), new[] { .118, .080, .030 }, col, 89, .5);
             Barks.Bough(m, coat, C(.005, .92, .10), C(.10, 1.16, .06), C(.20, 1.40, .20), .046, .020, col, 90); Barks.Bough(m, coat, C(0, .98, .15), C(-.10, 1.20, .02), C(-.14, 1.46, -.08), .044, .020, col, 91);
         }

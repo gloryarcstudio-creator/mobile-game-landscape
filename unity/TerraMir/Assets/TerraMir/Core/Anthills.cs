@@ -70,6 +70,24 @@ namespace TerraMir.Core
                    && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !folk.IsShore(c) && n >= 3 && n <= 6;
         }
 
+        // step U1147: in the scene a mound lies on level ground and beside the trees. The page put it near the middle of its cell, whatever was there: on a brow it hung over the edge with one side, and an olive of the headland's garden
+        // grew out of its top. It goes to the nearest place in the cell where all of its foot rests; a cell without such a place has none
+        public bool Settled; const double FOOT = .40, RISE = .055, SEEK = .12;
+        public bool Rests(double x, double z, double s)
+        {
+            double r = FOOT * s, y = land.StandY(x, z); for (int k = 0; k < 12; k++) { double a = k * Math.PI / 6, u = x + Math.Sin(a) * r, v = z + Math.Cos(a) * r; int i = (int)Math.Floor(u), j = (int)Math.Floor(v); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); if (Math.Abs(land.StandY(u, v) - y) > RISE || land.Garden != null && land.Garden[c] || land.Yard(c) || land.Bld[c] != 0 || sites.WaterAt(c)) return false; }
+            int ci = (int)Math.Floor(x), cj = (int)Math.Floor(z); for (int j = cj - 1; j <= cj + 1; j++) for (int i = ci - 1; i <= ci + 1; i++) if (land.Inb(i, j) && land.Obj[land.Idx(i, j)] != 0) { var p = TrunkAt(land.Idx(i, j)); if (TerraMath.JsHypot(p[0] - x, p[1] - z) < r + .10) return false; } return true;
+        }
+        static readonly (int a, int b)[] ROUND = Enumerable.Range(0, 49).Select(k => (a: k % 7 - 3, b: k / 7 - 3)).OrderBy(q => q.a * q.a + q.b * q.b).ToArray();
+        bool Settle(int c, double s, ref double x, ref double z)
+        {
+            if (land.Garden != null && land.Garden[c] || land.Yard(c)) return false; foreach (var (a, b) in ROUND) { double u = x + a * SEEK, v = z + b * SEEK; if ((int)Math.Floor(u) == c % land.W && (int)Math.Floor(v) == c / land.W && Rests(u, v, s)) { x = u; z = v; return true; } } return false;
+        }
+        double[] Middle(int c)
+        {
+            int i = c % land.W, j = c / land.W; double x = i + .5 + (TerraMath.Hash(i + 3, j + 11) - .5) * .24, z = j + .5 + (TerraMath.Hash(j + 5, i + 2) - .5) * .24, s = .85 + TerraMath.Hash(i + 17, j + 5) * .3; return !Settled || Settle(c, s, ref x, ref z) ? new[] { x, z, s } : null;
+        }
+
         // trunkAt(c): the trunk's foot x, z
         double[] TrunkAt(int c)
         {
@@ -88,7 +106,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if ((c == Force || TerraMath.Hash(i * 1.3 + 7, j * 2.1 + 3) < .14) && Cell(c)) L.Add(new KeyValuePair<int, double>(c, TerraMath.JsHypot(i + .5 - CamX(), j + .5 - CamZ())));
+                    if ((c == Force || TerraMath.Hash(i * 1.3 + 7, j * 2.1 + 3) < .14) && Cell(c) && (!Settled || Middle(c) != null)) L.Add(new KeyValuePair<int, double>(c, TerraMath.JsHypot(i + .5 - CamX(), j + .5 - CamZ())));
                 }
             var C = L.OrderBy(p => p.Value).Take(MAX).Select(p => p.Key).ToList();
             string key = string.Join(",", C);
@@ -97,7 +115,7 @@ namespace TerraMir.Core
             foreach (int c in C)
             {
                 int i = c % land.W, j = c / land.W;
-                double x = i + .5 + (TerraMath.Hash(i + 3, j + 11) - .5) * .24, z = j + .5 + (TerraMath.Hash(j + 5, i + 2) - .5) * .24, s = .85 + TerraMath.Hash(i + 17, j + 5) * .3;
+                var at = Middle(c); double x = at[0], z = at[1], s = at[2];
                 var T2 = new List<double[]>();
                 for (int y = j - 1; y <= j + 1; y++)
                     for (int q = i - 1; q <= i + 1; q++)
@@ -142,7 +160,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j); double d = TerraMath.JsHypot(i + .5 - CamX(), j + .5 - CamZ());
-                    if (d < bd && Cell(c)) { bd = d; best = c; }
+                    if (d < bd && Cell(c) && (!Settled || Middle(c) != null)) { bd = d; best = c; }
                 }
             Force = best; T = 0; Key = "";
             return best;
