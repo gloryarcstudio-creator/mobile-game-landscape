@@ -32,11 +32,13 @@ namespace TerraMir.Core
         // a hide as a field: the nearest place of its spine, and how far out from there
         internal sealed class Backbone
         {
-            const int STEPS = 40; readonly double[] z = new double[STEPS + 1], y = new double[STEPS + 1], wide = new double[STEPS + 1], up = new double[STEPS + 1], down = new double[STEPS + 1];
-            public Backbone(Func<double, double[]> row, int n) { for (int k = 0; k <= STEPS; k++) { var r = row((n - 1.0) * k / STEPS); z[k] = r[0]; y[k] = r[1]; wide[k] = r[2]; up[k] = r[3]; down[k] = r[4]; } }
+            const int COARSE = 40; readonly int fine, STEPS; readonly double[] z, y, wide, up, down;
+            // fine: so many pieces for one, for a spine with a bend in it: on the outer side of a bend one sees the pieces (step U1183)
+            public Backbone(Func<double, double[]> row, int n, int fine = 1) { this.fine = fine; STEPS = COARSE * fine; z = new double[STEPS + 1]; y = new double[STEPS + 1]; wide = new double[STEPS + 1]; up = new double[STEPS + 1]; down = new double[STEPS + 1]; for (int k = 0; k <= STEPS; k++) { var r = row((n - 1.0) * k / STEPS); z[k] = r[0]; y[k] = r[1]; wide[k] = r[2]; up[k] = r[3]; down[k] = r[4]; } }
             public double Far(double px, double py, double pz)
             {
-                int near = 0; double least = 1e9; for (int k = 0; k <= STEPS; k++) { double a = pz - z[k], b = py - y[k], d = a * a + b * b; if (d < least) { least = d; near = k; } }
+                int near = 0; double least = 1e9; for (int k = 0; k <= STEPS; k += fine) { double a = pz - z[k], b = py - y[k], d = a * a + b * b; if (d < least) { least = d; near = k; } }
+                if (fine > 1) for (int k = Math.Max(0, near - fine), till = Math.Min(STEPS, near + fine); k <= till; k++) { double a = pz - z[k], b = py - y[k], d = a * a + b * b; if (d < least) { least = d; near = k; } }
                 double best = 1e9, closest = 1e9; for (int k = Math.Max(0, near - 1); k <= Math.Min(STEPS - 1, near); k++)
                 {
                     double tz = z[k + 1] - z[k], ty = y[k + 1] - y[k], l2 = tz * tz + ty * ty; if (l2 < 1e-12) continue; double t = ((pz - z[k]) * tz + (py - y[k]) * ty) / l2, end = t < 0 && k == 0 ? -t : t > 1 && k == STEPS - 1 ? t - 1 : 0, l = Math.Sqrt(l2); t = Math.Max(0, Math.Min(1, t));

@@ -10,7 +10,7 @@ namespace TerraMir.Core
         sealed class Husk
         {
             const int STEPS = 40; readonly double[][] row = new double[STEPS + 1][]; readonly double last; readonly Backbone bone; public readonly Hide Of; public readonly Func<double, double, double[]> Paint;
-            public Husk(Hide h, Func<double, double, double[]> paint) { Of = h; last = h.N - 1; Paint = paint; for (int k = 0; k <= STEPS; k++) row[k] = h.Row(last * k / STEPS); bone = new Backbone(h.Row, h.N); }
+            public Husk(Hide h, Func<double, double, double[]> paint, int fine = 1) { Of = h; last = h.N - 1; Paint = paint; for (int k = 0; k <= STEPS; k++) row[k] = h.Row(last * k / STEPS); bone = new Backbone(h.Row, h.N, fine); }
             public double Far(double x, double y, double z) => bone.Far(x, y, z);
             public double[] Colour(double[] p)
             {
@@ -28,9 +28,10 @@ namespace TerraMir.Core
 
         const double MOSTSKIN = 1500;       // triangles
         // these, melted into one another over the length soft; the finest of them is thin thick; one without a paint only fills, and wears the colour of its neighbours
-        static Func<double, double, double, double> Skinned(Sculpt m, double soft, double thin, params Husk[] of)
+        static Func<double, double, double, double> Skinned(Sculpt m, double soft, double thin, params Husk[] of) => Skinned(m, soft, thin, MOSTSKIN, of);
+        static Func<double, double, double, double> Skinned(Sculpt m, double soft, double thin, double most, params Husk[] of)
         {
-            double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; double large = 0; foreach (var h in of) { h.Box(lo, hi); large += h.Large(); } double cell = Math.Max(.30 * thin, Math.Sqrt(2 * large / MOSTSKIN)); for (int i = 0; i < 3; i++) { lo[i] -= 1.6 * cell + .1 * soft; hi[i] += 1.6 * cell + .1 * soft; } lo[0] = -(hi[0] = Math.Ceiling(hi[0] / cell) * cell);
+            double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; double large = 0; foreach (var h in of) { h.Box(lo, hi); large += h.Large(); } double cell = Math.Max(.30 * thin, Math.Sqrt(2 * large / most)); for (int i = 0; i < 3; i++) { lo[i] -= 1.6 * cell + .1 * soft; hi[i] += 1.6 * cell + .1 * soft; } lo[0] = -(hi[0] = Math.Ceiling(hi[0] / cell) * cell);
             double Field(double x, double y, double z) { double d = of[0].Far(x, y, z); for (int k = 1; k < of.Length; k++) d = Melted(d, of[k].Far(x, y, z), soft); return d; }
             double[] Coat(double[] p, double[] n)
             {

@@ -104,18 +104,21 @@ namespace TerraMir.Core
         static void Hen(Sculpt m) => Hen(m, PALE_HEN); static void NestHen(Sculpt m) => Hen(m, BROWN_HEN);
         static void Hen(Sculpt m, Look k)
         {
-            var h = new Hide(new[,] { { -.112, .150, .014, .016, .020 }, { -.092, .140, .036, .028, .040 }, { -.056, .120, .060, .042, .056 }, { -.010, .104, .0735, .054, .064 }, { .034, .102, .070, .062, .062 }, { .066, .114, .055, .056, .050 }, { .086, .128, .032, .034, .034 } });
-            h.Draw(m, 16, 2, (u, w) => Mix(k.Body, k.Under, Ease(.1, .9, -Math.Sin(w)))); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 15, (u, w) => Mix(k.Body, k.Under, Ease(.1, .9, -Math.Sin(w))), (u, w) => k.Edge, 1.9, .10, 3); Breast(m, h, 4, 4, (u, w) => k.Body, (u, w) => k.Edge, 4);
-            var neck = new Hide(new[,] { { .024, .112, .058, .052, .050 }, { .052, .140, .046, .044, .042 }, { .070, .168, .034, .032, .032 }, { .080, .192, .029, .026, .028 } }); neck.Draw(m, 14, 2, (u, w) => k.Edge); Tiles(m, neck, .15, 2.85, 0, 2 * Math.PI, 6, 15, (u, w) => Mix(k.Hackle, k.Edge, Ease(2.2, 2.9, u)), (u, w) => k.HackleEdge, 2.4, .08, 7);
-            HenHead(m, .195, .088, 1, k == LACED_HEN ? k.Hackle : k.Edge, false); foreach (int s in new[] { -1, 1 }) Folded(m, C(.077, .132, .056), s, .155, .082, .020, .036, .04, k.Wing, 11);
+            var h = new Hide(new[,] { { -.112, .150, .014, .016, .020 }, { -.092, .140, .036, .028, .040 }, { -.056, .120, .060, .042, .056 }, { -.010, .104, .0735, .054, .064 }, { .030, .106, .0700, .060, .064 }, { .056, .130, .0550, .050, .054 }, { .070, .162, .0380, .036, .038 }, { .080, .192, .0290, .026, .028 } });
+            double[] In(double u, double w) => Mix(Mix(k.Body, k.Under, Ease(.1, .9, -Math.Sin(w))), Mix(k.Hackle, k.Edge, Ease(5.9, 6.8, u)), Ease(4.7, 5.3, u));
+            var skin = Skinned(m, .016, .0270, 2200, new Husk(h, In, 6), new Husk(HenSkull(.195, .088), HenPaint(k == LACED_HEN ? k.Hackle : k.Edge)));
+            Coated(m, skin, h, .5, 5.0, 0, 2 * Math.PI, .0165, 15, In, (u, w) => k.Edge, (u, w) => .75 * Ease(.2, .9, -Math.Sin(w)), 1.85, .05, 3); Coated(m, skin, h, 4.7, 6.9, 0, 2 * Math.PI, .0120, 14, (u, w) => Mix(k.Hackle, k.Edge, Ease(6.0, 6.8, u)), (u, w) => k.HackleEdge, (u, w) => 0, 2.4, .05, 7);
+            HenHead(m, .195, .088, 1, k == LACED_HEN ? k.Hackle : k.Edge, false, true); foreach (int s in new[] { -1, 1 }) Folded(m, C(.077, .132, .056), s, .155, .082, .020, .036, .04, k.Wing, 11);
             // the tail: two leaning fans that meet above, like a roof
             foreach (int s in new[] { -1, 1 }) for (int q = 0; q < 6; q++) { double a = .16 + .235 * q, x = s * (.004 + .0035 * q); Quill(m, Fowl.Bow(C(x, .146, -.082), C(x + s * .010, .150 + .052 * Math.Cos(a), -.092 - .048 * Math.Sin(a)), C(x + s * (.010 + .004 * q), .148 + .098 * Math.Cos(a), -.094 - .088 * Math.Sin(a)), 4), Sculpt.Unit(C(-s * .45, Math.Sin(a) * .9, -Math.Cos(a) * .9)), .0150, u => Mix(k.Tail, k.TailEdge, Ease(.78, 1, u)), .8, 1.25); }
             Shank(m, .030, 0, .066, .0052, .036, FOOT, k.Under);
         }
         // the head of a hen or a cock: y, z: its middle; big: a cock's comb and wattles
-        static void HenHead(Sculpt m, double y, double z, double big, double[] c, bool cock)
+        static Hide HenSkull(double y, double z) => new Hide(new[,] { { z - .034, y - .004, .014, .014, .020 }, { z - .020, y, .0265, .024, .030 }, { z, y + .002, .0305, .027, .030 }, { z + .020, y - .002, .0245, .021, .023 }, { z + .034, y - .007, .0135, .012, .014 } });
+        static Func<double, double, double[]> HenPaint(double[] c) => (u, w) => Mix(c, COMBRED, Ease(1.7, 2.5, u) * Ease(-.2, .35, .62 - Math.Abs(Math.Sin(w) - .05)));
+        static void HenHead(Sculpt m, double y, double z, double big, double[] c, bool cock, bool whole = false)      // whole: its skull is part of the skin already
         {
-            var h = new Hide(new[,] { { z - .034, y - .004, .014, .014, .020 }, { z - .020, y, .0265, .024, .030 }, { z, y + .002, .0305, .027, .030 }, { z + .020, y - .002, .0245, .021, .023 }, { z + .034, y - .007, .0135, .012, .014 } }); h.Draw(m, 14, 2, (u, w) => Mix(c, COMBRED, Ease(1.7, 2.5, u) * Ease(-.2, .35, .62 - Math.Abs(Math.Sin(w) - .05))));
+            if (!whole) HenSkull(y, z).Draw(m, 14, 2, HenPaint(c));
             m.Stick(new[] { C(0, y - .003, z + .024), C(0, y - .005, z + .044), C(0, y - .013, z + .060) }, new[] { .0125, .0085, .0018 }, CORN, t => 1.05 - .12 * t, 8); m.Stick(new[] { C(0, y - .013, z + .026), C(0, y - .015, z + .042), C(0, y - .018, z + .051) }, new[] { .0085, .0058, .0015 }, CORN, t => .82, 7);
             Gem(m, .0275, y + .006, z + .010, .0060, IRIS); double t0 = cock ? 1.75 : 1;
             var low = new List<double[]>(); var high = new List<double[]>(); for (int k = 0; k <= 10; k++) { double t = k / 10.0; low.Add(new[] { y + .012 + .014 * Math.Sin(Math.PI * Math.Min(1, t * 1.1)), z + .036 - .062 * t }); high.Add(new[] { y + .018 + (k % 2 == 1 ? .034 : .017) * t0 * Math.Sin(Math.PI * (.16 + .74 * t)), z + .038 - .070 * t - (cock ? .012 * t : 0) }); } Comb(m, low.ToArray(), high.ToArray(), .0045, COMBRED);
@@ -127,10 +130,11 @@ namespace TerraMir.Core
             BLACK_COCK = new Look { Body = C(.016, .017, .024), Edge = C(.045, .070, .075), Under = C(.012, .012, .015), Hackle = C(.58, .27, .025), HackleEdge = C(.90, .62, .14), Wing = new Coat { Small = C(.018, .020, .028), Edge = C(.050, .080, .090), Bar = C(.016, .050, .080), BarEdge = C(.035, .17, .20), Long = C(.030, .030, .036), Ends = C(.012, .012, .015) } };
         static void Cock(Sculpt m, Look k)
         {
-            var h = new Hide(new[,] { { -.112, .172, .016, .018, .022 }, { -.090, .162, .040, .032, .046 }, { -.050, .144, .064, .048, .064 }, { -.004, .128, .081, .062, .076 }, { .040, .126, .078, .072, .074 }, { .074, .140, .060, .062, .058 }, { .096, .156, .034, .036, .038 } });
-            double[] In(double u, double w) => Mix(k.Body, k.Under, Math.Max(Ease(.0, .55, -Math.Sin(w)), Ease(4.1, 5.2, u) * .9)); h.Draw(m, 16, 2, In); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 16, In, (u, w) => Mix(k.Edge, Lit(k.Under, 2.6), Math.Max(Ease(.0, .55, -Math.Sin(w)), Ease(4.1, 5.2, u) * .9)), 1.9, .10, 13); Breast(m, h, 4, 4, In, (u, w) => Mix(k.Edge, Lit(k.Under, 2.6), .9), 14);
-            var neck = new Hide(new[,] { { .022, .140, .064, .058, .056 }, { .052, .172, .051, .048, .048 }, { .076, .204, .037, .035, .036 }, { .090, .230, .030, .027, .030 } }); neck.Draw(m, 14, 2, (u, w) => k.Hackle); Tiles(m, neck, .05, 2.9, 0, 2 * Math.PI, 7, 17, (u, w) => k.Hackle, (u, w) => k.HackleEdge, 2.7, .07, 17);
-            HenHead(m, .234, .098, 1, k.HackleEdge, true); double[] dark = C(.012, .050, .040), green = C(.02, .19, .13), blue = C(.02, .09, .22);
+            var h = new Hide(new[,] { { -.112, .172, .016, .018, .022 }, { -.090, .162, .040, .032, .046 }, { -.050, .144, .064, .048, .064 }, { -.004, .128, .081, .062, .076 }, { .036, .132, .0780, .068, .074 }, { .062, .162, .0610, .056, .060 }, { .078, .200, .0400, .037, .040 }, { .090, .230, .0300, .027, .030 } });
+            double[] In(double u, double w) => Mix(Mix(k.Body, k.Under, Math.Max(Ease(.0, .55, -Math.Sin(w)), Ease(4.1, 5.0, u) * Ease(.5, -.2, Math.Sin(w)))), k.Hackle, Ease(4.9, 5.4, u));
+            var skin = Skinned(m, .016, .0280, 2000, new Husk(h, In, 6), new Husk(HenSkull(.234, .098), HenPaint(k.HackleEdge)));
+            Coated(m, skin, h, .5, 5.1, 0, 2 * Math.PI, .0180, 16, In, (u, w) => Mix(k.Edge, Lit(k.Under, 2.6), Math.Max(Ease(.0, .55, -Math.Sin(w)), Ease(4.1, 5.0, u) * Ease(.5, -.2, Math.Sin(w)))), (u, w) => .7 * Ease(.2, .9, -Math.Sin(w)), 1.85, .05, 13); Coated(m, skin, h, 4.7, 6.9, 0, 2 * Math.PI, .0130, 16, (u, w) => k.Hackle, (u, w) => k.HackleEdge, (u, w) => 0, 2.7, .05, 17);
+            HenHead(m, .234, .098, 1, k.HackleEdge, true, true); double[] dark = C(.012, .050, .040), green = C(.02, .19, .13), blue = C(.02, .09, .22);
             // the bows of the tail, the uppermost the longest; golden feathers hang down beside its root
             for (int q = 0; q < 13; q++) { int s = q == 0 ? 0 : (q & 1) == 0 ? -1 : 1; double r = (q + 1) / 2 / 6.0, x = s * (.006 + .028 * r), up = 1 - .62 * r; Quill(m, Fowl.Bow(C(x, .172, -.074), C(s * .040 * r + x, .242 + .100 * up, -.118 - .02 * r), C(s * (.050 * r + .012), .246 + .024 * up - .085 * r, -.196 - .040 * up + .035 * r), 8), Sculpt.Unit(C(1, -.35 * s * r, s * .25)), .0135, u => Mix(dark, q % 3 == 2 ? blue : green, Ease(.05, .8, u)), .3, 1.3); }
             // step U1181: they lie on its rump and hang down over it; before they stood off to the sides, and beside the bird one saw their edges only: a comb of yellow needles
@@ -149,12 +153,13 @@ namespace TerraMir.Core
         static readonly Coat TURKEYWING = new Coat { Small = C(.085, .040, .020), Edge = C(.40, .19, .055), Bar = C(.10, .045, .020), BarEdge = C(.50, .27, .10), Long = SOOT, Ends = SOOT, Barred = u => (u * 7 % 1) < .45 ? C(.56, .50, .40) : C(.075, .055, .042) };
         static void Turkey(Sculpt m)
         {
-            var h = new Hide(new[,] { { -.132, .176, .020, .024, .028 }, { -.108, .172, .054, .044, .056 }, { -.060, .166, .085, .064, .084 }, { .000, .156, .099, .080, .098 }, { .056, .146, .094, .088, .090 }, { .098, .152, .072, .076, .070 }, { .126, .168, .040, .046, .044 } });
-            h.Draw(m, 18, 2, (u, w) => SOOT); Tiles(m, h, .4, 6.05, 0, 2 * Math.PI, 12, 17, (u, w) => Mix(BRONZE, SOOT, Ease(.3, 1, -Math.Sin(w))), (u, w) => Mix(BRASS, C(.62, .34, .12), Ease(3.6, 5.4, u)), 1.95, .11, 23); Breast(m, h, 4, 4, (u, w) => Mix(BRONZE, SOOT, .3), (u, w) => C(.60, .33, .115), 24);
-            var neck = new Hide(new[,] { { .080, .186, .040, .040, .038 }, { .098, .222, .026, .024, .025 }, { .107, .258, .019, .018, .019 }, { .112, .292, .0175, .017, .018 }, { .114, .318, .0195, .018, .020 } }); neck.Draw(m, 12, 3, (u, w) => Mix(FLUSH, SKIN, Ease(1.0, 2.4, u + .25 * Math.Sin(5 * w))));
+            var h = new Hide(new[,] { { -.132, .176, .020, .024, .028 }, { -.108, .172, .054, .044, .056 }, { -.060, .166, .085, .064, .084 }, { .000, .156, .099, .080, .098 }, { .054, .152, .0930, .084, .090 }, { .086, .180, .0600, .056, .062 }, { .100, .220, .0290, .0275, .0290 }, { .107, .258, .0190, .0180, .0190 }, { .112, .292, .0175, .0170, .0180 }, { .114, .314, .0185, .0175, .0190 } });
+            double[] In(double u, double w) => Mix(Mix(BRONZE, SOOT, Ease(.0, .8, -Math.Sin(w))), Mix(FLUSH, SKIN, Ease(6.8, 8.2, u + .25 * Math.Sin(5 * w))), Ease(5.45, 5.75, u));
+            var neck = new Hide(new[,] { { .080, .186, .040, .040, .038 }, { .098, .222, .026, .024, .025 }, { .107, .258, .019, .018, .019 }, { .112, .292, .0175, .017, .018 }, { .114, .318, .0195, .018, .020 } });
             for (int k = 0; k < 34; k++) { double u = .35 + 2.5 * Sculpt.Dice(k, 41), w = -Math.PI / 2 + (Sculpt.Dice(k, 42) - .5) * 4.2, r = .0035 + .0035 * Sculpt.Dice(k, 43); var p = neck.At(u, w); Ball(m, p[0], p[1], p[2], r, r * 1.15, r, Mix(FLUSH, C(.72, .20, .20), Sculpt.Dice(k, 44))); }
-            Tiles(m, neck, .0, .9, 0, 2 * Math.PI, 2, 12, (u, w) => SOOT, (u, w) => BRASS, 2.6, .12, 27);
-            var head = new Hide(new[,] { { .088, .322, .012, .013, .016 }, { .100, .325, .0215, .019, .022 }, { .120, .325, .0245, .020, .021 }, { .137, .320, .0170, .014, .015 }, { .147, .316, .0100, .009, .010 } }); head.Draw(m, 12, 2, (u, w) => Mix(SKIN, C(.70, .76, .84), Ease(.2, 1, Math.Sin(w))));
+            var head = new Hide(new[,] { { .088, .322, .012, .013, .016 }, { .100, .325, .0215, .019, .022 }, { .120, .325, .0245, .020, .021 }, { .137, .320, .0170, .014, .015 }, { .147, .316, .0100, .009, .010 } }); 
+            var skin = Skinned(m, .014, .0175, 2000, new Husk(h, In, 6), new Husk(head, (u, w) => Mix(SKIN, C(.70, .76, .84), Ease(.2, 1, Math.Sin(w)))));
+            Coated(m, skin, h, .4, 5.6, 0, 2 * Math.PI, .0245, 16, (u, w) => Mix(BRONZE, SOOT, Ease(.3, 1, -Math.Sin(w))), (u, w) => Mix(BRASS, C(.62, .34, .12), Ease(3.2, 5.0, u)), (u, w) => .5 * Ease(.3, .95, -Math.Sin(w)), 1.9, .06, 23);
             m.Stick(new[] { C(0, .318, .140), C(0, .315, .156), C(0, .306, .171) }, new[] { .0095, .0065, .0016 }, C(.66, .53, .30), t => 1, 8); Gem(m, .0215, .328, .124, .0052, C(.42, .24, .10)); foreach (int s in new[] { -1, 1 }) Ball(m, s * .008, .290, .134, .0060, .0190, .0080, FLUSH);
             m.Stick(new[] { C(0, .332, .142), C(.004, .334, .158), C(.013, .318, .168), C(.015, .290, .166), C(.014, .264, .163) }, new[] { .0045, .0060, .0062, .0058, .0045 }, FLUSH, t => .95 + .15 * t, 8);
             for (int k = 0; k < 7; k++) Lock(m, C((k - 3) * .0024, .166, .136), Sculpt.Unit(C((k - 3) * .05, -1, .10)), C(0, .1, 1), .058, .0034, SOOT, 1.1 + .4 * Sculpt.Dice(k, 45), .1, true); Shank(m, .040, 0, .088, .0072, .046, C(.52, .27, .24), C(.050, .026, .014));
@@ -171,10 +176,11 @@ namespace TerraMir.Core
         static void PondDuck(Sculpt m)
         {
             double[] grey = C(.52, .49, .43), pale = C(.80, .77, .70), chest = C(.17, .055, .028), rim = C(.36, .15, .075), green = C(.012, .105, .052), shine = C(.03, .27, .13), black = C(.018, .020, .022);
-            var h = new Hide(new[,] { { -.176, .086, .016, .012, .014 }, { -.148, .076, .048, .024, .034 }, { -.095, .060, .080, .042, .062 }, { -.025, .051, .0975, .056, .064 }, { .045, .053, .094, .062, .062 }, { .100, .064, .070, .054, .054 }, { .132, .076, .036, .034, .034 } });
-            double[] In(double u, double w) => Mix(Mix(Mix(grey, black, Ease(2.0, 1.35, u)), chest, Ease(3.9, 4.6, u)), pale, Ease(.35, .8, -Math.Sin(w)) * Ease(4.6, 4.0, u)); h.Draw(m, 18, 2, In); Tiles(m, h, .45, 6.05, -.25, Math.PI + .25, 12, 11, In, (u, w) => Mix(Mix(Mix(pale, Lit(black, 2.4), Ease(2.0, 1.35, u)), rim, Ease(3.9, 4.6, u)), C(.86, .84, .79), Ease(.35, .8, -Math.Sin(w)) * Ease(4.6, 4.0, u)), 1.85, .08, 53); Breast(m, h, 4, 4, (u, w) => chest, (u, w) => rim, 54);
-            var neck = new Hide(new[,] { { .070, .074, .052, .044, .046 }, { .094, .102, .040, .036, .038 }, { .104, .128, .034, .032, .032 }, { .108, .150, .032, .030, .030 } }); neck.Draw(m, 16, 5, (u, w) => u < .72 ? Mix(chest, rim, .3) : u < 1.05 ? C(.93, .93, .90) : Mix(green, shine, Ease(.1, .9, Math.Sin(w * 1 + .4))));
-            var head = new Hide(new[,] { { .068, .158, .018, .018, .022 }, { .084, .164, .036, .032, .036 }, { .110, .167, .0425, .036, .037 }, { .137, .162, .0365, .029, .030 }, { .156, .153, .022, .018, .019 } }); head.Draw(m, 16, 3, (u, w) => Mix(green, shine, Ease(.0, .95, Math.Sin(w)) * .8 + .2 * Ease(2.2, 3.4, u)));
+            var h = new Hide(new[,] { { -.176, .086, .016, .012, .014 }, { -.148, .076, .048, .024, .034 }, { -.095, .060, .080, .042, .062 }, { -.025, .051, .0975, .056, .064 }, { .045, .055, .0930, .061, .062 }, { .086, .079, .0580, .048, .057 }, { .101, .108, .0385, .035, .039 }, { .107, .134, .0330, .031, .032 }, { .110, .152, .0320, .030, .030 } });
+            double[] In(double u, double w) => u > 5.72 ? Mix(green, shine, Ease(.1, .9, Math.Sin(w * 1 + .4))) : u > 5.36 ? C(.93, .93, .90) : Mix(Mix(Mix(grey, black, Ease(2.0, 1.35, u)), chest, Ease(3.9, 4.6, u)), pale, Ease(.35, .8, -Math.Sin(w)) * Ease(4.6, 4.0, u));
+            var head = new Hide(new[,] { { .068, .158, .018, .018, .022 }, { .084, .164, .036, .032, .036 }, { .110, .167, .0425, .036, .037 }, { .137, .162, .0365, .029, .030 }, { .156, .153, .022, .018, .019 } });
+            var skin = Skinned(m, .016, .0300, 3000, new Husk(h, In, 6), new Husk(head, (u, w) => Mix(green, shine, Ease(.0, .95, Math.Sin(w)) * .8 + .2 * Ease(2.2, 3.4, u))));
+            Coated(m, skin, h, .45, 4.9, -.25, Math.PI + .25, .0190, 12, In, (u, w) => Mix(Mix(Mix(pale, Lit(black, 2.4), Ease(2.0, 1.35, u)), rim, Ease(3.9, 4.6, u)), C(.86, .84, .79), Ease(.35, .8, -Math.Sin(w)) * Ease(4.6, 4.0, u)), (u, w) => Ease(3.4, 4.6, u) * .6, 1.85, .035, 53);
             var bill = new Hide(new[,] { { .146, .156, .0205, .016, .011 }, { .166, .150, .0190, .011, .008 }, { .188, .143, .0215, .0065, .0055 }, { .204, .140, .0190, .0050, .0045 }, { .212, .139, .0100, .0030, .0030 } }); bill.Draw(m, 12, 2, (u, w) => Mix(C(.78, .52, .05), C(.62, .36, .03), Ease(.2, -.6, Math.Sin(w)))); Gem(m, .0375, .173, .126, .0072, C(.10, .05, .02));
             var c = new Coat { Small = C(.36, .33, .29), Edge = C(.62, .59, .52), Bar = C(.025, .06, .34), BarEdge = C(.86, .86, .84), Long = C(.26, .22, .18), Ends = C(.13, .11, .09) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.100, .074, .080), s, .220, .080, .034, .056, -.04, c, 57);
             for (int k = -3; k <= 3; k++) Quill(m, Fowl.Bow(C(k * .009, .080 - .001 * k * k, -.146), C(k * .013, .086 - .001 * k * k, -.180), C(k * .018, .090 - .002 * k * k, -.212 + .005 * k * k), 3), Sculpt.Unit(C(1, 0, .10 * k)), .0125, u => Mix(C(.66, .63, .57), C(.92, .90, .85), u), .3); for (int k = 0; k < 2; k++) { double x = k * .007 - .0035, f = 1 - .16 * k; Quill(m, new List<double[]> { C(x, .090, -.128), C(x, .090 + .016 * f, -.156), C(x, .090 + .034 * f, -.166 * f - .006), C(x, .090 + .046 * f, -.152), C(x, .090 + .041 * f, -.139) }, C(1, 0, 0), .0052, u => Mix(Lit(black, 1.6), green, u), .5); }      // step U881: on a black rump: on the pale one the two looked like eyes from behind
@@ -184,23 +190,29 @@ namespace TerraMir.Core
         static readonly double[] GOOSE = { .88, .88, .84 }, GOOSESHADE = { .74, .74, .69 }, GOOSELIGHT = { .97, .97, .95 }, GOOSEFOOT = { .86, .27, .025 };
         static void Goose(Sculpt m)
         {
-            double[] white = GOOSE, shade = GOOSESHADE, light = GOOSELIGHT; GooseBody(m);
-            var neck = new Hide(new[,] { { .058, .140, .044, .042, .040 }, { .084, .174, .029, .028, .028 }, { .090, .212, .0205, .020, .020 }, { .088, .250, .0190, .018, .019 }, { .094, .280, .0215, .020, .021 } }); neck.Draw(m, 14, 4, (u, w) => Mix(white, light, .4 + .3 * Math.Sin(7 * w + 2.2 * u)));
-            GooseHead(m);
-            var c = new Coat { Small = shade, Edge = light, Bar = shade, BarEdge = light, Long = C(.80, .80, .75), Ends = C(.66, .66, .62) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.079, .142, .066), s, .200, .082, .022, .044, .00, c, 67);
+            double[] shade = GOOSESHADE, light = GOOSELIGHT; GooseBody(m, true); GooseHead(m, true);
+            var c = new Coat { Small = shade, Edge = light, Bar = shade, BarEdge = light, Long = C(.80, .80, .75), Ends = C(.66, .66, .62) }; foreach (int s in new[] { -1, 1 }) Folded(m, C(.073, .143, .058), s, .192, .080, .022, .040, .00, c, 67);
         }
-        static void GooseBody(Sculpt m)      // without its neck and its wings
+        static void GooseBody(Sculpt m) => GooseBody(m, false); static void GooseHead(Sculpt m) => GooseHead(m, false);
+        static void GooseBody(Sculpt m, bool whole)      // without its wings; whole: with the neck, of one skin with it
         {
             double[] white = GOOSE, shade = GOOSESHADE, light = GOOSELIGHT, orange = GOOSEFOOT;
             var h = new Hide(new[,] { { -.142, .152, .014, .013, .016 }, { -.118, .144, .038, .028, .036 }, { -.070, .126, .064, .046, .060 }, { -.012, .116, .0755, .056, .066 }, { .042, .118, .071, .060, .062 }, { .082, .134, .050, .048, .048 }, { .102, .150, .028, .030, .030 } });
-            h.Draw(m, 18, 2, (u, w) => Mix(white, shade, Ease(.1, .95, -Math.Sin(w)))); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 15, (u, w) => shade, (u, w) => light, 1.9, .09, 63); Breast(m, h, 3, 4, (u, w) => shade, (u, w) => light, 64);
+            double[] In(double u, double w) => Mix(Mix(white, shade, Ease(.1, .95, -Math.Sin(w)) * (whole ? .8 : 1)), light, whole ? Ease(2.6, 4.6, u) : 0);
+            if (!whole) { h.Draw(m, 18, 2, In); Tiles(m, h, .5, 6.05, 0, 2 * Math.PI, 12, 15, (u, w) => shade, (u, w) => light, 1.9, .09, 63); Breast(m, h, 3, 4, (u, w) => shade, (u, w) => light, 64); }
+            else
+            {
+                h = new Hide(new[,] { { -.142, .152, .014, .013, .016 }, { -.118, .144, .038, .028, .036 }, { -.070, .126, .064, .046, .060 }, { -.012, .116, .0755, .056, .066 }, { .040, .122, .070, .058, .064 }, { .072, .146, .050, .046, .052 }, { .085, .180, .0320, .030, .032 }, { .088, .216, .0225, .0215, .0220 }, { .087, .252, .0195, .0185, .0195 }, { .092, .282, .0205, .0195, .0200 } });
+                var skin = Skinned(m, .020, .0195, 2600, new Husk(h, In, 6), new Husk(GooseSkull(), (u, w) => light)); Coated(m, skin, h, .5, 3.9, -.75, Math.PI + .75, .0145, 14, In, (u, w) => light, (u, w) => Math.Max(Ease(2.4, 3.8, u), Ease(.0, .6, -Math.Sin(w))), 1.8, .035, 63);
+            }
             for (int k = -3; k <= 3; k++) Quill(m, Fowl.Bow(C(k * .008, .148, -.112), C(k * .012, .160 - .001 * k * k, -.146), C(k * .017, .168 - .003 * k * k, -.176 + .003 * k * k), 3), Sculpt.Unit(C(1, 0, .12 * k)), .0125, u => Mix(shade, light, u), .4); Shank(m, .030, 0, .074, .0062, .042, orange, shade, true);
         }
-        static void GooseHead(Sculpt m)
+        static Hide GooseSkull() => new Hide(new[,] { { .066, .286, .013, .014, .016 }, { .080, .290, .0275, .024, .026 }, { .102, .291, .0310, .026, .027 }, { .124, .285, .0235, .020, .021 }, { .136, .280, .0140, .013, .014 } });
+        static void GooseHead(Sculpt m, bool whole)
         {
             double[] light = GOOSELIGHT, orange = GOOSEFOOT;
-            var head = new Hide(new[,] { { .066, .286, .013, .014, .016 }, { .080, .290, .0275, .024, .026 }, { .102, .291, .0310, .026, .027 }, { .124, .285, .0235, .020, .021 }, { .136, .280, .0140, .013, .014 } }); head.Draw(m, 14, 2, (u, w) => light);
-            var bill = new Hide(new[,] { { .124, .284, .0155, .0165, .0125 }, { .142, .278, .0130, .0110, .0095 }, { .158, .271, .0110, .0070, .0070 }, { .168, .267, .0060, .0040, .0045 } }); bill.Draw(m, 12, 2, (u, w) => Mix(orange, C(.90, .62, .42), Ease(2.3, 3, u))); Ball(m, 0, .297, .130, .0085, .0080, .0095, orange); Gem(m, .0275, .296, .108, .0052, C(.80, .32, .03));
+            if (!whole) GooseSkull().Draw(m, 14, 2, (u, w) => light);
+            var bill = new Hide(new[,] { { .124, .284, .0155, .0165, .0125 }, { .142, .278, .0130, .0110, .0095 }, { .158, .271, .0110, .0070, .0070 }, { .168, .267, .0060, .0040, .0045 } }); bill.Draw(m, 12, 2, (u, w) => Mix(orange, C(.90, .62, .42), Ease(2.3, 3, u))); Ball(m, 0, whole ? .294 : .297, whole ? .133 : .130, .0085, .0080, .0095, orange); Gem(m, .0275, .296, .108, .0052, C(.80, .32, .03));
         }
     }
 }

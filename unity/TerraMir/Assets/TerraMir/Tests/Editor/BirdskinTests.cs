@@ -21,6 +21,7 @@ namespace TerraMir.Tests
         }
 
         [TestCase("sparrow")] [TestCase("jy_body")] [TestCase("gull")] [TestCase("bustard")] [TestCase("coot")] [TestCase("rs_og_parrot")] [TestCase("lvb_body")] [TestCase("olp_body")]
+        [TestCase("hen")] [TestCase("rooster")] [TestCase("turkey")] [TestCase("duck")] [TestCase("rs_gs_goose")] [TestCase("swan")] [TestCase("heron")] [TestCase("stork")] [TestCase("peacock")] [TestCase("pheasant")]      // step U1183
         public void HeadAndBodyAreOneSkin(string type)
         {
             var s = Of(type); var skin = Largest(s); double Lo(int i, IEnumerable<int> of) => of.Min(k => s.P[k * 3 + i]); double Hi(int i, IEnumerable<int> of) => of.Max(k => s.P[k * 3 + i]);
@@ -32,10 +33,23 @@ namespace TerraMir.Tests
             foreach (var (a, b) in edges) Assert.IsTrue(edges.Contains((b, a)), type + ": a hole in its skin");
         }
 
+        // step U1183: the breast of these is smooth, without a ruff of coarse feathers and without the edges of the spine's pieces
+        [TestCase("rs_gs_goose", .02, .15)] [TestCase("swan", .02, .11)] [TestCase("stork", .02, .24)]
+        public void NeckGrowsOutOfASmoothBreast(string type, double front, double top)
+        {
+            var s = Of(type); var skin = new HashSet<int>(Largest(s)); double ahead = Enumerable.Range(0, s.Count).Where(k => s.P[k * 3 + 1] < top).Max(k => s.P[k * 3 + 2]) - front; bool There(int t) => Enumerable.Range(0, 3).All(k => s.P[s.T[t + k] * 3 + 2] > ahead && s.P[s.T[t + k] * 3 + 1] < top && s.P[s.T[t + k] * 3 + 1] > .3 * top);
+            int own = 0, other = 0; double worst = 1; for (int t = 0; t < s.T.Count; t += 3)
+            {
+                if (!There(t)) continue; if (!skin.Contains(t)) { other++; continue; } own++;
+                for (int k = 0; k < 3; k++) { int a = s.T[t + k], b = s.T[t + (k + 1) % 3]; worst = Math.Min(worst, Enumerable.Range(0, 3).Sum(i => s.N[a * 3 + i] * s.N[b * 3 + i])); }
+            }
+            Assert.Greater(own, 20, type); Assert.LessOrEqual(other, type == "stork" ? 120 : 0, "feathers hang before its breast"); Assert.Greater(worst, .80, "it is smooth");
+        }
+
         [Test]
         public void EyesLieOnTheSkin()
         {
-            foreach (string type in new[] { "sparrow", "jy_body", "gull", "bustard", "coot", "rs_og_parrot", "lvb_body", "olp_body", "kkn_chick", "eid_duck", "krn_father", "tt_hen", "albatross", "goldfinch", "wagtail" })
+            foreach (string type in new[] { "sparrow", "jy_body", "gull", "bustard", "coot", "rs_og_parrot", "lvb_body", "olp_body", "kkn_chick", "eid_duck", "krn_father", "tt_hen", "albatross", "goldfinch", "wagtail", "hen", "rooster", "turkey", "duck", "rs_gs_goose", "swan", "heron", "stork", "peacock", "pheasant" })
             {
                 var s = Of(type); int glint = -1; for (int k = 0; k < s.Count; k++) if (Math.Abs(s.C[k * 3] - s.C[k * 3 + 1]) < 1e-9 && s.C[k * 3] > .5 && Math.Abs(s.C[k * 3 + 2] / s.C[k * 3] - .88 / .90) < 1e-6 && (glint < 0 || s.P[k * 3] > s.P[glint * 3])) glint = k; Assert.GreaterOrEqual(glint, 0, type);
                 double x = s.P[glint * 3] + 1e-5, y = s.P[glint * 3 + 1], z = s.P[glint * 3 + 2]; for (int t = 0; t < s.T.Count; t += 3)
