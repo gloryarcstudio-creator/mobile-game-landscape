@@ -166,8 +166,9 @@ namespace TerraMir.Core
         // the flat board behind, seen from both sides, and its upper edge
         static void Stern(Sculpt m, Form f, double[] c)
         {
-            foreach (int face in new[] { -1, 1 }) Patch(m, 5, 2, (u, v) => { var p = f.Skin(0, u, 1); return C(p[0] * (v * 2 - 1), p[1], p[2] + (face > 0 ? .012 : 0)); }, C(0, 0, face), (u, v) => c, (u, v) => face > 0 ? .75 : .86 + .16 * u);
-            Ornaments.Bar(m, Up(f.Skin(0, 1, -1), .002), Up(f.Skin(0, 1, 1), .002), .010, Dim(c, 1.15), 6);
+            const double OVER = .0085; foreach (int face in new[] { -1, 1 }) Patch(m, 2, 5, (v, u) => { var p = f.Skin(0, u, 1); return C((p[0] + OVER) * (v * 2 - 1), p[1], p[2] + (face > 0 ? .012 : -.004)); }, C(0, 0, face), (v, u) => c, (v, u) => face > 0 ? .75 : .86 + .16 * u, true);
+            foreach (int side in new[] { -1, 1 }) Patch(m, 5, 1, (u, v) => { var p = f.Skin(0, u, 1); return C((p[0] + OVER) * side, p[1], p[2] - .004 + .016 * v); }, C(side, -.2, 0), (u, v) => c, (u, v) => .95);      // step U1145: over the ends of the strakes; one saw the water between them
+            double[] Tip(int side) { var p = f.Skin(0, 1, side); return C(p[0] + side * OVER, p[1] + .002, p[2] + .003); } Ornaments.Bar(m, Tip(-1), Tip(1), .010, Dim(c, 1.15), 6);
         }
 
         // boards from t0 to t1 from rail to rail, so far under it
@@ -198,14 +199,14 @@ namespace TerraMir.Core
         }
 
         // a curved piece seen from the side `way` points to
-        static void Patch(Sculpt m, int nu, int nv, Func<double, double, double[]> at, double[] way, Func<double, double, double[]> paint, Func<double, double, double> light)
+        static void Patch(Sculpt m, int nu, int nv, Func<double, double, double[]> at, double[] way, Func<double, double, double[]> paint, Func<double, double, double> light, bool across = false)
         {
             const double E = 1e-3; int from = m.Count; for (int i = 0; i <= nu; i++) for (int j = 0; j <= nv; j++)
             {
                 double u = i / (double)nu, v = j / (double)nv; var g = Rounding.Cross(Sculpt.Less(at(Math.Min(1, u + E), v), at(Math.Max(0, u - E), v)), Sculpt.Less(at(u, Math.Min(1, v + E)), at(u, Math.Max(0, v - E)))); if (Rounding.Dot(g, g) < 1e-20) g = way; else if (Rounding.Dot(g, way) < 0) g = C(-g[0], -g[1], -g[2]); m.Corner(at(u, v), g, paint(u, v), light(u, v));
             }
             for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) { int a = from + i * (nv + 1) + j; m.Face(a, a + 1, a + nv + 1); m.Face(a + 1, a + nv + 2, a + nv + 1); }
-            Core.Planks.Strake(m, from, nu, nv, paint(.5, .5));
+            var c = paint(.5, .5); if (!across) Core.Planks.Strake(m, from, nu, nv, c); else if (Core.Planks.Wood(c) || Core.Planks.Painted(c)) Core.Planks.Board(m, from, C(1, 0, 0), C(0, 1, 0), at(.5, .5), c[0] * 7 + way[2], !Core.Planks.Wood(c));
         }
     }
 }

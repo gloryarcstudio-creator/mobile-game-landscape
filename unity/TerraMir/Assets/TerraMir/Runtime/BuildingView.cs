@@ -151,14 +151,14 @@ namespace TerraMir
         static Draft Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var twigs = Herds.Is(b.Type) && Herds.Wooded(b.Type) ? new Greenery() : null; if (twigs != null) Leafage.Listen(twigs);      // step U1118
+            var twigs = Herds.Is(b.Type) && Herds.Wooded(b.Type) ? new Greenery() : null; if (twigs != null) Leafage.Listen(twigs); if (Carpentry.Is(b.Type)) Planks.Listen();      // steps U1118, U1146
             var rest = new List<int>(); (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); if (!(Herds.Is(b.Type) ? Herds.Shape(b.Type, pos, nor, col, tri) : Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Heaps.Is(b.Type) ? Heaps.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Fittings.Is(b.Type) ? Fittings.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Ornaments.Is(b.Type) ? Ornaments.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Trinkets.Is(b.Type) ? Trinkets.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
             if (twigs != null) Leafage.Refine(pos, nor, col, tri, twigs); var w = Cast(b.Type, pos, nor, col, tri, gamma); if (twigs != null && twigs.Any) { var s = new Sheet { name = "Building " + b.Type }; s.Grow(twigs); w.Green = s.Green; } return rest.Count == 0 ? w : Drafted(Part(b, rest, b.Type + "."), gamma).With(w, b.Type);
         }
         internal static Mesh Bloom(string type, bool gamma) => Blossom(type, gamma)?.Build();
         static Draft Blossom(string type, bool gamma)      // steps U740, U746, U759, U782 (Core/Blooms, Corals, Fungi, Skiffs): dandelions, corals, mushrooms, boats
         {
-            (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); return Blooms.Shape(type, pos, nor, col, tri) || Corals.Shape(type, pos, nor, col, tri) || Fungi.Shape(type, pos, nor, col, tri) || Skiffs.Shape(type, pos, nor, col, tri) ? Cast(type, pos, nor, col, tri, gamma) : null;
+            (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); if (Carpentry.Is(type)) Planks.Listen(); return Blooms.Shape(type, pos, nor, col, tri) || Corals.Shape(type, pos, nor, col, tri) || Fungi.Shape(type, pos, nor, col, tri) || Skiffs.Shape(type, pos, nor, col, tri) ? Cast(type, pos, nor, col, tri, gamma) : null;
         }
         static Draft Wing(BuildingMesh b, bool gamma)
         {
@@ -176,16 +176,19 @@ namespace TerraMir
         internal static Mesh Vessel(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Vessels.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null; }
         // step U882: one of the models of Core/Herds that no exported one stands for
         internal static Mesh Figure(string type, bool gamma) => Own(type, gamma)?.Build();
-        internal static Draft Own(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Herds.Is(type) && Herds.Shape(type, pos, nor, col, tri) ? Cast(type, pos, nor, col, tri, gamma) : null; }
+        internal static Draft Own(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (Carpentry.Is(type)) Planks.Listen(); return Soft && Herds.Is(type) && Herds.Shape(type, pos, nor, col, tri) ? Cast(type, pos, nor, col, tri, gamma) : null; }
         internal static Mesh Later(string type, bool gamma) => Soft && Herds.Is(type) ? Forge.Lay(type, gamma) : null;      // step U1083: the same, shaped when it is first seen
         internal static Mesh Glass(double size, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Nooks.Glass(size, pos, nor, col, tri); return Made("glass", pos, nor, col, tri, gamma); }      // step U1022
         internal static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma) => Cast(type, pos, nor, col, tri, gamma).Build();
         static Draft Cast(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {
-            if (Soft && Crisp.Is(type)) Crisp.Cut(pos, nor, col, tri);      // step U1125
+            var grain = Soft && Carpentry.Is(type) ? Planks.Grain(pos, 1) : null;      // step U1146: the fibres of its boards, Shaders/Fibres.cginc
+            if (Soft && Crisp.Is(type)) Crisp.Cut(pos, nor, col, tri, grain);      // step U1125
             int n = pos.Count / 3; float coat = Soft ? (float)Pelts.Alpha(type) : 1; var gloss = Soft ? Gloss.Of(type) : null; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], coat); if (gloss != null) { float shine = (float)Gloss.Share(q.r, q.g, q.b, nor[k * 3 + 1]); q.r += shine * (float)gloss[0]; q.g += shine * (float)gloss[1]; q.b += shine * (float)gloss[2]; } cs[k] = gamma ? q.gamma : q; }
             for (int t = 0; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]);   // the space is mirrored
-            return new Draft { Name = "Building " + type, V = v, N = nr, C = cs, T = tri.ToArray() };
+            Vector4[] wood = null; if (grain != null) { wood = new Vector4[n]; for (int k = 0; k < grain.At.Count; k++) wood[grain.At[k]] = new Vector4((float)grain.U[k], (float)grain.V[k], grain.Pale[k] ? (float)Planks.VEIL : .6f, 0); }
+            if (Soft && Carpentry.Turned(type)) { wood ??= new Vector4[n]; float way = 2.5f + Carpentry.Way(pos), fine = (float)(1 / Cladding.STUFF[Cladding.BOARDS].Size); for (int k = 0; k < n; k++) if (wood[k].z == 0 && Planks.Wood(new[] { col[k * 3], col[k * 3 + 1], col[k * 3 + 2] }, .40)) wood[k] = new Vector4(8, fine, way, 0); }
+            return new Draft { Name = "Building " + type, V = v, N = nr, C = cs, T = tri.ToArray(), Wood = wood };
         }
 
         // step U766 (Core/Fowl): a hen with eyes, wings and a tail of feathers on her body

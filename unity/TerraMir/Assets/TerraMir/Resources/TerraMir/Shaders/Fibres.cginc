@@ -16,4 +16,22 @@ float Fibres(float2 uv, float strength)
     }
     return light;
 }
+// step U1146: a thing that wears no picture of the boards besides (Core/Carpentry): the broad veins of that picture, too, which one sees from further off
+float Boards(float2 uv, float strength)
+{
+    float light = Fibres(uv, strength), wide = max(abs(ddx(uv.y)), abs(ddy(uv.y))), near = strength < .01 ? 0 : _GroundFine * (1 - smoothstep(.014, .034, wide));
+    UNITY_BRANCH if (near > .004) { float2 q = uv * float2(1.7, 21) + 7; q.y += (Weft(uv * float2(1.3, 4)) - .5) * 3.4; float vein = Weft(q); light *= 1 + ((vein - .5) * .52 - .22 * smoothstep(.72, .92, vein)) * (.40 + strength) * near; }
+    return light;
+}
+// the same for a model's skin: hide and away as Timbered leaves them, from the place, the normal and the mark of a corner
+void Timbered(float4 mark, inout float3 hide, inout float3 away)
+{
+    if (mark.z > 1.5) { float3 p = hide, n = away; hide = (mark.z < 3 ? p : mark.z < 4 ? p.yxz : p.zyx) * mark.y + mark.x; away = 2 * (mark.z < 3 ? n : mark.z < 4 ? n.yxz : n.zyx); }      // turned wood: the way of its fibres comes first
+    else if (mark.z > .01) { hide = mark.xyz; away = 0; }
+}
+float Timber(float3 hide, float3 away)
+{
+    float long_ = dot(away, away); float3 n = abs(away); float2 side = n.y >= n.x && n.y >= n.z ? hide.xz : n.z >= n.x ? hide.xy : hide.yz;
+    return Boards(long_ > 2.2 ? side : hide.xy, long_ > 2.2 ? .6 : long_ < .2 ? hide.z : 0);
+}
 #endif

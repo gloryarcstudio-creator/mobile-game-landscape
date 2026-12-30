@@ -59,6 +59,7 @@ Shader "TerraMir/SmoothPassing"
         #include "ThreeLambert.cginc"
         #include "Gait.cginc"
         #include "Pelt.cginc"
+        #include "Fibres.cginc"
         #include "Passing.cginc"
 
         UNITY_INSTANCING_BUFFER_START(Props)
@@ -68,18 +69,18 @@ Shader "TerraMir/SmoothPassing"
         struct Input
         {
             float4 color : COLOR;
-            float3 hide, away;      // step U996: the place on the model and its normal, for Pelt.cginc
+            float3 hide, away;      // step U996: the place on the model and its normal, for Pelt.cginc; of a board (step U1146, Core/Carpentry): its fibres, and no normal
             float3 worldPos;
         };
 
         void vert(inout appdata_full v, out Input o)
         {
-            UNITY_INITIALIZE_OUTPUT(Input, o); o.hide = v.vertex.xyz; o.away = v.normal; Walk(v, UNITY_ACCESS_INSTANCED_PROP(Props, _Step));
+            UNITY_INITIALIZE_OUTPUT(Input, o); o.hide = v.vertex.xyz; o.away = v.normal; Timbered(v.texcoord, o.hide, o.away); Walk(v, UNITY_ACCESS_INSTANCED_PROP(Props, _Step));
         }
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            o.Albedo = peltLight(IN.color.rgb, IN.hide, IN.away, IN.color.a);
+            o.Albedo = peltLight(IN.color.rgb, IN.hide, IN.away, IN.color.a) * Timber(IN.hide, IN.away);
             o.Alpha = Kept(IN.worldPos);
             o.Gloss = 1;
         }
