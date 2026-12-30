@@ -1797,7 +1797,7 @@ namespace TerraMir
         {
             var hens = View.Hens;
             if (hens == null) return;
-            View.Land.Around.Next(); hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot, View.Land.Around, (x, z) => { TerraMath.Unwarp(x, z, out double gx, out double gz); return View.Land.Kerb(gx, gz); }); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
+            View.Land.Around.Next(); hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot, View.Land.Around, (x, z) => { TerraMath.Unwarp(x, z, out double gx, out double gz); return View.Land.Kerb(gx, gz); }, () => View.Land.Kerbs); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
             int n = 0, own = 0; kinN[0] = kinN[1] = 0;
             foreach (var h in hens.List)
             {
@@ -1806,7 +1806,7 @@ namespace TerraMir
                 // three.js rotation (peck .7, rot, shiver) in XYZ order; Unity's z is mirrored, so x and y turn the other way; a hen
                 // crouching from the hawk (step U521) shivers about z and is flattened
                 float shiver = h.Crouch ? Mathf.Sin(Time.time * 31 + (float)h.Ph) * .05f : 0;
-                var q = Quaternion.AngleAxis(-(float)(h.Peck * .7) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(shiver * Mathf.Rad2Deg, Vector3.forward);
+                var q = Quaternion.AngleAxis(-(float)(h.Peck * .7) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)(h.Rot + Askew(own)) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(shiver * Mathf.Rad2Deg, Vector3.forward);
                 var stand = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, h.Crouch ? new Vector3(1.1f, .82f, 1.05f) : Vector3.one); int kin = own % 3 - 2; if (kin < 0) kin += 3; if (kin < 2 && kinMesh[kin] != null) kinM[kin][kinN[kin]++] = stand; else mats[n++] = stand;
             }
             if (n > 0) Draws.Instanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true); for (int k = 0; k < 2; k++) if (kinN[k] > 0) Draws.Instanced(kinMesh[k], 0, mat, kinM[k], kinN[k], null, ShadowCastingMode.On, true);
@@ -7139,8 +7139,10 @@ namespace TerraMir
         // step U890: the way an animal of the farm is drawn aside of its own place, for its body and all that belongs to it
         Matrix4x4 Aside(int key, in Matrix4x4 at, double r)
         {
-            if (room == null) return Matrix4x4.identity; double x = at.m03, y = at.m13, z = -at.m23, x0 = x, y0 = y, z0 = z; room.Of(key, ref x, ref y, ref z, r); return Matrix4x4.Translate(new Vector3((float)(x - x0), (float)(y - y0), -(float)(z - z0)));
+            if (room == null) return Matrix4x4.identity; double x = at.m03, y = at.m13, z = -at.m23, x0 = x, y0 = y, z0 = z; room.Of(key, ref x, ref y, ref z, r); double turn = room.Turn(key); if (turn != 0) return Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)turn * Mathf.Rad2Deg, Vector3.up), Vector3.one) * Matrix4x4.Translate(-LandView.ToWorld(x0, y0, z0)); return Matrix4x4.Translate(new Vector3((float)(x - x0), (float)(y - y0), -(float)(z - z0)));
         }
+        // step U1133: how far it is turned from its way as it goes round a bed of flowers
+        double Askew(int key) => room != null ? room.Turn(key) : 0;
 
         // updateLamb184's drawing (step U440): the lambs (casting shadows) and their tails (casting none) at their three.js
         // matrices (z mirrored), as in the prototype
@@ -10115,7 +10117,7 @@ namespace TerraMir
             {
                 own++; if (h.B == null || !h.Ok) continue;
                 flock.Pose(h, out double x, out double y, out double z); room?.Of(own, ref x, ref y, ref z, .06 + .13 * Flock.Size(h), shearing?.Ewe == h);
-                var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
+                var q = Quaternion.AngleAxis(-(float)(h.Rot + Askew(own)) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
                 if (h.Shorn > 0 && shorn != null) shornM[bare++] = at; else sheepM[n++] = at;   // without its wool (step U655)
             }
@@ -10136,7 +10138,7 @@ namespace TerraMir
                 if (h.B == null || !h.Ok) continue;
                 cats.Pose(h, out double x, out double y, out double z); own++; if (h.Ht == null) room?.Of(own, ref x, ref y, ref z, .11);   // step U890
                 var ht = h.Ht; float sz = (float)Cats.Size(h);
-                var body = ht == null ? Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * sz)
+                var body = ht == null ? Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(h.Rot + Askew(own)) * Mathf.Rad2Deg, Vector3.up), Vector3.one * sz)
                     : Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(h.Rot + ht[5]) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ht[1] * Mathf.Rad2Deg, Vector3.right), new Vector3(sz, sz * (float)ht[2], sz));
                 Cats.Tail(h, Time.time, out double rx, out double ry);
                 catM[n] = body;
@@ -10206,7 +10208,7 @@ namespace TerraMir
             {
                 if (h.B == null || !h.Ok) continue;
                 tks.Pose(h, out double x, out double y, out double z); room?.Of(2000 + n, ref x, ref y, ref z, .13);
-                var at = LandView.ToWorld(x, y, z); var q = Turn(h.Pitch * .6, h.Rot);
+                var at = LandView.ToWorld(x, y, z); var q = Turn(h.Pitch * .6, h.Rot + Askew(2000 + n));
                 float s = (float)Turkeys.SCALE, p = (float)h.Puff;
                 tkM[n] = Matrix4x4.TRS(at, q, new Vector3(s * p, s * p, s));
                 var b = Matrix4x4.TRS(at, q, Vector3.one * s);
@@ -10236,7 +10238,7 @@ namespace TerraMir
                 var h = roos.List[k];
                 if (h.B == null || !h.Ok || roos.Fighting != null && roos.Fighting(k)) continue;
                 roos.Pose(h, out double x, out double y, out double z); room?.Of(1000 + k, ref x, ref y, ref z, .1);
-                var q = Quaternion.AngleAxis(-(float)(h.Pitch * .6) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
+                var q = Quaternion.AngleAxis(-(float)(h.Pitch * .6) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)(h.Rot + Askew(1000 + k)) * Mathf.Rad2Deg, Vector3.up);
                 var body = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Roosters.SCALE);
                 roM[r++] = body;
                 for (int sg = 1; sg >= -1; sg -= 2)   // z mirrored: the hinge's -.005 becomes +.005; rotation.z stays

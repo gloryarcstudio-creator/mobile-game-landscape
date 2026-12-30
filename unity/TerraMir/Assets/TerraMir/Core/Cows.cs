@@ -33,6 +33,7 @@ namespace TerraMir.Core
         public double CowT;                   // cowT: seconds to the next look for farms
         public int Moos;                      // cowMoos
         // drawn: x, y, z, turn, head tilt, the tail's swish
+        public const double BODY = .3;        // step U1133: how far it reaches from its middle (Grazing)
         public int Shown;
         public readonly double[][] At = { new double[6], new double[6], new double[6], new double[6] };
         readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Flock flock;
@@ -55,7 +56,7 @@ namespace TerraMir.Core
         // sheepSpot(b) with the cows' draws
         bool Spot(Building b, out double px, out double pz)
         {
-            if (flock.Meadow != null) return flock.Meadow.Spot(b, Rand, .25, out px, out pz); int tries = land.Tries(12); for (int n = 0; n < tries; n++)
+            if (flock.Meadow != null) return flock.Meadow.Spot(b, Rand, .25, out px, out pz, BODY); int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 double x = b.I - 2 + Rand() * 6, z = b.J - 2 + Rand() * 6;
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
@@ -115,7 +116,7 @@ namespace TerraMir.Core
                     if (h.Milk != 0) h.Milk = 2;
                     else if ((h.Wait -= dt) <= 0)
                     {
-                        double qx, qz; if (flock.Meadow != null ? flock.Meadow.Next(h.B, Rand, .25, h.X, h.Z, 2, out qx, out qz) : Spot(h.B, out qx, out qz) && TerraMath.JsHypot(qx - h.X, qz - h.Z) < 2
+                        double qx, qz; if (flock.Meadow != null ? flock.Meadow.Next(h.B, Rand, .25, h.X, h.Z, 2, out qx, out qz, BODY) : Spot(h.B, out qx, out qz) && TerraMath.JsHypot(qx - h.X, qz - h.Z) < 2
                             && flock.Land(CellAt((h.X + qx) / 2, (h.Z + qz) / 2), h.B)) { h.Tx = qx; h.Tz = qz; }
                         h.Wait = 5 + Rand() * 8;
                     }

@@ -10,6 +10,7 @@ namespace TerraMir.Core
     public sealed class FarmGeese : ResidentScene
     {
         public const int N = 5;                        // GS_N
+        public const double BODY = .16;                // step U1133: how far one reaches from its middle (Grazing)
         public static readonly string[] DOING = { "home", "walk", "swim", "back" };
         protected override string Hook => "geese108";
         public sealed class Goose { public double X, Z, Tx, Tz, Wait, Rot, Ph, Sw, Px, Pz; public bool Ok; }   // Sw: how much it swims; Px, Pz: where it is drawn (step U978)
@@ -115,10 +116,10 @@ namespace TerraMir.Core
             foreach (var g in List)
             {
                 if (g == Bully) continue; double x, z;
-                if (!g.Ok || !Good(g.X, g.Z)) { if (!hens.Spot(Farm, Rand, out x, out z)) { g.Ok = false; continue; } g.X = g.Tx = x; g.Z = g.Tz = z; g.Ok = true; g.Wait = Rand() * 3; }
+                if (!g.Ok || !Good(g.X, g.Z)) { if (!hens.Spot(Farm, Rand, out x, out z, BODY)) { g.Ok = false; continue; } g.X = g.Tx = x; g.Z = g.Tz = z; g.Ok = true; g.Wait = Rand() * 3; }
                 double dx = g.Tx - g.X, dz = g.Tz - g.Z, d = Hyp(dx, dz); g.Sw = 0;
                 if (d >= .03) { double sp = Math.Min(d, .35 * dt); g.X += dx / d * sp; g.Z += dz / d * sp; Look(g, dx, dz, dt * 5); }
-                else if ((g.Wait -= dt) <= 0) { if (hens.Next(Farm, Rand, g.X, g.Z, out x, out z)) { g.Tx = x; g.Tz = z; } g.Wait = 2 + Rand() * 5; }
+                else if ((g.Wait -= dt) <= 0) { if (hens.Next(Farm, Rand, g.X, g.Z, out x, out z, BODY)) { g.Tx = x; g.Tz = z; } g.Wait = 2 + Rand() * 5; }
             }
         }
 
@@ -132,7 +133,7 @@ namespace TerraMir.Core
             }
             if (Farm == null || !Farm.Done || Farm.Ruin) { Now = "home"; return; }
             if (Now == "walk" || Now == "back") March(dt); else if (Now == "swim") Swim(dt); else Graze(dt);
-            room ??= new Berths(land, N, .35, .18); swims ??= new Berths(land, N, .35, .19, true);      // step U978: they give way to each other, to the hens and to the cow
+            room ??= new Berths(land, N, .35, .18) { Beds = true }; swims ??= new Berths(land, N, .35, .19, true);      // step U978: they give way to each other, to the hens and to the cow
             for (int k = 0; k < N; k++)
             {
                 var g = List[k]; if (Now == "home" && !g.Ok || g == Bully) continue; bool walks = (Now == "walk" || Now == "back" || Now == "home" && Hyp(g.Tx - g.X, g.Tz - g.Z) > .03) && !Reduced;

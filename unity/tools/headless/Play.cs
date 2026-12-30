@@ -171,7 +171,7 @@ static class Play
         if (Opt(a, "bury", "") == "panes") Bury.Panes(view, d => Step(d)); else if (Opt(a, "bury", "") == "plants") Bury.Plants(view, d => Step(d)); else if (Opt(a, "bury", "") == "walls") Bury.Walls(view, d => Step(d)); else if (Opt(a, "bury", "") != "") Bury.Tell(view, d => Step(d), Opt(a, "bury", "") == "houses");      // how decorations stand on uneven ground (Bury.cs)
         if (Opt(a, "climes", "") != "") Climes.Watch(view, rig, (float)Num(Opt(a, "climes", "20")), (int)Num(Opt(a, "only", "0")), d => Step(d));      // Climes.cs
         if (Opt(a, "rocks", "") != "") Rocks.Tell(view);
-        if (Opt(a, "sunk", "") != "") Sunk.Watch(view, (float)Num(Opt(a, "sunk", "300")), d => Step(d));
+        if (Opt(a, "sunk", "") != "") Sunk.Watch(view, (float)Num(Opt(a, "sunk", "300")), d => Step(d)); if (Opt(a, "trample", "") != "") Trample.Watch(view, (float)Num(Opt(a, "trample", "120")), d => Step(d));
         if (Opt(a, "beasts", "") != "") Beasts(view, rig, (float)Num(Opt(a, "beasts", "4")), (int)Num(Opt(a, "many", "40")), Opt(a, "shot", "") != "", Opt(a, "only", ""));      // beasts=SECONDS [many=N] (step U877): the same beside up to N animals, the nearest first; with shot=… the picture is beside the last one; only=KEY,KEY: these, waited for up to two minutes
         MANY = (int)Num(Opt(a, "many", "20")); if (Opt(a, "each", "") != "") WALKS = (float)Num(Opt(a, "each", ""));
         if (Opt(a, "stare", "") is var st0 && st0 != "")      // stare=DISTANCE[,UP[,TURN]]: with mesh= or see=, the picture is taken from this near, UP over the thing, TURN radians round it (step U1009)

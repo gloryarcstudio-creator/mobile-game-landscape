@@ -8,12 +8,14 @@ namespace TerraMir.Core
 {
     public sealed class Berths
     {
-        const double SPEED = 2.2, SOFT = 7, HOME = .6, BANK = .08, AIR = 1.12;      // lengths a second at most; how quickly it gives way and how quickly it comes back; a step higher than BANK is none; so much more than their thickness between two
+        const double SPEED = 2.2, SOFT = 7, HOME = .6, BANK = .08, AIR = 1.12, WIDE = .8;      // lengths a second at most; how quickly it gives way and how quickly it comes back; a step higher than BANK is none; so much more than their thickness between two; the furthest they go aside for a bed
         readonly LandShape land; readonly double half, thick, pace, most; readonly bool wet; readonly double[] px, pz, x, z, sin, cos, size; readonly bool[] down, walks, known; bool any;
         public readonly double[] DX, DZ;                                // how far the k-th is drawn from its own place
 
         // step U1007: some scenes of the warm lands reckon in the picture, not on the map (their y is land.Underfoot): their places are not moved with the drawn ground once more
         public bool Seen;
+        // step U1133: they pass beside the flower beds, further from their own way than they give way to one another
+        public bool Beds;
         double Ground(double ax, double az) => Seen ? land.Underfoot(ax, az) : land.StandY(ax, az);
 
         // n animals at most, each so long and so thick; wet: on the water, which has no banks; most: no further from its own place than this (0: its own length)
@@ -54,10 +56,15 @@ namespace TerraMir.Core
                 if (!known[a] || !down[a]) continue; Drawn(a, out double qx, out double qy, out double qz);
                 for (int k = 0; k < round.Count; k++) { double deep = round.In(k, this, qx, qy, qz, sin[a], cos[a], half * size[a], thick * size[a], out double nx, out double nz, out double share); if (deep > 0) { px[a] += nx * deep * share; pz[a] += nz * deep * share; } }
             }
-            double go = Math.Min(.5, dt * SOFT);
+            double go = Math.Min(.5, dt * SOFT); var beds = Beds && !wet && !Seen ? land.Kerbs : null;
             for (int k = 0; k < n; k++)
             {
-                if (!known[k]) { DX[k] = DZ[k] = 0; continue; } known[k] = false; bool free = px[k] == 0 && pz[k] == 0; if (free && DX[k] == 0 && DZ[k] == 0) continue;
+                if (!known[k]) { DX[k] = DZ[k] = 0; continue; } known[k] = false; double most = this.most; if (beds != null && down[k])
+                {
+                    double tx = DX[k] + px[k], tz = DZ[k] + pz[k]; bool way = beds.Round(x[k], z[k], walks[k] ? sin[k] : 0, walks[k] ? cos[k] : 0, thick * size[k] / 2, DX[k], DZ[k], out double ox, out double oz); if (way) { if (ox != 0) tx = ox > 0 ? Math.Max(tx, ox) : Math.Min(tx, ox); if (oz != 0) tz = oz > 0 ? Math.Max(tz, oz) : Math.Min(tz, oz); }
+                    if (beds.Leave(x[k] + tx, z[k] + tz, thick * size[k] * .3, out double ex, out double ez)) { tx += ex; tz += ez; way = true; } if (way) { px[k] = tx - DX[k]; pz[k] = tz - DZ[k]; most = Math.Max(most, WIDE); }
+                }
+                bool free = px[k] == 0 && pz[k] == 0; if (free && DX[k] == 0 && DZ[k] == 0) continue;
                 double back = free ? Math.Max(0, 1 - dt * (down[k] ? HOME : 3)) : 1, ax = (DX[k] + px[k] * go) * back, az = (DZ[k] + pz[k] * go) * back, sx = ax - DX[k], sz = az - DZ[k], s = Math.Sqrt(sx * sx + sz * sz), l;
                 if (s > pace * dt) { ax = DX[k] + sx * pace * dt / s; az = DZ[k] + sz * pace * dt / s; } l = Math.Sqrt(ax * ax + az * az); if (l > most) { ax *= most / l; az *= most / l; } if (free && l < .002) ax = az = 0;
                 if (down[k] && !Free(k, ax, az)) { double q = Math.Max(0, 1 - dt * 6); ax = DX[k] * q; az = DZ[k] * q; if (!Free(k, ax, az)) ax = az = 0; }

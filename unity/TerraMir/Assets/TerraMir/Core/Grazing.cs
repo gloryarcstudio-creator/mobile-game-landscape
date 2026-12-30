@@ -27,19 +27,19 @@ namespace TerraMir.Core
             return free;
         }
 
-        // a place to come out at; edge: how far from the edges of its cell
-        public bool Spot(Building b, Func<double> rand, double edge, out double x, out double z) => Best(b, rand, edge, double.NaN, 0, 0, out x, out z);
+        // a place to come out at; edge: how far from the edges of its cell; body (step U1133): how far a large one reaches from its middle, so that it does not stand beside a bed with its hind legs in the flowers
+        public bool Spot(Building b, Func<double> rand, double edge, out double x, out double z, double body = 0) => Best(b, rand, edge, double.NaN, 0, 0, body, out x, out z);
         // the next place of one that stands at ax, az, no further than `far`
-        public bool Next(Building b, Func<double> rand, double edge, double ax, double az, double far, out double x, out double z) => Best(b, rand, edge, ax, az, far, out x, out z);
+        public bool Next(Building b, Func<double> rand, double edge, double ax, double az, double far, out double x, out double z, double body = 0) => Best(b, rand, edge, ax, az, far, body, out x, out z);
 
-        bool Best(Building b, Func<double> rand, double edge, double ax, double az, double far, out double x, out double z)
+        bool Best(Building b, Func<double> rand, double edge, double ax, double az, double far, double body, out double x, out double z)
         {
             x = z = 0; var cells = Cells(b); if (cells.Count == 0) return false; bool walks = !double.IsNaN(ax), found = false; double most = -9;
-            for (int n = 0; n < TRIES * (walks ? 2 : 1); n++)
+            for (int n = 0; n < TRIES * (walks ? 2 : 1) * (body > 0 ? 2 : 1); n++)
             {
                 int c = cells[Math.Min(cells.Count - 1, (int)(rand() * cells.Count))]; double px = c % land.W + edge + rand() * (1 - 2 * edge), pz = c / land.W + edge + rand() * (1 - 2 * edge);
                 if (Bed(c)) Beside(c, ref px, ref pz);
-                if (walks && ((px - ax) * (px - ax) + (pz - az) * (pz - az) > far * far || !Open(b, ax, az, px, pz))) continue; double room = Room(px, pz, ax, az) - (walks && Beds(ax, az, px, pz) ? BED : 0); if (room > most) { most = room; x = px; z = pz; found = true; }
+                if (walks && ((px - ax) * (px - ax) + (pz - az) * (pz - az) > far * far || !Open(b, ax, az, px, pz))) continue; double room = Room(px, pz, ax, az) - (walks && Beds(ax, az, px, pz) ? BED : 0) - (body > 0 ? Among(px, pz, body) : 0); if (room > most) { most = room; x = px; z = pz; found = true; }
             }
             return found;
         }
@@ -53,6 +53,12 @@ namespace TerraMir.Core
         bool Bed(int c) => land.Kerbs != null && land.Obj[c] == Kerbs.BED;
         // a bed leaves a lane free on each side of its cell: the place moves out to the side that is nearest
         void Beside(int c, ref double x, ref double z) { double mx = c % land.W + .5, mz = c / land.W + .5; if (Math.Abs(x - mx) > Math.Abs(z - mz)) x = mx + (x > mx ? Kerbs.LANE : -Kerbs.LANE); else z = mz + (z > mz ? Kerbs.LANE : -Kerbs.LANE); }
+
+        // how deep one that reaches so far from its middle stands in the beds round there
+        double Among(double x, double z, double body)
+        {
+            if (land.Kerbs == null) return 0; double deep = 0; int i = (int)Math.Floor(x), j = (int)Math.Floor(z); for (int e = -1; e <= 1; e++) for (int a = -1; a <= 1; a++) if (land.Inb(i + a, j + e) && Bed(land.Idx(i + a, j + e))) deep = Math.Max(deep, body + Kerbs.HALF - Math.Max(Math.Abs(x - i - a - .5), Math.Abs(z - j - e - .5))); return deep * 3;
+        }
 
         // whether the way leads over the earth of a bed or through thorns
         bool Beds(double ax, double az, double bx, double bz)

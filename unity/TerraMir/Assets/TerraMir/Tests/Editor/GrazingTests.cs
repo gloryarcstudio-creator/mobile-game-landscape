@@ -57,6 +57,15 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void ALargeOneKeepsItsHindLegsOutOfTheFlowers()
+        {
+            // step U1133: a row of cells without beds between two rows with them
+            var land = Valley(); land.Kerbs = new Kerbs(land); var open = new HashSet<int>(); for (int i = 13; i <= 17; i++) { open.Add(land.Idx(i, 11)); land.Obj[land.Idx(i, 11)] = 0; land.Obj[land.Idx(i, 10)] = land.Obj[land.Idx(i, 12)] = Kerbs.BED; }
+            var yard = Grazing.Of(land, 1, 5, (c, b) => open.Contains(c)); double Near(double body) { var rand = Rand(6); double sum = 0; for (int k = 0; k < 200; k++) { Assert.IsTrue(yard.Spot(Farm, rand, .15, out double x, out double z, body)); sum += Math.Max(0, body + Kerbs.HALF - (1 - Math.Abs(z - 11.5))); } return sum / 200; }
+            Assert.Less(Near(.45), .02, "in the middle of the lane"); Assert.IsTrue(yard.Next(Farm, Rand(7), .15, 14.5, 11.5, 3, out double nx, out _, .3)); Assert.That(nx, Is.InRange(13, 18));
+        }
+
+        [Test]
         public void ThePageHasNone() { var land = new SceneRig().land; Assert.Less(land.ArtRevision, 455); Assert.IsNull(Grazing.Of(land, 1, 5, (c, b) => true)); }
     }
 }

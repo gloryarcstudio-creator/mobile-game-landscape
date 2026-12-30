@@ -75,5 +75,16 @@ namespace TerraMir.Tests
         {
             Assert.AreEqual(-1, Coarse.Level(500)); Assert.AreEqual(Coarse.CELLS.Length - 1, Coarse.Level(4)); int was = 9; for (double p = 1; p < 400; p++) { int k = Coarse.Level(p); Assert.LessOrEqual(k, was); if (k >= 0) Assert.LessOrEqual(p / Coarse.CELLS[k], Coarse.POINTS, "a cube is hardly larger than two points"); was = k; }
         }
+
+        // step U1132: a hand two points long was still drawn with all its two hundred triangles, by the hundred
+        [TestCase(1.0, 1.0)]        // a head
+        [TestCase(.45, 1.0)]        // a leg
+        public void WhatIsAFewPointsLongKeepsItsShapeWithFewTriangles(double wide, double high)
+        {
+            const int A = 18, R = 12; var pos = new List<float>(); var tri = new List<int>(); for (int r = 0; r <= R; r++) for (int a = 0; a < A; a++) { double v = Math.PI * r / R, w = 2 * Math.PI * a / A; pos.Add((float)(Math.Sin(v) * Math.Cos(w) * wide)); pos.Add((float)(-Math.Cos(v) * high)); pos.Add((float)(Math.Sin(v) * Math.Sin(w) * wide)); }
+            for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { int k = r * A + a, n = r * A + (a + 1) % A; tri.Add(k); tri.Add(k + A); tri.Add(n); tri.Add(n); tri.Add(k + A); tri.Add(n + A); }
+            double along = 2 * Math.Sqrt(high * high + 2 * wide * wide); int was = tri.Count / 3; foreach (double cells in Coarse.CELLS.Where(c => c <= 10)) { var c = Coarse.Make(pos.ToArray(), null, null, null, new[] { tri.ToArray() }, along / cells); Assert.Less(c.Triangles, was, "fewer at " + cells); was = c.Triangles; Assert.Greater(was, 3, "it does not vanish");
+                double tall = Enumerable.Range(0, c.Pos.Count / 3).Max(k => c.Pos[k * 3 + 1]) - Enumerable.Range(0, c.Pos.Count / 3).Min(k => c.Pos[k * 3 + 1]); Assert.Greater(tall, 2 * high * .55, "nearly as tall at " + cells); } Assert.LessOrEqual(was, 60, "at the far end");
+        }
     }
 }

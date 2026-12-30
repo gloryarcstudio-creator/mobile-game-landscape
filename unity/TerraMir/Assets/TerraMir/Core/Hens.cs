@@ -54,9 +54,9 @@ namespace TerraMir.Core
 
         // henSpot(b): ten tries at a random point of the 4 × 4 cells around the farm's corner
         public bool Spot(Building b, out double x, out double z) => Spot(b, Rand, out x, out z);
-        public bool Spot(Building b, Func<double> rand, out double x, out double z)   // the farm's geese draw their own (step U613)
+        public bool Spot(Building b, Func<double> rand, out double x, out double z, double body = 0)   // the farm's geese draw their own (step U613)
         {
-            if (yard != null) return yard.Spot(b, rand, .15, out x, out z); int tries = land.Tries(10); for (int n = 0; n < tries; n++)
+            if (yard != null) return yard.Spot(b, rand, .15, out x, out z, body); int tries = land.Tries(10); for (int n = 0; n < tries; n++)
             {
                 double px = b.I - 1 + rand() * 4, pz = b.J - 1 + rand() * 4;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
@@ -69,7 +69,7 @@ namespace TerraMir.Core
         }
 
         // where one of the yard that stands at x, z goes next (hens, cocks, turkeys and geese); on the page: such a spot whose midway cell is hen land too
-        public bool Next(Building b, Func<double> rand, double x, double z, out double tx, out double tz) => yard != null ? yard.Next(b, rand, .15, x, z, 3, out tx, out tz) : Spot(b, rand, out tx, out tz) && Land(CellAt((x + tx) / 2, (z + tz) / 2), b);
+        public bool Next(Building b, Func<double> rand, double x, double z, out double tx, out double tz, double body = 0) => yard != null ? yard.Next(b, rand, .15, x, z, 3, out tx, out tz, body) : Spot(b, rand, out tx, out tz) && Land(CellAt((x + tx) / 2, (z + tz) / 2), b);
 
         // cellAt(x, z)
         public int CellAt(double x, double z) =>

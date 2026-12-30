@@ -8,8 +8,8 @@ namespace TerraMir.Core
 {
     public static class Coarse
     {
-        public const int WORTH = 240;                                       // a model with fewer triangles stays as it is
-        public static readonly double[] CELLS = { 180, 120, 80, 54, 36, 24, 16, 10 };            // so many cubes lie along the model in its copies
+        public const int WORTH = 120;                                       // a model with fewer triangles stays as it is
+        public static readonly double[] CELLS = { 180, 120, 80, 54, 36, 24, 16, 10, 6, 3.6 };            // so many cubes lie along the model in its copies
         public const double POINTS = 2.2, MOST = 3.4, FINE = .0072, LEAN = 1.45;      // a cube is never larger than this in the picture; on a screen with finer points (so many to the inch times FINE) it may be larger, up to MOST; a phone that is too slow takes LEAN times that
         // step U1071: how large it may be now (Runtime/IslandQuality). A telephone's points are a third as large as a monitor's: what is two of them wide there nobody sees here
         public static double Cube = POINTS;

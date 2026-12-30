@@ -34,6 +34,29 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U1133: how far an animal whose own way leads over a bed has to stand aside of that way. x, z: its place on the way, on the map; vx, vz: where it goes, cells a second (0, 0: it stands); m: how much room it
+        // takes; dx, dz: how far aside it is now. It looks AHEAD along its way, passes a bed on the side it is on already, across its way, and one that stands goes to the lane that is nearest. False: no bed is in the way
+        public const double AHEAD = .7, NARROW = .17, FAR = .62;      // NARROW: two beds in neighbouring cells leave .38 between them
+        public bool Round(double x, double z, double vx, double vz, double m, double dx, double dz, out double tx, out double tz)
+        {
+            tx = tz = 0; double v = Math.Sqrt(vx * vx + vz * vz), room = HALF + Math.Min(m, NARROW); bool goes = v > .03; for (int n = 0; n <= (goes ? 7 : 0); n++)
+            {
+                double px = x + (goes ? vx / v * AHEAD * n / 7 : 0), pz = z + (goes ? vz / v * AHEAD * n / 7 : 0); int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j) || land.Obj[land.Idx(i, j)] != BED) continue; double mx = i + .5, mz = j + .5; if (Math.Max(Math.Abs(px - mx), Math.Abs(pz - mz)) >= room) continue;
+                if (goes) { if (Math.Abs(vx) >= Math.Abs(vz)) tz = Side(z + dz - mz, z - mz, pz - mz, room, Open(i, j, 0, 1), Open(i, j, 0, -1)); else tx = Side(x + dx - mx, x - mx, px - mx, room, Open(i, j, 1, 0), Open(i, j, -1, 0)); return true; }
+                double a = Side(x + dx - mx, x - mx, x - mx, room, Open(i, j, 1, 0), Open(i, j, -1, 0)), b = Side(z + dz - mz, z - mz, z - mz, room, Open(i, j, 0, 1), Open(i, j, 0, -1)); if (Math.Abs(a - dx) + (Open(i, j, a > 0 ? 1 : -1, 0) ? 0 : 1) <= Math.Abs(b - dz) + (Open(i, j, 0, b > 0 ? 1 : -1) ? 0 : 1)) tx = a; else tz = b; return true;
+            }
+            return false;
+        }
+        // on: where it is now across the bed, own: where its way is, then: where its way comes to the bed; up, down: whether there is a lane on each side
+        static double Side(double on, double own, double then, double room, bool up, bool down) { bool more = Math.Abs(on) > .04 ? on > 0 : then >= 0; if (more && !up && down) more = false; else if (!more && !down && up) more = true; if (Math.Abs((more ? room : -room) - then) > FAR && (more ? down : up)) more = !more; double to = (more ? room : -room) - then; return more ? Math.Max(0, to) : Math.Min(0, to); }
+
+        // the shortest way out of a bed for one that needs so much room; false: it is in none
+        public bool Leave(double x, double z, double m, out double ex, out double ez)
+        {
+            ex = ez = 0; int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j) || land.Obj[land.Idx(i, j)] != BED) return false; double u = x - i - .5, w = z - j - .5, room = HALF + Math.Min(m, NARROW), a = room - Math.Abs(u), b = room - Math.Abs(w); if (a <= 0 || b <= 0) return false;
+            if (a + (Open(i, j, u < 0 ? -1 : 1, 0) ? 0 : .3) <= b + (Open(i, j, 0, w < 0 ? -1 : 1) ? 0 : .3)) ex = u < 0 ? -a : a; else ez = w < 0 ? -b : b; return true;
+        }
+
         // whether the cell beside i, j on that side is as high and has no house on it
         public bool Open(int i, int j, int dx, int dz) { if (!land.Inb(i + dx, j + dz)) return false; int c = land.Idx(i + dx, j + dz); return land.Bld[c] == 0 && land.Heights[c] == land.Heights[land.Idx(i, j)]; }
     }
