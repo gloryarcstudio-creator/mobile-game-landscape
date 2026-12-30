@@ -29,11 +29,11 @@ namespace TerraMir.Core
             ["lynx"] = LynxBody, ["lynx_leg"] = m => Limb(m, .078, .0118, SAND, SANDPALE, .72, null), ["otter"] = Otter, ["beaver"] = Beaver,
             // Core/Giants (step U808)
             ["grf_body"] = Turned(GiraffeBody), ["grf_neck"] = Turned(GiraffeNeck), ["grf_leg"] = Turned(GiraffeLeg), ["ele_body"] = Turned(ElephantBody), ["ele_ear"] = ElephantEar, ["ele_leg"] = Turned(ElephantLeg), ["ele_trunk"] = Turned(ElephantTrunk), ["ele_tusk"] = Turned(ElephantTusks),
-            ["rhn_body"] = Turned(RhinoBody), ["rhn_head"] = Turned(RhinoHead), ["rhn_leg"] = Turned(RhinoLeg), ["wtg_body"] = Turned(WarthogBody), ["wtg_head"] = Turned(WarthogHead), ["wtg_leg"] = Turned(m => Leg(m, 0, 0, WLEG, y => WHIDE, C(.035, .026, .020))), ["wtg_tail"] = Turned(WarthogTail),
+            ["rhn_body"] = Turned(RhinoBody), ["rhn_head"] = Turned(RhinoHead), ["rhn_leg"] = Turned(RhinoLeg), ["wtg_body"] = Turned(WarthogBody), ["wtg_head"] = Turned(WarthogHead), ["wtg_leg"] = Turned(WarthogLeg), ["wtg_tail"] = Turned(WarthogTail),
             ["lns_body"] = Turned(LionessBody), ["lns_head"] = Turned(LionessHead), ["lns_jaw"] = Turned(LionessJaw), ["lns_tail"] = Turned(LionessTail), ["lnc_body"] = Turned(LionCub), ["lnc_leg"] = Turned(m => Limb(m, .208, .0320, LTAWN, LPALE, .60, null)),
             // Core/Bushland (step U809)
-            ["kdu_body"] = Turned(KuduBody), ["kdu_head"] = Turned(KuduHead), ["kdu_horn"] = KuduHorns, ["kdu_tail"] = Turned(KuduTail), ["kdu_leg"] = Turned(Tall(.28, m => Leg(m, 0, 0, KLEG, y => y > -.13 ? Mix(KHIDE, KDARK, .4) : y > -.165 ? KWHITE : C(.46, .33, .20), C(.040, .028, .022)))),
-            ["bgm_body"] = Turned(HippoBody), ["bgm_head"] = Turned(HippoHead), ["bgm_jaw"] = Turned(HippoJaw), ["okp_body"] = Turned(OkapiBody), ["okp_head"] = Turned(OkapiHead), ["okp_leg"] = Turned(m => Leg(m, 0, 0, OLEG, OkapiSock, C(.025, .014, .010))),
+            ["kdu_body"] = Turned(KuduBody), ["kdu_head"] = Turned(KuduHead), ["kdu_horn"] = KuduHorns, ["kdu_tail"] = Turned(KuduTail), ["kdu_leg"] = Turned(Tall(.28, KuduLeg)),
+            ["bgm_body"] = Turned(HippoBody), ["bgm_head"] = Turned(HippoHead), ["bgm_jaw"] = Turned(HippoJaw), ["okp_body"] = Turned(OkapiBody), ["okp_head"] = Turned(OkapiHead), ["okp_leg"] = Turned(OkapiLeg),
             ["okp_tongue"] = m => m.Stick(new[] { C(0, 0, 0), C(.004, .055, 0), C(.002, .105, 0), C(-.004, .138, 0) }, new[] { .0060, .0072, .0074, .0040 }, C(.050, .045, .105), t => 1, 7),
             ["jgr_body"] = JaguarBody, ["jgr_head"] = JaguarHead, ["jgr_tail"] = JaguarTail, ["jgr_leg"] = JaguarLeg, ["leo_body"] = Turned(LeopardBody), ["leo_leg"] = Turned(LeopardLeg), ["leo_tail"] = Turned(LeopardTail), ["leo_jaw"] = Turned(m => Placed(m, q => CatJaw(q, JPALE), .42, 0, 0, .0400)),
             ["hyn_body"] = Turned(HyenaBody), ["hyn_head"] = Turned(HyenaHead), ["hyn_leg"] = Turned(Tall(.33, m => { Limb(m, .326, .0215, HYHIDE, HYDARK, .86, null); for (int k = 0; k < 10; k++) { double a = k * 2.4, y = -.030 - .150 * k / 9, r = .0215 * (y > -.12 ? 1.14 : .84); var g = C(Math.Cos(a), 0, Math.Sin(a)); Spot(m, C(g[0] * r * .93, y, g[2] * r * 1.09), g, .0066, 1, HYDARK); } })),
@@ -43,7 +43,7 @@ namespace TerraMir.Core
             ["otc_body"] = Turned(BatFoxBody), ["otc_head"] = Turned(BatFoxHead), ["otc_leg"] = Turned(m => Limb(m, .082, .0080, OTCFUR, OTCDARK, .20, null)), ["capybara"] = Capybara, ["capybara_head"] = CapybaraHead,
             ["tpr_mother"] = m => TapirOf(m, C(.090, .066, .050), C(.040, .030, .024), C(.40, .33, .27), false), ["tpr_calf"] = m => TapirOf(m, C(.200, .098, .045), C(.095, .046, .024), C(.85, .78, .63), true), ["tpr_leg"] = TapirLeg,
             ["atr_body"] = AnteaterBody, ["atr_leg_f"] = m => AnteaterLeg(m, true), ["atr_leg_h"] = m => AnteaterLeg(m, false), ["atr_tail"] = AnteaterTail, ["mfl_body"] = MouflonBody, ["mfl_head"] = MouflonHead, ["mfl_horn"] = MouflonHorns,
-            ["dkd_body"] = Turned(DikDikBody), ["dkd_head"] = Turned(DikDikHead), ["dkd_horns"] = Turned(DikDikHorns), ["dkd_leg"] = Turned(Tall(.15, m => Leg(m, 0, 0, DKDLEG, y => Mix(DKDFUR, DKDPALE, .25), INK))),
+            ["dkd_body"] = Turned(DikDikBody), ["dkd_head"] = Turned(DikDikHead), ["dkd_horns"] = Turned(DikDikHorns), ["dkd_leg"] = Turned(Tall(.15, DikDikLeg)),
             ["rs_osl_body"] = DonkeyBody, ["rs_osl_head"] = DonkeyHead, ["rs_osl_leg"] = m => Stride(m, OSLLEG, y => Mix(Mix(OSLFUR, OSLPALE, .5), OSLFUR, Ease(-.14, -.09, y)), C(.030, .024, .022), false, .74), ["rs_osl_tail"] = DonkeyTail,
             ["mng_body"] = Turned(Mongoose), ["arm_body"] = Armadillo, ["arm_ball"] = ArmadilloBall,
             // Core/Treetops (step U811)
