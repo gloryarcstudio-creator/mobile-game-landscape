@@ -17,7 +17,7 @@ namespace TerraMir.Core
         // step U1112: a paved yard: its middle, how far it reaches from there, how round its corners are towards the road and towards the house, how high it lies; Bare: where it has no kerb
         internal sealed class Plan
         {
-            public double X, Z, Hx = 1.89, Hz = 1.89, Front = CORNER, Back = CORNER, Top = TOP; public Func<double, double, bool> Bare;
+            public double X, Z, Hx = 1.89, Hz = 1.89, Front = CORNER, Back = CORNER, Top = TOP, Fine = 1; public Func<double, double, bool> Bare;      // Fine: how big its stones are
             internal bool Square => Hx == Hz && Front == Back && X == 0 && Z == 0;
             public double Round => 4 * (Hx + Hz) - 4 * (Front + Back) + Math.PI * (Front + Back);
             // the slab of the page it takes the place of
@@ -27,8 +27,10 @@ namespace TerraMir.Core
         static readonly Dictionary<string, Plan> PLANS = new Dictionary<string, Plan>
         {
             ["terem"] = new Plan(), ["birdst"] = new Plan(), ["bld_nhall"] = new Plan { Top = .04, Front = .15, Back = .30 }, ["bld_shipyard"] = new Plan { Top = .06, Hx = 1.90, Hz = 1.90, Front = .30, Back = .30, Bare = (x, z) => z > 1.6 && Math.Abs(x) < .50 },
+            ["bld_sawmill2"] = Larger(), ["bld_quarry2"] = Larger(),      // step U1131 (Core/Upgraded)
             ["bld_school"] = new Plan { Z = .86, Hx = 1.76, Hz = 1.03, Front = .42, Back = .05, Top = .03, Bare = (x, z) => z < 0 }, ["bld_inn"] = new Plan { Z = .96, Hx = 1.85, Hz = 1.01, Front = .42, Back = .05, Top = .02, Bare = (x, z) => z < .06 },
         };
+        static Plan Larger() => new Plan { Top = Upgraded.PAVING, Hx = .94, Hz = .86, Front = .13, Back = .13, Fine = .68, Bare = Upgraded.Corner };
         internal static Plan Of(string type) => PLANS.TryGetValue(type, out var p) || PLANS.TryGetValue("bld_" + type, out p) ? p : null;
         internal static double[] Rim(double u, Plan p, out double nx, out double nz)
         {
@@ -57,9 +59,9 @@ namespace TerraMir.Core
         {
             double round = plan.Round, s = 0; for (int k = 0; s < round - .05; k++)
             {
-                double l = Math.Min(.17 + .15 * Sculpt.Dice(k, 3), round - s); if (round - s - l < .12) l = round - s; var p = Rim((s + l / 2) / round, plan, out double nx, out double nz); s += l; if (plan.Bare != null && plan.Bare(p[0], p[1])) continue;
-                Stone(m, C(p[0] + nx * .012 * (Sculpt.Dice(k, 9) - .5), 0, p[1] + nz * .012 * (Sculpt.Dice(k, 9) - .5)), C(nx, 0, nz), l * .5 - .008, .062 + .02 * Sculpt.Dice(k, 5), plan.Top + .012 + .026 * Sculpt.Dice(k, 7), c, k);
-                if (Sculpt.Dice(k, 21) < .46) { var g = Rim(s / round, plan, out nx, out nz); Tuft(m, g[0] + nx * .055, plan.Top - .035, g[1] + nz * .055, .062 + .045 * Sculpt.Dice(k, 23), 5, Sculpt.Dice(k, 25) < .5 ? GRASS : DRY, k); }
+                double l = Math.Min((.17 + .15 * Sculpt.Dice(k, 3)) * plan.Fine, round - s); if (round - s - l < .12 * plan.Fine) l = round - s; var p = Rim((s + l / 2) / round, plan, out double nx, out double nz); s += l; if (plan.Bare != null && plan.Bare(p[0], p[1])) continue;
+                Stone(m, C(p[0] + nx * .012 * (Sculpt.Dice(k, 9) - .5), 0, p[1] + nz * .012 * (Sculpt.Dice(k, 9) - .5)), C(nx, 0, nz), l * .5 - .008, (.062 + .02 * Sculpt.Dice(k, 5)) * plan.Fine, plan.Top + (.012 + .026 * Sculpt.Dice(k, 7)) * plan.Fine, c, k);
+                if (Sculpt.Dice(k, 21) < .46) { var g = Rim(s / round, plan, out nx, out nz); Tuft(m, g[0] + nx * .055 * plan.Fine, plan.Top - .035, g[1] + nz * .055 * plan.Fine, (.062 + .045 * Sculpt.Dice(k, 23)) * plan.Fine, 5, Sculpt.Dice(k, 25) < .5 ? GRASS : DRY, k); }
             }
             if (!plan.Square) { for (int k = 0; k < 12; k++) { var g = Rim(Sculpt.Dice(k, 35), plan, out double nx, out double nz); if (plan.Bare != null && plan.Bare(g[0], g[1])) continue; double inward = .13 + .20 * Sculpt.Dice(k, 37); Tuft(m, g[0] - nx * inward, plan.Top - .005, g[1] - nz * inward, .040 + .025 * Sculpt.Dice(k, 33), 4, k % 3 == 0 ? DRY : GRASS, k + 100); } return; }
             // a few tufts in the joints of the paving, away from where people walk

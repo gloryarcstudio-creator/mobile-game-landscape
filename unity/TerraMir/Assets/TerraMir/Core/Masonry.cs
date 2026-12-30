@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class Masonry
     {
-        public static readonly string[] TYPES = { "light", "mill", "obs", "fort", "pavil", "terem", "birdst", "bld_nhall", "bld_shipyard", "bld_school", "bld_inn" };
+        public static readonly string[] TYPES = { "light", "mill", "obs", "fort", "pavil", "terem", "birdst", "bld_nhall", "bld_shipyard", "bld_school", "bld_inn", "bld_sawmill2", "bld_quarry2" };
         public static bool Is(string type) => Array.IndexOf(TYPES, type) >= 0;
         const double LEAST = .25, SAME = .004; const int AROUND = 36;       // rings narrower than that stay; so many strips at least
 

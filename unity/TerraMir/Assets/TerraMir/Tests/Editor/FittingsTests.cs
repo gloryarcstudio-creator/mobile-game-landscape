@@ -24,7 +24,7 @@ namespace TerraMir.Tests
         [TestCase("blades", 180)]
         [TestCase("bld_shipyard", (2 * 12 + 6 * 12 + 3 * 80 + 2 * 32 + 100 + 3 * 28 + 204) * 3)]      // the flag; from step U993 the ship, the casks, the rope; U998 the logs; U1053 the roof, the gate and the crane
         [TestCase("bld_sawmill", (88 + 6 * 12) * 3)]
-        [TestCase("bld_sawmill2", (88 + 6 * 12) * 3)]
+        [TestCase("bld_sawmill2", (88 + 6 * 12 + 3 * 12 + 24) * 3)]      // step U1131: the pole, its flag, the post of the lamp and its roof
         [TestCase("bld_farm", (20 + 18 + 5 * 12) * 3)]           // step U1055: the bed and its posts
         [TestCase("bld_farm2", (20 + 18 + 5 * 12 + 3 * 12 + 24 + 56) * 3)]      // the pole with its pennant, the shed, the stack
         [TestCase("light", 0)]
@@ -38,14 +38,14 @@ namespace TerraMir.Tests
         [TestCase("pavil", (12 + 24 + 48 + 6 * 24) * 3)]
         [TestCase("oldq", 12 * 12 * 3)]
         [TestCase("bld_quarry", 5 * 12 * 3)]
-        [TestCase("bld_quarry2", 5 * 12 * 3)]
+        [TestCase("bld_quarry2", (5 * 12 + 3 * 12 + 24) * 3)]
         [TestCase("lodge", (12 * 80 + 808) * 3)]                     // step U1051: roofs, porch, chimney, shed, stump and tower are built anew (Core/Rangers)
         public void TheOldPartsGiveWayToTheNew(string type, int gone)
         {
             var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri), type);
-            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, type == "bld_shipyard" ? 31000 : Workshops.Roof(type) >= 0 || new[] { "garden", "tower", "mill", "light", "obs", "pavil", "oldq", "bld_farm", "bld_farm2" }.Contains(type) ? 17500 : type == "manor" || type == "terem" || type == "lodge" ? 27500 : type.StartsWith("bld_quarry") ? 8300 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
+            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, type == "bld_shipyard" ? 31000 : type == "bld_sawmill2" ? 18500 : type == "bld_quarry2" ? 13000 : Workshops.Roof(type) >= 0 || new[] { "garden", "tower", "mill", "light", "obs", "pavil", "oldq", "bld_farm", "bld_farm2" }.Contains(type) ? 17500 : type == "manor" || type == "terem" || type == "lodge" ? 27500 : type.StartsWith("bld_quarry") ? 8300 : type == "bld_explorer" ? 9500 : 2300, type);   // step U1040: the workshops have roofs laid tile by tile
             foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3); foreach (double v in pos) Assert.IsFalse(double.IsNaN(v)); foreach (double v in col) Assert.IsTrue(v >= 0 && v <= 1);
-            for (int k = 0; k < pos.Count; k += 3) { if (type == "wm_sails" || type == "blades") { Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 1] * pos[k + 1]), type == "blades" ? 1.05 : 1.45); Assert.Less(Math.Abs(pos[k + 2]), .18); continue; } double most = type == "bld_shipyard" ? 2.07 : type == "lodge" || type == "manor" || type == "terem" ? 2 : 1.05; Assert.IsTrue(Math.Abs(pos[k]) < most && Math.Abs(pos[k + 2]) < most, type + " stays on its place"); Assert.Greater(pos[k + 1], type == "bld_shipyard" ? -.17 : -.05, type); }        // step U1112: the kerb of the shipyard goes down into the slope
+            for (int k = 0; k < pos.Count; k += 3) { if (type == "wm_sails" || type == "blades") { Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 1] * pos[k + 1]), type == "blades" ? 1.05 : 1.45); Assert.Less(Math.Abs(pos[k + 2]), .18); continue; } double most = type == "bld_shipyard" ? 2.07 : type == "lodge" || type == "manor" || type == "terem" ? 2 : 1.05; Assert.IsTrue(Math.Abs(pos[k]) < most && Math.Abs(pos[k + 2]) < most, type + " stays on its place"); Assert.Greater(pos[k + 1], type == "bld_shipyard" || Upgraded.Is(type) ? -.17 : -.05, type); }        // step U1112: the kerb of the shipyard goes down into the slope
         }
 
         [Test]
@@ -59,7 +59,8 @@ namespace TerraMir.Tests
         [TestCase("bld_quarry2", .07)]
         public void TheStonesOfTheQuarryLieOnItsGround(string type, double ground)
         {
-            var (p, c) = Of(type); var pos = new List<double>(); Fittings.Strip(type, p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Select(k => pos[k * 3 + 1]).ToArray(); Assert.AreEqual(ground, y.Min(), .03); Assert.AreEqual(1.25 + ground, y.Max(), .1);
+            var (p, c) = Of(type); var pos = new List<double>(); Fittings.Strip(type, p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Select(k => pos[k * 3 + 1]).ToArray();
+            Assert.AreEqual(ground, Enumerable.Range(0, y.Length).Where(k => Math.Abs(pos[k * 3]) < .74 && Math.Abs(pos[k * 3 + 2]) < .66).Min(k => y[k]), .03, "but for its kerb, whose stones stand in the ground (step U1131)"); Assert.AreEqual(1.25 + ground, y.Max(), .1);
             for (int k = 0; k < y.Length; k++) if (pos[k * 3] > -.8 && pos[k * 3] < .24 && pos[k * 3 + 2] > -.55 && pos[k * 3 + 2] < .3) Assert.Less(y[k], .85 - .225 * (pos[k * 3 + 2] + .5) - .08, "under the roof");
         }
 

@@ -43,6 +43,8 @@ namespace TerraMir.Tests
         [TestCase("bld_nhall", 1.89, 1.89, 0, new double[0], new[] { 0, 1.89, 1.89, 0 })]
         [TestCase("bld_shipyard", 1.90, 1.90, 0, new[] { 0, 1.90 }, new[] { 1.0, 1.90, 1.90, 0 })]
         [TestCase("bld_school", 1.76, 1.03, .86, new[] { 0, -.17 }, new[] { 0, 1.89, 1.76, 1.0 })]
+        [TestCase("bld_sawmill2", .94, .86, 0, new double[0], new[] { 0, .86, .94, 0, .60, -.86, -.60, .86 })]      // step U1131
+        [TestCase("bld_quarry2", .94, .86, 0, new double[0], new[] { 0, .86, .94, 0, .60, -.86, -.60, .86 })]
         [TestCase("bld_inn", 1.85, 1.01, .96, new[] { 0, -.05 }, new[] { 0, 1.97, 1.85, 1.0 })]
         public void TheYardsOfTheOldPlacesHaveAKerb(string type, double hx, double hz, double mid, double[] bare, double[] kerb)
         {

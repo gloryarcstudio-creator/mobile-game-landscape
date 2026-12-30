@@ -28,7 +28,7 @@ namespace TerraMir.Tests
         static bool Laid(Shape s, int k, int rgb) { double r = Evening.ToSrgb(s.C[k * 3]) * 255 / (rgb >> 16 & 255), g = Evening.ToSrgb(s.C[k * 3 + 1]) * 255 / (rgb >> 8 & 255), b = Evening.ToSrgb(s.C[k * 3 + 2]) * 255 / (rgb & 255); return Math.Abs(r - g) < .004 && Math.Abs(b - g) < .004 && r > .46; }
         static Sculpt.Part Tent(Shape s) => Sculpt.Split(s.Pos, s.Col).Where(q => q.Faces == 12 && q.Hi[1] > .9 && q.Half(0) > .5).OrderByDescending(q => q.Hi[1]).First();
 
-        [TestCase("bld_weaver", 15000)] [TestCase("bld_bakery", 16500)] [TestCase("bld_carpenter", 14000)] [TestCase("bld_sawmill", 14000)] [TestCase("bld_sawmill2", 14000)] [TestCase("bld_tools", 17500)] [TestCase("bld_museum", 17500)] [TestCase("garden", 14500)]
+        [TestCase("bld_weaver", 15000)] [TestCase("bld_bakery", 16500)] [TestCase("bld_carpenter", 14000)] [TestCase("bld_sawmill", 14000)] [TestCase("bld_sawmill2", 18500)] [TestCase("bld_tools", 17500)] [TestCase("bld_museum", 17500)] [TestCase("garden", 14500)]
         public void Shapes(string type, int most)
         {
             var s = Of(type); int n = s.Count; Assert.AreEqual(s.P.Count, s.N.Count); Assert.AreEqual(s.P.Count, s.C.Count); Assert.IsTrue(s.T.All(k => k >= 0 && k < n)); Assert.That(s.T.Count / 3, Is.InRange(5000, most)); Assert.IsFalse(s.P.Concat(s.N).Concat(s.C).Any(v => double.IsNaN(v) || double.IsInfinity(v)));

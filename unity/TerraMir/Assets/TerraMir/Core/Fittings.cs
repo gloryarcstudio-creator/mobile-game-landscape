@@ -18,8 +18,8 @@ namespace TerraMir.Core
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             if (HutWindows.Is(type)) { for (int k = 0; k < p.Count / 3; k++) rest.Add(k); Windowed(p, pos, nor, col, tri); return true; }      // step U906
-            if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (Festivities.Rise("bld_" + type) > 0 && Herds.Sailcloth(m, p, c, q, seed)) continue; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
+            string whole = Upgraded.Is(type) ? type : null; if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (Festivities.Rise("bld_" + type) > 0 && Herds.Sailcloth(m, p, c, q, seed)) continue; if (whole != null && c.Count > 0 && Herds.Yardpiece(m, whole, q, type == "quarry" ? Upgraded.PAVING : 0)) continue; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
         // the windows of a round hut; Unity's triangles are turned the other way
         internal static void Windowed(IReadOnlyList<float> p, List<double> pos, List<double> nor, List<double> col, List<int> tri) { int n = p.Count / 3; var walls = new float[n * 3]; for (int k = 0; k < n; k++) { int from = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; for (int i = 0; i < 3; i++) walls[k * 3 + i] = p[from * 3 + i]; } HutWindows.Make(walls, pos, nor, col, tri); }
@@ -33,6 +33,7 @@ namespace TerraMir.Core
             foreach (var f in FLAGS) if (type == f.Type || type == f.Type + "2") { double u = (x - f.X) / f.Long; if (u > .01 && u < 1.1 && Math.Abs(y - f.Y) < f.High && Math.Abs(z - f.Z) < .12) return 1.1 * u; }
             if (type == "bld_weaver" && Math.Abs(z - Wares.LINE) < .09 && x > .26 && x < .84 && y < Wares.BAR - .02) return .45 * (Wares.BAR - y) / .38;      // the cloths on their bar (step U780)
             if (type == "birdst" && x > 1.69 && Math.Abs(z + .15) < .10 && y > 1.02 && y < 1.26) return .9 * (x - 1.69) / .30;      // the wind sock (step U1051)
+            if (Upgraded.Is(type)) return Upgraded.Sway(x, y, z);      // step U1131
             if (type == "bld_farm2" && y > .9 && x > -.835 && Math.Abs(z + .86) < .08) return .9 * (x + .84) / .36;      // the pennant (step U1055)
             return 0;
         }
