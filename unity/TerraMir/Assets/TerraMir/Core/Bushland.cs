@@ -85,23 +85,12 @@ namespace TerraMir.Core
 
         // ---- jaguar and leopard
         static readonly double[] JGOLD = { .70, .345, .075 }, JPALE = { .87, .73, .49 }, JCORE = { .47, .190, .030 }, JINK = { .030, .017, .010 };
-        static void JaguarBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.374, .312, .046, .050, .060 }, { -.342, .310, .104, .094, .106 }, { -.245, .306, .140, .122, .126 }, { -.080, .298, .146, .116, .130 }, { .100, .302, .148, .126, .134 }, { .235, .316, .130, .118, .128 }, { .325, .338, .100, .092, .102 }, { .378, .354, .068, .064, .070 } });
-            h.Draw(m, 24, 3, (u, w) => Mix(JGOLD, JPALE, Ease(.35, .85, -Math.Sin(w)))); Rosettes(m, h, .55, 6.6, 11, 8, .0300, JINK, JCORE, true, 571); foreach (int s in new[] { -1, 1 }) foreach (double z in new[] { .215, -.235 }) { Orb(m, C(.086 * s, .245, z), .060, .098, .088, y => Mix(JGOLD, JPALE, .4 * Ease(0, -1, y)), 14, 9); for (int k = 0; k < 9; k++) { double a = k * 2.4, r = .30 + .55 * ((k * .618) % 1); var g = Sculpt.Unit(C(s * 1.15, Math.Sin(a) * r, Math.Cos(a) * r)); Spot(m, C(.086 * s + g[0] * .0605, .245 + g[1] * .0985, z + g[2] * .0885), Sculpt.Unit(C(g[0] / .06, g[1] / .098, g[2] / .088)), .0125, 1.2, JINK); } }
-        }
         static void JaguarHead(Sculpt m) { Placed(m, q => CatHead(q, JGOLD, JPALE, JCORE, C(.70, .50, .10), true, JINK), .93, 0, -.045, -.040); Placed(m, q => CatJaw(q, JPALE), .93, 0, -.0690, .0700); }
         static double[] Ringed(double u, double w, double every, double from, double[] fur) => Math.Sin(u * 2 * Math.PI / every) > .25 && (u > from || Math.Sin(w * 2 + Math.Floor(u / every) * 1.3) > -.2) ? JINK : fur;
         static void JaguarTail(Sculpt m) => Trail(m, new[,] { { .004, .030, .034 }, { .000, -.050, .0310 }, { -.004, -.130, .0285 }, { -.016, -.225, .0270 }, { -.036, -.315, .0260 }, { -.064, -.405, .0255 }, { -.100, -.490, .0250 }, { -.122, -.534, .0150 } }, (u, w) => u > 6.1 ? JINK : Ringed(u, w, .66, 3.4, JGOLD), 10, 6);
-        static void JaguarLeg(Sculpt m) { Limb(m, .248, .0350, JGOLD, JPALE, .84, null); for (int k = 0; k < 12; k++) { double a = k * 2.4, y = -.020 - .160 * k / 11, r = .035 * (y > -.10 ? 1.16 : .82); var g = C(Math.Cos(a), 0, Math.Sin(a)); Spot(m, C(g[0] * r * .93, y, g[2] * r * 1.09), g, .0100, 1, JINK); } }
+        static void JaguarLeg(Sculpt m) { Limb(m, .248, .0350, JGOLD, JPALE, .84, null); for (int k = 0; k < 12; k++) LimbSpot(m, .248, .0350, .08 + .62 * k / 11, k * 2.4, .0100, JINK); }
         static readonly double[] PGOLD = { .70, .43, .135 }, PCORE = { .52, .270, .060 };
-        static void LeopardBody(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.156, .080, .012, .016, .018 }, { -.138, .077, .038, .035, .036 }, { -.075, .072, .055, .048, .050 }, { .025, .070, .054, .046, .049 }, { .095, .078, .047, .043, .046 }, { .148, .094, .033, .032, .034 } }); h.Draw(m, 20, 3, (u, w) => Mix(PGOLD, JPALE, Ease(.35, .85, -Math.Sin(w)))); Rosettes(m, h, .5, 4.7, 10, 7, .0126, JINK, PCORE, false, 581);
-            foreach (int s in new[] { -1, 1 }) foreach (double z in new[] { .106, -.104 }) { Orb(m, C(.036 * s, .062, z), .022, .034, .032, y => PGOLD, 10, 7); for (int k = 0; k < 6; k++) { double a = k * 2.4, r = .30 + .5 * ((k * .618) % 1); var g = Sculpt.Unit(C(s * 1.15, Math.Sin(a) * r, Math.Cos(a) * r)); Spot(m, C(.036 * s + g[0] * .0222, .062 + g[1] * .0343, z + g[2] * .0323), g, .0048, 1.2, JINK); } }
-            Placed(m, q => CatHead(q, PGOLD, JPALE, PCORE, C(.62, .55, .16), true, JINK, true), .42, 0, .082, .140);
-        }
-        static void LeopardLeg(Sculpt m) { Limb(m, .148, .0150, PGOLD, JPALE, .86, null); for (int k = 0; k < 10; k++) { double a = k * 2.4, y = -.010 - .100 * k / 9, r = .0150 * (y > -.06 ? 1.16 : .82); var g = C(Math.Cos(a), 0, Math.Sin(a)); Spot(m, C(g[0] * r * .93, y, g[2] * r * 1.09), g, .0044, 1, JINK); } }
+        static void LeopardLeg(Sculpt m) { Limb(m, .148, .0150, PGOLD, JPALE, .86, null); for (int k = 0; k < 10; k++) LimbSpot(m, .148, .0150, .07 + .65 * k / 9, k * 2.4, .0044, JINK); }
         static void LeopardTail(Sculpt m) => Trail(m, new[,] { { .000, .016, .0170 }, { .002, -.050, .0150 }, { .006, -.120, .0135 }, { .004, -.190, .0125 }, { -.002, -.250, .0125 }, { -.006, -.288, .0085 } }, (u, w) => u > 4.2 ? JINK : Ringed(u, w, .44, 2.6, PGOLD), 9, 6);
 
         // ---- the spotted hyena
@@ -137,13 +126,5 @@ namespace TerraMir.Core
         // ---- the serval
         static readonly double[] SGOLD = { .70, .43, .145 };
         static readonly double[,] SLEG = { { .190, 0, .0190 }, { .150, .001, .0175 }, { .110, .002, .0128 }, { .080, .002, .0112 }, { .048, 0, .0088 }, { .024, .001, .0094 }, { .014, .005, .0112 }, { 0, .008, .0125 } };
-        static void Serval(Sculpt m)
-        {
-            var h = new Hide(new[,] { { -.134, .206, .014, .016, .018 }, { -.118, .203, .036, .038, .040 }, { -.055, .199, .0435, .045, .047 }, { .025, .200, .0425, .046, .050 }, { .082, .212, .0355, .040, .046 }, { .122, .240, .0260, .029, .032 }, { .152, .272, .0215, .023, .025 } }); h.Draw(m, 18, 3, (u, w) => Mix(SGOLD, JPALE, Ease(.40, .85, -Math.Sin(w) + .3 * Ease(4.2, 5.5, u))));
-            int n = 0; foreach (int s in new[] { -1, 1 }) for (int line = 0; line < 4; line++) for (int k = 0; k < 9; k++, n++) { double u = .8 + .50 * k + .25 * (line % 2), a = 1.22 - .42 * line + .12 * (Sculpt.Dice(n, 621) - .5); Spot(m, h.At(u, s > 0 ? a : Math.PI - a), h.Out(u, s > 0 ? a : Math.PI - a), .0042 + .0020 * Sculpt.Dice(n, 622), 1.6, JINK); }
-            foreach (int s in new[] { -1, 1 }) { double[] Sock(double y) => y > .05 && Math.Sin(y * 260) > .72 ? JINK : SGOLD; Leg(m, .030 * s, .080, SLEG, Sock, JPALE); Leg(m, .030 * s, -.080, SLEG, Sock, JPALE); Orb(m, C(.026 * s, .180, -.082), .0170, .0360, .0290, y => SGOLD, 10, 7); }
-            Placed(m, q => CatHead(q, SGOLD, JPALE, PCORE, C(.62, .47, .12), false, JINK, true), .335, 0, .276, .150); Placed(m, q => CatJaw(q, JPALE), .335, 0, .2670, .1890); Ears(m, C(.0165, .3060, .1600), C(.26, 1, -.10), C(.42, 0, 1), .078, .0260, C(.46, .26, .080), C(.84, .72, .55)); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0200 * s, .342, .1500), C(.0340 * s, .344, .1510) }, new[] { .0040, .0030 }, JPALE, t => 1, 5);
-            Trail(m, new[,] { { -.122, .216, .0110 }, { -.160, .200, .0095 }, { -.195, .165, .0088 }, { -.215, .138, .0086 }, { -.232, .124, .0052 } }, (u, w) => u > 3.3 || Math.Sin(u * 2 * Math.PI / .62) > .45 ? JINK : SGOLD, 8, 7);
-        }
     }
 }

@@ -80,14 +80,14 @@ namespace TerraMir.Tests
             }
         }
 
-        [TestCase("bear")] [TestCase("hare")] [TestCase("rabbit1")] [TestCase("badger")] [TestCase("capybara")]
+        [TestCase("bear")] [TestCase("hare")] [TestCase("rabbit1")] [TestCase("badger")] [TestCase("capybara")] [TestCase("cht_body")] [TestCase("srv_body")] [TestCase("krk_body")] [TestCase("klp_body")]
         public void BearsAndHaresStandOnFlatPaws(string type)
         {
             var b = new Body(type); Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * x > 0 && b.P[k * 3 + 2] * z > 0), 5, type + ": it stands on a point");
         }
 
         // Step U1156: legs that swing by themselves are one skin down to toes or a hoof, closed all round, and stand flat
-        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)] [TestCase("zbr_leg", .250)] [TestCase("imp_leg", .345)] [TestCase("roe_leg", .270)] [TestCase("okp_leg", .305)] [TestCase("wtg_leg", .150)] [TestCase("rhn_leg", .1985)] [TestCase("kdu_leg", 1)] [TestCase("dkd_leg", 1)]
+        [TestCase("lynx_leg", .078)] [TestCase("raccoon_leg", .069)] [TestCase("lnc_leg", .208)] [TestCase("bbn_limb", .188)] [TestCase("otc_leg", .082)] [TestCase("rs_osl_leg", .202)] [TestCase("zbr_leg", .250)] [TestCase("imp_leg", .345)] [TestCase("roe_leg", .270)] [TestCase("okp_leg", .305)] [TestCase("wtg_leg", .150)] [TestCase("rhn_leg", .1985)] [TestCase("jgr_leg", .248)] [TestCase("leo_leg", .148)] [TestCase("kdu_leg", 1)] [TestCase("dkd_leg", 1)]
         public void AHangingLegStandsFlatAndHasNoHole(string type, double foot)
         {
             var b = new Body(type); Assert.AreEqual(-foot, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); Assert.Greater(Enumerable.Range(0, b.Count).Count(k => b.P[k * 3 + 1] < -foot + 1e-6), 8, type); var of = b.Pieces(); int skin = Enumerable.Range(0, b.Count).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, skin)) Assert.Less(b.P[k * 3 + 1], -foot * .80, type + ": a hole in the leg");

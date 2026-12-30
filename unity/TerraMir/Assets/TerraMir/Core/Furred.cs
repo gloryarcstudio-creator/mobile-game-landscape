@@ -18,6 +18,12 @@ namespace TerraMir.Core
             if (claw != null) for (int k = 0; k < 4; k++) { double x = (k - 1.5) * t * .44, z = t * (1.52 + .20 * (1 - Math.Abs(k - 1.5) / 1.5)); m.Stick(new[] { C(x, -foot + t * .30, z), C(x * 1.03, -foot + t * .26, z + t * .20), C(x * 1.05, -foot + t * .08, z + t * .42) }, new[] { t * .10, t * .09, t * .03 }, claw, q => 1, 4); }
         }
 
+        // a spot on such a leg: how far down it lies (0 the hip, 1 the sole), which way round
+        static void LimbSpot(Sculpt m, double foot, double thick, double down, double round, double size, double[] c)
+        {
+            double[] F = { 0, .20, .48, .78, 1 }, R = { 1.05, 1.10, .84, .66, .66 }, Z = { 0, -.10, -.16, 0, .05 }; int k = 0; while (k < 3 && F[k + 1] < down) k++; double t = (down - F[k]) / (F[k + 1] - F[k]), r = (R[k] + (R[k + 1] - R[k]) * t) * thick, z = (Z[k] + (Z[k + 1] - Z[k]) * t) * thick; var g = C(Math.Cos(round), 0, Math.Sin(round)); Spot(m, C(g[0] * r, -down * foot, z + g[2] * r), g, size, 1, c);
+        }
+
         // ---- the badger: low, broad, a white face with two black bands, a grizzled back, black legs
         static Sinew[] BadgerFore() => Sinews(C2(.0400, .0920, .0800, .0330), C2(.0540, .0600, .0880, .0255), C2(.0600, .0330, .0900, .0205), C2(.0600, .0190, .0880, .0190));
         static Sinew[] BadgerHind() => Sinews(C2(.0400, .0920, -.0920, .0350), C2(.0540, .0600, -.0960, .0270), C2(.0600, .0330, -.1040, .0205), C2(.0600, .0190, -.1020, .0190));
