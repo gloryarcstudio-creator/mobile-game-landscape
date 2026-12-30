@@ -25,7 +25,8 @@ void vert(inout appdata_full v, out Input o)
         float3 to = _LeafSight.xyz - _WorldSpaceCameraPos; float way = max(.01, length(to.xz)), at = dot(root.xz - _WorldSpaceCameraPos.xz, to.xz) / way, off3 = abs((root.x - _WorldSpaceCameraPos.x) * to.z - (root.z - _WorldSpaceCameraPos.z) * to.x) / way;
         float under = _WorldSpaceCameraPos.y + to.y * at / way - .16 - root.y; tall *= lerp(clamp(under / .75, .22, 1), 1, max(smoothstep(.60, 1.15, off3 / _LeafSight.w), step(way, at)));
     }
-    float kind = frac(v.texcoord.w); if ((abs(kind - .0125) < .006 || abs(kind - .0625) < .006) && (far < _Close.x) != (_Close.y > .5)) tall = 0;      // step U1148: a flower's head: _Close: how near the finer ones stand, whether these are they
+    // steps U1148 and U1149: a flower's head (.0125) and a blade or a stalk (.0035) stand twice, the finer one close by: _Close: how near the finer heads are seen, whether these are they, how near the finer blades
+    float kind = frac(v.texcoord.w); kind -= .05 * step(.049, kind); float reach = abs(kind - .0125) < .006 ? _Close.x : abs(kind - .0035) < .002 ? _Close.z : -1; if (reach >= 0 && (far < reach) != (_Close.y > .5)) tall = 0;
     v.vertex.xyz = lerp(root - float3(0, .02, 0), v.vertex.xyz, tall);
     v.vertex.xz += aside * (.42 * up * up * tall);
     float wave = sin(_Breeze * 1.9 - dot(root.xz, float2(.62, -.41))), gust = .55 + .45 * sin(_Breeze * .37 + dot(root.xz, float2(.09, .13)));

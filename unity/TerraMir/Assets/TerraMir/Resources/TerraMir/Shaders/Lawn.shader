@@ -26,7 +26,11 @@ Shader "TerraMir/Lawn"
         void surf(Input IN, inout SurfaceOutput o)
         {
             float up = IN.color.a;
-            float3 grass = IN.green * lerp(float3(.52, .62, .66), float3(2.0, 1.40, 1.55), up * sqrt(up)) * (.82 + .30 * IN.color.g) * lerp(.84, 1.12, step(.5, IN.color.b));      // step U1076: folded along its middle, one half in the light
+            float3 grass = IN.green * lerp(float3(.52, .62, .66), float3(2.0, 1.40, 1.55), up * sqrt(up)) * (.82 + .30 * IN.color.g);
+            float at = IN.color.b, thin = fwidth(at); float light = lerp(.84, 1.12, lerp(step(.5, at), smoothstep(.36, .64, at), _Close.y));      // step U1076: folded along its middle, one half in the light
+            // step U1149: close by one sees the rib and the veins beside it
+            light *= 1 + _Close.y * (.22 * (1 - smoothstep(.03, .03 + max(.05, thin), abs(at - .5))) * (1 - .7 * up) + .06 * sin(at * 63) * saturate(1 - 14 * thin));
+            grass *= light;
             o.Albedo = lerp(grass, IN.color.rgb, IN.flower); o.Alpha = 1; o.Gloss = 1;
         }
         ENDCG
