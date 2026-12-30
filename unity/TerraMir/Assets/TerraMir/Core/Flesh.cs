@@ -48,7 +48,7 @@ namespace TerraMir.Core
         }
 
         // the skin of a field between two corners of a box, in cubes of this size. paint: the colour at a place of the skin, whose light looks to n; light: how light it is there
-        internal static void Flesh(Sculpt m, Func<double, double, double, double> field, double[] lo, double[] hi, double cell, Func<double[], double[], double[]> paint, Func<double[], double[], double> light = null)
+        internal static void Flesh(Sculpt m, Func<double, double, double, double> field, double[] lo, double[] hi, double cell, Func<double[], double[], double[]> paint, Func<double[], double[], double> light = null, Func<double[], double> border = null)
         {
             const int B = 4; int nx = Math.Max(1, (int)Math.Ceiling((hi[0] - lo[0]) / cell)), ny = Math.Max(1, (int)Math.Ceiling((hi[1] - lo[1]) / cell)), nz = Math.Max(1, (int)Math.Ceiling((hi[2] - lo[2]) / cell)), wx = nx + 1, wy = ny + 1;
             var f = new double[wx * wy * (nz + 1)]; var own = new int[f.Length]; int At(int i, int j, int k) => (k * wy + j) * wx + i; for (int k = 0; k < own.Length; k++) own[k] = -1; double wide = cell * B * .5 * 1.7321 * 1.35 + cell;
@@ -79,7 +79,23 @@ namespace TerraMir.Core
                 bool inside = f[At(i, j, k)] < 0; if (j > 0 && k > 0 && inside != f[At(i + 1, j, k)] < 0) Four(own[At(i, j - 1, k - 1)], own[At(i, j, k - 1)], own[At(i, j, k)], own[At(i, j - 1, k)], !inside);
                 if (i > 0 && k > 0 && inside != f[At(i, j + 1, k)] < 0) Four(own[At(i - 1, j, k - 1)], own[At(i - 1, j, k)], own[At(i, j, k)], own[At(i, j, k - 1)], !inside); if (i > 0 && j > 0 && inside != f[At(i, j, k + 1)] < 0) Four(own[At(i - 1, j - 1, k)], own[At(i, j - 1, k)], own[At(i, j, k)], own[At(i - 1, j, k)], !inside);
             }
-            m.Settle(first);
+            if (border != null) Divide(m, first, border); m.Settle(first);
+        }
+        // Step U1154: patches of a coat have a line for an edge: a triangle that the border goes through (border: above 0 on one side of it, below on the other) is cut along it, and each side keeps the colour of its own corners
+        static void Divide(Sculpt m, int first, Func<double[], double> border)
+        {
+            var was = new List<int>(m.Tri.GetRange(first, m.Tri.Count - first)); var side = new Dictionary<int, double>(); var cut = new Dictionary<(int, int), int>(); m.Tri.RemoveRange(first, m.Tri.Count - first);
+            double On(int k) { if (!side.TryGetValue(k, out double d)) side[k] = d = border(C(m.Pos[k * 3], m.Pos[k * 3 + 1], m.Pos[k * 3 + 2])); return d; }
+            // the corner on the edge from a to b that belongs to a's side
+            int Cut(int a, int b)
+            {
+                if (cut.TryGetValue((a, b), out int k)) return k; double t = Math.Max(.08, Math.Min(.92, On(a) / (On(a) - On(b)))); double[] p = new double[3], n = new double[3], c = new double[3]; for (int i = 0; i < 3; i++) { p[i] = m.Pos[a * 3 + i] + (m.Pos[b * 3 + i] - m.Pos[a * 3 + i]) * t; n[i] = m.Nor[a * 3 + i] + (m.Nor[b * 3 + i] - m.Nor[a * 3 + i]) * t; c[i] = m.Col[a * 3 + i]; } return cut[(a, b)] = m.Corner(p, Sculpt.Unit(n), c);
+            }
+            for (int t = 0; t < was.Count; t += 3)
+            {
+                int alone = -1; for (int k = 0; k < 3; k++) if (On(was[t + k]) > 0 != On(was[t + (k + 1) % 3]) > 0 && On(was[t + k]) > 0 != On(was[t + (k + 2) % 3]) > 0) alone = k; int a = was[t + Math.Max(0, alone)], b = was[t + (Math.Max(0, alone) + 1) % 3], c = was[t + (Math.Max(0, alone) + 2) % 3];
+                if (alone < 0) m.Lay(a, b, c); else { m.Lay(a, Cut(a, b), Cut(a, c)); m.Lay(Cut(b, a), b, c); m.Lay(Cut(b, a), c, Cut(c, a)); }
+            }
         }
         // where the skin is, from a place inside along d
         internal static double[] Skin(Func<double, double, double, double> field, double[] from, double[] d) { d = Sculpt.Unit(d); var p = C(from[0], from[1], from[2]); for (int k = 0; k < 24; k++) { double f = field(p[0], p[1], p[2]); if (Math.Abs(f) < 1e-5) break; for (int i = 0; i < 3; i++) p[i] -= d[i] * f * .9; } return p; }

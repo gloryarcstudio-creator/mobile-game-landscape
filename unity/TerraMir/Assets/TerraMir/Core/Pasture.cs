@@ -12,11 +12,6 @@ namespace TerraMir.Core
         // her patches: where (across, up, along), how large
         static readonly double[][] PATCH = { C4(.05, .33, -.085, .074), C4(.10, .27, -.055, .056), C4(-.07, .24, -.155, .056), C4(-.10, .29, .045, .062), C4(-.05, .33, .085, .058), C4(.085, .30, .115, .052), C4(.10, .19, .02, .034), C4(-.095, .19, -.03, .030), C4(.02, .34, .010, .026) };
         static double[] C4(double a, double b, double c, double d) => new[] { a, b, c, d };
-        static double Patched(double[] p, double[][] patches)
-        {
-            double on = 0; foreach (var q in patches) { double x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2], r = q[3] * (1 + .13 * Math.Sin(p[2] * 95 + q[0] * 60) + .10 * Math.Sin(p[1] * 120 + q[2] * 70)); on = Math.Max(on, 1 - Ease(r - .008, r + .008, Math.Sqrt(x * x + y * y + z * z))); }
-            return on;
-        }
         static void CowTail(Sculpt m) => Tassel(m, 1, WHITE, BLACK, 1);
         static void CalfTail(Sculpt m) => Tassel(m, .72, RUST, WHITE, .9);
         static void Tassel(Sculpt m, double size, double[] skin, double[] hair, double light)
@@ -30,7 +25,6 @@ namespace TerraMir.Core
 
         // ---- sheep: wool is a hide of curls, each a round knoll with a dark crease about it
         static readonly double[] FLEECE = { .90, .86, .77 }, CREASE = { .60, .52, .41 }, FACE = { .062, .050, .046 }, LANOLIN = { .80, .71, .59 };
-        static readonly double[,] SFORE = { { .175, 0, .032 }, { .135, 0, .026 }, { .102, .001, .0190 }, { .080, .002, .0165 }, { .050, 0, .0135 }, { .034, .001, .0155 }, { .023, .002, .0148 }, { 0, .005, .0190 } };
         static void Wool(Sculpt m, Hide h, int around, int steps, int curls, double size, double deep, int seed)
         {
             var at = new List<double[]>(); for (int k = 0; k < curls; k++) at.Add(h.At(.15 + (h.N - 1.3) * ((k * .7548777 + .3) % 1), 2 * Math.PI * ((k * .5698403 + .1 * Sculpt.Dice(k, seed)) % 1)));
@@ -51,20 +45,18 @@ namespace TerraMir.Core
             {
                 Wool(m, new Hide(new[,] { { -.174, .204, .030, .032, .036 }, { -.154, .201, .078, .064, .072 }, { -.104, .197, .108, .090, .088 }, { -.030, .195, .117, .101, .094 }, { .040, .198, .113, .099, .092 }, { .092, .206, .095, .087, .080 }, { .126, .218, .068, .068, .062 }, { .146, .226, .038, .040, .042 } }), 38, 5, 120, .032, .0135, 3);
                 Wool(m, new Hide(new[,] { { .092, .276, .022, .018, .022 }, { .104, .279, .042, .030, .034 }, { .134, .283, .047, .033, .034 }, { .160, .278, .034, .024, .026 }, { .170, .274, .016, .013, .014 } }), 20, 5, 22, .024, .0095, 5); Wool(m, new Hide(new[,] { { -.206, .178, .010, .010, .014 }, { -.196, .186, .021, .018, .030 }, { -.176, .204, .024, .022, .036 }, { -.160, .214, .018, .016, .026 } }), 14, 4, 9, .020, .0065, 6);
+                var face = SheepHead(); Flesh(m, face, C(-.050, .180, .085), C(.050, .290, .250), .0102, (p, n) => Mix(FACE, C(.12, .095, .085), Ease(.190, .220, p[2])), (p, n) => Open(face, p, n, .018, .80)); SheepFace(m, face);
             }
             else
             {
-                var h = new Hide(new[,] { { -.150, .196, .026, .026, .030 }, { -.134, .193, .062, .052, .058 }, { -.090, .187, .086, .070, .072 }, { -.020, .183, .094, .074, .078 }, { .045, .186, .089, .074, .076 }, { .088, .196, .073, .068, .068 }, { .116, .212, .051, .054, .056 }, { .140, .228, .036, .038, .042 } });
-                h.Draw(m, 22, 4, (u, w) => { double t = .5 + .5 * Math.Sin(u * 11 + .7 * Math.Sin(w * 2)); return Mix(Mix(LANOLIN, C(.92, .85, .74), .45 * t), C(.62, .51, .40), .6 * Ease(.2, 1, -Math.Sin(w))); });   // the rows the shears have left
+                var field = ShornField(); double Face(double[] p) => p[2] + .55 * (p[1] - .240) - .116; double[] Coat(double[] p, double[] n)
+                {
+                    if (Face(p) > 0) return Mix(FACE, C(.12, .095, .085), Ease(.190, .220, p[2])); if (p[1] < .150 && Math.Abs(p[0]) > .030 && Math.Abs(p[2]) > .055) return Mix(FACE, LANOLIN, Ease(.128, .138, p[1])); double t = .5 + .5 * Math.Sin(p[2] * 230 + 1.4 * Math.Sin(p[1] * 40)); return Mix(Mix(LANOLIN, C(.92, .85, .74), .45 * t), C(.62, .51, .40), .6 * Ease(.2, 1, -n[1]));      // the rows the shears have left
+                }
+                Flesh(m, field, C(-.110, .098, -.185), C(.110, .275, .150), .0160, Coat, (p, n) => Open(field, p, n, .036, .72), Face); Flesh(m, field, C(-.056, .172, .100), C(.056, .292, .252), .0100, Coat, (p, n) => Open(field, p, n, .018, .80), Face); SheepFace(m, field);
                 Wool(m, new Hide(new[,] { { .096, .262, .014, .012, .014 }, { .106, .265, .030, .022, .024 }, { .132, .270, .033, .024, .024 }, { .150, .268, .012, .010, .012 } }), 14, 4, 12, .020, .0070, 5); Ball(m, 0, .200, -.156, .013, .024, .012, LANOLIN);
             }
-            var head = new Hide(new[,] { { .112, .248, .028, .028, .034 }, { .138, .247, .0415, .036, .044 }, { .172, .234, .0385, .032, .042 }, { .202, .217, .029, .025, .032 }, { .223, .205, .0245, .021, .024 }, { .236, .198, .0165, .014, .015 } }); head.Draw(m, 16, 3, (u, w) => Mix(FACE, C(.12, .095, .085), Ease(3.4, 4.6, u)));
-            foreach (int s in new[] { -1, 1 })
-            {
-                Ball(m, .0365 * s, .247, .170, .0050, .0085, .0095, C(.80, .60, .24)); Ball(m, .0400 * s, .247, .1712, .0030, .0036, .0062, C(.012, .010, .010)); Ball(m, .0418 * s, .2505, .1735, .0022, .0022, .0022, C(.92, .92, .90)); Ball(m, .0105 * s, .207, .2345, .0036, .0030, .0036, C(.012, .010, .010));
-                Leg(m, .055 * s, .09, SFORE, y => FACE, HOOF); Leg(m, .055 * s, -.09, SFORE, y => FACE, HOOF);
-            }
-            Ears(m, C(.034, .256, .146), C(1, -.30, -.10), C(0, .15, 1), .050, .0135, FACE, C(.30, .17, .14));
+            Shanks(m, SheepFore(), SheepHind(), .0550, .0955, -.0845, shorn ? .108 : .125, .0190, .030, .0099, .003, y => FACE, HOOF, .76);
         }
 
         // ---- deer

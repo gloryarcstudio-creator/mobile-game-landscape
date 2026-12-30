@@ -12,7 +12,12 @@ namespace TerraMir.Tests
         sealed class Body
         {
             public readonly List<double> P = new List<double>(), N = new List<double>(), C = new List<double>(); public readonly List<int> T = new List<int>(); public int Count => P.Count / 3;
-            public Body(string type) { Assert.IsTrue(Herds.Shape(type, P, N, C, T), type); }
+            // corners at one place are one here: along the edge of a patch each of the two colours has its own
+            public Body(string type)
+            {
+                var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Shape(type, p, n, c, t), type); var at = new Dictionary<(double, double, double), int>(); var to = new int[p.Count / 3];
+                for (int k = 0; k < to.Length; k++) { var place = (Math.Round(p[k * 3], 8), Math.Round(p[k * 3 + 1], 8), Math.Round(p[k * 3 + 2], 8)); if (p[k * 3 + 1] < 1e-6 || !at.TryGetValue(place, out to[k])) { at[place] = to[k] = Count; for (int i = 0; i < 3; i++) { P.Add(p[k * 3 + i]); N.Add(n[k * 3 + i]); C.Add(c[k * 3 + i]); } } } T.AddRange(t.Select(k => to[k]));
+            }
             // the pieces it is made of: for every corner the number of its piece
             public int[] Pieces()
             {
@@ -54,6 +59,21 @@ namespace TerraMir.Tests
                 double z = e > 0 ? before : -behind; Assert.IsTrue(skin.Any(k => b.P[k * 3 + 1] < low && Math.Abs(b.P[k * 3] - x * s) < .03 && b.P[k * 3 + 2] * e > .06), type + ": a leg of its own"); var sole = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * s > 0 && b.P[k * 3 + 2] * e > 0).ToList(); Assert.AreEqual(4, sole.Select(k => of[k]).Distinct().Count(), type + ": two claws, each with its wall and its sole");
                 Assert.AreEqual(x, Math.Abs(sole.Average(k => b.P[k * 3])), .003, type); Assert.AreEqual(z, sole.Average(k => b.P[k * 3 + 2]), .008, type); foreach (int k in sole) Assert.Less(Math.Abs(b.P[k * 3 + 2] - z), .045, type);
             }
+        }
+
+        // Step U1154: those with paws: the finer skin of the feet goes on below low, that of the head above nape
+        [TestCase("cat", .046, .090)] [TestCase("dog", .112, .195)] [TestCase("stick_dog", .086, .140)] [TestCase("fox", .088, .125)] [TestCase("lsy_cub", .066, .100)]
+        public void CatsDogsAndFoxesStandOnFlatPaws(string type, double low, double nape)
+        {
+            var b = new Body(type); var of = b.Pieces(); int hide = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 2] < .02 && b.P[k * 3 + 1] > low).GroupBy(k => of[k]).OrderByDescending(g => g.Count()).First().Key; foreach (int k in b.Open(of, hide)) Assert.IsTrue(b.P[k * 3 + 1] < low || b.P[k * 3 + 2] > .005 && b.P[k * 3 + 1] > nape, type + ": a hole in the hide at " + b.P[k * 3] + " " + b.P[k * 3 + 1] + " " + b.P[k * 3 + 2]);
+            Assert.AreEqual(0, Enumerable.Range(0, b.Count).Min(k => b.P[k * 3 + 1]), 1e-6, type); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) { var sole = Enumerable.Range(0, b.Count).Where(k => b.P[k * 3 + 1] < 1e-6 && b.P[k * 3] * x > 0 && b.P[k * 3 + 2] * z > 0).ToList(); Assert.Greater(sole.Count, 6, type + ": it stands on a point"); Assert.Less(sole.Max(k => Math.Abs(b.P[k * 3])) - sole.Min(k => Math.Abs(b.P[k * 3])), .035, type); }
+        }
+
+        [Test]
+        public void APatchHasALineForItsEdge()
+        {
+            // black and white meet along an edge where two corners share a place, and no triangle is half black and half white
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape("cow", p, n, c, t); double Bright(int k) => c[k * 3] + c[k * 3 + 1] + c[k * 3 + 2]; int mixed = 0, all = 0; for (int k = 0; k < t.Count; k += 3) { if (p[t[k] * 3 + 1] < .19) continue; var b = Enumerable.Range(0, 3).Select(i => Bright(t[k + i])).ToList(); all++; if (b.Max() > 1.2 && b.Min() < .3) mixed++; } Assert.Greater(all, 2000); Assert.AreEqual(0, mixed);
         }
 
         [TestCase("rs_hrs_head", .075, -9)] [TestCase("own_stb_head", .075, -9)] [TestCase("der_head", .185, -9)] [TestCase("rs_elk_head", -9, .080)]

@@ -45,7 +45,7 @@ namespace TerraMir.Core
         {
             var barrel = Along(new[,] { { -.190, .272, .040, .034, .044 }, { -.165, .264, .066, .062, .074 }, { -.120, .255, .084, .074, .086 }, { -.060, .249, .098, .081, .095 }, { 0, .246, .103, .084, .099 }, { .060, .247, .097, .083, .094 }, { .110, .253, .080, .080, .090 }, { .150, .260, .060, .068, .078 }, { .176, .266, .042, .048, .056 } });
             var neck = Along(new[,] { { .110, .272, .048, .054, .070 }, { .150, .287, .044, .046, .066 }, { .186, .305, .037, .039, .054 }, { .214, .318, .032, .032, .044 } });
-            Sinew hook = new Sinew(.0460, .3060, -.1080, .0150, .0560, .2980, -.1180, .0130), pin = new Sinew(.0200, .3000, -.1760, .0200, .0260, .2840, -.1820, .0200), dewlap = new Sinew(0, .1950, .1500, .0140, 0, .2520, .2020, .0090), wither = new Sinew(0, .3080, .0500, .0170, 0, .3080, .1200, .0170), udder = new Sinew(0, .1640, -.1080, .0400, 0, .1620, -.0760, .0370);
+            Sinew hook = new Sinew(.0460, .3060, -.1080, .0150, .0560, .2980, -.1180, .0130), pin = new Sinew(.0160, .2920, -.1700, .0260, .0220, .2780, -.1740, .0260), dewlap = new Sinew(0, .1950, .1500, .0140, 0, .2520, .2020, .0090), wither = new Sinew(0, .3080, .0500, .0170, 0, .3080, .1200, .0170), udder = new Sinew(0, .1640, -.1080, .0400, 0, .1620, -.0760, .0370);
             var trunk = new Func<double, double, double, double>((x, y, z) => { double d = barrel(x, y, z); if (z < 0) return Melted(Melted(d, Math.Min(hook.Far(x, y, z), pin.Far(x, y, z)), .045), udder.Far(x, y, z), .018); return Melted(Melted(Melted(d, neck(x, y, z), .045), dewlap.Far(x, y, z), .040), wither.Far(x, y, z), .035); });
             var body = Fourfooted(trunk, Sinews(C2(.0420, .2740, -.1450, .0480), C2(.0540, .2350, -.1400, .0440)), CowHind(), Sinews(C2(.0420, .2780, .1080, .0380), C2(.0540, .2300, .1300, .0390)), CowFore(), .030, .006);
             var head = CowHead(1, 0, 0); return (x, y, z) => { double d = body(x, y, z); return z < .150 ? d : Melted(d, head(x, y, z), .024); };
@@ -59,16 +59,26 @@ namespace TerraMir.Core
                 x = Math.Abs(x) / size; y = (y - up - .300) / size + .300; z = (z - on - .250) / size + .250; double h = Melted(Melted(skull.Far(x, y, z), poll.Far(x, y, z), .018), face.Far(x, y, z), .015); h = Melted(h, Melted(jowl.Far(x, y, z), jaw.Far(x, y, z), .020), .022); h = Melted(h, muzzle.Far(x, y, z), .020); h = Melted(h, Math.Min(wing.Far(x, y, z), chin.Far(x, y, z)), .010); return Melted(h, brow.Far(x, y, z), .012) * size;
             };
         }
+        // how deep in one of these patches (at, how large) a place is, below 0 outside
+        static double Spotted(double[] p, double[][] patches)
+        {
+            double deep = -9; foreach (var q in patches) { double x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; deep = Math.Max(deep, q[3] * (1 + .13 * Math.Sin(p[2] * 95 + q[0] * 60) + .10 * Math.Sin(p[1] * 120 + q[2] * 70)) - Math.Sqrt(x * x + y * y + z * z)); }
+            return deep;
+        }
+        // the white blaze between the eyes, in the places of the cow's head
+        static double Blaze(double[] p) => Math.Min(.0150 + .010 * Ease(.325, .350, p[1]) - Math.Abs(p[0]), Math.Min(p[2] - .2080, p[1] - .318 + .555 * (p[2] - .21)));
         static void Cow(Sculpt m)
         {
             var field = CowField(); double[] sock = C(.76, .71, .63);
+            // black or not: her patches, the neck and the head, but for the blaze and the nose
+            double Black(double[] p) => Math.Min(Math.Max(Spotted(p, PATCH), p[2] + .30 * (p[1] - .290) - .162 + .005 * Math.Sin(p[1] * 80 + p[0] * 60)), Math.Min(-Blaze(p), .302 - (p[2] - .62 * (p[1] - .300))));
             double[] Coat(double[] p, double[] n)
             {
-                double z = p[2] + .30 * (p[1] - .290), black = Ease(.158, .166, z + .005 * Math.Sin(p[1] * 80 + p[0] * 60)); var c = Mix(p[1] < .155 && Math.Abs(p[0]) > .035 && Math.Abs(p[2]) > .09 ? Mix(sock, WHITE, Ease(.03, .12, p[1])) : Mix(Mix(WHITE, C(.74, .66, .56), Ease(.21, .155, p[1]) * Ease(.1, .8, -n[1])), BLACK, Patched(p, PATCH)), BLACK, black); if (black > 0) { double front = p[2] - .62 * (p[1] - .300), blaze = Ease(.0175, .0125, Math.Abs(p[0]) - .010 * Ease(.325, .350, p[1])) * Ease(.15, .45, n[1] + n[2]) * Ease(.205, .212, p[2]) * Ease(.270, .285, p[1]); c = Mix(Mix(c, WHITE, blaze), PINK, Ease(.298, .306, front)); }
-                double bag = Ease(.178, .162, p[1]) * Ease(.058, .048, Math.Sqrt(p[0] * p[0] + (p[2] + .092) * (p[2] + .092) * .62)); return p[2] < 0 ? Mix(c, PINK, bag) : c;
+                if (Black(p) > 0) return BLACK; if (p[1] < .155 && Math.Abs(p[0]) > .035 && Math.Abs(p[2]) > .09) return Mix(sock, WHITE, Ease(.03, .12, p[1])); if (p[2] > .16) return Mix(WHITE, PINK, Ease(.298, .306, p[2] - .62 * (p[1] - .300)));
+                var c = Mix(WHITE, C(.74, .66, .56), Ease(.21, .155, p[1]) * Ease(.1, .8, -n[1])); return p[2] < 0 ? Mix(c, PINK, Ease(.178, .162, p[1]) * Ease(.058, .048, Math.Sqrt(p[0] * p[0] + (p[2] + .092) * (p[2] + .092) * .62))) : c;
             }
-            const double KNEE = .150; Flesh(m, field, C(-.130, KNEE - .012, -.240), C(.130, .372, .192), .0172, Coat, (p, n) => Open(field, p, n, .045, .70)); Flesh(m, field, C(-.066, .175, .176), C(.066, .386, .362), .0105, Coat, (p, n) => Open(field, p, n, .022, .78));
-            Shanks(m, CowFore(), CowHind(), .0700, .1370, -.1230, KNEE + .004, .0270, .036, .0112, .006, y => Mix(sock, WHITE, Ease(.03, .12, y)), HOOF, 1.0); CowFace(m, field, 1, 0, 0, .0080, BLACK);
+            const double KNEE = .150; Flesh(m, field, C(-.130, KNEE - .012, -.240), C(.130, .372, .192), .0186, Coat, (p, n) => Open(field, p, n, .045, .70), Black); Flesh(m, field, C(-.066, .175, .176), C(.066, .386, .362), .0110, Coat, (p, n) => Open(field, p, n, .022, .78), Black);
+            Shanks(m, CowFore(), CowHind(), .0700, .1370, -.1230, KNEE + .004, .0270, .036, .0120, .006, y => Mix(sock, WHITE, Ease(.03, .12, y)), HOOF, 1.0); CowFace(m, field, 1, 0, 0, .0080, BLACK);
             foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.020 * s, .358, .206), C(.044 * s, .369, .207), C(.061 * s, .386, .213), C(.064 * s, .408, .219) }, new[] { .0100, .0090, .0066, .0018 }, C(.72, .64, .47), t => t > .75 ? .45 : 1, 8);
             Ears(m, C(.034, .345, .206), C(1, -.12, -.22), C(.1, -.25, 1), .058, .0165, BLACK, C(.42, .25, .20));
             for (int k = 0; k < 13; k++) { double x = (k % 5 - 2) * .0055; Lock(m, C(x, .366 + .003 * (k / 5), .206 + .004 * (k / 5)), Sculpt.Unit(C(x * 30 + (Sculpt.Dice(k, 71) - .5) * .8, .10, 1)), Sculpt.Unit(C(x * 10, 1, .45)), .030 + .012 * Sculpt.Dice(k, 72), .0075, WHITE, .92 + .16 * Sculpt.Dice(k, 73), .5, true); }
@@ -88,12 +98,12 @@ namespace TerraMir.Core
         static void Calf(Sculpt m)
         {
             var field = CalfField(); double[] sock = C(.80, .75, .67); double[] Down(double y) => Mix(sock, RUST, Ease(.105, .145, y));
+            double[] Cow(double[] p) => C(p[0] / CALF, (p[1] - CALFUP - .300) / CALF + .300, (p[2] - CALFON - .250) / CALF + .250); double White(double[] p) => Math.Max(Spotted(p, SPLASH), Blaze(Cow(p)));
             double[] Coat(double[] p, double[] n)
             {
-                if (p[1] < .150 && Math.Abs(p[0]) > .026 && Math.Abs(p[2]) > .062) return Down(p[1]); var c = Mix(RUST, WHITE, Math.Max(Patched(p, SPLASH), Ease(.182, .166, p[1] + .004 * Math.Sin(p[2] * 90)) * Ease(.2, .6, -n[1])));
-                double z = (p[2] - CALFON - .250) / CALF + .250, y = (p[1] - CALFUP - .300) / CALF + .300; if (z < .196) return c; double blaze = Ease(.0165, .0115, Math.Abs(p[0]) / CALF - .010 * Ease(.325, .350, y)) * Ease(.15, .45, n[1] + n[2]) * Ease(.205, .212, z) * Ease(.270, .285, y); return Mix(Mix(c, WHITE, blaze), PINK, Ease(.298, .306, z - .62 * (y - .300)));
+                if (p[1] < .150 && Math.Abs(p[0]) > .026 && Math.Abs(p[2]) > .062) return Down(p[1]); var q = Cow(p); var c = White(p) > 0 ? WHITE : Mix(RUST, WHITE, Ease(.182, .166, p[1] + .004 * Math.Sin(p[2] * 90)) * Ease(.2, .6, -n[1])); return q[2] < .196 ? c : Mix(c, PINK, Ease(.298, .306, q[2] - .62 * (q[1] - .300)));
             }
-            const double KNEE = .128; Flesh(m, field, C(-.088, KNEE - .010, -.170), C(.088, .310, .112), .0155, Coat, (p, n) => Open(field, p, n, .032, .70)); Flesh(m, field, C(-.056, .160, .100), C(.056, .350, .262), .0098, Coat, (p, n) => Open(field, p, n, .018, .78));
+            const double KNEE = .128; Flesh(m, field, C(-.088, KNEE - .010, -.170), C(.088, .310, .112), .0155, Coat, (p, n) => Open(field, p, n, .032, .70), White); Flesh(m, field, C(-.056, .160, .100), C(.056, .350, .262), .0098, Coat, (p, n) => Open(field, p, n, .018, .78), White);
             Shanks(m, CalfFore(), CalfHind(), .0500, .0955, -.0855, KNEE + .003, .0220, .028, .0092, .005, Down, HOOF, .80); CowFace(m, field, CALF, CALFUP, CALFON, .0088, C(.10, .035, .014)); Ears(m, C(.028, .318, .137), C(1, .05, -.18), C(.1, -.25, 1), .050, .0155, RUST, C(.52, .30, .22));
             for (int k = 0; k < 9; k++) { double x = (k % 5 - 2) * .0050; Lock(m, C(x, .330 + .003 * (k / 5), .136 + .004 * (k / 5)), Sculpt.Unit(C(x * 30 + (Sculpt.Dice(k, 77) - .5) * .8, .15, 1)), Sculpt.Unit(C(x * 10, 1, .45)), .024 + .010 * Sculpt.Dice(k, 78), .0065, RUST, .95 + .3 * Sculpt.Dice(k, 79), .5, true); }
         }
