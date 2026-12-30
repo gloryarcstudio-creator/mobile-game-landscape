@@ -49,12 +49,13 @@ namespace TerraMir.Core
         }
         static void MouflonBody(Sculpt m)
         {
-            var field = MouflonField(); double Saddle(double[] p) { double a = Math.Atan2(p[1] - .256, Math.Abs(p[0])), z = (p[2] + .036 + .010 * Math.Sin(a * 5)) / .036, w = (a - .42) / .52; return (1 - Math.Sqrt(z * z + w * w)) * .030; }
+            var field = MouflonField(); double Saddle(double[] p) { double a = Math.Atan2(p[1] - .256, Math.Abs(p[0])), z = (p[2] + .036 + .010 * Math.Sin(a * 5)) / .036, w = (a - .42) / .52; return (1 - Math.Sqrt(z * z + w * w)) * .030; }      // step U1179: hair and not a disc: pale in the middle, ragged and thin towards its rim
+            double Pale(double[] p) => Ease(-.004, .017, Saddle(p) + .0045 * Math.Sin(p[1] * 420 + 3 * Math.Sin(p[2] * 95)) * Math.Cos(p[2] * 60));
             double[] Leggy(double y) => Mix(MFLWHITE, Mix(MFLFUR, MFLDARK, .6), Ease(.108, .122, y)); double[] Coat(double[] p, double[] n)
             {
-                if (Saddle(p) > 0) return MFLWHITE; if (p[1] < .190 && Math.Abs(p[0]) > .014) return Mix(Leggy(p[1]), MFLFUR, Ease(.150, .195, p[1]) * .5); var c = Mix(MFLFUR, MFLDARK, .55 * Ease(.85, 1, n[1]) + .9 * Ease(.080, .125, p[2]) * Ease(.35, -.25, n[1])); return Mix(c, MFLWHITE, Math.Max(Ease(.72, .92, -n[1]) * Ease(.09, .04, p[2]), Ease(.55, .85, -n[2]) * Ease(-.150, -.165, p[2])));
+                if (p[1] < .190 && Math.Abs(p[0]) > .014) return Mix(Leggy(p[1]), MFLFUR, Ease(.150, .195, p[1]) * .5); var c = Mix(Mix(MFLFUR, MFLDARK, .55 * Ease(.85, 1, n[1]) + .9 * Ease(.080, .125, p[2]) * Ease(.35, -.25, n[1])), MFLSADDLE, .92 * Pale(p)); return Mix(c, MFLWHITE, Math.Max(Ease(.72, .92, -n[1]) * Ease(.09, .04, p[2]), Ease(.55, .85, -n[2]) * Ease(-.150, -.165, p[2])));
             }
-            const double KNEE = .140; Flesh(m, field, C(-.070, KNEE - .012, -.196), C(.070, .345, .198), .0125, Coat, (p, n) => Open(field, p, n, .030, .72), Saddle); Shanks(m, MflFore(), MflHind(), .0350, .1140, -.1070, KNEE + .002, .0190, .024, .0076, .004, Leggy, C(.030, .022, .018), .62);
+            const double KNEE = .140; Flesh(m, field, C(-.070, KNEE - .012, -.196), C(.070, .345, .198), .0125, Coat, (p, n) => Open(field, p, n, .030, .72)); Shanks(m, MflFore(), MflHind(), .0350, .1140, -.1070, KNEE + .002, .0190, .024, .0076, .004, Leggy, C(.030, .022, .018), .62);
             for (int k = 0; k < 46; k++) { double z = .070 + .085 * Sculpt.Dice(k, 803), w = -Math.PI / 2 + (Sculpt.Dice(k, 804) - .5) * 1.5; var p = Skin(field, C(0, .262, z), C(Math.Cos(w), Math.Sin(w), 0)); if (p[1] < .185) continue; Lock(m, C(p[0], p[1] + .002, p[2]), Sculpt.Unit(C(Math.Cos(w) * .3, -1, -.2)), Sculpt.Unit(C(Math.Cos(w), .1, .7 - 1.4 * Sculpt.Dice(k, 805))), .030, .0056, MFLDARK, .9 + .5 * Sculpt.Dice(k, 806), 0); }
             m.Stick(new[] { C(0, .292, -.160), C(0, .278, -.180), C(0, .262, -.178) }, new[] { .0095, .0085, .0040 }, MFLDARK, t => 1, 6);
         }

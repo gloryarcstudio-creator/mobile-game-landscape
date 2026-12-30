@@ -96,7 +96,7 @@ namespace TerraMir.Core
                     for (int b = j - 2; b <= j + 2; b++)
                         for (int a = i - 2; a <= i + 2; a++)
                             if (Cell(a, b, land.Heights[c])) o++;
-                    if (o < need) continue;
+                    if (o < need || land.ArtRevision >= 455 && !land.Around.Free(i + .5 + TerraMath.Wdx(i + .5, j + .5), j + .5 + TerraMath.Wdz(i + .5, j + .5), 1.8)) continue;      // step U1179: nor where others graze: the bustards stood in the midst of the mouflons
                     bool onScr = false;
                     if (project != null)
                     {

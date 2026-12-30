@@ -27,7 +27,7 @@ namespace TerraMir.Core
         }
 
         // ---- mouflons
-        static readonly double[] MFLFUR = { .285, .110, .042 }, MFLDARK = { .085, .036, .020 }, MFLWHITE = { .84, .79, .70 };
+        static readonly double[] MFLFUR = { .285, .110, .042 }, MFLDARK = { .085, .036, .020 }, MFLWHITE = { .84, .79, .70 }, MFLSADDLE = { .70, .60, .47 };
         // the ram's horns, back and round beside his cheeks, ring by ring
         static void MouflonHorns(Sculpt m) { foreach (int s in new[] { -1, 1 }) { var at = new List<double[]>(); var wide = new List<double>(); const int N = 30; for (int k = 0; k <= N; k++) { double t = (double)k / N, a = 1.05 - 5.0 * -t, r = .046 - .010 * t; at.Add(C((.0200 + .050 * Math.Pow(t, .8)) * s, .122 + Math.Sin(a) * r, .082 + Math.Cos(a) * r)); wide.Add((k == N ? .0020 : .0165 * (1 - .72 * t)) * (k % 2 == 0 ? 1.05 : .93)); } m.Stick(at, wide, C(.47, .345, .205), t => (.72 + .35 * t) * (((int)Math.Round(t * N)) % 2 == 0 ? 1.12 : .82), 9); } }
 

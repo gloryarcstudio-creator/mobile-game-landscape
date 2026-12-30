@@ -54,5 +54,13 @@ namespace TerraMir.Tests
             var ch = new Chameleon(land, lands) { Rand = () => .5, CamX = () => 22, CamZ = () => 114, CamDist = () => 14 }; if (!ch.Site()) Assert.Inconclusive("no wood here"); double x = ch.C[0], z = ch.C[1];
             ch.Room = (a, b) => TerraMath.JsHypot(a - x, b - z) > 1.5; Assert.IsTrue(ch.Site()); Assert.Greater(TerraMath.JsHypot(ch.C[0] - x, ch.C[1] - z), 1.5); Assert.IsTrue(ch.Good(ch.C[0], ch.C[1])); ch.Room = (a, b) => false; Assert.IsFalse(ch.Site()); Assert.IsNull(ch.C);
         }
+
+        // Step U1179: the whole crown of the leopard's acacia belongs to its leaves, which make way for the lens of a walk
+        [Test]
+        public void NothingGreenIsLeftWithoutTheLeaves()
+        {
+            var leaves = new Greenery(); Leafage.Listen(leaves); var s = Of("leo_tree"); Leafage.Refine(s.P, s.N, s.C, s.T, leaves); Assert.Greater(leaves.Tri.Count, 300, "its crown");
+            int green = 0; foreach (int k in s.T) if (s.P[k * 3 + 1] > .80 && s.C[k * 3 + 1] > s.C[k * 3]) green++; Assert.AreEqual(0, green, "its crown is of leaves alone"); Assert.Greater(s.Count, 100, "its trunk");
+        }
     }
 }

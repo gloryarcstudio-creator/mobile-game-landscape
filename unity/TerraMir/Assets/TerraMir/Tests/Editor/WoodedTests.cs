@@ -20,7 +20,7 @@ namespace TerraMir.Tests
             Assert.AreEqual(10, Types().Count); foreach (string type in Types())
             {
                 var g = Of(type, true).Twigs; int n = g.Pos.Count / 3; Assert.IsTrue(g.Any, type); Assert.Greater(g.Bark.At.Count, 60, type); Assert.AreEqual(n, g.Nor.Count / 3, type); Assert.AreEqual(n, g.Col.Count / 3, type);
-                CollectionAssert.AreEquivalent(Enumerable.Range(0, n), g.Bark.At.Concat(g.Card.At), type + ": every corner is of wood or of leaves"); Assert.IsFalse(g.Pos.Concat(g.Nor).Concat(g.Col).Concat(g.Bark.U).Concat(g.Bark.V).Any(x => double.IsNaN(x) || double.IsInfinity(x)), type);
+                CollectionAssert.AreEquivalent(Enumerable.Range(0, n), g.Bark.At.Concat(g.Card.At).Concat(g.Hearts), type + ": every corner is of wood, of leaves or of the heart under them"); Assert.IsFalse(g.Pos.Concat(g.Nor).Concat(g.Col).Concat(g.Bark.U).Concat(g.Bark.V).Any(x => double.IsNaN(x) || double.IsInfinity(x)), type);
                 Assert.IsTrue(g.Tri.All(k => k >= 0 && k < n), type); for (int k = 0; k < n; k++) Assert.AreEqual(1, Math.Sqrt(g.Nor[k * 3] * g.Nor[k * 3] + g.Nor[k * 3 + 1] * g.Nor[k * 3 + 1] + g.Nor[k * 3 + 2] * g.Nor[k * 3 + 2]), .02, type); Assert.IsTrue(g.Card.V.All(v => v > .49 && v <= 1), type);
             }
         }

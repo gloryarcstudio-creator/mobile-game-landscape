@@ -11,6 +11,7 @@ namespace TerraMir.Core
         public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>();
         public readonly Barks.Coat Card = new Barks.Coat();            // where in the picture each corner lies
         public readonly Barks.Coat Bark = new Barks.Coat();            // step U1118: the same for the corners of wood, on the picture of bark
+        public readonly List<int> Hearts = new List<int>();            // step U1179: and the corners of the dark hearts under the leaves, which wear no picture
         public bool Any => Tri.Count > 0;
         // every so many leaves of a crown make a twig; so many times as long as a leaf it is; how wide to each side, of its length; how far it stands out
         internal const int EVERY = 3; const double LONG = 2.35, WIDE = .46, OUT = .42, FLAT = .08, SHORT = .86, LIES = .09, CLEAR = .034;

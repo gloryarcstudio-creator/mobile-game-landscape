@@ -27,8 +27,8 @@ namespace TerraMir.Core
         // the flat crown of an acacia: wide low cushions of small leaves, the upper ones lighter
         static void Umbrella(Sculpt m, IEnumerable<(double x, double y, double z, double wide, double high)> pads, int seed)
         {
-            // step U1118: with sprigs the size of an acacia's, on a flat dark heart
-            if (Leafage.Twigs is Greenery g) { foreach (var (x, y, z, wide, high) in pads) { seed++; double deep = wide * (.86 + .2 * Sculpt.Dice(seed, 3)), k = .84 + .32 * Sculpt.Dice(seed, 7); Orb(m, C(x, y - high * .10, z), wide * .80, high * .55, deep * .80, t => Lit(THORNLEAF, .30 + .10 * t), 11, 6); g.Cushion(C(x, y, z), C(wide, high, deep), Math.Min(.085, .030 + wide * .24), seed, Lit(THORNLEAF, .62 * k), Lit(C(.215, .420, .065), k)); } return; }
+            // step U1118: with sprigs the size of an acacia's, on a flat dark heart, which belongs to the leaves (step U1179): right before the lens of a walk the sprigs went and a heap of dark cushions stayed
+            if (Leafage.Twigs is Greenery g) { var hearts = new Sculpt(g.Pos, g.Nor, g.Col, g.Tri); foreach (var (x, y, z, wide, high) in pads) { seed++; double deep = wide * (.86 + .2 * Sculpt.Dice(seed, 3)), k = .84 + .32 * Sculpt.Dice(seed, 7); int from = hearts.Count; Orb(hearts, C(x, y - high * .10, z), wide * .80, high * .55, deep * .80, t => Lit(THORNLEAF, .30 + .10 * t), 11, 6); for (int q = from; q < hearts.Count; q++) g.Hearts.Add(q); g.Cushion(C(x, y, z), C(wide, high, deep), Math.Min(.085, .030 + wide * .24), seed, Lit(THORNLEAF, .62 * k), Lit(C(.215, .420, .065), k)); } return; }
             foreach (var (x, y, z, wide, high) in pads) { seed++; Crowns.Clump(m, C(x, y, z), C(wide, high, wide * (.86 + .2 * Sculpt.Dice(seed, 3))), Lit(THORNLEAF, .84 + .32 * Sculpt.Dice(seed, 7)), seed); }
         }
 

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
+using UnityEngine;
 
 namespace TerraMir.Tests
 {
@@ -83,6 +84,15 @@ namespace TerraMir.Tests
         {
             var a = new Bystanders(); a.Tell(this, 5, 1, 5, 1, 0, .3, .2); a.Tell(null, 5.05, 1, 5, 1, 0, .3, .2); a.Next(); Assert.AreEqual(1, a.Count, "the animal's own likeness"); a.Tell(this, 5, 1, 5, 1, 0, .3, .2); a.Tell(null, 5.05, 1, 5, 1, 0, .3, .2, thing: true); a.Next(); Assert.AreEqual(2, a.Count, "the sawhorse beside it");
             Assert.IsTrue(Bystanders.Laid("rs_pl_horse")); Assert.IsFalse(Bystanders.Laid("cat")); foreach (var n in Bystanders.Things) Assert.IsFalse(Bystanders.Told(n), n);
+        }
+
+        // Step U1179: a flock of bustards does not settle where other animals graze already
+        [TestCase(455)] [TestCase(454)]
+        public void ANewFlockLooksForAnotherMeadow(int art)
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world").text); var land = LandShape.FromWorld(w); var lands = Lands.FromWorld(w, land); for (int k = 0; k < lands.Open.Length; k++) lands.Open[k] = true; land.ArtRevision = art;
+            var flock = new Bustards(land, lands); Assert.IsTrue(flock.Search(20.5, 92.5, null, 12, 378, false, 0, 0, out double x, out double z, out _)); Drawn(land, x, z, .2, .13); land.Around.Next();
+            Assert.IsTrue(flock.Search(20.5, 92.5, null, 12, 378, false, 0, 0, out double x2, out double z2, out _)); double far = TerraMath.JsHypot(x2 - x, z2 - z); if (art < 455) Assert.AreEqual(0, far, "as the page has it"); else Assert.Greater(far, 1.8);
         }
     }
 }
