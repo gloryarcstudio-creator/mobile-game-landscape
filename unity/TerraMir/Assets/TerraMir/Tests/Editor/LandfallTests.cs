@@ -92,6 +92,24 @@ namespace TerraMir.Tests
             var a = Newcomer(); var b = Newcomer(); while (boat.Trips == 0 && t < 40) Frame(); folk.People.Remove(a); Frame(); Assert.AreEqual(1, boat.Riders.Count); while (t < 100 && boat.Holds(b)) Frame(); Assert.Less(ToHall(b), 4);
         }
 
+        // step U1203: a new game: all five are aboard, nobody meets them, and they stand together before the hall
+        [Test]
+        public void TheFirstFiveComeInOneBoat()
+        {
+            var five = folk.People.ToList(); Assert.AreEqual(Landfall.CREW, five.Count); Assert.IsTrue(boat.Begin(7.5)); Assert.IsFalse(boat.Begin(7.5), "only once"); Assert.IsTrue(boat.First); Assert.AreEqual(5, boat.Riders.Count); Assert.LessOrEqual(boat.S, 7.5); Assert.AreEqual(1, boat.K); Assert.IsNull(boat.F);
+            foreach (var f in five) { Assert.IsFalse(f.Away); Assert.IsTrue(f.Set, "aboard at once"); Assert.Less(TerraMath.JsHypot(f.X - boat.Bx, f.Z - boat.Bz), 1); } for (int a = 0; a < 5; a++) for (int b = 0; b < a; b++) Assert.Greater(TerraMath.JsHypot(five[a].X - five[b].X, five[a].Z - five[b].Z), .14, "nobody sits on another");
+            int bags = 0; bool cheer = false; double together = 0; while (t < 90 && boat.First) { Frame(); bags = Math.Max(bags, boat.Case.N + boat.Carpet.N); if (boat.Gathered > together) together = boat.Gathered; if (boat.Gathered > .5) { foreach (var f in five) { var stance = Figure.Stance.Lie; var hands = Figure.Hands.Work; boat.Pose(f, ref stance, ref hands); cheer |= hands == Figure.Hands.Up; Assert.Less(ToHall(f), 5); } for (int a = 0; a < 5; a++) for (int b = 0; b < a; b++) Assert.AreNotEqual(folk.CellOf(five[a]), folk.CellOf(five[b]), "each at a place of its own"); } }
+            Assert.IsFalse(boat.First); Assert.AreEqual(5, bags); Assert.IsTrue(cheer); Assert.GreaterOrEqual(together, Landfall.CHEER - .1); Assert.IsEmpty(said, "the camera shows it, no message does"); while (t < 100 && five.Any(boat.Holds)) Frame(); foreach (var f in five) { Assert.IsFalse(boat.Holds(f)); Assert.IsFalse(f.Set); }
+            Newcomer(); while (boat.Trips == 1 && t < 130) Frame(); Assert.AreEqual(1, boat.Riders.Count(r => r.St == "aboard")); Assert.AreEqual(1, said.Count, "the next one is told of");
+        }
+
+        [Test]
+        public void WithoutAShoreAGameBeginsByTheHall()
+        {
+            boat.Afloat = (x, z) => true; var at = folk.People.Select(f => (f.X, f.Z)).ToList(); Assert.IsFalse(boat.Begin(7.5)); Assert.IsFalse(boat.First); CollectionAssert.AreEqual(at, folk.People.Select(f => (f.X, f.Z)).ToList()); Assert.IsFalse(folk.People.Any(boat.Holds));
+            boat.Afloat = null; for (int k = 0; k < 3; k++) Join(14.5, 14.5); Assert.IsFalse(boat.Begin(7.5), "a town of eight is no beginning");
+        }
+
         [TestCase("own_ferry_hull")] [TestCase("own_ferry_sail")] [TestCase("own_ferry_man")] [TestCase("own_suitcase")] [TestCase("own_carpetbag")]
         public void TheModelsAreWhole(string type)
         {

@@ -13,7 +13,7 @@ namespace TerraMir
         void HelloTurn()
         {
             if (helloAsked) return; helloAsked = true;
-            helloOpen = Greets && !View.Loaded && !View.IsArtPreview && Novice;
+            helloOpen = Greets && !View.Loaded && !View.IsArtPreview && Novice; if (helloOpen && View.Land.ArtRevision >= 455 && BeginLanding()) helloOpen = false;      // step U1203: first they come over the sea
         }
 
         // the campaign has begun and no house stands or is being built yet

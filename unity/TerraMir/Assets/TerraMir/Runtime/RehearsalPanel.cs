@@ -28,6 +28,11 @@ namespace TerraMir
         {
             Trial T(string name, Action act, int frames = 3, bool shot = true) => new Trial { Name = name, Frames = frames, Shot = shot, Do = () => { Shut(); Rig.Cut(); act(); } };
             yield return new Trial { Name = "start", Do = () => { }, Frames = 25, Shot = true };
+            if (landing > 0)      // step U1203
+            {
+                yield return new Trial { Name = "sails", Do = () => { }, Frames = 600, Blind = true, Until = () => landing == 0 || View.Landfall.Riders.Exists(r => r.St == "leap" || r.St == "ashore") }; yield return new Trial { Name = "landing", Do = () => { }, Frames = 4, Shot = true };
+                yield return new Trial { Name = "walks", Do = () => { }, Frames = 900, Blind = true, Until = () => landing == 0 || View.Landfall.Riders.Exists(r => r.St == "there" && r.T > .6) }; yield return new Trial { Name = "landing-hall", Do = () => { }, Frames = 4, Shot = true };
+            }
             yield return T("valley", () => Rig.Here(), 5);
             yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
@@ -120,6 +125,6 @@ namespace TerraMir
             if (!sown) { Debug.LogWarning("rehearsal: no room for a field"); return; } var m = field.On(field.L / 2.0, 1); Rig.tx = (float)m[0]; Rig.tz = (float)m[1]; Rig.dist = 9; Rig.Apply(); Debug.Log($"rehearsal: a field at {m[0]:0},{m[1]:0}");
         }
 
-        void Shut() { for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }
+        void Shut() { EndLanding(false); for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }
     }
 }

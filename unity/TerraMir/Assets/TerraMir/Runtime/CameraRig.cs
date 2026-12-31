@@ -103,6 +103,9 @@ namespace TerraMir
             var p = transform.position; double x = 0, z = 0, far = Walk == null ? 9 : View.Post(p.x, p.y, -p.z, out x, out z); float gone = (float)(1 - Evening.Sstep(.55, .92, far)); if (gone <= 0 && !posted) return;
             posted = gone > 0; Shader.SetGlobalVector(PostSight, new Vector4((float)x, -(float)z, FLAG, gone));
         }
+        // step U1203: a walk that begins with the game: it is there at once; and from a walk back to a view that was kept: x, z, distance, yaw
+        public void Sudden() { blend = 1; Apply(); }
+        public void WalkEnd(Vector4 to) { WalkEnd(); blendFor = 2.4f; arch = 1.5f; yaw = to.w; tx = to.x; tz = to.y; dist = to.z; Apply(); }
         public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; Above(); dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
         void Strolls()
         {

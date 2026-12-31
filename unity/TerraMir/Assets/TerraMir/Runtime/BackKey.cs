@@ -23,6 +23,7 @@ namespace TerraMir
         bool Back()
         {
             if (View.Photo) { if (snapOpen) DropPrint(); else SetPhoto(false); return true; }
+            if (landing > 0) { EndLanding(); return true; }      // step U1203
             if (Rig.Walk != null) { EndStroll(); return true; }      // step U875
             if (finaleOpen) { if (!finaleShown) return true; if (finaleWhole) finaleWhole = false; else if (finaleNaming) finaleNaming = false; else CloseFinale(); return true; }
             if (helloOpen) { helloOpen = false; return true; }
