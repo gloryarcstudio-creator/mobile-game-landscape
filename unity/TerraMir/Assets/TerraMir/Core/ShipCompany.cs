@@ -39,6 +39,22 @@ namespace TerraMir.Core
         static void TradeHelm(Sculpt m) => HelmDeck(m, .196, .172, .80, 3, C(.88, .86, .78), C(.30, .145, .050));
         static void VoyageHelm(Sculpt m) => HelmDeck(m, .238, .200, .74, 1, C(.10, .22, .50), C(.70, .66, .58));
 
+        // ---- step U1205: the explorers of a voyage, between its two masts, on the ship's own deck (y 0), z as on the ship: one looks at the shore through a spyglass, the other shows what is seen there
+        static void Outheld(Sculpt m, int side, double[] cloth, double lift, double inward) => Posed(m, C(FigureShape.ARM_X * side, FigureShape.ARM_Y, 0), C(0, 1, 0), C(-side * Math.Sin(inward), 0, Math.Cos(inward)), q => { var o = C(0, 0, 0); Limb(q, Sleeve(), cloth, o, lift, 0); Limb(q, Palm(), FAIRSKIN, o, lift, 0); });
+        static void VoyageLookout(Sculpt m)
+        {
+            double[] coat = C(.13, .34, .20), trunks = C(.20, .15, .10);
+            Sized(m, C(-.1050, 0, .2700), .74, .10, 0, q =>
+            {
+                Somebody(q, 1, FigureShape.BEARD, coat, trunks, C(.38, .17, .060), new Manner { NoArms = true, Apart = .10 }); TravelHat(q); Outheld(q, 1, coat, 2.12, .52); Outheld(q, -1, coat, 1.92, .66);
+                Posed(q, C(.0330, .3700, .0920), C(-.10, -.05, 1), C(0, 1, 0), t => Turn(t, new[,] { { 0, 0 }, { .0085, 0 }, { .0095, .0050 }, { .0072, .0110 }, { .0078, .0600 }, { .0078, .0600 }, { .0108, .0610 }, { .0108, .1150 }, { .0108, .1150 }, { .0140, .1160 }, { .0150, .1840 }, { .0168, .1860 }, { .0168, .1950 }, { .0140, .1960 }, { .0130, .1900 }, { 0, .1890 } }, 14, (k, w) => k < 3 || k > 12 ? DARKWOOD : k is > 5 and < 9 ? C(.42, .15, .055) : Lit(CLASP, 1 + .25 * Math.Cos(w))));
+            });
+        }
+        static void VoyageMate(Sculpt m)
+        {
+            double[] shirt = C(.72, .30, .060); Sized(m, C(.1080, 0, .3900), .74, -.12, 0, q => { Somebody(q, 1, 0, shirt, C(.10, .17, .30), C(.62, .36, .10), new Manner { NoArms = true, Apart = .08 }); Outheld(q, 1, shirt, 1.86, -.05); Outheld(q, -1, shirt, .32, -.25); });
+        }
+
         // ---- the goods before the mast, on the trade ship's deck (y 0), z as on the ship
         static void Crate(Sculpt m, double[] o, double hx, double hy, double hz, double turn, int seed, bool open) => Posed(m, o, C(0, 1, 0), C(Math.Sin(turn), 0, Math.Cos(turn)), q =>
         {

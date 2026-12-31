@@ -76,6 +76,26 @@ namespace TerraMir.Core
         public string TripLine() => Exploring ? LANDS[Bound].Name + " · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : "";
 
         public event Action<string, bool, float> Toast;  // message, bad, seconds
+        public Func<int, bool> Nears;                    // step U1205: a land is found: before it is told; true: the player is shown it and reads its name there
+        public bool Lies;                                // the ship stays off the shore while it is shown
+        public const double OFF = 1.95, GLIDES = 2.6;     // cells: how far from the last of its way the ship is shown, and how far it still comes while the player looks on
+        // where the ship lies, or lay, off that land, and how it is turned; false: no way there is known
+        public bool Offing(int k, out double x, out double z, out double rot)
+        {
+            x = z = rot = 0; if (k < 1 || k >= LANDS.Length) return false; var p = K == k && St != "none" ? Path : null; if (p != null && St == "back") { p = new List<int>(p); p.Reverse(); } if (p == null) { var b = Charter ? sites.Of70("pier") ?? Yard() : Yard() ?? sites.Of70("pier"); p = b == null ? null : Route(b, k); } if (p == null || p.Count == 0) return false;
+            course = p; Sails(OFF, out x, out z, out rot); return true;
+        }
+        List<int> course;
+        // so many cells before the end of that way, its corners rounded, turned as it goes on there
+        public void Sails(double back, out double x, out double z, out double rot)
+        {
+            (double x, double z) At(double s) { s = Math.Max(0, Math.Min(course.Count - 1, s)); int n = Math.Min(course.Count - 1, (int)s), a = course[course.Count - 1 - n], b = course[Math.Max(0, course.Count - 2 - n)]; double t = s - n; return (a % land.W + .5 + (b % land.W - a % land.W) * t, a / land.W + .5 + (b / land.W - a / land.W) * t); }
+            (double x, double z) Mean(double s) { double u = 0, v = 0; for (int k = -3; k <= 3; k++) { var q = At(s + k * .45); u += q.x / 7; v += q.z / 7; } return (u, v); }
+            var here = Mean(back); var on = Mean(back - .8); var was = Mean(back + .8); x = here.x; z = here.z; rot = course.Count < 2 ? 0 : Math.Atan2(on.x - was.x, on.z - was.z);
+        }
+        // the ship under way to that land has come to where it was shown; from there it sails home
+        public void Anchor(int k, double x, double z, double rot) { if (K != k || St != "out" && St != "land") return; X = x; Z = z; Rot = rot; anchored = true; if (St == "out") Pi = Path.Count; }
+        bool anchored;
         public Action<double, double> FlyTo;             // flyTo(L.cx, L.cz) in camera mode
 
         readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Stock stock; readonly Folk folk;
@@ -239,7 +259,7 @@ namespace TerraMir.Core
             if (St == "out" && Due > 0 && sites.NowSeconds() >= Due) { Due = 0; Found(K); }
             if (St == "land")
             {
-                if ((Wait -= dt) <= 0) { St = "back"; Path.Reverse(); Pi = 0; }
+                if (Lies) return; if ((Wait -= dt) <= 0) { St = "back"; Path.Reverse(); Pi = anchored ? Math.Min(3, Path.Count - 1) : 0; anchored = false; }
                 return;
             }
             if ((Wait -= dt) > 0) return;
@@ -274,8 +294,8 @@ namespace TerraMir.Core
             lands.Open[k] = true; land.ObjVersion++; sites.Version++;   // revealLand: the trees and the ruins there show
             for (int n = 0; n < 4; n++) Add(n, g[n]);
             folk?.StartFest(10);
-            folk?.ChronOnce("land" + k);
-            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! " + (sites.Campaign.Active ? "На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам." : "Проложите туда мост, чтобы жители могли там строить.") + " Корабль привёз: " + GiftText(g), false, 7f);
+            folk?.ChronOnce("land" + k); bool shown = Nears != null && Nears(k);
+            Toast?.Invoke((shown ? "" : "Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! ") + (sites.Campaign.Active ? "На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам." : "Проложите туда мост, чтобы жители могли там строить.") + " Корабль привёз: " + GiftText(g), false, 7f);
             FlyTo?.Invoke(L.Cx, L.Cz);
             if (k - 1 < Construction.NewRuins.Length)
             {

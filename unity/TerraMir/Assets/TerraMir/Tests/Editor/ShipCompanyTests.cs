@@ -12,7 +12,7 @@ namespace TerraMir.Tests
         static (List<double> pos, List<double> nor, List<double> col, List<int> tri) Of(string type) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, t)); return (p, n, c, t); }
         static (double lo, double hi) Along(List<double> p, int axis) { double lo = 9, hi = -9; for (int k = axis; k < p.Count; k += 3) { lo = Math.Min(lo, p[k]); hi = Math.Max(hi, p[k]); } return (lo, hi); }
 
-        [TestCase("shp_merchant", 9500)] [TestCase("shp_wave", 700)] [TestCase("shp_helm", 11000)] [TestCase("shp_helm2", 11000)] [TestCase("shp_goods", 9500)]
+        [TestCase("shp_merchant", 9500)] [TestCase("shp_wave", 700)] [TestCase("shp_helm", 11000)] [TestCase("shp_helm2", 11000)] [TestCase("shp_lookout", 9500)] [TestCase("shp_mate", 9500)] [TestCase("shp_goods", 9500)]
         public void EachIsWhole(string type, int most)
         {
             var (p, n, c, t) = Of(type); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(t.Count / 3, most, type); foreach (double v in p) Assert.IsFalse(double.IsNaN(v) || double.IsInfinity(v)); foreach (double v in c) Assert.IsTrue(v >= 0 && v <= 1, type); foreach (int k in t) Assert.IsTrue(k >= 0 && k < all);

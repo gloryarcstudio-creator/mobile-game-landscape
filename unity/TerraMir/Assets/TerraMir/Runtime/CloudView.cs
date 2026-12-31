@@ -36,7 +36,7 @@ namespace TerraMir
                     if (!q.bank && ((q.b > 3 && (q.s < 2.05f || q.ph < 3.6f)) || (q.b == 1 && (q.z > 9 || q.ph > 2.3f)) || (q.b == 2 && q.ph > 2.7f) || (q.b == 3 && q.z < 23) || (q.b == 0 && q.ph > .61f))) continue;
                     puffs.Add(q);
                 }
-            mats = new Matrix4x4[puffs.Count];
+            mats = new Matrix4x4[puffs.Count + BANK];
             var L = View.Lands;
             for (int k = 1; k <= 8; k++) landT[k] = L.LandOpen(k) ? 99 : 0;
             foundT = L.Found ? 99 : 0; foundCT = L.FoundC ? 99 : 0; foundDT = L.FoundD ? 99 : 0;
@@ -54,13 +54,19 @@ namespace TerraMir
             mat.mainTexture = tex; clear = View.Land.ArtRevision >= 455; if (clear) mat.SetFloat("_Light", .42f);   // step U733: whiter clouds
         }
 
+        // step U1205: the clouds over a land that has been found stay, or come again, until they are let go (0)
+        public static CloudView Now { get; private set; } int held; float parts = 99; Vector3 bank;      // parts: seconds since the bank before the ship began to part; bank: the ship's place and the way to the land
+        public void Hold(int k, double x = 0, double z = 0, double to = 0) { if (held > 0 && k == 0) parts = 0; held = k; if (k > 0) { landT[k] = 0; parts = 0; bank = new Vector3((float)x, (float)to, (float)z); } }
+        const int BANK = 33; const float APART = 3.4f;
+        void OnEnable() => Now = this;
+
         static float Smooth(float g) => g * g * (3 - 2 * g);
 
         void LateUpdate()
         {
             float dt = Mathf.Min(Time.deltaTime, .05f), t = Time.time;
             var L = View.Lands;
-            for (int k = 1; k <= 8; k++) if (L.LandOpen(k) && landT[k] < 10) landT[k] += dt;
+            for (int k = 1; k <= 8; k++) if (L.LandOpen(k) && landT[k] < 10 && k != held) landT[k] += dt;
             if (L.Found && foundT < 10) foundT += dt;
             if (L.FoundC && foundCT < 10) foundCT += dt;
             if (L.FoundD && foundDT < 10) foundDT += dt;
@@ -95,6 +101,13 @@ namespace TerraMir
                 }
                 else if (clear) melt = .78f * (1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - CLOSE) / (NEAR - CLOSE)));   // step U934: right before the lens such a cloud filled the whole picture; there it is a thin haze
                 mats[n++] = Matrix4x4.TRS(at, rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile + melt * .4f));
+            }
+            // step U1205: a bank of cloud lies before the shore of the land that is found and parts to both sides, the middle first
+            if (held > 0) parts = 0; else if (parts < APART) parts += dt;
+            if (parts < APART) for (int k = 0; k < BANK; k++)
+            {
+                int row = 2 - k / 11; float ph = (float)Sculpt.Dice(k, 1205) * 6.28f, side = (k % 11 - 5 + (row == 1 ? .5f : 0)) * 1.75f, e = Smooth(Mathf.Clamp01((parts - Mathf.Abs(side) * .12f) / 2.2f)), s = (1.55f + .35f * row) * (1 - e); if (s < .02f) continue;
+                float on = 2.6f + 1.9f * row + .36f * Mathf.Min(0, side), sin = Mathf.Sin(bank.y), cos = Mathf.Cos(bank.y); side += (side < 0 ? -1 : 1) * e * 4.5f + Mathf.Sin(t * .3f + ph) * .12f - 2.6f; mats[n++] = Matrix4x4.TRS(LandView.ToWorld(bank.x + sin * on + cos * side, 1.10f + 1.15f * row + .22f * Mathf.Sin(ph), bank.z + cos * on - sin * side), rot, new Vector3(s * 2.5f, s * 1.64f, 1 + k % 4));
             }
             for (int a = 0; a < n; a += batch.Length)
             {

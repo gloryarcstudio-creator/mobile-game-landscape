@@ -65,6 +65,12 @@ namespace TerraMir
                 int shift = 0; foreach (var (name, p, frames) in new[] { ("site-posts", .17, 90), ("site-walls", .55, 150), ("site-roof", .9, 90) }) yield return T(name, () => { Hire(site, builder, p); if (shift++ == 0) Debug.Log("rehearsal: " + site.T + " at " + site.I + "," + site.J); Rig.FlyTo(site.I + 1, site.J + 1, 7); }, frames);
                 Shut(); site.Done = true; site.Prog = 1; site.Nb = 0; builder.JobKind = null; builder.JobB = null; builder.State = "idle"; View.Sites.Version++;
             }
+            int shore = 0; for (int k = 1; k < Voyage.LANDS.Length && shore == 0; k++) if (View.Lands.LandOpen(k) && View.Voyage.Offing(k, out _, out _, out _)) shore = k;      // step U1205
+            if (shore > 0 && View.Land.ArtRevision >= 455)
+            {
+                yield return new Trial { Name = "ship", Do = () => { Shut(); Rig.Cut(); ShowShore(shore, true); }, Frames = 400, Blind = true, Until = () => shoreK == 0 || shoreAt == 1 && Time.unscaledTime - shoreFrom > INTO + PARTS }; yield return new Trial { Name = "shore-clouds", Do = () => { }, Frames = 3, Shot = true };
+                yield return new Trial { Name = "parting", Do = () => { }, Frames = 400, Blind = true, Until = () => shoreK == 0 || Time.unscaledTime - shoreFrom > INTO + 4 }; yield return new Trial { Name = "shore", Do = () => { }, Frames = 3, Shot = true };
+            }
             if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
             {
                 int Near(Folk.Person f) { int n = 0; foreach (var g in View.Folk.People) if ((g.X - f.X) * (g.X - f.X) + (g.Z - f.Z) * (g.Z - f.Z) < 6) n++; return n; }

@@ -14,7 +14,8 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh ship, trade, mark, merchant, wave, helm, helmAway, goods;
+        public static Vector3? Stage;      // step U1205: while a new land is shown the ship lies there: x, its turn, z
+        Mesh ship, trade, mark, merchant, wave, helm, helmAway, goods, lookout, mate;
         Material mat; DecorView decor; double look = double.NaN;
 
         void Start()
@@ -31,7 +32,7 @@ namespace TerraMir
             }
             if (ship == null) { Debug.LogError("TerraMir: shipmesh.bytes lacks the ship"); enabled = false; return; }
             mat = new Material(smooth);
-            if (View.Land.ArtRevision >= 455) { merchant = BuildingView.Later("shp_merchant", gamma); wave = BuildingView.Later("shp_wave", gamma); helm = BuildingView.Later("shp_helm", gamma); helmAway = BuildingView.Later("shp_helm2", gamma); goods = BuildingView.Later("shp_goods", gamma); }
+            if (View.Land.ArtRevision >= 455) { merchant = BuildingView.Later("shp_merchant", gamma); wave = BuildingView.Later("shp_wave", gamma); helm = BuildingView.Later("shp_helm", gamma); helmAway = BuildingView.Later("shp_helm2", gamma); lookout = BuildingView.Later("shp_lookout", gamma); mate = BuildingView.Later("shp_mate", gamma); goods = BuildingView.Later("shp_goods", gamma); }
         }
 
         void LateUpdate()
@@ -42,15 +43,15 @@ namespace TerraMir
             if (v != null)
             {
                 v.Update(dt);
-                if (v.St != "none")
+                if (v.St != "none" || Stage != null)
                 {
                     // rotation.set(roll, rot, pitch) in three.js's XYZ order, mirrored in z
                     var q = Quaternion.AngleAxis(-(float)(Voyage.Roll(t) * Mathf.Rad2Deg), Vector3.right)
-                          * Quaternion.AngleAxis(-(float)(v.Rot * Mathf.Rad2Deg), Vector3.up)
+                          * Quaternion.AngleAxis(-(float)((Stage != null ? Stage.Value.y : v.Rot) * Mathf.Rad2Deg), Vector3.up)
                           * Quaternion.AngleAxis((float)(Voyage.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
-                    var m = Matrix4x4.TRS(LandView.ToWorld(v.X, Voyage.Bob(t), v.Z), q, Vector3.one * (float)Voyage.SCALE);
+                    var m = Matrix4x4.TRS(LandView.ToWorld(Stage != null ? Stage.Value.x : v.X, Voyage.Bob(t), Stage != null ? Stage.Value.z : v.Z), q, Vector3.one * (float)Voyage.SCALE);
                     Draws.One(ship, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    if (helmAway != null) Aboard(helmAway, m, Vessels.Roof("ship"), 0, 1);
+                    if (helmAway != null) { Aboard(helmAway, m, Vessels.Roof("ship"), 0, 1); foreach (var who in new[] { lookout, mate }) if (who != null && v.St != "back") Aboard(who, m, new[] { 0, Vessels.Deck("ship"), 0 }, 0, 1); }
                 }
             }
 

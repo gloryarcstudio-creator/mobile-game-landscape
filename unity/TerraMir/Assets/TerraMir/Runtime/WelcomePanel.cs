@@ -23,7 +23,7 @@ namespace TerraMir
         bool Reading => View.Land.ArtRevision >= 455 && (View.Photo || campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen || howOpen || moveOpen || dressOpen || petOpen);
         void SayHeld()
         {
-            if (!news.Any || welcomeOpen || stageOpen || helloOpen || remindOpen || Reading) return; if (Time.unscaledTime < toastUntil && (toastTells || !news.OwnWaits || Time.unscaledTime < toastFrom + News.LEAST)) return;
+            if (!news.Any || welcomeOpen || stageOpen || helloOpen || remindOpen || Shown || Reading) return; if (Time.unscaledTime < toastUntil && (toastTells || !news.OwnWaits || Time.unscaledTime < toastFrom + News.LEAST)) return;
             if (news.Next(Time.unscaledTime, out var item)) Say(item);
         }
 
@@ -42,7 +42,7 @@ namespace TerraMir
                 GUI.enabled = was && town.AdsLeft > 0; if (GUI.Button(new Rect(half + 6 * u, y, half, 38 * u), "×2 за рекламу · +" + 2 * coins, btn)) { int got = campaign.CollectAllDoubled(); if (got > 0) { View.SaveNow(); Toast("Выручка удвоена: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); } }
                 GUI.enabled = was; y += 48 * u;
             }
-            if (a.Land > 0 && Row(AnyPicture("boat"), Voyage.LANDS[a.Land].Name, "берег разведан", "Показать", false)) { welcomeOpen = false; Rig.FlyTo((float)Voyage.LANDS[a.Land].Cx, (float)Voyage.LANDS[a.Land].Cz, 34); }
+            if (a.Land > 0 && Row(AnyPicture("boat"), Voyage.LANDS[a.Land].Name, "берег разведан", "Показать", false)) { welcomeOpen = false; if (!ShowShore(a.Land)) Rig.FlyTo((float)Voyage.LANDS[a.Land].Cx, (float)Voyage.LANDS[a.Land].Cz, 34); }
             foreach (int p in a.Places) if (Row(OldPicture(p), Mysteries.LIST[p].Name, "место восстановлено, там ждёт подарок", "Показать", false)) { welcomeOpen = false; ToPlace(p); }
             foreach (int p in a.Boats) if (Row(AnyPicture(Neighbours.LIST[p].Pic), Neighbours.LIST[p].Name, "лодка вернулась с ответом", "Прочесть", false)) { welcomeOpen = false; OpenLetters(); }      // step U896
             for (int k = 0; k < shown; k++) { var b = a.Built[k]; if (Row(AnyPicture(b.T), Construction.DisplayName(b), b.Lvl >= 2 ? "улучшено" : "достроено", "Показать", false)) See(b); }

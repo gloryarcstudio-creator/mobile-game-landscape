@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1204";
+        public const string Cycle = "U1205";
 
         public LandView View;
         public CameraRig Rig;
@@ -439,7 +439,7 @@ namespace TerraMir
             }
             View.Anthills.Toast += (msg, secs) => Scene(msg, secs);   // step U442: the anthills
             OldPlaces();   // step U841
-            View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
+            View.Voyage.Nears = k => ShowShore(k); View.Voyage.FlyTo = (x, z) => { if (shoreK > 0) return; if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (View.Land.ArtRevision >= 455 || Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
@@ -494,7 +494,7 @@ namespace TerraMir
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
             var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Seconds = seconds, At = Time.unscaledTime };
-            if (stageOpen || helloOpen || remindOpen || landing > 0) { news.Add(item); return; }   // step U713
+            if (stageOpen || helloOpen || remindOpen || Shown) { news.Add(item); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             if (!pressing && !bad && Still) { if (!scene) news.Add(item); return; }   // step U922
             if (!pressing && (Later || scene && news.OwnWaits)) { news.Add(item); return; }   // step U718
@@ -949,7 +949,7 @@ namespace TerraMir
         {
             LaterToasts(); SayHeld(); finds?.Update(); DressPicture();
             FullTillWatch();
-            HelloTurn(); LandingTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); LandingTurn(); ShoreTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
@@ -1048,6 +1048,7 @@ namespace TerraMir
             if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
             if (View.Photo) { if (normal && moved < 9) { if (snapHid) SnapBar(true); else if (!snapBar) SetPhoto(false); } return; }   // step U646
             if (landing > 0) { if (normal && moved < 9) EndLanding(); return; }      // step U1203
+            if (shoreK > 0) { if (normal && moved < 9) SkipShore(); return; }      // step U1205
             if (Rig.Walk != null) { if (normal && moved < 9) TapStroll(pos); return; }      // steps U875, U877
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
@@ -1307,6 +1308,7 @@ namespace TerraMir
 
             if (View.Photo) { snapRoom = 0; if (snapBar) DrawSnap(u, left, right, top, bottom); if (snapRoom > 0) DrawToast(u, left, right, top, Sheet.Beside, snapRoom); else DrawToast(u, left, right, top); Finish(); return; }   // step U646; step U842
             if (landing > 0) { DrawLanding(u, left, right, top, bottom); Finish(); return; }   // step U1203
+            if (shoreK > 0) { DrawShore(u, left, right, top, bottom); Finish(); return; }   // step U1205
             if (Rig.Walk != null) { DrawStroll(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U875
             if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);

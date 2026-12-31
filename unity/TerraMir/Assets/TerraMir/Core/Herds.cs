@@ -186,7 +186,7 @@ namespace TerraMir.Core
             // step U977 (Core/Titbits)
             ["kkr_nut"] = Coconut, ["kkr_half"] = OpenCoconut, ["klo_fig"] = RipeFig, ["rs_ml_mole"] = MoleOut, ["rs_ls_chick"] = SwallowChick, ["pka_hay"] = PikaHay, ["rs_zbk_body"] = GooseBody, ["rs_zbk_neck"] = GanderNeck, ["rs_zbk_head"] = GanderHead, ["wf_body"] = WolfBody, ["wf_head"] = WolfHead,
             // step U882 (Core/ShipCompany)
-            ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_goods"] = ShipGoods,
+            ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_lookout"] = VoyageLookout, ["shp_mate"] = VoyageMate, ["shp_goods"] = ShipGoods,
         };
         public static IEnumerable<string> Names => MADE.Keys;      // step U1099
         public static bool Is(string type) => MADE.ContainsKey(type) || Airborne(type);
