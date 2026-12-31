@@ -1,0 +1,80 @@
+// Step U1187: a look into a house. The roof is taken off, the walls towards the camera are cut low (Shaders/Cutaway), and inside is a room with its stove, table and bed, and whoever is at home. This is what the
+// room has to know of the house round it: where the walls stand, how high the floor lies, where the windows are; all measured on the model, in the house's own frame: u to its right, w to its front.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static partial class Rooms
+    {
+        public sealed class Plan
+        {
+            public double U0, U1, W0, W1;                     // the outer faces of the walls
+            public double Floor, Turn; public string Model;
+            public readonly List<double[]> Windows = new List<double[]>();      // which wall (0: right, 1: left, 2: front, 3: back), how far along it, how high its middle over the floor, half its width and height
+            public double Wide => U1 - U0; public double Deep => W1 - W0;
+
+            // the room inside, in its own frame: the middle of its floor, half its width and depth, on which side the stove stands (1: right, -1: left), where the door is; Holes: the windows of each wall: from, to, low, high
+            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
+            // how high a wall stays when it stands before the camera: under the sills of its windows
+            public double Low(int side) { double low = .135; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
+            public readonly List<double[]>[] Holes = { new List<double[]>(), new List<double[]>(), new List<double[]>(), new List<double[]>() };
+        }
+        // how high the walls are within, how thick, half the stove's width
+        public const double TALL = .64, THICK = .042, STOVE = .155, SMALL = .36;
+        static readonly double[][] LIMES = { new[] { .800, .735, .600 }, new[] { .690, .770, .740 }, new[] { .830, .640, .400 }, new[] { .800, .620, .560 } };
+
+        public static Action<string> Hits;      // for the stand
+        static readonly double[] ALONG = { -.36, -.27, -.18, -.09, 0, .09, .18, .27, .36 }, LEVELS = { .50, .56, .62 };
+
+        // walls: the model's triangles round its origin (OwnHouse.Walls)
+        public static Plan Measure(OwnHouse h, string model)
+        {
+            var p = new Plan { Turn = h.Turn, Model = model }; double Wall(int side)      // from without towards the middle: most of the rays end on the wall, some on a post, a shutter or a lamp
+            {
+                var far = new List<double>(); double nu = side == 0 ? 1 : side == 1 ? -1 : 0, nw = side == 2 ? 1 : side == 3 ? -1 : 0; var n = h.At(nu, nw);
+                foreach (double y in LEVELS) foreach (double a in ALONG) { var o = h.At(nu * 1.9 + (nu == 0 ? a : 0), nw * 1.9 + (nw == 0 ? a : 0)); double d = SwallowNest.Ray(h.Walls, o[0], y, o[1], -n[0], 0, -n[1], 1.8); if (d >= 0) far.Add(1.9 - d); }
+                if (Hits != null) { far.Sort(); Hits(side + ": " + string.Join(" ", far.ConvertAll(q => q.ToString("0.000")))); }
+                if (far.Count == 0) return .6; far.Sort(); double best = far[far.Count / 2]; int most = 0; foreach (double at in far) { int c = 0; foreach (double q in far) if (Math.Abs(q - at) < .012) c++; if (c > most) { most = c; best = at; } } return best;
+            }
+            p.U1 = Wall(0); p.U0 = -Wall(1); p.W1 = Wall(2); p.W0 = -Wall(3); double deck = 0; for (double w = p.W1 + .06; w < p.W1 + .22; w += .04) { var q = h.At(0, w); deck = Math.Max(deck, h.Floor(q[0], q[1])); } p.Floor = Math.Max(.05, deck);
+            foreach (var g in h.Panes)
+            {
+                double c = Math.Cos(p.Turn), s = Math.Sin(p.Turn), u = g[0] * c - g[2] * s, w = g[0] * s + g[2] * c, nu = g[3] * c - g[4] * s, nw = g[3] * s + g[4] * c; int side = Math.Abs(nu) > Math.Abs(nw) ? nu > 0 ? 0 : 1 : nw > 0 ? 2 : 3; p.Windows.Add(new[] { side, side < 2 ? w : u, g[1] - p.Floor, g[5], g[6] });
+            }
+            Lay(p); return p;
+        }
+
+        // what stands before the house and is higher than so much over the floor, the posts of its porch: for each triangle whether it belongs to such a piece. xyz: the corners in the model's own space
+        public static bool[] Posts(float[] xyz, int[] tri, Plan p, double high)
+        {
+            int n = xyz.Length / 3; var root = new int[n]; var seen = new Dictionary<(int, int, int), int>(); for (int k = 0; k < n; k++) { root[k] = k; var key = ((int)Math.Round(xyz[k * 3] * 2000), (int)Math.Round(xyz[k * 3 + 1] * 2000), (int)Math.Round(xyz[k * 3 + 2] * 2000)); if (seen.TryGetValue(key, out int same)) root[k] = same; else seen[key] = k; }
+            int Root(int k) { while (root[k] != k) k = root[k] = root[root[k]]; return k; } for (int t = 0; t + 2 < tri.Length; t += 3) { int a = Root(tri[t]), b = Root(tri[t + 1]), c = Root(tri[t + 2]); root[b] = a; root[Root(c)] = a; }
+            var top = new double[n]; var near = new bool[n]; for (int k = 0; k < n; k++) top[k] = -1e9; double cs = Math.Cos(p.Turn), sn = Math.Sin(p.Turn);
+            for (int k = 0; k < n; k++) { int r = Root(k); double x = xyz[k * 3], z = xyz[k * 3 + 2], u = x * cs - z * sn, w = x * sn + z * cs; top[r] = Math.Max(top[r], xyz[k * 3 + 1] - p.Floor); if (u > p.U0 - .06 && u < p.U1 + .06 && w > p.W0 - .06 && w < p.W1 + .06) near[r] = true; }
+            var post = new bool[tri.Length / 3]; for (int t = 0; t < post.Length; t++) { int r = Root(tri[t * 3]); post[t] = !near[r] && top[r] > high; } return post;
+        }
+
+        // the measures of a house of the island as they were found, for the tests and for the viewer of models
+        public static Plan Sample(string model)
+        {
+            var p = new Plan { Model = model, Turn = Flues.Turn(model), Floor = .085, U0 = -.603, U1 = .564, W0 = -.574, W1 = .367 }; if (model.Contains("palm")) { p.U0 = -.472; p.U1 = .472; p.W0 = -.424; p.W1 = .204; p.Floor = .190; } else if (model.Contains("snow")) { p.U0 = -.536; p.U1 = .536; p.W0 = -.658; p.W1 = .398; p.Floor = .110; }
+            foreach (var w in model.Contains("palm") ? new double[0][] : new[] { new[] { 2, -.31, .39, .10, .12 }, new[] { 1, -.24, .35, .11, .12 }, new[] { 0, -.24, .35, .11, .12 }, new[] { 3, .23, .35, .11, .12 }, new[] { 3, -.28, .35, .11, .12 } }) p.Windows.Add(w); Lay(p); return p;
+        }
+
+        // the room within the walls
+        static void Lay(Plan p)
+        {
+            p.Cu = (p.U0 + p.U1) / 2; p.Cw = (p.W0 + p.W1) / 2; p.A = p.Wide / 2 - THICK; p.B = p.Deep / 2 - THICK; p.Small = p.B < SMALL; p.Seed = 0; foreach (char c in p.Model) p.Seed = (p.Seed * 31 + c) % 9973; p.Logs = p.Model.Contains("forest") || p.Model.Contains("snow"); p.Lime = LIMES[p.Seed % LIMES.Length];
+            var flue = Flues.Top(p.Model); if (flue != null) p.X = flue[0] * Math.Cos(p.Turn) - flue[2] * Math.Sin(p.Turn) < 0 ? -1 : 1;
+            foreach (var w in p.Windows)
+            {
+                int side = (int)w[0]; double half = side < 2 ? p.B : p.A, s = w[1] - (side < 2 ? p.Cw : p.Cu); var h = new[] { s - w[3], s + w[3], w[2] - w[4], w[2] + w[4] }; if (h[3] > TALL - .05 || h[2] < .15 || h[0] < -half + .05 || h[1] > half - .05) continue;
+                if (side == 3 && (p.X > 0 ? h[1] > p.A - 2 * STOVE - .03 : h[0] < -p.A + 2 * STOVE + .03) || side == (p.X > 0 ? 0 : 1) && h[0] < -p.B + 2 * STOVE + .01) continue;      // the stove stands before that one
+                p.Holes[side].Add(h);
+            }
+            foreach (var L in p.Holes) L.Sort((a, b) => a[0].CompareTo(b[0]));
+            for (double d = 0; d < p.A && double.IsNaN(p.Door); d += .02) foreach (int e in new[] { 1, -1 }) { double at = .10 + d * e; if (Math.Abs(at) < p.A - .13 && !p.Holes[2].Exists(h => at + .15 > h[0] && at - .15 < h[1])) { p.Door = at; break; } }
+        }
+    }
+}

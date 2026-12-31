@@ -1,6 +1,6 @@
 Shader "TerraMir/Village"
 {
-    Properties { _MainTex ("Painted surfaces", 2D) = "white" {} }
+    Properties { _MainTex ("Painted surfaces", 2D) = "white" {} _CutAt ("A look into the house", Vector) = (0,0,0,0) }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -12,6 +12,7 @@ Shader "TerraMir/Village"
         #include "Beside.cginc"
         #include "Snowcap.cginc"
         #include "Grit.cginc"
+        #include "Cutaway.cginc"
         sampler2D _MainTex;
         // The lit windows (step U679). HeadlandArt gives the panes of glass the vertex alpha 0; _Lamps is the evening, 0..1. Each building has
         // its own moment to put the light on and its own warmth; one that is still going up (scaled down in y) stays dark.
@@ -29,9 +30,10 @@ Shader "TerraMir/Village"
         void surf(Input i, inout SurfaceOutput o)
         {
             #ifndef UNITY_PASS_SHADOWCASTER
-            if (_LeafSight.w > 0) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
+            if (_LeafSight.w > 0 && _CutAt.w < .5) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
             if (_PostSight.w > 0) clip(Gone(i.worldPos, i.worldNormal.y));
             #endif
+            if (_CutAt.w > 0) clip(Cutaway(i.worldPos));      // step U1187
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb * Fibres(i.grain, i.own.w);
             o.Albedo = Grit(o.Albedo, i.worldPos, step(i.own.w, -.5));      // step U1142
             o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.own.z);

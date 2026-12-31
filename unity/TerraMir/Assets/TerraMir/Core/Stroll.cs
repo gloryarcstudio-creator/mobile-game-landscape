@@ -103,7 +103,7 @@ namespace TerraMir.Core
         // step U974: from high above neither the way ahead is seen nor the sky, only roofs: that is worth more trouble than to look over a hedge
         // step U1017: a tree's trunk or a table on the way round was still enough for it: the camera goes a little nearer to them instead
         const double STEEP = .45, LOFTY = 4; static double High(double up) => 1.4 * Math.Abs(up) + LOFTY * Math.Max(0, up - STEEP);
-        double Cost(double yaw, double pitch) { double miss = Math.Max(0, wantDist - Way(yaw, pitch)) / wantDist; return 2 * miss + (miss > .6 ? 1 : 0); }
+        double Cost(double yaw, double pitch) { double miss = Math.Max(0, wantDist - Way(yaw, pitch)) / wantDist; return (Down ? 6 : 2) * miss + (miss > .6 ? 1 : 0); }
 
         // more than the head should be seen, not only over a ridge or a flower bed; and the eye itself is not among the grass
         double Veiled(double yaw, double pitch)
@@ -120,11 +120,12 @@ namespace TerraMir.Core
         double Shut(double x, double y, double z, double fx, double fz, double beside)
         {
             double l = Math.Sqrt(fx * fx + fz * fz), sum = 0; if (l < 1e-6) return 0; fx /= l; fz /= l;
-            foreach (double a in LOOKS) { double s = Math.Sin(a), c = Math.Cos(a); sum += 1 - Open(x, y, z, fx * c + fz * s, 0, fz * c - fx * s, beside) / beside; }
+            double steep = Down ? .5 : 0, cp = Math.Cos(steep), sp = Math.Sin(steep); foreach (double a in LOOKS) { double s = Math.Sin(a), c = Math.Cos(a); sum += 1 - Open(x, y, z, (fx * c + fz * s) * cp, -sp, (fz * c - fx * s) * cp, beside) / beside; }
             return SHUT * sum / LOOKS.Length;
         }
 
         // where to go: as near to the wanted side and as low as there is room for; where it stands already is a little better than anywhere else, so that it does not waver
+        public bool Down;      // step U1187: it looks down into a room without its roof: what stands before the lens is looked for that way
         void Look(double yaw, bool around)
         {
             double least = 1e9, wasYaw = goalYaw;

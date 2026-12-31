@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way, Peek }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -24,7 +24,7 @@ namespace TerraMir.Core
         public void Reword(Do what, string text) { for (int k = 0; k < Acts.Count; k++) if (Acts[k].What == what) { var a = Acts[k]; a.Text = a.Word = text; a.First = true; Acts[k] = a; } }
 
         // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
-        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null)      // kids: all the children of the valley
+        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null, bool look = false)      // kids: all the children of the valley; look: the house can be looked into (step U1187)
         {
             var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
             // step U858: a place no builder can walk to says so, and its first button takes up the bridge
@@ -57,7 +57,7 @@ namespace TerraMir.Core
             {
                 town.Settle(); c.Who.AddRange(town.HomeFolk(b)); if (kids != null) foreach (var h in kids) if (h.B == b && h.Ok) c.Children.Add(h); int all = 2 * b.Lvl, left = Math.Max(0, all - c.Who.Count);
                 c.Line = c.Who.Count == 0 ? "Пока никто не живёт" : left == 0 ? "Все места заняты: " + all : "Занято мест: " + c.Who.Count + " из " + all;
-                c.Note = left == 0 ? "" : "Новосёл стоит " + town.FolkPrice() + " еды";
+                c.Note = left == 0 ? "" : "Новосёл стоит " + town.FolkPrice() + " еды"; if (look) c.Add(Do.Peek, "Заглянуть", true);
             }
             else if (b.T == "hall")
             {

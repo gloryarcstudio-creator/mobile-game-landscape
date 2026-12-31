@@ -398,7 +398,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Draws.One(b.Done ? Snowed(b, Coat(b, mesh)) : Coat(b, mesh), Matrix4x4.TRS(at, way, scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(b.Done ? Look(b, Snowed(b, Coat(b, mesh))) : Coat(b, mesh), Matrix4x4.TRS(at, way, scale), Skin(b, painted.Contains(mesh)), 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -406,7 +406,7 @@ namespace TerraMir
                 }
             }
 
-            Tidy();
+            Tidy(); if (open.Count > 0) Cuts(dt);      // step U1187
 
             // placeBlades(): the sails of the working mill, 1.12 up and .62 to the front, turning (rotation.z = time × 1.1)
             if (mill != null && blades != null)

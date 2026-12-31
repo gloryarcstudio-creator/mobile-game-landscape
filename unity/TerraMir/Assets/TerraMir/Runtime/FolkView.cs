@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 
 namespace TerraMir
 {
-    public sealed class FolkView : MonoBehaviour
+    public sealed partial class FolkView : MonoBehaviour
     {
         public LandView View;
         Folk Folk => View.Folk;
@@ -190,13 +190,13 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
-                mats[k] = Body(f);
+                mats[k] = Body(f); if (View.AtHome != null && View.AtHome.Of(f) != null) { mats[k] = Matrix4x4.TRS(new Vector3(0, -50, 0), Quaternion.identity, Vector3.zero); cols[k] = Lin(f.Col); continue; }      // step U1187: they are in the house that is open
                 if (!f.Ham && !f.Ban && !(f.Swim && f.SwP >= 1 && f.SwP <= 4)) blobs[bn++] = mats[k];   // no shadow blob under the hammock, nor in the bath house (step U66)
                 cols[k] = Lin(f.Col);
             }
             DrawMarks(Time.time);
             DrawConfetti(Mathf.Min(Time.deltaTime, .05f));
-            DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time); Next(Mathf.Min(Time.deltaTime, .1f));
+            DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time); Next(Mathf.Min(Time.deltaTime, .1f)); Indoors(Mathf.Min(Time.deltaTime, .1f));
             if (n == 0) return;
             if (View.Land.ArtRevision >= 455) People(n);
             else

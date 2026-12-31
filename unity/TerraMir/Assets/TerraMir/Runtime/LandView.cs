@@ -66,6 +66,7 @@ namespace TerraMir
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
         public bool Signs;                                        // the signs of the map stand in for the page's yellow pins (step U717)
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
+        public HouseLife AtHome;                                  // those in the house whose roof is off (step U1187, Runtime/HomeView); null: no house is open
         public bool Quiet;                                        // a walk beside a resident: no ring and no markers either (step U875)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)
@@ -1154,7 +1155,7 @@ namespace TerraMir
             Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U650
             if (Land.ArtRevision >= 455) { Chimneys.Steady = true; Chimneys.CamX = () => Tables.CamX; Chimneys.CamZ = () => Tables.CamZ; Chimneys.Eve = () => EveningView.Eve; }   // step U723
             HeadlandGarden theirs = null; if (Land.ArtRevision >= 455) Chimneys.Others = () => theirs != null || (theirs = GetComponent<HeadlandGarden>()) != null ? theirs.Flues() : new List<double[]>();      // step U987
-            if (Land.ArtRevision >= 455) Chimneys.Own = b => { var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
+            if (Land.ArtRevision >= 455) Chimneys.Own = b => { if (siteView != null && siteView.Within(b, out _, out _)) return new double[0]; var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900

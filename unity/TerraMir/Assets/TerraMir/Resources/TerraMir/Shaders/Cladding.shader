@@ -3,7 +3,7 @@
 // Below 0 that last number says that the corner is of glass that shines in the evening (step U797, Core/Quayside): -1, and as much less as this pane waits for its turn.
 Shader "TerraMir/Cladding"
 {
-    Properties { _MainTex ("Painted surfaces", 2D) = "white" {} }
+    Properties { _MainTex ("Painted surfaces", 2D) = "white" {} _CutAt ("A look into the house", Vector) = (0,0,0,0) }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -14,6 +14,7 @@ Shader "TerraMir/Cladding"
         sampler2D _MainTex;
         #include "Cladding.cginc"
         #include "Grit.cginc"
+        #include "Cutaway.cginc"
         #include "Snowcap.cginc"
         struct Input { float2 uv_MainTex; float4 color : COLOR; float3 tile; float lamp; float3 worldPos; float3 worldNormal; float snow; };
         float _Breeze, _Lamps;
@@ -26,6 +27,7 @@ Shader "TerraMir/Cladding"
         }
         void surf(Input i, inout SurfaceOutput o)
         {
+            if (_CutAt.w > 0) clip(Cutaway(i.worldPos));      // step U1187
             o.Albedo = i.color.rgb * cladLight(i.uv_MainTex, i.tile.xy, i.color.a);
             o.Albedo *= abs(i.tile.x - 2) + i.tile.y > .1 ? 1 : Fibres(i.uv_MainTex, i.color.a);      // step U1141: the boards
             o.Albedo = Grit(o.Albedo, i.worldPos, step(abs(i.tile.x - 3) + abs(i.tile.y - 2) + i.color.a, .1));      // step U1142; a tile of clay is told by the picture of birch bark, of which nothing is seen (SiteView.Leaf)

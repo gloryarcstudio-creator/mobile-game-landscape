@@ -340,6 +340,7 @@ namespace TerraMir.Core
             && !(SceneHolds != null && SceneHolds(f));
         public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
         public Func<Person, bool> Strolls;       // a walk of its own for one with nothing to do: true when it has set off (step U677; null: none)
+        public Func<Person, bool> Indoors;       // one who is seen in the open house and stays there while there is nothing to do (step U1187; null: nobody)
         public Func<Person, double> Meet;        // come to another to talk: how many seconds it stays (step U694)
         public Func<Person, bool> SceneWander;   // a resident with nothing to do: true when a scene has sent it somewhere (step U605; null: none)
 
@@ -1098,6 +1099,7 @@ namespace TerraMir.Core
         public void Wander(Person f)
         {
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
+            if (Indoors != null && Indoors(f)) { f.Wait = 1; return; }
             if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
             if (f.Role == null && f.CarryR == null && SceneWander != null && SceneWander(f)) return;   // to a scene that takes those who have nothing to do (step U605)
             if (SkiWish != null && f.Role == null && f.CarryR == null && SkiWish() && SeekSki(f)) return;   // to the snow (step U910)

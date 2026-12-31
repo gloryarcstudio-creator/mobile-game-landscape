@@ -57,7 +57,7 @@ namespace TerraMir
             int n = 0; bool people = View.Land.ArtRevision >= 455; if (people) figures ??= new Figures(Kids.KID_N, true);   // step U690
             foreach (var h in kids.List)
             {
-                if (!h.Shown) continue;
+                if (!h.Shown || View.AtHome != null && View.AtHome.Of(h) != null) continue;
                 double g = h.Grow, x = h.X + h.Wx, z = h.Z + h.Wz;   // warped by its play cell while it plays (step U73)
                 bool high = people && Stiltwalk.On(h); bool swung = people && Stagecraft.On(h); double tilt = high ? 0 : h.Tilt;   // step U1034: upright between its stilts
                 bodyM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y, z), Turn(h.Rot) * AboutX(tilt), Vector3.one * (float)(.6 * g));

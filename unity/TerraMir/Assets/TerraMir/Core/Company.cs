@@ -28,13 +28,15 @@ namespace TerraMir.Core
 
         bool known;                                                      // one that comes out of its burrow is small at first: it is taken for as large as it has been
         public bool Snug;      // step U1178: the camera comes quite close to a grasshopper or a snail: from a step away it was a green dot in the grass
-        public double Dist => Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
+        public Func<double, double, double, double, double, double, double> Hides;      // and how much of it is hidden from an eye
+        public double Room;      // step U1187: over 0: a house without its roof, looked into from that far, over the walls
+        public double Dist => Room > 0 ? Room : Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
         // step U1182: half the height of one that small flowers hide as well (Shaders/Lawn); 0: it stands above them, or flies, or swims
         public const double LOW = .70;
         public double Low => Size < LOW && !High && !Under && Above < PERCH ? Math.Max(.04, .5 * Size) : 0;
         public static bool Alone(string name) => !name.Contains(" и ") && !name.Contains(" с ");      // «Кошка и бабочка»: from beside the butterfly nothing is seen of the cat
-        public double Pitch => High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
-        public double Lowest => High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
+        public double Pitch => Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
+        public double Lowest => Room > 0 ? .42 : High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
 
         // on which side the camera begins, as Stroll.Yaw: behind one that is on its way; before the face of one that stands, on the side the player saw it from; yaw: where the camera is now
         public double From(double yaw)

@@ -23,6 +23,12 @@ namespace TerraMir.Tests
         static BuildingCard.Act Act(BuildingCard c, BuildingCard.Do what) => c.Acts.Single(a => a.What == what);
 
         [Test]
+        public void AHouseCanBeLookedInto()      // step U1187
+        {
+            var b = Add("house"); Assert.IsFalse(Card(b).Acts.Exists(a => a.What == BuildingCard.Do.Peek)); var c = BuildingCard.Of(b, town, look: true); Assert.IsTrue(Act(c, BuildingCard.Do.Peek).Can); Assert.AreEqual("Заглянуть", Act(c, BuildingCard.Do.Peek).Text);
+        }
+
+        [Test]
         public void EveryKindHasSomethingToSay()
         {
             foreach (string kind in Construction.Kinds.Keys.ToArray())
