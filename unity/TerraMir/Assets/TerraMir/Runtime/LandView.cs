@@ -56,6 +56,7 @@ namespace TerraMir
         public LampLighter LampLighter { get; private set; }       // step U604: EveningView draws the lanterns he has not lit yet dark
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public Housewarming Housewarming { get; private set; }   // step U1209
         public Landfall Landfall { get; private set; }   // step U1202: the boat that brings the newcomers
         public readonly List<ResidentScene> Scenes = new List<ResidentScene>();   // step U556 and on: scenes with one resident, drawn alike
         public TightRope TightRope { get; private set; }           // step U555: a resident walks a rope between two trees
@@ -1162,7 +1163,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
-            if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); }   // step U1202
+            if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); Scenes.Add(Housewarming = new Housewarming(Land, Lands, Sites, Folk) { Home = Landfall.Home }); Folk.Welcomes = Housewarming.Welcome; }   // steps U1202, U1209
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);
             var othersSkip = Squirrels.Skip; Squirrels.Skip = SquirrelTag.Skip = c => othersSkip != null && othersSkip(c) || nestBox.Has(c); Woodpecker.Skip = nestBox.Has; Scenes.Add(nestBox);

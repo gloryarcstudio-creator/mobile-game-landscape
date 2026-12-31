@@ -13,7 +13,7 @@ namespace TerraMir
         int shoreK, shoreAt; float shoreFrom; Company shoreSeat; double shoreX, shoreZ, shoreRot; float shoreYaw;      // the land that is shown, 0: none; shoreAt: 0 the veil closes, 1 beside the ship, 2 up over the land
 
         // something is being shown and the messages wait
-        bool Shown => landing > 0 || shoreK > 0;
+        bool Shown => landing > 0 || shoreK > 0 || feastOn;
 
         bool ShowShore(int k, bool rehearsed = false)
         {

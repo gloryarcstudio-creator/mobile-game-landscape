@@ -519,8 +519,11 @@ namespace TerraMir.Core
 
         // hwStart(k): up to four free residents within 22 cells, the nearest first, walk to the new house;
         // with fewer than two there is no party
-        public int HwStart(Building b)
+        public Func<Building, bool> Welcomes;        // a scene takes the housewarming over (step U1209, Core/Housewarming; null: as on the page)
+        public void Party(Building b) { HwCount++; PartyBegan?.Invoke(b); }      // paper flies over the house
+        public int HwStart(Building b, bool plain = false)
         {
+            if (!plain && Welcomes != null && Welcomes(b)) return 0;
             var taken = new HashSet<int>(); int n = 0;
             HwB = b; HwT = 40; HwArr = false;
             var list = new List<Person>();
