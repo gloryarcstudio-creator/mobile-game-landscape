@@ -160,6 +160,7 @@ namespace TerraMir.Core
             ["own_ffl_beetle"] = FireflyBeetle, ["own_ffl_wing"] = FireflyWing,      // step U969
             ["own_vlk_drop"] = Volcano.Glob,      // step U972
             ["own_stl_lamp"] = Lantern,      // step U973
+            ["own_home_book"] = Homebook, ["own_home_leaf"] = Homeleaf, ["own_home_thread"] = Homethread,      // step U1208
             ["own_ship_lamp"] = ShipLantern, ["own_ship_shine"] = ShipShine, ["own_ship_panes"] = m => Cabinpanes(m, "ship"), ["own_trade_panes"] = m => Cabinpanes(m, "trade"),      // step U1207
             ["own_trv_hat"] = TravelHat, ["own_trv_pack"] = TravelPack, ["own_trv_mug"] = TravelMug, ["own_trv_fiddle"] = TravelFiddle, ["own_trv_bow"] = TravelBow, ["own_acc_bel"] = AccordionBellows, ["own_acc_end"] = AccordionEnd,      // step U991 (Core/Strangers)
             ["own_stb_body"] = PaddockHorse, ["own_stb_head"] = PaddockHead, ["own_crt_horse"] = CartHorse, ["own_crt_head"] = CartHead, ["own_crt_body"] = CartBody, ["own_crt_bow"] = CartBow, ["own_crt_shaft"] = CartShaft, ["own_crt_rein"] = CartRein, ["own_crt_wheel"] = CartWheel, ["own_crt_logs"] = CartLogs, ["own_crt_hay"] = CartHay,      // step U990 (Core/Teamster)

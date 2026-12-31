@@ -79,16 +79,16 @@ namespace TerraMir.Core
                 if (o.Way.Count > 0)
                 {
                     o.Settled = false; o.Stance = Figure.Stance.Stand; o.Hands = Figure.Hands.Down; if (!P.Tower) o.Lift = P.Plays ? Rooms.Deckat(o.U, o.W) : 0; var to = o.Way[0]; double du = to[0] - o.U, dw = to[1] - o.W, l = Math.Sqrt(du * du + dw * dw); if (l > 1e-6) Face(o, Math.Atan2(du, dw), dt);
-                    if (P.Tower && (Math.Abs(to[2] - o.Lift) > .004)) pace *= .62; double step = pace * dt * Math.Max(.25, Math.Cos(Math.Min(1.4, Math.Abs(Stroll.Wrap(Math.Atan2(du, dw) - o.Rot))))); if (P.Tower) { o.Lift += (to[2] - o.Lift) * (l <= step ? 1 : step / l); o.Foot = o.Lift; } if (l <= step) { o.U = to[0]; o.W = to[1]; o.Way.RemoveAt(0); if (o.Way.Count == 0) { if (o.Leaves) { List.RemoveAt(q); continue; } o.Stays = (12 + rnd.NextDouble() * 16) * (P.Class ? 2 : 1); } } else { o.U += du / l * step; o.W += dw / l * step; }
+                    if (P.Tower && (Math.Abs(to[2] - o.Lift) > .004)) pace *= .62; double step = pace * dt * Math.Max(.25, Math.Cos(Math.Min(1.4, Math.Abs(Stroll.Wrap(Math.Atan2(du, dw) - o.Rot))))); if (P.Tower) { o.Lift += (to[2] - o.Lift) * (l <= step ? 1 : step / l); o.Foot = o.Lift; } if (l <= step) { o.U = to[0]; o.W = to[1]; o.Way.RemoveAt(0); if (o.Way.Count == 0) { if (o.Leaves) { List.RemoveAt(q); continue; } o.Stays = (12 + rnd.NextDouble() * 16) * (P.Class ? 2 : Evenings && !o.Child && o.At != null && o.At.Place == "tea" ? 3 : 1); } } else { o.U += du / l * step; o.W += dw / l * step; }
                     continue;
                 }
                 if (o.At == null) { if ((o.Stays -= dt) < 0) { o.Stays = 2; Choose(o); } continue; }
-                if (P.Plays && Dances(o)) { Prance(o, dt); continue; } Sit(o, dt); if (P.Class && o.Settled) Attend(o); if (P.Plays) Turnout(o); if (P.Tower) Tends(o); if (P.Bakes) { Toils(o, dt); if (o.At == null) continue; } if (P.Weaves) { Loomtoil(o, dt); if (o.At == null) continue; } if (P.Carves) { Jointoil(o, dt); if (o.At == null) continue; } if (o.Settled && o.At.Place == "tea" && List.Exists(x => x != o && x.Settled && x.At.Place == "tea")) { bool talks = Math.Floor(clock / 3.4) % 2 == (o.At == Spots[0] ? 0 : 1); if (talks) o.Hands = Figure.Hands.Talk; o.Does = "беседует за чаем"; }
-                if (Night && o.Settled && o.At.Place == "rug" && !o.At.Sleeps && !(Cat != null && Cat.Rug)) o.Does = "слушает сказку"; if (Night && o.Settled && o.At.Place == "tea" && Listener(o)) { o.Does = "рассказывает сказку"; o.Hands = Figure.Hands.Talk; }
+                if (P.Plays && Dances(o)) { Prance(o, dt); continue; } Sit(o, dt); if (P.Class && o.Settled) Attend(o); if (P.Plays) Turnout(o); if (P.Tower) Tends(o); if (P.Bakes) { Toils(o, dt); if (o.At == null) continue; } if (P.Weaves) { Loomtoil(o, dt); if (o.At == null) continue; } if (P.Carves) { Jointoil(o, dt); if (o.At == null) continue; } if (!Evenings && o.Settled && o.At.Place == "tea" && List.Exists(x => x != o && x.Settled && x.At.Place == "tea")) { bool talks = Math.Floor(clock / 3.4) % 2 == (o.At == Spots[0] ? 0 : 1); if (talks) o.Hands = Figure.Hands.Talk; o.Does = "беседует за чаем"; }
+                if (Night && !Evenings && o.Settled && o.At.Place == "rug" && !o.At.Sleeps && !(Cat != null && Cat.Rug)) o.Does = "слушает сказку"; if (Night && !Evenings && o.Settled && o.At.Place == "tea" && Listener(o)) { o.Does = "рассказывает сказку"; o.Hands = Figure.Hands.Talk; }
                 if (o.Greets > 0 && o.Settled && !o.At.Sleeps) o.Hands = Figure.Hands.Wave; if (!o.Settled) continue; o.Stays -= dt;
                 if (o.At.Sleeps) { if (!Night) Choose(o); } else if (o.Child && Night && o.Stays < 8 && Pillow(o) != null || !o.Child && Night && o.At.Place == "bed" && List.Exists(x => x.Child)) Choose(o); else if (o.Stays < 0) { o.Stays = 5; if (rnd.NextDouble() < .8) Choose(o); }
             }
-            if (P.Bakes) Lays(dt); if (P.Weaves) Loomlays(dt); if (P.Carves) Joinlays(dt);
+            if (P.Bakes) Lays(dt); if (P.Weaves) Loomlays(dt); if (P.Carves) Joinlays(dt); Eventide(dt);
         }
 
         // somebody at the table tells the child on the rug a tale: the first of them
@@ -126,8 +126,8 @@ namespace TerraMir.Core
                 double since = WAKES - c.Up; c.Awake += ((Night && c.Up <= 0 ? 0 : 1) - c.Awake) * Math.Min(1, dt * 2.4); c.Wings += ((c.Up > 0 && since < 1.5 ? 1 : 0) - c.Wings) * Math.Min(1, dt * 11); c.Flap = Math.Sin(since * 21);
                 double turn = c.Up > 0 ? .10 * Math.Sin(clock * 3) : c.Awake < .3 ? 0 : .55 * Math.Sin(Math.Floor(clock / 2.3) * 2.4); c.Look += (turn - c.Look) * Math.Min(1, dt * 7); c.Does = c.Up > 0 && since > .9 ? "говорит «Привет!»" : c.Awake < .5 ? "дремлет на жёрдочке" : PREENS; return;
             }
-            bool hand = c.Rug && List.Exists(x => x.Settled && x.At.Place == "rug"); if (hand && Math.Floor(clock / 9) % 2 == 0) c.Up = Math.Max(c.Up, .2);
-            c.Awake += ((c.Up > 0 ? 1 : 0) - c.Awake) * Math.Min(1, dt * 3.2); c.Look = .55 * Math.Sin(clock * .7) * c.Awake; c.Does = c.Awake > .5 ? "мурлычет" : c.Rug ? "спит на коврике" : P.Tower ? "спит на бочке" : P.Bakes ? BREADCAT : P.Weaves ? WOOLCATS : P.Carves ? WOODCAT : P.Tap ? HEARTHSIDE : "спит на печи";
+            bool hand = c.Rug && List.Exists(x => x.Settled && x.At.Place == "rug"); if (hand && Math.Floor(clock / 9) % 2 == 0 || Plays1) c.Up = Math.Max(c.Up, .2);
+            c.Awake += ((c.Up > 0 ? 1 : 0) - c.Awake) * Math.Min(1, dt * 3.2); c.Look = .55 * Math.Sin(clock * .7) * c.Awake; c.Does = c.Awake > .5 ? Plays1 ? "играет с клубком" : "мурлычет" : c.Rug ? "спит на коврике" : P.Tower ? "спит на бочке" : P.Bakes ? BREADCAT : P.Weaves ? WOOLCATS : P.Carves ? WOODCAT : P.Tap ? HEARTHSIDE : "спит на печи";
         }
 
         static void Face(One o, double to, double dt) { double off = Stroll.Wrap(to - o.Rot); o.Rot = Stroll.Wrap(o.Rot + Math.Max(-TURN * dt, Math.Min(TURN * dt, off))); }
@@ -153,7 +153,7 @@ namespace TerraMir.Core
             if (P.Bakes) { if (Shift(o, free) is Spot task && task != o.At) { Rise(o); o.At = task; Lead(o, task.FromU, task.FromW); o.Does = o.Child ? "бегает по пекарне" : o.Buyer ? task.Place == "rack" ? "идёт к полке с хлебом" : Bakes.On(Lies.Held) > 0 ? "идёт платить" : "заходит за хлебом" : Bakes.By == o ? Bakes.Now == Batch.Back ? "возвращается к столу" : "несёт хлеб на полку" : "хлопочет в пекарне"; } return; }
             if (P.Tower) { if (Station(o, free) is Spot post) { Rise(o); o.At = post; Lead(o, post.FromU, post.FromW); o.Does = o.Way.Exists(q => q[2] > .05 && q[2] < Rooms.LIGHTUP - .05) ? post.Base > o.Lift ? "поднимается по лестнице" : "спускается по лестнице" : o.Child ? "бегает по маяку" : "хлопочет на маяке"; } return; }
             if (P.Class) { if (Seat(o, free) is Spot at) { Rise(o); o.At = at; Lead(o, at.FromU, at.FromW); o.Does = "идёт по классу"; } return; }
-            if (o.Child) { var own = free.FindAll(s => !s.Grown); if (own.Count > 0 && rnd.NextDouble() < .7) free = own; } var to = pillow ?? free[rnd.Next(free.Count)]; Rise(o); o.At = to; Lead(o, to.FromU, to.FromW); o.Does = pillow != null ? "идёт спать" : o.Child ? "бегает по дому" : "хлопочет по дому";
+            if (o.Child) { var own = free.FindAll(s => !s.Grown); if (own.Count > 0 && rnd.NextDouble() < .7) free = own; } else if (Evenings) { var table = free.FindAll(s => s.Place == "tea"); if (table.Count > 0 && rnd.NextDouble() < .8) free = table; } var to = pillow ?? free[rnd.Next(free.Count)]; Rise(o); o.At = to; Lead(o, to.FromU, to.FromW); o.Does = pillow != null ? "идёт спать" : o.Child ? "бегает по дому" : "хлопочет по дому";
         }
 
         // the way through the room: to the aisle, along it, and to the place; from and to the door between the table and the chest

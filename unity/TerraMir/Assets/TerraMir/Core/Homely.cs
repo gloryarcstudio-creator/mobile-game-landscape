@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public Action<double, double, double, string, double, double> Tone { get; set; } public Action<double, double, double, double, double> Rustle { get; set; }
         public Action<string, double, double> Say = (voice, high, loud) => { };
-        readonly Random dice; double crackle, steam, spoon = 2, ladle = .5, purr, chalk, tick = .5, tune = 1.5, clink = 1; int played; public int Ticks { get; private set; } public int Tunes { get; private set; } public int Crackles { get; private set; } public int Spoons { get; private set; } public int Purrs { get; private set; }
+        readonly Random dice; double crackle, steam, spoon = 2, ladle = .5, purr, chalk, tick = .5, tune = 1.5, clink = 1, needle = .3; int played, leaves; public int Stitches { get; private set; } public int Turned1 { get; private set; } public int Ticks { get; private set; } public int Tunes { get; private set; } public int Crackles { get; private set; } public int Spoons { get; private set; } public int Purrs { get; private set; }
         public Homely(int seed = 1188) { dice = new Random(seed); }
         // step U1194: the people's hall: the rings of the curtain on their rod, and the clapping: each pair of hands for itself, in the dance all on the beat
         double clap; bool drawn; public int Claps { get; private set; }
@@ -61,6 +61,7 @@ namespace TerraMir.Core
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }
             if (writes && (chalk -= dt) <= 0) { double r = R(); chalk = r < .2 ? .7 + r * 4 : .10 + r * .22; this.Hiss(3600 + R() * 1400, 2700, .05 + .07 * R(), .0045, 3); if (r > .8) this.Beep(1900, .018, .003, "triangle", 1500); }      // step U1190: chalk on the blackboard
+            if (home.Handy != null && (needle -= dt) <= 0) { needle = .32; Stitches++; this.Beep(3400, .012, .0013, "square", 3000); } if (home.Leaves1 != leaves) { if (home.Leaves1 > leaves) { Turned1++; this.Hiss(2600, 4200, .34, .0050, 1.4); } leaves = home.Leaves1; }      // step U1208: knitting needles, a page that is turned
             if (home.P.Tap)      // step U1192: the traveller's fiddle, and mugs that meet
             {
                 if (home.Music) { if ((tune -= dt) <= 0) { var notes = Inn.FIDDLE_TUNES[played++ % Inn.FIDDLE_TUNES.Length]; tune = 2.6 + R() * 2.4; Tunes++; for (int q = 0; q < notes.Length; q++) { double f = 587.33 * Math.Pow(2, notes[q] / 12.0), d = q * .21; this.Beep(f, .24, .006, "sawtooth", f * 1.003, d); this.Beep(f / 2, .26, .005, "triangle", f / 2, d); } } } else tune = Math.Min(tune, 1.5);

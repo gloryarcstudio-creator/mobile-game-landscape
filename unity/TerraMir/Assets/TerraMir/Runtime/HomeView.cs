@@ -72,6 +72,25 @@ namespace TerraMir
             if (squeezed == null) { bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma; squeezed = BuildingView.Later("own_acc_bel", gamma); endpiece = BuildingView.Later("own_acc_end", gamma); if (lodged == null) lodged = new Material(Shader.Find("TerraMir/Smooth")) { name = "Things of a traveller" }; }
             var d = at * Matrix4x4.Translate(new Vector3(0, -(float)drop, 0)); var c = Strangers.CHEST; double wide = home.Bellows(Time.time); void Lay(Mesh m, Matrix4x4 w) => Draws.One(m, w, lodged, 0, null, 0, null, ShadowCastingMode.On, true); Lay(squeezed, d * Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.identity, new Vector3((float)wide, 1, 1))); for (int e = -1; e <= 1; e += 2) Lay(endpiece, d * Matrix4x4.Translate(LandView.ToWorld(c[0] + e * Strangers.EndX(wide), c[1], c[2])));
         }
+        // step U1208: what they have in their hands of an evening (Core/Eventide): a book and the page that is turned; the needles, the scarf, the ball of wool on the rug and the thread between them
+        Mesh book, leaf, needles, scarf, wool, thread;
+        void Things1()
+        {
+            if (book != null) return; bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma; Mesh M(string name) => BuildingView.Later(name, gamma); book = M("own_home_book"); leaf = M("own_home_leaf"); needles = M("rs_vz_knit"); scarf = M("rs_vz_scarf"); wool = M("rs_vz_ball"); thread = M("own_home_thread"); if (lodged == null) lodged = new Material(Shader.Find("TerraMir/Smooth")) { name = "Things of a traveller" };
+        }
+        void Lay(Mesh m, Matrix4x4 at) => Draws.One(m, at, lodged, 0, null, 0, null, ShadowCastingMode.On, true);
+        void Reading(Matrix4x4 at, double drop)
+        {
+            Things1(); var p = HouseLife.BOOKAT; var open = at * Matrix4x4.TRS(LandView.ToWorld(p[0], p[1] - drop, p[2]), Quaternion.AngleAxis((float)HouseLife.BOOKLEANS * Mathf.Rad2Deg, Vector3.right), Vector3.one); Lay(book, open);
+            if (home.Leaf > 0 && home.Leaf < 1) Lay(leaf, open * Matrix4x4.TRS(LandView.ToWorld(0, .0016, 0), Quaternion.AngleAxis((float)HouseLife.Over(home.Leaf) * Mathf.Rad2Deg, Vector3.forward), Vector3.one));
+        }
+        void Knitting(Matrix4x4 room, Matrix4x4 at, double drop)
+        {
+            Things1(); var p = HouseLife.KNITAT; float tick = (float)home.Stitch; Lay(needles, at * Matrix4x4.TRS(LandView.ToWorld(p[0], p[1] - drop, p[2]), Quaternion.AngleAxis(.35f * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(tick * .12f * Mathf.Rad2Deg, Vector3.forward), Vector3.one));
+            Lay(scarf, at * Matrix4x4.TRS(LandView.ToWorld(p[0], p[1] - drop - .003, p[2] - .005), Quaternion.AngleAxis(tick * 2.3f, Vector3.forward), new Vector3(1, (float)home.Scarf, 1)));
+            float size = (float)(HouseLife.WOOL / .0365); var lies = LandView.ToWorld(home.BallU, HouseLife.WOOL + .008, home.BallW); Vector3 ball = room.MultiplyPoint3x4(lies), from = at.MultiplyPoint3x4(LandView.ToWorld(p[0] + .030, p[1] - drop - .012, p[2] + .004)); Lay(wool, room * Matrix4x4.TRS(lies, Quaternion.AngleAxis(-(float)home.Rolled * Mathf.Rad2Deg, Vector3.forward), Vector3.one * size));
+            var way = ball - from; if (way.sqrMagnitude > .001f) Lay(thread, Matrix4x4.TRS(from, Quaternion.LookRotation(-way), new Vector3(1, 1, way.magnitude)));
+        }
         public bool AnyHome(Building b)
         {
             if (b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || SiteView.Crafts(b) || SiteView.High(b)) return true;
@@ -91,7 +110,7 @@ namespace TerraMir
             foreach (var o in home.List)
             {
                 if (n >= homeBlobs.Length) break; if (o.Comes > 0) continue; var at = room * Matrix4x4.TRS(LandView.ToWorld(o.U, o.Lift, o.W), Quaternion.AngleAxis(-(float)o.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o.Tilt * Mathf.Rad2Deg, Vector3.right), Vector3.one); if (o.G != null) { Traveller(o, at); if (o.Lift < .02) homeBlobs[n++] = at; continue; } var by = o.Child ? small : grown; bool holds = home.Grasp(o, Time.time, out var right, out var left);
-                by[o.K].Update(dt, o.U * (o.Child ? 1.7 : 1), o.W * (o.Child ? 1.7 : 1), o.Stance == Figure.Stance.Ground ? 0 : o.Lift - o.Foot, o.Beat, o.Stance, holds ? Figure.Hands.Hold : o.Hands); if (holds) by.Hold(o.K, right, left, dt); else by.Hold(o.K, null, null, dt); if (holds && o.Place == "band") Accordion(at, by[o.K].Drop); if (holds && o.Place == "bun") sites.Bun(homeOf, at * Matrix4x4.Scale(Vector3.one * .6f), by[o.K].Drop, right);
+                by[o.K].Update(dt, o.U * (o.Child ? 1.7 : 1), o.W * (o.Child ? 1.7 : 1), o.Stance == Figure.Stance.Ground ? 0 : o.Lift - o.Foot, o.Beat, o.Stance, holds ? Figure.Hands.Hold : o.Hands); if (holds) by.Hold(o.K, right, left, dt); else by.Hold(o.K, null, null, dt); if (holds && o.Place == "band") Accordion(at, by[o.K].Drop); if (holds && home.Reads(o)) Reading(at, by[o.K].Drop); else if (holds && home.Knits(o)) Knitting(room, at, by[o.K].Drop); if (holds && o.Place == "bun") sites.Bun(homeOf, at * Matrix4x4.Scale(Vector3.one * .6f), by[o.K].Drop, right);
                 if (o.Child) by.Add(o.K, at * Matrix4x4.Scale(Vector3.one * .6f), at * Matrix4x4.Translate(new Vector3(0, -.05f, 0)) * Matrix4x4.Scale(Vector3.one * .76f), o.H.Col); else by.Add(o.K, at, at, o.F.Col);
                 if (o.Lift - o.Foot < .02) homeBlobs[n++] = o.Child ? at * Matrix4x4.Scale(Vector3.one * .6f) : at;
             }
