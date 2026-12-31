@@ -14,7 +14,7 @@ namespace TerraMir.Core
         // the floor: boards along u, each with a joint somewhere
         public static void Roomfloor(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; } if (p.Bakes) { Breadfloor(m, p); return; }
+            if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; } if (p.Bakes) { Breadfloor(m, p); return; } if (p.Horses) { Barnfloor(m, p); return; }
             double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2); if (p.Tap) Porchfloor(m, p);
             for (int k = 0; k < n; k++)
             {
@@ -50,6 +50,7 @@ namespace TerraMir.Core
 
         public static void Roomwall(Sculpt m, Rooms.Plan p, int side)
         {
+            if (p.Horses) { Barnwall(m, p, side); return; }      // step U1220
             double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Plays ? Lit(PLUSH, 1.15) : p.Rule ? Lit(TEALCLOTH, 1.6) : p.Show ? Lit(OAKEN, 1.15) : Roompaint(p.Seed);
             double Shade(double s, double y) => (.80 + .20 * Ease(0, .10, half - Math.Abs(s))) * (.84 + .16 * Ease(0, .16, y)) * (.97 + .06 * Sculpt.Dice(Math.Round(s * 40) + side, Math.Round(y * 40)));      // it is darker in the corners and at the floor
             if (p.Logs)
@@ -84,7 +85,7 @@ namespace TerraMir.Core
             {
                 foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, side, s + e * (hs + .008), y, .003, .0095, hy + .016, .0065, SHEETED, seed + 81 + e); Wallbeam(m, p, side, s, h[3] + .008, .004, hs + .022, .0095, .0075, SHEETED, seed + 83); Wallbeam(m, p, side, s, h[2] - .006, .014, hs + .028, .0060, .0200, SHEETED, seed + 84);
                 Wallbeam(m, p, side, s, y, -.030, .0045, hy, .0045, SHEETED, seed + 85, 1); Wallbeam(m, p, side, s, y + hy * .25, -.030, hs, .0045, .0045, SHEETED, seed + 86, 1);
-            });
+            }); if (p.Horses) return;
             m.Stick(new[] { Onwall(p, side, h[0] - .040, h[3] + .030, .020), Onwall(p, side, h[1] + .040, h[3] + .030, .020) }, Even(2, .0032), GILDING, t => 1, 7); foreach (double e in new[] { h[0] - .042, h[1] + .042 }) Orb(m, Onwall(p, side, e, h[3] + .030, .020), .0062, .0062, .0062, t => GILDING, 9, 6);
             var cloth = p.Seed % 2 == 0 ? ROOMROSE : C(.780, .480, .110); foreach (int e in new[] { -1, 1 })
             {

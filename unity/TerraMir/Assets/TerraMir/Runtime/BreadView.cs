@@ -9,7 +9,7 @@ namespace TerraMir
     public sealed partial class SiteView
     {
         // the workshops that are looked into: two at work, a customer, children
-        public static bool Crafts(Building b) => b.T == "bakery" || b.T == "weaver" || b.T == "carpenter";
+        public static bool Crafts(Building b) => b.T == "bakery" || b.T == "weaver" || b.T == "carpenter" || b.T == "stable";
         const int BOARDED = Herds.LOAVESHAPES * Herds.BAKES, PEELED = BOARDED + 1, DOUGHED = BOARDED + 2, BUNNED = BOARDED + 3;
         static void Breadforms(System.Func<string, System.Action<Sculpt>, Sheet> make, List<Sheet> made)
         {

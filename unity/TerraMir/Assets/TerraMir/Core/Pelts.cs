@@ -13,7 +13,7 @@ namespace TerraMir.Core
         // the models by the beginning of their names; "|": what comes after it looks along x, not along z (Core/Savanna, `Turned`)
         static readonly (int kind, string names)[] WHO =
         {
-            (SHORT, "rs_hrs_ rs_elk_ swim_moose cow clf_ deer der_body der_head roe_ goat boar_ jgr_ hwl_ tpr_ mfl_ rs_osl_ own_rdr_ own_cml_ own_ibx_ own_stb_ own_crt_horse own_crt_head rs_bh_horse rs_bh_leg rs_pg_horse lynx pgf_body dog swim_dog stick_dog rs_sbk_ own_dsg_ capybara"
+            (SHORT, "rs_hrs_ rs_elk_ swim_moose cow clf_ deer der_body der_head roe_ goat boar_ jgr_ hwl_ tpr_ mfl_ rs_osl_ own_rdr_ own_cml_ own_ibx_ own_stb_ own_brn_ own_crt_horse own_crt_head rs_bh_horse rs_bh_leg rs_pg_horse lynx pgf_body dog swim_dog stick_dog rs_sbk_ own_dsg_ capybara"
                   + " | zbr_ imp_ gzl_ grf_ wtg_ lns_ lnc_ kdu_ okp_ leo_ hyn_ lcn_ srv_ dkd_ cht_ klp_ ory_"),
             (SHAGGY, "bear rs_bis_ slv_ atr_ wf_ | bbn_ klb_"),
             (SKIN, " | ele_ rhn_ bgm_"),
