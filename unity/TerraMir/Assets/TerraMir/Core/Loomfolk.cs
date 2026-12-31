@@ -10,7 +10,7 @@ namespace TerraMir.Core
         public enum Webs { Weave, Roll, Carry, Put, Back, Wind }
         public enum Rests { Arms, Shelf, Sold, Hand, Basket, Loom }
         // a runner rolled up or a ball of yarn: its colour, where it lies, how large it is (0 … 1); Near: how much of the way there it has gone
-        public sealed class Woven { public int Dye, Slot; public double Size = 1, U, Y, W, Rot; public Rests At; internal double Fu, Fy, Fw, Near = 1, Takes = 1; }
+        public sealed class Woven { public int Dye, Slot; public double Size = 1, U, Y, W, Rot; public Rests At; internal double Fu, Fy, Fw, Near = 1, Takes = 1; internal One Whose; }      // Whose: the customer who takes it along (step U1226: two of them may be here at a time)
         public sealed class Webwork
         {
             public Webs Now = Webs.Weave; public double T, Rows = 4, Beat, Boat = -1, Rolled; public int Dye, Passes, Made, Side = 1; internal double Was, Goal = 4; internal One By; internal int Next;      // Rows: how many of the runner are woven; Beat: how far the beater is swung; Boat: where the shuttle is, from one side (-1) to the other; Rolled: how far the runner is rolled up
@@ -60,7 +60,7 @@ namespace TerraMir.Core
             var c = Web; c.Was = c.T; c.Spins = c.Winds = c.Plays = false; bool at = List.Exists(o => o.Settled && !o.Child && o.At.Place == "loom");
             if (c.By != null && (c.By.Leaves || !List.Contains(c.By))) { c.By = null; var r = c.Rugs.Find(b => b.At == Rests.Arms); if (r != null) Lay(r, Rests.Shelf, Math.Max(0, Freeslot(c.Rugs, Rests.Shelf, Rooms.SHELVED)), .5); c.Now = Webs.Wind; c.T = c.Was = 0; }
             if (!at && c.Now == Webs.Weave) { c.Beat = Math.Max(0, c.Beat - dt * 3); } if (!at && c.Now == Webs.Roll) { c.Rolled = Math.Max(0, c.Rolled - dt); if (c.Rolled <= 0) { c.Now = Webs.Weave; c.T = c.Was = 0; } } if (!at && c.Now == Webs.Wind) { c.T = c.Was = 0; var b = c.Balls.Find(q => q.At == Rests.Loom); if (b != null) { b.Size = Math.Min(1, b.Size + dt); int k = Freeslot(c.Balls, Rests.Basket, Rooms.BASKETS); if (k < 0) c.Balls.Remove(b); else Lay(b, Rests.Basket, k, .5); } }
-            c.Rugs.RemoveAll(b => b.At == Rests.Sold && !List.Exists(o => o.Buyer)); c.Rows += Math.Max(0, Math.Min(c.Goal - c.Rows, dt * .9));
+            c.Rugs.RemoveAll(b => b.At == Rests.Sold && !List.Contains(b.Whose)); c.Rows += Math.Max(0, Math.Min(c.Goal - c.Rows, dt * .9));
         }
 
         void Loomtoil(One o, double dt)
@@ -113,7 +113,7 @@ namespace TerraMir.Core
         void Loomshop(One o, double dt, string place)
         {
             var c = Web; o.Asks += dt; if (place == "watch") { o.Does = "смотрит, как ткут"; if (o.Asks > 8 && !Atrack(o) && Loomshift(o, Spots) != null) { o.Asks = 0; Choose(o); } return; }
-            var held = c.Rugs.Find(b => b.At == Rests.Sold); o.Does = "выбирает половик"; if (held == null && o.Asks > 1.4 && c.Rugs.Find(b => b.At == Rests.Shelf) is Woven r) Lay(r, Rests.Sold, 0, .8); if (o.Asks > 3) o.Gone = true;
+            var held = c.Rugs.Find(b => b.At == Rests.Sold && b.Whose == o); o.Does = "выбирает половик"; if (held == null && o.Asks > 1.4 && c.Rugs.Find(b => b.At == Rests.Shelf) is Woven r) { Lay(r, Rests.Sold, 0, .8); r.Whose = o; } if (o.Asks > 3) o.Gone = true;
         }
 
         // where every roll and ball is just now
@@ -122,7 +122,7 @@ namespace TerraMir.Core
             var c = Web; c.Speed += ((c.Spins ? 6.4 : 0) - c.Speed) * Math.Min(1, dt * 1.8); c.Spun = (c.Spun + c.Speed * dt) % (Math.PI * 2000); c.Swung += (c.Winds ? 1.9 : 0) * dt; double[] a = Rooms.Wheelspot(.050, .3100, -.1650), z = Rooms.Wheelspot(-.075, .4350, -.1900); for (int q = 0; q < 3; q++) c.Hand[q] = a[q] + (z[q] - a[q]) * c.Drawn;
             double[] Before(One o) => o == null ? null : new[] { o.U + ARMFUL * Math.Sin(o.Rot), o.Lift + ARMHIGH, o.W + ARMFUL * Math.Cos(o.Rot) };
             void Move(Woven b, double[] to, double turn) { if (to == null) to = new[] { b.U, b.Y, b.W }; b.Near = Math.Min(1, b.Near + dt / b.Takes); double n = b.Near * b.Near * (3 - 2 * b.Near), arc = .045 * Math.Sin(Math.PI * n); b.U = b.Near >= 1 ? to[0] : b.Fu + (to[0] - b.Fu) * n; b.Y = b.Near >= 1 ? to[1] : b.Fy + (to[1] - b.Fy) * n + arc; b.W = b.Near >= 1 ? to[2] : b.Fw + (to[2] - b.Fw) * n; b.Rot = b.Near >= 1 ? turn : b.Rot + Stroll.Wrap(turn - b.Rot) * Math.Min(1, dt * 7); }
-            foreach (var r in c.Rugs) { var o = r.At == Rests.Arms ? c.By : r.At == Rests.Sold ? List.Find(x => x.Buyer) : null; Move(r, r.At == Rests.Shelf ? Rooms.Rugslot(r.Slot) : Before(o), o == null ? 0 : Stroll.Wrap(o.Rot + Math.PI / 2)); }
+            foreach (var r in c.Rugs) { var o = r.At == Rests.Arms ? c.By : r.At == Rests.Sold ? r.Whose : null; Move(r, r.At == Rests.Shelf ? Rooms.Rugslot(r.Slot) : Before(o), o == null ? 0 : Stroll.Wrap(o.Rot + Math.PI / 2)); }
             foreach (var b in c.Balls) Move(b, b.At == Rests.Basket ? Rooms.Clewslot(b.Slot) : Rooms.Loomspot(.02, Weaving.LoomY(.05) + .040, .05), b.Slot * 1.7); if (c.Held != null) { var o = List.Find(x => x.Child && x.Settled && x.At.Place == "wind"); if (o != null) { var h = Handspot(o, .018, .215, .122); c.Held.U = h[0]; c.Held.Y = h[1]; c.Held.W = h[2]; c.Held.Rot = c.Turns * 1.3; } }
         }
         // a point of a child's own frame, unscaled as its hands are, in the room; it sits
@@ -137,7 +137,7 @@ namespace TerraMir.Core
                 if (!o.Settled) return false; if (o.At.Place == "wind") { double a = c.Turns * 5.5, r = .030; left = new Grips.At(.020, .200, .112); right = c.Winds ? new Grips.At(.004 + r * Math.Cos(a), .222 + r * .8 * Math.Sin(a), .128) : c.Renews > 0 ? new Grips.At(-.050, .250, .165) : new Grips.At(-.012, .206, .116); return true; }
                 double push = Math.Pow(.5 + .5 * Math.Cos(2 * Math.PI * c.Toy), 3); right = new Grips.At(-.045, .150 - .030 * push, .100 + .062 * push); left = new Grips.At(.045, .150 - .030 * push, .100 + .062 * push); return true;
             }
-            var held = c.By == o ? c.Rugs.Find(b => b.At == Rests.Arms) : o.Buyer ? c.Rugs.Find(b => b.At == Rests.Sold) : null; if (held == null && c.By == o && o.Place == "rack") held = c.Rugs.Find(b => b.At == Rests.Shelf && b.Near < 1);
+            var held = c.By == o ? c.Rugs.Find(b => b.At == Rests.Arms) : o.Buyer ? c.Rugs.Find(b => b.At == Rests.Sold && b.Whose == o) : null; if (held == null && c.By == o && o.Place == "rack") held = c.Rugs.Find(b => b.At == Rests.Shelf && b.Near < 1);
             if (held != null) { double s = Math.Sin(held.Rot), q = Math.Cos(held.Rot); var a = Local(new[] { held.U - s * .060, held.Y - .006, held.W - q * .060 }); var b = Local(new[] { held.U + s * .060, held.Y - .006, held.W + q * .060 }); if (a.X > b.X) (a, b) = (b, a); right = Within(a, -1); left = Within(b, 1); return true; }
             if (!o.Settled) return false; if (o.At.Place == "spin") { double fan = .5 + .5 * Math.Sin(c.Pull * 3.1); right = Within(Local(c.Hand), -1); left = Within(Local(Rooms.Wheelspot(Herds.WOOL_X + .010, Herds.WOOL_Y - .012 - .010 * fan, Herds.WOOL_Z - .030)), 1); return true; } if (o.At.Place != "loom") return false;
             if (c.Now == Webs.Wind) { var used = c.Balls.Find(q => q.At == Rests.Loom); double[] mid = used != null && used.Near >= .5 ? new[] { used.U, used.Y, used.W } : Rooms.Loomspot(.02, Weaving.LoomY(.05) + .040, .05); double a = c.T * 6; var a1 = Local(new[] { mid[0], mid[1], mid[2] - .022 }); var b1 = Local(new[] { mid[0] + .014 * Math.Cos(a), mid[1] + .014 * Math.Sin(a), mid[2] + .024 }); if (a1.X > b1.X) (a1, b1) = (b1, a1); right = Within(a1, -1); left = Within(b1, 1); return true; }

@@ -69,7 +69,7 @@ namespace TerraMir.Core
             var c = Make; c.Was = c.T; c.Spins = c.Sands = c.Paints = c.Strews = false; bool at = List.Exists(o => o.Settled && o == c.By && o.At.Place == "stand");
             if (c.By != null && (c.By.Leaves || !List.Contains(c.By))) { c.By = null; var r = c.Chairs.Find(b => b.At == Rests.Arms); if (r != null) Lay(r, Rests.Shelf, Math.Max(0, Freeslot(c.Chairs, Rests.Shelf, Rooms.SHOWN)), .8); if (c.Now == Joinsteps.Bring && c.Seat != null) Lay(c.Seat, Rests.Loom, 0, .8); Benchwards(); }
             if (c.Built >= 0 && !c.Whole && !(at && c.Now == Joinsteps.Join)) Joining(dt * 2.5);
-            c.Chairs.RemoveAll(b => b.At == Rests.Sold && !List.Exists(o => o.Buyer)); c.Board = Math.Min(1, c.Board + dt * 1.6); c.Stock = Math.Min(1, c.Stock + dt * 1.8); if (c.Flies >= 0 && (c.Flown = Math.Min(1, c.Flown + dt / .8)) >= 1) { c.Tub[c.Flies] = true; c.Flies = -1; }
+            c.Chairs.RemoveAll(b => b.At == Rests.Sold && !List.Contains(b.Whose)); c.Board = Math.Min(1, c.Board + dt * 1.6); c.Stock = Math.Min(1, c.Stock + dt * 1.8); if (c.Flies >= 0 && (c.Flown = Math.Min(1, c.Flown + dt / .8)) >= 1) { c.Tub[c.Flies] = true; c.Flies = -1; }
         }
         // the joiner goes back to the bench; if the seat for the next chair lies there, all is ready, else a new board is planed
         void Benchwards() { var c = Make; c.By = null; c.T = c.Was = 0; if (c.Seat != null && c.Backs >= 1) { c.Now = Joinsteps.Ready; return; } c.Now = Joinsteps.Plane; if (c.Seat == null) { c.Seat = new Woven { At = Rests.Loom }; c.Board = c.Backs = 0; c.Rest = 1; } }
@@ -138,7 +138,7 @@ namespace TerraMir.Core
         void Joinshop(One o, double dt, string place)
         {
             var c = Make; o.Asks += dt; if (place == "watch") { o.Does = "смотрит, как мастерят"; if (o.Asks > 8 && !Atshow(o) && Joinshift(o, Spots) != null) { o.Asks = 0; Choose(o); } return; }
-            var held = c.Chairs.Find(b => b.At == Rests.Sold); o.Does = "выбирает стул"; if (held == null && o.Asks > 1.6 && c.Chairs.Find(b => b.At == Rests.Shelf) is Woven r) Lay(r, Rests.Sold, 0, .9); if (o.Asks > 3.2) o.Gone = true;
+            var held = c.Chairs.Find(b => b.At == Rests.Sold && b.Whose == o); o.Does = "выбирает стул"; if (held == null && o.Asks > 1.6 && c.Chairs.Find(b => b.At == Rests.Shelf) is Woven r) { Lay(r, Rests.Sold, 0, .9); r.Whose = o; } if (o.Asks > 3.2) o.Gone = true;
         }
 
         // how high the brush is at each part of the chair
@@ -149,7 +149,7 @@ namespace TerraMir.Core
             var c = Make; double top = Rooms.STANDY; double[] Before(One o, double high) => o == null ? null : new[] { o.U + CHAIRHOLD * Math.Sin(o.Rot), o.Lift + high, o.W + CHAIRHOLD * Math.Cos(o.Rot) };
             c.Speed += ((c.Spins ? 15 : 0) - c.Speed) * Math.Min(1, dt * 2.4); c.Spun = (c.Spun + c.Speed * dt) % (Math.PI * 2000); c.Tread = (c.Tread + c.Speed * .36 * dt) % (Math.PI * 2000);
             if (c.Seat != null) { var b = c.Seat; if (b.At == Rests.Loom) Travel(b, Rooms.Benchspot(.0560, Rooms.BENCHY + Rooms.SEATHICK, .0080), -Math.PI / 2, dt); else Travel(b, Before(c.By, .200), c.By == null ? b.Rot : c.By.Rot, dt); } if (c.Top != null) Travel(c.Top, new[] { Rooms.STANDAT[0], top + Seathigh(c.Built), Rooms.STANDAT[1] }, c.Round, dt);
-            foreach (var r in c.Chairs) { var o = r.At == Rests.Arms ? c.By : r.At == Rests.Sold ? List.Find(x => x.Buyer) : null; Travel(r, r.At == Rests.Shelf ? Rooms.Showslot(r.Slot) : Before(o, CHAIRHIGH), o == null ? 0 : Stroll.Wrap(o.Rot + Math.PI), dt); }
+            foreach (var r in c.Chairs) { var o = r.At == Rests.Arms ? c.By : r.At == Rests.Sold ? r.Whose : null; Travel(r, r.At == Rests.Shelf ? Rooms.Showslot(r.Slot) : Before(o, CHAIRHIGH), o == null ? 0 : Stroll.Wrap(o.Rot + Math.PI), dt); }
             // the brush comes from whoever paints towards the chair; the pot hangs in the other hand
             var by = c.Paints ? List.Find(x => x.Settled && (x.At.Place == "paint" && x.Child || x.At.Place == "stand" && c.By == x)) : null; if (by == null) { if (c.Pot.At != Rests.Basket) Lay(c.Pot, Rests.Basket, 0, .5); Travel(c.Pot, Rooms.POTREST, 0, dt); c.Pot.Dye = c.Stain; return; }
             int part = Math.Min((int)c.Coat, COATED.Length - 1); double far = part == 5 ? .020 : .050, y = top + COATED[part] + (part is 5 ? 0 : .018 * Math.Sin(clock * 5)), sway = .022 * Math.Sin(clock * 3.1), sn = Math.Sin(by.Rot), cs = Math.Cos(by.Rot); double k1 = dt <= 0 ? 1 : Math.Min(1, dt * 7);
@@ -178,7 +178,7 @@ namespace TerraMir.Core
                 if (!o.Settled) return false; if (o.At.Place == "cat") { double t = c.Strewn % 5, down = t < 1.6 ? Math.Sin(Math.PI * t / 1.6) : 0, shake = t > 1.6 ? .012 * Math.Sin(c.Strewn * 13) : 0; right = new Grips.At(-.030 + shake, .235 - .085 * down, .150); left = new Grips.At(.030 + shake, .235 - .085 * down, .150); return true; }
                 if (!c.Paints || c.Now == Joinsteps.Paint) return false; right = Near1(c.Brush, -1); left = Near1(new[] { c.Pot.U, c.Pot.Y + .040, c.Pot.W }, 1); return true;
             }
-            var held = c.By == o ? c.Chairs.Find(b => b.At == Rests.Arms) : o.Buyer ? c.Chairs.Find(b => b.At == Rests.Sold) : null; if (held == null && c.By == o && o.Place == "show") held = c.Chairs.Find(b => b.At == Rests.Shelf && b.Near < .7); var top = c.By != o ? null : c.Seat != null && c.Seat.At == Rests.Arms ? c.Seat : c.Built < 4.5 ? c.Top : null; bool seat = top != null;
+            var held = c.By == o ? c.Chairs.Find(b => b.At == Rests.Arms) : o.Buyer ? c.Chairs.Find(b => b.At == Rests.Sold && b.Whose == o) : null; if (held == null && c.By == o && o.Place == "show") held = c.Chairs.Find(b => b.At == Rests.Shelf && b.Near < .7); var top = c.By != o ? null : c.Seat != null && c.Seat.At == Rests.Arms ? c.Seat : c.Built < 4.5 ? c.Top : null; bool seat = top != null;
             if (held != null || seat)
             {
                 double u = seat ? top.U : held.U, y = seat ? top.Y : held.Y + Rooms.SEATY, w = seat ? top.W : held.W; right = Near1(new[] { u - cs * .054, y - .004, w + sn * .054 }, -1); left = Near1(new[] { u + cs * .054, y - .004, w - sn * .054 }, 1); if (!seat || top.At == Rests.Arms) return true;

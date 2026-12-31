@@ -17,8 +17,10 @@ namespace TerraMir.Core
         static readonly List1 STAGE = new List1 { Glyph = "music", Asks = "Заказать", Title = "Следующий номер", Once = true, Names = new[] { "По программе", "Песня о луне", "Пляска", "Песня о море" }, Now = new[] { "по программе", "песня о луне", "пляска у забора", "песня о море" }, Says = new[] { "Концерт идёт по программе", "Следующим номером споют песню о луне", "Следующим номером будет пляска", "Следующим номером споют песню о море" } };
         static readonly List1 LESSON = new List1 { Glyph = "board", Asks = "Тема урока", Title = "Урок", Shown = true, Names = new[] { "Буквы и счёт", "Небо", "Море", "Ноты" }, Now = new[] { "буквы и счёт", "звёзды и планеты", "кто живёт в море", "ноты и песни" }, Says = new[] { "Доску вытерли: снова буквы и примеры", "Доску вытерли: сегодня урок о звёздах и планетах", "Доску вытерли: сегодня урок о тех, кто живёт в море", "Доску вытерли: сегодня дети учат ноты" } };
 
+        static readonly List1 IRON = new List1 { Glyph = "horseshoe", Asks = "Заказать", Title = "Что ковать", Names = new[] { "Разное", "Подковы", "Флюгеры", "Фонари" }, Now = new[] { "разное", "подковы", "флюгеры", "фонари" }, Says = new[] { "Кузнец снова куёт всё по очереди", "Заказ принят: дальше куют подковы на счастье", "Заказ принят: дальше куют флюгеры с петушком", "Заказ принят: дальше куют фонари" } };
+
         // null: nothing can be asked for in this room
-        public static List1 Of(Rooms.Plan p) => p == null ? null : p.Carves ? CHAIRS : p.Weaves ? RUNNERS : p.Bakes ? BREAD : p.Plays ? STAGE : p.Class ? LESSON : null;
+        public static List1 Of(Rooms.Plan p) => p == null ? null : p.Carves ? CHAIRS : p.Weaves ? RUNNERS : p.Bakes ? BREAD : p.Plays ? STAGE : p.Class ? LESSON : p.Irons ? IRON : null;
         public static int Get(int taste, List1 of) { int n = taste & 7; return of == null || n >= of.Names.Length ? 0 : n; }
         // how the joiner and the weaver make their things now, as a house keeps its own wishes; the first of each that has an order
         public static int Fashion(Construction town)
@@ -37,6 +39,7 @@ namespace TerraMir.Core
             Ordered = n; if (n <= 0) return; int k = n - 1;
             if (Make != null) { if (Make.Coat <= 0) Make.Stain = k; if (before) for (int q = 0; q < 2; q++) Make.Chairs[q].Dye = k; }
             if (Web != null) { if (before) { Web.Dye = Web.SkeinDye = k; for (int q = 0; q < 3; q++) Web.Rugs[q].Dye = k; Web.Balls[0].Dye = k; } else if (Web.SkeinDye != k && Web.Held == null && Web.Renews <= 0) { Web.SkeinDye = k; Web.Skein = .02; Web.Renews = 2; } }
+            if (Iron != null) { if (Iron.Shape <= 0) Iron.Kind = k; if (before) for (int q = 0; q < 2; q++) Iron.Wares[q].Dye = k; }
             if (Bakes != null && before) foreach (var b in Bakes.Loaves) if (b.At == Lies.Rack && b.Slot % 3 < 2 || b.At == Lies.Board) b.Shape = k;
             if (Show != null && Show.Is == Scene.Making) Nextact();
         }
