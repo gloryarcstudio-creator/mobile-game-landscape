@@ -92,6 +92,32 @@ namespace TerraMir.Tests
             var a = Newcomer(); var b = Newcomer(); while (boat.Trips == 0 && t < 40) Frame(); folk.People.Remove(a); Frame(); Assert.AreEqual(1, boat.Riders.Count); while (t < 100 && boat.Holds(b)) Frame(); Assert.Less(ToHall(b), 4);
         }
 
+        // step U1204: a level free place for a house, four to eight cells from the hall, with room before its door
+        static int[] Plot()
+        {
+            var r = new SceneRig(); for (int j = 8; j < 24; j++) for (int i = 6; i < 24; i++)
+            {
+                double d = TerraMath.JsHypot(i - r.folk.HallI, j - r.folk.HallJ); if (d < 4 || d > 8) continue; bool free = true; double y = r.land.StandY(i + 1, j + 1); for (int b = j - 1; b <= j + 3 && free; b++) for (int a = i - 1; a <= i + 2 && free; a++) { int c = r.land.Idx(a, b); free = r.folk.Walkable(c) && r.land.Bld[c] == 0 && r.land.Obj[c] == 0 && Math.Abs(r.land.StandY(a + .5, b + .5) - y) < .1; } if (free) return new[] { i, j };
+            }
+            return null;
+        }
+
+        [Test]
+        public void WhoHasAHomeGoesStraightThere()
+        {
+            var at = Plot(); Assert.IsNotNull(at); rig = new SceneRig(at); folk = rig.folk; folk.Stock.Food = 0; boat = new Landfall(rig.land, rig.lands, rig.sites, folk); rig.Wire(boat, 7); folk.Ferried = boat.Expect; var house = rig.sites.List.Find(b => b.I == at[0] && b.J == at[1]); Assert.IsNotNull(house);
+            var a = Newcomer(); var b2 = Newcomer(); var c2 = Newcomer(); boat.Home = f => f == c2 ? null : house; var says = new HashSet<string>(); bool admired = false; double nearest = 99;
+            while (t < 120 && (boat.Trips == 0 || boat.Riders.Count > 0)) { Frame(); foreach (var f in new[] { a, b2 }) if (boat.Says(f) is string s && says.Add(s) | true && s == "любуется новым домом") { admired = true; nearest = Math.Min(nearest, TerraMath.JsHypot(f.X - at[0] - 1, f.Z - at[1] - 1)); Assert.Less(TerraMath.JsHypot(f.X - at[0] - 1, f.Z - at[1] - 1), 3.6, "by the house"); var stance = Figure.Stance.Lie; var hands = Figure.Hands.Work; boat.Pose(f, ref stance, ref hands); Assert.AreEqual(Figure.Stance.Stand, stance); } if (boat.Riders.Count > 1) Assert.AreEqual(boat.Riders.Count(r => r.Goal >= 0), boat.Riders.Where(r => r.Goal >= 0).Select(r => r.Goal).Distinct().Count(), "each at a place of its own"); }
+            Assert.IsTrue(admired); Assert.IsTrue(says.Contains("несёт вещи в новый дом")); Assert.Less(ToHall(c2), 4, "who has none goes to the hall"); Assert.IsFalse(boat.Holds(a)); Assert.IsFalse(boat.Holds(b2)); for (int k = 0; k < 100 && boat.F != null; k++) Frame(); Assert.IsNull(boat.F, "their guide is free again");
+        }
+
+        [Test]
+        public void InTheEveningALanternBurnsAtTheStern()
+        {
+            double eve = .1; boat.Eve = () => eve; Newcomer(); while (boat.Trips == 0 && t < 40) Frame(); for (int k = 0; k < 60; k++) Frame(); Assert.AreEqual(1, boat.Lamp.N); Assert.AreEqual(0, boat.Flame.N); Assert.IsFalse(boat.Glow.On); eve = .9; Frame(); Assert.AreEqual(1, boat.Flame.N); Assert.IsTrue(boat.Glow.On && boat.Pool.On); Assert.Greater(boat.Glow.Power, 1);
+            Assert.Less(TerraMath.JsHypot(boat.Glow.X - boat.Bx, boat.Glow.Z - boat.Bz), .85); Assert.Greater(boat.Glow.Y, boat.By + .35); double aft = (boat.Glow.X - boat.Bx) * Math.Sin(boat.Yaw) + (boat.Glow.Z - boat.Bz) * Math.Cos(boat.Yaw); Assert.Less(aft, -.5, "behind the helmsman"); while (t < 100 && boat.Boat != "") Frame(); Frame(); Assert.IsFalse(boat.Glow.On); Assert.IsFalse(boat.Pool.On); Assert.AreEqual(0, boat.Lamp.N);
+        }
+
         // step U1203: a new game: all five are aboard, nobody meets them, and they stand together before the hall
         [Test]
         public void TheFirstFiveComeInOneBoat()

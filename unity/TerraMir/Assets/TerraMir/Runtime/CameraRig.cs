@@ -174,7 +174,9 @@ namespace TerraMir
             cam.fieldOfView = Screen.width < Screen.height ? 44 : 32; IslandQuality.Reach(dist, pitch, cam.fieldOfView * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height));
             if (blend < 1) Mix(); else if (cam.nearClipPlane < .5f) { cam.nearClipPlane = .5f; cam.farClipPlane = 300; } Beside(0); Posted();
         }
-        void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e) + Vector3.up * (arch * 4 * e * (1 - e)); transform.rotation = Quaternion.Slerp(blendTurn, transform.rotation, e); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
+        // step U1204: between two ways of looking that are both level the sea's edge leaned over; the same direction, but upright
+        static Quaternion Level(Quaternion q) { var way = q * Vector3.forward; return way.x * way.x + way.z * way.z < .01f ? q : Quaternion.LookRotation(way, Vector3.up); }
+        void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e) + Vector3.up * (arch * 4 * e * (1 - e)); transform.rotation = Level(Quaternion.Slerp(blendTurn, transform.rotation, e)); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
 
         // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2 (or the height of the ground, step U907), in prototype coordinates
         public bool GroundAt(Vector2 screen, out Vector2 g)

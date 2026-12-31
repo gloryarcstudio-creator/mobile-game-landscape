@@ -41,7 +41,7 @@ namespace TerraMir
             }
             if (now < VEIL) { float k = 1 - now / VEIL; GUI.color = new Color(.984f, .957f, .886f, k * k * (3 - 2 * k)); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); }
             float name = Mathf.Clamp01((now - .5f) / .8f) * Mathf.Clamp01((NAMED - now) / .8f); if (name > 0) { float y = top + (bottom - top) * .03f; Written(new Rect(left, y, right - left, 62 * u), "Синий пролив", landTitle, name, 2.2f * u); Written(new Rect(left, y + 60 * u, right - left, 26 * u), "Пять жителей и целый архипелаг", landWords, name, 1.4f * u); }
-            Written(new Rect(left, bottom - 34 * u, right - left, 26 * u), "Коснитесь, чтобы пропустить", landWords, Mathf.Clamp01((now - NAMED) / .6f) * .9f, 1.4f * u); GUI.color = was;
+            Written(new Rect(left, bottom - 34 * u, right - left, 26 * u), "Коснитесь, чтобы пропустить", landWords, landing == 3 ? 0 : Mathf.Clamp01((now - NAMED) / .6f) * .9f, 1.4f * u); GUI.color = was;
         }
         // white words over the sea and the grass: with a soft dark edge
         static void Written(Rect r, string words, GUIStyle style, float a, float edge)

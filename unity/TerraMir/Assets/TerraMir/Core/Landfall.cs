@@ -4,6 +4,7 @@
 // Where there is no shore a boat can reach (a pond, a wall of rock round the land) it is as before.
 // Step U1203: a new game begins with it. Until now its first five stood about the hall as if they had always been there; now they come over the sea, all five in one boat, and walk up to it with their things
 // (Runtime/LandingPanel shows it).
+// Step U1204: whoever has a room in a house carries the things straight there, looks at the new home and waves; only who has none goes to the hall. In the evening a lantern burns at the stern.
 using System;
 using System.Collections.Generic;
 
@@ -19,10 +20,11 @@ namespace TerraMir.Core
         static readonly double[][] FIVE = { new[] { -.115, .075, -.110 }, new[] { .115, .075, -.110 }, new[] { -.108, .075, .150 }, new[] { .108, .075, .150 }, new[] { -.095, .062, .300 } }, HEAPS = { new[] { .125, .176, .285 }, new[] { .010, .176, -.265 }, new[] { .120, .300, .287 }, new[] { -.005, .300, -.262 }, new[] { 0, .176, .285 } };
         double[] Seat(int k) => First ? FIVE[k] : SEAT[k]; double[] Stow(int k) => First ? HEAPS[k] : STOWED[k];
 
-        public sealed class Rider { public Folk.Person F; public string Bag, St = "aboard"; public double T, X0, Y0, Z0; public int Seat; }
+        public sealed class Rider { public Folk.Person F; public string Bag, St = "aboard"; public double T, X0, Y0, Z0; public int Seat, Goal = -1; public Building House; }
         public readonly List<Rider> Riders = new List<Rider>();                                 // aboard, stepping out, walking to the hall
         public readonly List<Folk.Person> Waiting = new List<Folk.Person>();                    // for the next trip
-        public readonly Part Hull, Sail, Man, Case, Carpet;
+        public readonly Part Hull, Sail, Man, Case, Carpet, Lamp, Flame; public readonly Light Glow, Pool;
+        public Func<Folk.Person, Building> Home;                                                 // where somebody lives (Core/HomeWalks), null: nobody asks
         public string Message = "";                                                              // what was said of the last boat
         public Action<double, double> Ripple;
         public double Bx, By, Bz, Yaw, Boom, Heel, K, S, Far;                                    // the boat; how far it is from its landing, how far it goes out
@@ -33,7 +35,7 @@ namespace TerraMir.Core
         protected override string Hook => "landfall";
         public Landfall(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1202)
         {
-            Hull = NewPart("own_ferry_hull", 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Case = NewPart("own_suitcase", SEATS + CREW, true); Carpet = NewPart("own_carpetbag", SEATS + CREW, true); X = Z = -1e3;
+            Hull = NewPart("own_ferry_hull", 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Case = NewPart("own_suitcase", SEATS + CREW, true); Carpet = NewPart("own_carpetbag", SEATS + CREW, true); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.6; Glow.Walks = true; Pool = NewLight(0xffb850, true); X = Z = -1e3;
         }
 
         // Folk.Arrivals: somebody has just joined; false: no boat can come, it stands by the hall as before
@@ -99,6 +101,22 @@ namespace TerraMir.Core
         }
         // a free cell by the hall
         int Door() { folk.HallSpot(1, out double x, out double z); return CellAt(x, z); }
+        // where somebody goes from the shore: home, or to the hall
+        List<int> Way(Rider r)
+        {
+            int from = folk.CellOf(r.F); r.House = First ? null : Home?.Invoke(r.F); if (r.House != null && Porch(r.House, from, FARHOME) is List<int> home) { r.Goal = home[home.Count - 1]; return home; }
+            r.House = null; r.Goal = First ? Round(CREW - 1 - r.Seat) : Door(); return folk.PathTo(from, r.Goal) ?? folk.PathTo(from, Door());
+        }
+        // to the free cell nearest to the door of a house that can be reached, not where another of them goes
+        const int FARHOME = 70; List<int> Porch(Building b, int from, int most)
+        {
+            var all = new List<(double d, int c)>(); for (int j = b.J - 1; j <= b.J + 3; j++) for (int i = b.I - 1; i <= b.I + 2; i++)
+            {
+                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); if (!folk.Walkable(c) || land.Bld[c] != 0 || land.Obj[c] != 0 || land.Rock[c] != 0 || lands.Hidden(c) || Riders.Exists(r => r.Goal == c) || Math.Abs(land.StandY(i + .5, j + .5) - land.StandY(b.I + 1, b.J + 1)) > .5) continue; all.Add((Hyp(i + .5 - b.I - 1, j + .5 - b.J - 2.6), c));
+            }
+            all.Sort((q, r) => q.d != r.d ? q.d.CompareTo(r.d) : q.c.CompareTo(r.c)); for (int k = 0; k < all.Count && k < 4; k++) if (folk.PathTo(from, all[k].c, most) is List<int> p && p.Count > 0 && p[p.Count - 1] == all[k].c) return p; return null;
+        }
+
         // the k-th of the free cells before the hall, where its fire burns: there the first five stand together
         int Round(int k)
         {
@@ -112,7 +130,7 @@ namespace TerraMir.Core
         {
             Boat = "come"; Trips++; int n = Math.Min(First ? CREW : SEATS, Waiting.Count); C = berth; dx = bux; dz = buz; Far = bfar; S = Far; double x = berth % land.W + .5, z = berth / land.W + .5; var w = Drawn(x + dx * bedge, z + dz * bedge); wx = w[0]; wz = w[2]; double g = Math.Max(0, bedge - .50); gx = x + dx * g; gz = z + dz * g;
             X = x; Z = z; Yaw = Math.Atan2(-dx, -dz); K = 0; Boom = .3; Heel = 0; U = 0; met = false; metT = 0; Place(0);
-            var names = new List<string>(); for (int k = 0; k < n; k++) { var f = Waiting[k]; f.Away = false; int who = folk.People.IndexOf(f); Riders.Add(new Rider { F = f, Seat = k, Bag = who % 2 == 0 ? "case" : "carpet" }); names.Add(Folk.Name(who)); }
+            if (Home != null) sites.Settle(); var names = new List<string>(); for (int k = 0; k < n; k++) { var f = Waiting[k]; f.Away = false; int who = folk.People.IndexOf(f); Riders.Add(new Rider { F = f, Seat = k, Bag = who % 2 == 0 ? "case" : "carpet" }); names.Add(Folk.Name(who)); }
             Waiting.RemoveRange(0, n); Message = n == 1 ? "К острову плывёт новый житель: " + names[0] : "К острову плывут новые жители: " + string.Join(", ", names); if (First) Message = ""; else Say(Message);
             // who meets them
             F = null; Arr = false; W = 0; if (!First && Nearest(X, Z, 16, false) is Folk.Person host && Stand() is int at && at >= 0 && WayTo(host, at) is List<int> path) { F = host; folk.Send(host, path, Hook); }
@@ -129,6 +147,7 @@ namespace TerraMir.Core
             double bob = Reduced || Boat == "land" ? 0 : Math.Sin(t * 1.7 + Trips) * .014 * Math.Min(1, S), up = .040 * SStep(.35, 0, S) * (Boat == "come" || Boat == "land" || Boat == "back" ? 1 : 0), roll = Boat == "land" ? 0 : Heel + (Reduced ? 0 : Math.Sin(t * 1.1) * .018);
             Bx = wx + dx * (NOSE + S); Bz = wz + dz * (NOSE + S); By = WaterY() - DRAUGHT + bob + up * .5; M4.Yxz(Bx, By, Bz, -up + (Reduced ? 0 : Math.Sin(t * 1.3) * .018 * Math.Min(1, S)), Yaw, roll, Math.Max(.001, K), M);
         }
+        static readonly double[] LANTERN = { Skiffs.FERRYLAMP[0], Skiffs.FERRYLAMP[1], Skiffs.FERRYLAMP[2] };
         double[] On(double x, double y, double z) => At(M, x, y, z);
 
         public override void Update(double dt, double t)
@@ -177,13 +196,13 @@ namespace TerraMir.Core
                     double u = Math.Min(1, r.T / .48), side = (r.Seat % 3 - 1) * .20; double tx = gx - dz * side, tz = gz + dx * side; if (CellAt(tx, tz) != C) { tx = gx; tz = gz; } var g = Drawn(tx, tz); var p = Lerp(new[] { r.X0, r.Y0, r.Z0 }, g, u); p[1] += .13 * Math.Sin(Math.PI * u); Set(f, p, Yaw);
                     if (u >= 1) { f.Set = false; f.X = tx; f.Z = tz; f.SitY = 0; Hiss(1400, 500, .16, .010, 1.5); r.St = "ashore"; r.T = 0; } break;
                 }
-                case "ashore": f.Wait = 99; if (r.T > .55) { r.St = "walk"; r.T = 0; var path = folk.PathTo(folk.CellOf(f), First ? Round(CREW - 1 - r.Seat) : Door()) ?? folk.PathTo(folk.CellOf(f), Door()); if (path == null || path.Count == 0) { r.St = "there"; } else folk.Send(f, path, Hook); } break;
+                case "ashore": f.Wait = 99; if (r.T > .55) { r.St = "walk"; r.T = 0; var path = Way(r); if (path == null || path.Count == 0) { r.St = "there"; } else folk.Send(f, path, Hook); } break;
                 case "walk": if (f.Next != Hook) { r.St = "there"; r.T = PREEN - .4; } break;
-                case "there": f.Wait = 99; if (First) { Gather(f, dt); if (gathered < CHEER && r.T < 12) break; } if (First || r.T > PREEN) { r.St = "home"; f.Wait = .2; f.Next = "idle"; } break;
+                case "there": f.Wait = 99; if (First) { Gather(f, dt); if (gathered < CHEER && r.T < 12) break; } if (r.House != null) { double to = Math.Atan2(r.House.I + 1 - f.X, r.House.J + 1 - f.Z); if (r.T > ADMIRES) to = Math.Atan2(F != null && Arr ? F.X - f.X : -Math.Sin(to), F != null && Arr ? F.Z - f.Z : -Math.Cos(to)); f.Rot += Wrap(to - f.Rot) * Math.Min(1, dt * 6); if (r.T < HOMED) break; } if (First || r.T > PREEN) { r.St = "home"; f.Wait = .2; f.Next = "idle"; } break;
             }
         }
         // the first five wait for each other by the hall and turn to one another; gathered: how long all of them are there
-        public const double CHEER = 2.6; double gathered; public double Gathered => gathered;
+        public const double CHEER = 2.6, ADMIRES = 1.9, HOMED = 4.2; double gathered; public double Gathered => gathered;
         void Gather(Folk.Person f, double dt)
         {
             double x = 0, z = 0; int n = 0; foreach (var r in Riders) if (r.F != f) { x += r.F.X; z += r.F.Z; n++; } if (n > 0 && Hyp(x / n - f.X, z / n - f.Z) > .2) f.Rot += Wrap(Math.Atan2(x / n - f.X, z / n - f.Z) - f.Rot) * Math.Min(1, dt * 5);
@@ -198,7 +217,9 @@ namespace TerraMir.Core
         {
             if (F == null) return; if (Gone) { F = null; return; } W += dt; bool all = Riders.TrueForAll(r => r.St == "walk" || r.St == "there") && Boat != "come";
             if (!Arr) { if (F.Next != Hook || W > 40 || all && !met) { if (F.Next == Hook) Free(.2, .6); F = null; } return; }
-            F.Wait = 99; double x = Bx, z = Bz; if (Boat != "come") foreach (var r in Riders) if (r.St == "ashore" || r.St == "leap" || r.St == "up") { x = r.F.X; z = r.F.Z; } if (!met) { F.Rot += Wrap(Math.Atan2(x - F.X, z - F.Z) - F.Rot) * Math.Min(1, dt * 6); if (all && (metT += dt) > .7) { met = true; Arr = false; W = 0; var path = folk.PathTo(folk.CellOf(F), Door()); if (path == null || path.Count == 0) { Free(.2, .6); F = null; } else folk.Send(F, path, Hook); } return; }
+            F.Wait = 99; double x = Bx, z = Bz; if (Boat != "come") foreach (var r in Riders) if (r.St == "ashore" || r.St == "leap" || r.St == "up") { x = r.F.X; z = r.F.Z; } if (!met) { F.Rot += Wrap(Math.Atan2(x - F.X, z - F.Z) - F.Rot) * Math.Min(1, dt * 6); if (all && (metT += dt) > .7) { met = true; Arr = false; W = 0; var path = Riders.Find(r => r.House != null) is Rider lead ? Porch(lead.House, folk.CellOf(F), FARHOME) : folk.PathTo(folk.CellOf(F), Door()); if (path == null || path.Count == 0) { Free(.2, .6); F = null; } else folk.Send(F, path, Hook); } return; }
+            // before the new home with them, until they have looked at it
+            if (W < 30 && Riders.Find(r => r.House != null && (r.St == "walk" || r.St == "there")) is Rider last) { F.Rot += Wrap(Math.Atan2(last.F.X - F.X, last.F.Z - F.Z) - F.Rot) * Math.Min(1, dt * 5); return; }
             Free(.4, 1); F = null;
         }
 
@@ -206,25 +227,29 @@ namespace TerraMir.Core
         public string Says(Folk.Person f)
         {
             if (Waiting.Contains(f)) return "ждёт лодку, чтобы приплыть на остров"; if (f == F) return met ? "провожает новосёлов" : f.State == "walk" ? "идёт встречать лодку" : "встречает новосёлов";
-            var r = Of(f); return r == null ? null : r.St == "aboard" ? Boat == "land" ? "собирается сойти на берег" : "плывёт к острову" : r.St == "up" || r.St == "leap" ? "сходит на берег" : r.St == "there" ? "здоровается с соседями" : "идёт с вещами в поселение";
+            var r = Of(f); return r == null ? null : r.St == "aboard" ? Boat == "land" ? "собирается сойти на берег" : "плывёт к острову" : r.St == "up" || r.St == "leap" ? "сходит на берег" : r.St == "there" ? r.House != null ? "любуется новым домом" : "здоровается с соседями" : r.House != null ? "несёт вещи в новый дом" : "идёт с вещами в поселение";
         }
 
         // Runtime/FolkView: how they sit, stand and wave
         public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands)
         {
             if (f.State == "walk") return; stance = Figure.Stance.Stand; hands = Figure.Hands.Down;
-            if (f == F) { if (Arr && !met && (Boat == "land" || S < 7)) hands = Figure.Hands.Wave; return; }
-            if (Of(f) is Rider r) { if (r.St == "aboard") { bool stands = First && r.Seat == CREW - 1; stance = stands ? Figure.Stance.Stand : Figure.Stance.Sit; hands = r.Seat == 0 && S < 4 && S > .3 ? Figure.Hands.Wave : stands ? S < 6 && S > .3 ? Figure.Hands.Up : Figure.Hands.Down : Figure.Hands.Knees; } else if (r.St == "there" && r.T > .4) hands = First ? gathered <= 0 ? r.T < 2 ? Figure.Hands.Wave : Figure.Hands.Down : Figure.Hands.Up : Figure.Hands.Wave; }
+            if (f == F) { if (Arr && !met && (Boat == "land" || S < 7) || Arr && met && Riders.Exists(r => r.St == "there" && r.T > ADMIRES * .5)) hands = Figure.Hands.Wave; return; }
+            if (Of(f) is Rider r) { if (r.St == "aboard") { bool stands = First && r.Seat == CREW - 1; stance = stands ? Figure.Stance.Stand : Figure.Stance.Sit; hands = r.Seat == 0 && S < 4 && S > .3 ? Figure.Hands.Wave : stands ? S < 6 && S > .3 ? Figure.Hands.Up : Figure.Hands.Down : Figure.Hands.Knees; } else if (r.St == "there" && r.T > .4) hands = r.House != null ? r.T < ADMIRES ? Figure.Hands.Up : Figure.Hands.Wave : First ? gathered <= 0 ? r.T < 2 ? Figure.Hands.Wave : Figure.Hands.Down : Figure.Hands.Up : Figure.Hands.Wave; }
         }
         public bool Carries(Folk.Person f) => Of(f) is Rider r && (r.St == "up" || r.St == "leap" || r.St == "ashore" || r.St == "walk");
 
         void Shows(double t)
         {
             if (Boat != "") { Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); }
+            bool lit = Boat != "" && EveNow > .30 && K > .5; Glow.On = Pool.On = lit; if (Boat != "")
+            {
+                var at = On(LANTERN[0], LANTERN[1], LANTERN[2]); double swing = Reduced ? 0 : Math.Sin(t * 2.6) * .10; Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, swing, Math.Max(.001, K * 1.15), Lamp.Next())); if (lit) { Flame.Add(Lamp.M[0]); double e = Evening.Sstep(.30, .55, EveNow); var over = On(LANTERN[0], 0, LANTERN[2] - .20); Glow.X = at[0]; Glow.Y = at[1] - .06; Glow.Z = at[2]; Glow.Size = .85; Glow.Alpha = .45 * e; Glow.Power = 1.5 * e; Pool.X = over[0]; Pool.Y = WaterY() + .012; Pool.Z = over[2]; Pool.Ry = Yaw; Pool.Wide = .8; Pool.Long = 1.5; Pool.Alpha = .32 * e; }
+            }
             foreach (var r in Riders)
             {
                 var part = r.Bag == "case" ? Case : Carpet; if (r.St == "aboard") { var s = Stow(r.Seat); part.Put(M, M4.T(s[0], s[1], s[2]), M4.S(BAG, BAG, BAG)); continue; }
-                Folk.Drawn(r.F, out double x, out double y, out double z); bool down = r.St == "there"; double k = down ? BAG * Math.Min(1, ((First ? CHEER - gathered : PREEN - r.T)) / .5) : BAG; if (k <= .01) continue;
+                Folk.Drawn(r.F, out double x, out double y, out double z); bool down = r.St == "there"; double k = down ? BAG * Math.Min(1, ((First ? CHEER - gathered : r.House != null ? HOMED - r.T : PREEN - r.T)) / .5) : BAG; if (k <= .01) continue;
                 part.Put(M4.T(x, y, z), M4.RY(r.F.Rot), M4.T(-.128, down ? .136 * k : .150, .012), M4.RY(Math.PI / 2), M4.S(k, k, k));
             }
         }

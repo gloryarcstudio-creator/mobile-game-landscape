@@ -9,6 +9,7 @@ namespace TerraMir.Core
     {
         static readonly Form FERRY = new Form { Stern = -.68, Bow = .86, Half = .275, Low = -.030, High = .205, Rise = .085, Flat = .76 };
         static readonly double[] SEAGREEN = { .022, .290, .310 }, TILERED = { .560, .110, .050 }, SAILCREAM = { .930, .870, .720 }, SUNNY = { .880, .500, .090 };
+        public static readonly double[] FERRYLAMP = { -.070, .540, -.700 };      // where its lantern hangs
         public const double FERRYMAST = .400, FERRYBOOM = .640;       // where the mast stands, how high the boom hangs: over the heads of those who sit
 
         internal static void Ferryhull(Sculpt m)
@@ -24,6 +25,8 @@ namespace TerraMir.Core
             double[] head = { 0, 1.440, FERRYMAST - .004 }, tack = { 0, .345, FERRY.Skin(1, 1, 0)[2] - .030 }, clew = { .060, .400, FERRYMAST + .060 };
             Trinkets.Sheet(m, 7, 12, (u, v) => { double q = .060 * Math.Sin(Math.PI * u) * Math.Sin(Math.PI * Math.Pow(v, .8)), a = 1 - v, b = v * (1 - u), c = v * u; return C(head[0] * a + tack[0] * b + clew[0] * c + q, head[1] * a + tack[1] * b + clew[1] * c, head[2] * a + tack[2] * b + clew[2] * c); }, (u, v) => Dim(SAILCREAM, .92 + .08 * ((int)(v * 9 + .5) & 1)));
             Rope(m, clew, FERRY.Skin(.52, 1, 1));
+            // the hook at the stern for the lantern (Core/Landfall)
+            double lx = FERRYLAMP[0], ly = FERRYLAMP[1], lz = FERRYLAMP[2]; m.Stick(new[] { C(lx - .060, .190, lz + .006), C(lx - .060, ly - .060, lz), C(lx - .048, ly + .010, lz), C(lx - .020, ly + .026, lz), C(lx, ly + .004, lz) }, new[] { .0085, .0070, .0058, .0052, .0046 }, IRON, t => 1.2, 7);
             // the rudder with its tiller
             Slab(m, C(-.012, -.040, -.790), C(.012, .215, -.690), OAK); m.Stick(new[] { C(0, .222, -.735), C(.030, .245, -.640), C(.080, .262, -.545) }, new[] { .0115, .0105, .0090 }, PALE, t => 1.1, 7);
             // a coil of rope, a small barrel, an anchor on the fore deck, two rope fenders on each side
