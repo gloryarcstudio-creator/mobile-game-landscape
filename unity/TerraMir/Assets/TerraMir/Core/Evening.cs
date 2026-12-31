@@ -109,6 +109,7 @@ namespace TerraMir.Core
 
         public bool HasWindows(string key) => win.ContainsKey(key);
         public Func<Building, List<double[]>> More;   // the panes that Core/Joinery has added to it: x, y, z in the building, which way they look, how wide and how high they are (step U775); null: none, and the page's own are lit
+        public Func<Building, bool> Bared;   // its roof is off: no light lies behind its panes (step U1190); null: every house is whole
         public Func<Building, bool> Own;   // drawn with windows of its own that light up themselves (step U679), so none are laid over it; null: no building
 
         // the three colours that the panes of the island's own buildings have, and nothing else of them (village455.bytes): the windows, a front window, the hall's tower
@@ -146,7 +147,7 @@ namespace TerraMir.Core
             Windows.Clear(); WinTurn.Clear(); Doors.Clear();
             foreach (var b in sites.List)
             {
-                if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
+                if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J)) || Bared != null && Bared(b)) continue;
                 string key = Key(b); var more = More?.Invoke(b);
                 if (more != null && more.Count > 0 && Windows.Count + more.Count <= WIN_MAX)
                 {

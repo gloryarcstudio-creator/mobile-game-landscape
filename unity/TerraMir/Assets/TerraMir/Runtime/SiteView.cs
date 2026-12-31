@@ -432,9 +432,9 @@ namespace TerraMir
             var sb = sites.List.Find(x => x.T == "school" && x.Done && !x.Ruin);
             if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && Ready("sch_crown", out var crownM) && Ready("sch_bell", out var bellM))
             {
-                var so = Evening.Origin(land, sb.I, sb.J);
-                Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Draws.One(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.AngleAxis(-(float)(View.School != null ? View.School.Swing : 0) * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                var so = Evening.Origin(land, sb.I, sb.J); float stands = Standing(sb);      // (they are not before the lens when one looks into the class)
+                if (stands > .02f) Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0 * stands, so[2] + .45), Quaternion.identity, Vector3.one * stands), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (stands > .02f) Draws.One(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.AngleAxis(-(float)(View.School != null ? View.School.Swing : 0) * Mathf.Rad2Deg, Vector3.right), Vector3.one * stands), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
 
             UpdateDock(dt);

@@ -62,14 +62,14 @@ namespace TerraMir.Core
                 const double RAIL = .172; Roundholes(p, side, RAIL, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(p.Lime, Shade(s, y))));
                 // boards painted in the house's colour, a rail over them, and a stencilled band under the ceiling
                 int n = (int)Math.Round(2 * half / .058); double wide = half / n; for (int k = 0; k < n; k++) Wallbeam(m, p, side, -half + wide * (2 * k + 1), RAIL / 2, .001, wide - .0010, RAIL / 2, .0045, Lit(dye, (.86 + .20 * Sculpt.Dice(seed + k, 2)) * (.80 + .20 * Ease(0, .1, half - Math.Abs(-half + wide * (2 * k + 1))))), seed + k, 2, .5);
-                Wallbeam(m, p, side, 0, RAIL + .004, .004, half, .0065, .0095, Lit(dye, 1.25), seed + 71); int q = (int)Math.Round(2 * half / .062); for (int k = 0; k < q; k++)
+                Wallbeam(m, p, side, 0, RAIL + .004, .004, half, .0065, .0095, Lit(dye, 1.25), seed + 71); int q = p.Class && side == 1 ? 0 : (int)Math.Round(2 * half / .062); for (int k = 0; k < q; k++)
                 {
                     double s = -half + 2 * half * (k + .5) / q, y = tall - .055; if (p.Holes[side].Exists(h => s > h[0] - .02 && s < h[1] + .02 && h[3] > y - .05)) continue; var c = k % 2 == 0 ? ROOMROSE : dye; int f = m.Count; var g = Inward(side); double r = k % 2 == 0 ? .017 : .011;
                     m.Corner(Onwall(p, side, s - r, y, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s, y + r * 1.15, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s + r, y, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s, y - r * 1.15, .0012), g, c, Shade(s, y)); m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3);
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod

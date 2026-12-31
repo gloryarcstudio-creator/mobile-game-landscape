@@ -12,17 +12,27 @@ namespace TerraMir
         // has nothing to do and is nowhere else: at home, then
         bool Idle(Folk.Person f, int k) => (f.State == "idle" || f.State == "walk" && f.Next == "idle" && f.Stroll == null) && !f.Rest && !f.Swim && !f.Ham && !f.Load && f.CarryR == null && f.JobKind == null && !(f.Cheer && Folk.FestT > 0) && !(f.Hw && Folk.HwT > 0) && !f.Wd && (View.Doings?.SceneOf == null || View.Doings.SceneOf(f) == null);
         static bool Idle(Kids.Kid h) => ResidentCard.Inside(h) || h.St == "home";
-        bool Dwells(object who, Building b) => who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
+        bool Dwells(object who, Building b) => b.T == "school" ? who is Folk.Person t ? Idle(t, 0) : who is Kids.Kid s && Learns(s, b) : who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
+
+        // step U1190: at the lesson in the school: the children who have gone in to it, and by day all those who are not somewhere near where one could see them outside; a grown-up who has nothing to do teaches
+        const double SIGHT = 11; bool Learns(Kids.Kid h, Building b) => h.Ok && EveningView.Eve < .45 && (h.St == "play" && h.Pk == Kids.PK_SCHOOL && h.SchIn || Idle(h) || TerraMath.JsHypot(h.X - b.I - 1, h.Z - b.J - 1) > SIGHT);
+        void Assemble(bool already)
+        {
+            int pupils = home.List.FindAll(o => o.Child).Count; foreach (var h in View.Kids.List) if (pupils < Rooms.PUPILS && Learns(h, homeOf) && home.Of(h) == null) { home.Enter(null, h, h.K, already); pupils++; }
+            if (home.List.Exists(o => !o.Child)) return; int n = Folk.People.Count, from = homeOf.I * 7 + homeOf.J; for (int q = 0; q < n; q++) { int k = (from + q) % n; if (Idle(Folk.People[k], k)) { home.Enter(Folk.People[k], null, k, already); return; } }
+        }
 
         public bool AnyHome(Building b)
         {
+            if (b.T == "school") { foreach (var h in View.Kids.List) if (Learns(h, b)) return true; return false; }
             foreach (int k in View.Sites.HomeFolk(b)) if (Idle(Folk.People[k], k)) return true; foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h)) return true; return false;
         }
 
         void Indoors(float dt)
         {
             if (sites == null) sites = View.GetComponent<SiteView>(); if (sites == null) return; var b = sites.Opened;
-            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(sites.RoomOf(b), 1187 + b.I * 31 + b.J); Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
+            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(sites.RoomOf(b), 1187 + b.I * 31 + b.J) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
+            if (View.School != null) View.School.Held = b != null && b.T == "school";      // the lesson lasts while one looks in
             if (homeOf == null) return; if (!sites.Within(homeOf, out var room, out _)) { homeOf = null; home = View.AtHome = null; return; }
             if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Update(dt, who => Dwells(who, homeOf)); }
             sites.Asleep(homeOf, home); if (home.List.Count == 0) return; int n = 0;
@@ -41,6 +51,7 @@ namespace TerraMir
         // those of the house who are at home and not in the room yet
         void Gather(Building b, bool already)
         {
+            if (b.T == "school") { Assemble(already); return; }
             foreach (int k in View.Sites.HomeFolk(b)) { var f = Folk.People[k]; if (home.Of(f) == null && Idle(f, k)) home.Enter(f, null, k, already); }
             foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h) && home.Of(h) == null) home.Enter(null, h, h.K, already);
         }

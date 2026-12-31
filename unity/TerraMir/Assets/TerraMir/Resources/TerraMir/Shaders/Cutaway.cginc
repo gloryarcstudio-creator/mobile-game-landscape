@@ -8,6 +8,8 @@ float4 _CutRoof;    // x: how high the cut over the room is just now: it comes d
 // Step U1189: a round hut (Core/Hutroom) has ten walls, each with a height of its own: _CutHigh, _CutRing, _CutRing2.xy, from the door to the right. _CutAt.w: 3 the house, whose _CutHalf holds how far
 // from the middle its walls begin and end, 4 what stands at the walls inside
 float4 _CutRing, _CutRing2;
+// Step U1190: what stands before the house beyond the eaves and farther to the left than x is left alone (the bench of the school); 0: all of it is cut
+float4 _CutYard;
 float Cutaway(float3 at)
 {
     float3 to = at - _CutAt.xyz; if (_CutAt.w > 1.5 && _CutAt.w < 2.5) return _CutHigh.x - to.y;
@@ -19,6 +21,6 @@ float Cutaway(float3 at)
     }
     float2 p = float2(dot(to.xz, _CutWay.xy), dot(to.xz, _CutWay.zw)), off = abs(p) - _CutHalf.xy, belt = step(-_CutHalf.zz, off);
     float wall = max(belt.x * (p.x > 0 ? _CutHigh.x : _CutHigh.y), belt.y * (p.y > 0 ? _CutHigh.z : _CutHigh.w)), beside = max(off.x, off.y), corner = min(off.x, off.y);
-    float high = belt.x + belt.y < .5 ? _CutRoof.x : beside < _CutRoof.y && (beside < .045 || corner > -_CutHalf.z) ? wall : beside < .17 ? min(_CutRoof.z, wall) : _CutHalf.w;
+    float high = belt.x + belt.y < .5 ? _CutRoof.x : beside < _CutRoof.y && (beside < .045 || corner > -_CutHalf.z) ? wall : beside < .17 ? min(_CutRoof.z, wall) : _CutYard.x < -.01 && off.y > .26 && p.x < _CutYard.x ? 1e4 : _CutHalf.w;
     return high - to.y;
 }

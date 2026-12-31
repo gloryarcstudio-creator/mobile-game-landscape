@@ -38,10 +38,11 @@ namespace TerraMir.Core
         public double Pitch => Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
         public double Lowest => Room > 0 ? .42 : High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
 
+        public double Aside = Stroll.ASIDE;      // how far beside the face; step U1190: a long room on an upright screen is looked at almost along
         // on which side the camera begins, as Stroll.Yaw: behind one that is on its way; before the face of one that stands, on the side the player saw it from; yaw: where the camera is now
         public double From(double yaw)
         {
-            if (double.IsNaN(Turn)) return yaw; if (Pace > GOES) return Stroll.Wrap(Turn + Math.PI); double a = Stroll.Wrap(Turn + Stroll.ASIDE), b = Stroll.Wrap(Turn - Stroll.ASIDE); return Math.Abs(Stroll.Wrap(a - yaw)) < Math.Abs(Stroll.Wrap(b - yaw)) ? a : b;
+            if (double.IsNaN(Turn)) return yaw; if (Pace > GOES) return Stroll.Wrap(Turn + Math.PI); double a = Stroll.Wrap(Turn + Aside), b = Stroll.Wrap(Turn - Aside); return Math.Abs(Stroll.Wrap(a - yaw)) < Math.Abs(Stroll.Wrap(b - yaw)) ? a : b;
         }
 
         // step U916: whether one can go with it for a while; a fish that leaps is gone before the camera is there

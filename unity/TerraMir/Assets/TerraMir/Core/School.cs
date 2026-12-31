@@ -22,8 +22,9 @@ namespace TerraMir.Core
         public School(LandShape land, Lands lands, Construction sites, Folk folk, Kids kids, int seed = 69) : base(land, lands, sites, folk, seed) { this.kids = kids; X = Z = -1e3; }
 
         public Building House() { var b = sites.List.Find(q => q.T == "school" && q.Done && !q.Ruin); return b != null && !lands.Hidden(land.Idx(b.I, b.J)) ? b : null; }   // schB
-        public bool Time => EveNow < .45 && Now % DAY < ON;                    // schTime
-        public bool Lesson => Now % P < LES || Wet > .35;                      // schLesson
+        public bool Held;                              // step U1190: the player looks into the class: the lesson goes on
+        public bool Time => EveNow < .45 && (Now % DAY < ON || Held);                    // schTime
+        public bool Lesson => Now % P < LES || Wet > .35 || Held;                      // schLesson
         public bool Going => House() != null && Time;                          // schOk
 
         // kidSchool: the cells at the yard's edge where a child may come in

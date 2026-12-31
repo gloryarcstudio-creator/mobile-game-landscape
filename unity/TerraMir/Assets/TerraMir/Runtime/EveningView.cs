@@ -24,7 +24,7 @@ namespace TerraMir
         public static double Eve;   // eve: how far the evening has come, 0..1
 
         Mesh soft; Material softMat, flameMat, starMat; Mesh strip; static readonly int StreakId = Shader.PropertyToID("_Streak"); readonly Matrix4x4[] shineM = new Matrix4x4[Evening.LAMP_MAX], coreM = new Matrix4x4[Evening.LAMP_MAX];
-        Evening eve; public static Evening Lights { get; private set; }      // for LamplightView
+        SiteView lodge; Building bared; Evening eve; public static Evening Lights { get; private set; }      // for LamplightView
         Mesh quad, pool, cone, ball, lens;
         Material winMat, poolMat, beamMat, lampMat, lensMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
@@ -438,10 +438,11 @@ namespace TerraMir
             // the lit windows and the door pools, found again once a second
             if (Evening.LightsOn(e))
             {
+                if (lodge != null && lodge.Opened != bared) { bared = lodge.Opened; winT = 0; }      // a house whose roof goes off has no light behind its panes (step U1190)
                 if ((winT -= Time.deltaTime) <= 0)
                 {
                     winT = 1;
-                    if (eve.Own == null && dusk) { var houses = View.GetComponent<SiteView>(); if (houses != null) { eve.Own = houses.Lamps; eve.More = houses.Panes; } }
+                    if (eve.Own == null && dusk) { var houses = View.GetComponent<SiteView>(); if (houses != null) { eve.Own = houses.Lamps; eve.More = houses.Panes; lodge = houses; eve.Bared = b => b == lodge.Opened; } }
                     eve.Refresh(View.Sites, View.Land, View.Lands);
                     winM.Clear(); doorM.Clear();
                     for (int wi = 0; wi < eve.Windows.Count; wi++)

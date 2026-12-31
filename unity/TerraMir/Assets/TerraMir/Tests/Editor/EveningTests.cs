@@ -88,6 +88,10 @@ namespace TerraMir.Tests
             Assert.AreEqual("h_cottage3", Evening.Key(h));
             eve.Refresh(sites, land, lands);
             Assert.AreEqual(2 + 5, eve.Windows.Count, "a third-level house has five");
+            eve.Bared = b => b == h;
+            eve.Refresh(sites, land, lands);
+            Assert.AreEqual(2, eve.Windows.Count, "no light behind the panes of a house without its roof (step U1190)");
+            eve.Bared = null;
             h.Done = false;
             eve.Refresh(sites, land, lands);
             Assert.AreEqual(2, eve.Windows.Count, "a site is dark");
