@@ -107,24 +107,25 @@ namespace TerraMir
         public void Sudden() { blend = 1; Apply(); }
         public void WalkEnd(Vector4 to) { WalkEnd(); blendFor = 2.4f; arch = 1.5f; yaw = to.w; tx = to.x; tz = to.y; dist = to.z; Apply(); }
         public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; Above(); dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
+        public System.Action<Vector2> Scope; public bool Pressed => strolls;      // step U1218: while the player looks through the telescope the finger turns it and not the camera
         void Strolls()
         {
             float perPoint = 1.9f / Mathf.Max(1, Screen.height);
             if (Input.touchCount >= 2)
             {
-                strolls = false; Touch a = Input.GetTouch(0), b = Input.GetTouch(1); float len = (b.position - a.position).magnitude; if (!two) { two = true; pinch0 = len; } else if (len > 8 && pinch0 > 8) Walk.Zoom(pinch0 / len); pinch0 = len;
+                strolls = false; Touch a = Input.GetTouch(0), b = Input.GetTouch(1); float len = (b.position - a.position).magnitude; if (!two) { two = true; pinch0 = len; } else if (len > 8 && pinch0 > 8 && Scope == null) Walk.Zoom(pinch0 / len); pinch0 = len;
             }
             else if (Input.touchCount == 1)
             {
                 Touch t = Input.GetTouch(0); if (t.phase == TouchPhase.Began || two && t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled) { strolls = OverUI == null || !OverUI(t.position); stroll = t.position; }
-                else if (t.phase == TouchPhase.Moved && strolls) { var d = t.position - stroll; stroll = t.position; Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } two = false;
+                else if (t.phase == TouchPhase.Moved && strolls) { var d = t.position - stroll; stroll = t.position; if (Scope != null) Scope(d); else Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } two = false;
             }
             else
             {
                 two = false; Vector2 mp = Input.mousePosition; if (Input.touchSupported) strolls = false; else
                 {
                     if (Input.GetMouseButtonDown(0)) { strolls = OverUI == null || !OverUI(mp); stroll = mp; } if (!Input.GetMouseButton(0)) strolls = false;
-                    if (strolls && mp != stroll) { var d = mp - stroll; stroll = mp; Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } if (Input.mouseScrollDelta.y != 0) Walk.Zoom(Mathf.Exp(-Input.mouseScrollDelta.y * .12f));
+                    if (strolls && mp != stroll) { var d = mp - stroll; stroll = mp; if (Scope != null) Scope(d); else Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } if (Input.mouseScrollDelta.y != 0 && Scope == null) Walk.Zoom(Mathf.Exp(-Input.mouseScrollDelta.y * .12f));
                 }
             }
             float dt = Mathf.Min(Time.deltaTime, .12f); if (Spin != 0) Walk.Turn(Spin * dt * 1.6f, 0); walkAt(feet); if (walkWith != null) { Walk.Lowest = walkWith.Lowest; Walk.Ahead = walkWith.High ? 0 : 1; Walk.Bower = walkWith.Perched; if (walkWith.Snug && walkWith.Dist > 1.12 * fitted || walkWith.Closes && System.Math.Abs(walkWith.Dist - fitted) > .015 * fitted) { Walk.Resize(fitted, walkWith.Dist); fitted = walkWith.Dist; } } Walk.Update(dt, feet[0], feet[1], feet[2], feet[3]); tx = (float)Walk.X; tz = (float)Walk.Z;

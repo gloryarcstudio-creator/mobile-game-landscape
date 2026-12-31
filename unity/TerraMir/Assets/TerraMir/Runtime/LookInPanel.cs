@@ -14,7 +14,7 @@ namespace TerraMir
         void LookIn(Building b)
         {
             if (sites == null || sites.RoomOf(b) == null) { Toast("В этот дом не заглянуть", false, 2.5f); return; } bool first = Rig.Walk == null; HushStroll(); View.Housewarming?.Inside(b); sites.OpenUp(b); /* step U1199: only now, or leaving the last house closed the next one too */ walker = null; walkerKid = null; beast = null; Draws.Mate = null; lookedIn = b; homeSaysNext = 0; if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null);
-            var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b), Tower = SiteView.High(b) }; if (at.Tower) at.Aside = 0; if (SiteView.Long(b) && Screen.height > Screen.width) at.Aside = .2; showcase = -1; Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
+            var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b), Tower = SiteView.High(b) }; if (at.Tower) at.Aside = 0; if (SiteView.Long(b) && Screen.height > Screen.width) at.Aside = .2; showcase = -1; if (SiteView.Gazes(b)) Skyglass.Begin(); Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
             else if (b.T == "hall" && PlayerPrefs.GetInt(SIGHTED, 0) < 2) { PlayerPrefs.SetInt(SIGHTED, PlayerPrefs.GetInt(SIGHTED, 0) + 1); Toast(SIGHT_HINT, false, 5); }
             else if (b.T == "nhall" && PlayerPrefs.GetInt(STAGED, 0) < 2) { PlayerPrefs.SetInt(STAGED, PlayerPrefs.GetInt(STAGED, 0) + 1); Toast(STAGE_HINT, false, 5); }
             else if (SiteView.Gazes(b)) { if (PlayerPrefs.GetInt(STARRED, 0) < 2) { PlayerPrefs.SetInt(STARRED, PlayerPrefs.GetInt(STARRED, 0) + 1); Toast(STAR_HINT, false, 5); } }
@@ -30,7 +30,7 @@ namespace TerraMir
         // on an upright screen the room is as wide as the picture only from farther away
         public const double TowerFar = 4.2;      // step U1195: the whole tower from its foot to its tip
         static double RoomFar(Building b) => SiteView.High(b) ? SiteView.TowerFar(b) : (!SiteView.Long(b) ? 1 : Screen.height > Screen.width ? 1.30 : b.T == "nhall" ? 1.56 : 1.72) * System.Math.Max(2.35, 1.80 / (.85 * Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height))));
-        void LeaveHouse() { if (lookedIn == null) return; lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT || toastMsg == SIGHT_HINT || toastMsg == STAGE_HINT || toastMsg == TOWER_HINT || toastMsg == MILL_HINT || toastMsg == STAR_HINT || toastMsg == BREAD_HINT || toastMsg == LOOM_HINT || toastMsg == JOIN_HINT) toastUntil = 0; }
+        void LeaveHouse() { if (lookedIn == null) return; CloseScope(); if (SiteView.Gazes(lookedIn)) Skyglass.Clear(); lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT || toastMsg == SIGHT_HINT || toastMsg == STAGE_HINT || toastMsg == TOWER_HINT || toastMsg == MILL_HINT || toastMsg == STAR_HINT || toastMsg == BREAD_HINT || toastMsg == LOOM_HINT || toastMsg == JOIN_HINT) toastUntil = 0; }
         void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; }
 
         // the nearest house that was not looked into lately; first those where somebody is at home
@@ -52,10 +52,10 @@ namespace TerraMir
         }
         void TapHouse(Vector2 screen)
         {
-            var home = View.AtHome; if (home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
+            var home = View.AtHome; if (scope != null || home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
             foreach (var o in home.List) { if (o.Comes > 0) continue; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(o.U, o.Lift + (o.Child ? .16 : .26), o.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; who = o; } }
             if (home.Cat != null) { var c = home.Cat; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(c.U, c.Lift + .05, c.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { home.Stroke(); if (c.Bird) SoundView.Now?.Sounds.Tap(); else SoundView.Now?.Voice("Purr"); return; } }
-            if (who == null && (lookedIn.T == "museum" || SightsOf(lookedIn) != null)) { int set = CaseUnder(screen, room); if (set == 0 && home.Show != null) { home.Applaud(); if (showcase == 0) { SoundView.Now?.Sounds.Tap(); return; } } if (set >= 0 || showcase >= 0) { Showcase(set == showcase ? -1 : set); return; } }
+            if (who == null && (lookedIn.T == "museum" || SightsOf(lookedIn) != null)) { int set = CaseUnder(screen, room); if (set == 0 && showcase == 0 && SiteView.Gazes(lookedIn)) { OpenScope(); return; } if (set == 0 && home.Show != null) { home.Applaud(); if (showcase == 0) { SoundView.Now?.Sounds.Tap(); return; } } if (set >= 0 || showcase >= 0) { Showcase(set == showcase ? -1 : set); return; } }
             if (who == null) { if (HouseUnder(screen) is Building other && other != lookedIn) { SoundView.Now?.Sounds.Tap(); LookIn(other); } return; } who.Greets = 2.4; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Greet(who.K, who.Child);
         }
 
@@ -73,8 +73,9 @@ namespace TerraMir
         void DrawLook(float u, float left, float right, float top, float bottom)
         {
             var b = lookedIn; bool lays = Event.current.type == EventType.Layout; if (sites == null || !sites.CanLook(b) || !View.Sites.List.Contains(b)) { if (lays) EndLook(); return; }
-            if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndLook(); return; }
+            if (scope != null) { DrawScope(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndLook(); return; }
             float s = 44 * u, w = 178 * u; if (Key(new Rect(right - w, bottom - s, w, s), "next", "Другой дом")) { NextHouse(); return; }
+            if (SiteView.Gazes(b) && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "eye", "В телескоп")) { OpenScope(); return; }      // step U1218
             if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
             CardStyles(u); var home = View.AtHome; if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (lays && Time.unscaledTime >= homeSaysNext) { homeSaysNext = Time.unscaledTime + .5f; homeSays = showcase < 0 ? Said(b, home) : b.T == "hall" ? Sighted() : b.T == "nhall" ? Staged(home) : SiteView.Gazes(b) ? SiteView.Starred(home, showcase) : SiteView.Grinds(b) ? SiteView.Milled(home, showcase) : SiteView.High(b) ? Towered() : b.T == "bakery" ? Baked(home) : b.T == "weaver" ? Woven(home) : b.T == "carpenter" ? Joined(home) : Cased(); }
             var who = home != null ? home.List : null; bool rules = SightsOf(b) != null, cased = showcase >= 0 && !rules && View.Folk.Journal != null; int faces = cased ? 4 : rules && showcase >= 0 ? 0 : who == null ? 0 : Mathf.Min(4, who.FindAll(o => o.G == null).Count); float pic = 42 * u, pad = 7 * u, most = right - w - 24 * u - s - left - 3 * pad - 6 * u, side = faces * (pic + 3 * u); if (side > most * .5f) { faces = Mathf.Max(0, (int)(most * .5f / (pic + 3 * u))); side = faces * (pic + 3 * u); }
