@@ -11,6 +11,7 @@ namespace TerraMir.Core
         // the travellers, one for each of Inn.COL: man, man, woman, woman, man, woman; who wears the felt hat
         public static readonly bool[] FELT = { true, true, false, false, true, true };
         static readonly (int hair, int tint, int skin, int garb)[] GUESTS = { (0, 0x6b4a34, 0xf0c9a0, 1), (FigureShape.BEARD, 0x4a2e1c, 0xe3b184, 3), (FigureShape.BUN, 0xa8481f, 0xf6d6b4, 5), (FigureShape.KERCHIEF, 0xf4ecdc, 0xf0c9a0, FigureShape.SARAFAN), (FigureShape.BEARD, 0xc9c6c0, 0xf0c9a0, 0), (FigureShape.PLAITS, 0xd8ae5c, 0xf6d6b4, 4) };
+        public static readonly bool[] FEMALE = { false, false, true, true, false, true };
         public static Figure.Look Guest(int k) { var g = GUESTS[k % GUESTS.Length]; return Figure.Dressed(g.hair, g.tint, g.skin, g.garb, k * 2 + 1); }
         // clothes a little brighter than the page's, which were nearly grey
         public static readonly int[] CLOTH = { 0x5f7f9c, 0xa8683a, 0x5a8a56, 0xb84a42, 0x7d68a8, 0x3f74a0 };

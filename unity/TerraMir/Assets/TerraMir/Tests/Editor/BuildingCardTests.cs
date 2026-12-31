@@ -26,6 +26,11 @@ namespace TerraMir.Tests
         public void AHouseCanBeLookedInto()      // step U1187
         {
             var b = Add("house"); Assert.IsFalse(Card(b).Acts.Exists(a => a.What == BuildingCard.Do.Peek)); var c = BuildingCard.Of(b, town, look: true); Assert.IsTrue(Act(c, BuildingCard.Do.Peek).Can); Assert.AreEqual("Заглянуть", Act(c, BuildingCard.Do.Peek).Text);
+            foreach (string type in new[] { "school", "museum", "inn" })      // step U1192
+            {
+                var open = Add(type); Assert.IsFalse(Card(open).Acts.Exists(a => a.What == BuildingCard.Do.Peek), type);
+                var card = BuildingCard.Of(open, town, look: true); Assert.IsTrue(Act(card, BuildingCard.Do.Peek).Can, type); Assert.AreEqual(1, card.Acts.FindAll(a => a.What == BuildingCard.Do.Peek).Count, type);
+            }
         }
 
         [Test]

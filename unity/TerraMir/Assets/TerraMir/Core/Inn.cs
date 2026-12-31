@@ -40,7 +40,7 @@ namespace TerraMir.Core
 
         public readonly List<Guest> List = new List<Guest>();   // gst
         public string ShipSt = "away";                          // gstShip
-        static readonly int[][] FIDDLE_TUNES = { new[] { 0, 2, 4, 2, 0, -3, 0, 2 }, new[] { 4, 5, 7, 5, 4, 2, 0, 2 }, new[] { 7, 4, 2, 4, 0, 2, -1, 0 } };
+        internal static readonly int[][] FIDDLE_TUNES = { new[] { 0, 2, 4, 2, 0, -3, 0, 2 }, new[] { 4, 5, 7, 5, 4, 2, 0, 2 }, new[] { 7, 4, 2, 4, 0, 2, -1, 0 } };
 
         void Fiddle(int[] tune)
         {

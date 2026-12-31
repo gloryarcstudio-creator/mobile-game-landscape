@@ -13,11 +13,11 @@ namespace TerraMir
         void LookIn(Building b)
         {
             if (sites == null || !sites.OpenUp(b)) { Toast("В этот дом не заглянуть", false, 2.5f); return; } bool first = Rig.Walk == null; HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; lookedIn = b; homeSaysNext = 0; View.Lantern?.With(null, null, null);
-            var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b) }; if (b.T == "school" && Screen.height > Screen.width) at.Aside = .2; showcase = -1; Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
+            var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b) }; if (SiteView.Long(b) && Screen.height > Screen.width) at.Aside = .2; showcase = -1; Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
             else if (first && PlayerPrefs.GetInt(PEEKED, 0) < 3) { PlayerPrefs.SetInt(PEEKED, PlayerPrefs.GetInt(PEEKED, 0) + 1); Toast(LOOK_HINT, false, 5); }
         }
         // on an upright screen the room is as wide as the picture only from farther away
-        static double RoomFar(Building b) => (b.T != "school" ? 1 : Screen.height > Screen.width ? 1.30 : 1.72) * System.Math.Max(2.35, 1.80 / (.85 * Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height))));
+        static double RoomFar(Building b) => (!SiteView.Long(b) ? 1 : Screen.height > Screen.width ? 1.30 : 1.72) * System.Math.Max(2.35, 1.80 / (.85 * Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height))));
         void LeaveHouse() { if (lookedIn == null) return; lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT) toastUntil = 0; }
         void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; }
 
@@ -65,11 +65,11 @@ namespace TerraMir
             float s = 44 * u, w = 178 * u; if (Key(new Rect(right - w, bottom - s, w, s), "next", "Другой дом")) { NextHouse(); return; }
             if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
             CardStyles(u); var home = View.AtHome; if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (lays && Time.unscaledTime >= homeSaysNext) { homeSaysNext = Time.unscaledTime + .5f; homeSays = showcase >= 0 ? Cased() : Said(b, home); }
-            var who = home != null ? home.List : null; bool cased = showcase >= 0 && View.Folk.Journal != null; int faces = cased ? 4 : who == null ? 0 : Mathf.Min(4, who.Count); float pic = 42 * u, pad = 7 * u, most = right - w - 24 * u - s - left - 3 * pad - 6 * u, side = faces * (pic + 3 * u); if (side > most * .5f) { faces = Mathf.Max(0, (int)(most * .5f / (pic + 3 * u))); side = faces * (pic + 3 * u); }
+            var who = home != null ? home.List : null; bool cased = showcase >= 0 && View.Folk.Journal != null; int faces = cased ? 4 : who == null ? 0 : Mathf.Min(4, who.FindAll(o => o.G == null).Count); float pic = 42 * u, pad = 7 * u, most = right - w - 24 * u - s - left - 3 * pad - 6 * u, side = faces * (pic + 3 * u); if (side > most * .5f) { faces = Mathf.Max(0, (int)(most * .5f / (pic + 3 * u))); side = faces * (pic + 3 * u); }
             string name = cased ? Journal.FINDS[showcase].Name : Construction.DisplayName(b); float tw = Mathf.Min(most - side, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(homeSays)).x + 2 * u)), lh = bcardLine.CalcHeight(new GUIContent(homeSays), tw), h = Mathf.Max(pic, 22 * u + lh) + 2 * pad;
             var bar = new Rect(left, bottom - h, side + tw + 2 * pad + (faces > 0 ? pad : 0) + 6 * u, h); drawn.Add(bar); IslandUI.Lay(bar, box);
             if (cased) { finds ??= new FindPictures(); for (int k = 0; k < faces; k++) { bool got = (View.Folk.Journal.Finds[showcase] >> k & 1) != 0; var pic1 = finds.Of(showcase, k); var was = GUI.color; if (!got) GUI.color = new Color(.12f, .10f, .08f, .28f); if (pic1 != null) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), pic1); GUI.color = was; } }
-            else for (int k = 0; k < faces; k++) { var o = who[k]; var face = folkView == null ? null : o.Child ? folkView.Face(o.H) : folkView.Face(o.K); if (face != null) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), face); }
+            else for (int k = 0, q = 0; k < faces && q < who.Count; k++, q++) { while (q < who.Count - 1 && who[q].G != null) q++; var o = who[q]; var face = folkView == null ? null : o.Child ? folkView.Face(o.H) : folkView.Face(o.K); if (face != null) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), face); }
             float x = left + side + (faces > 0 ? 2 * pad : pad) + 2 * u, y = bar.y + (h - 22 * u - lh) * .5f - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(x, y, tw, Lettering.High(titleStyle, 22 * u)), name, titleStyle); GUI.Label(new Rect(x, y + 22 * u, tw, lh), homeSays, bcardLine);
         }
         // what lies in the case the camera stands at, and who may find what is missing
@@ -81,7 +81,7 @@ namespace TerraMir
         // who is at home and what they do; of the others who live there what they are busy with
         string Said(Building b, HouseLife home)
         {
-            if (home != null && home.List.Count > 0) return home.Words(); if (b.T == "museum") return "В кабинете сейчас тихо"; if (b.T == "school") return EveningView.Eve < .45 ? "В классе пока никого: дети ещё гуляют" : "Уроки закончились, в классе тихо"; var live = View.Sites.HomeFolk(b); if (live.Count == 0) return "Здесь пока никто не живёт"; var busy = new List<string>(); foreach (int k in live) if (busy.Count < 2) busy.Add(Folk.Name(k) + " " + View.Doings.Now(View.Folk.People[k])); return "Никого нет дома: " + string.Join(", ", busy);
+            if (home != null && home.List.Count > 0) return home.Words(); if (b.T == "museum") return "В кабинете сейчас тихо"; if (b.T == "inn") return "В зале пока никого, только потрескивает очаг"; if (b.T == "school") return EveningView.Eve < .45 ? "В классе пока никого: дети ещё гуляют" : "Уроки закончились, в классе тихо"; var live = View.Sites.HomeFolk(b); if (live.Count == 0) return "Здесь пока никто не живёт"; var busy = new List<string>(); foreach (int k in live) if (busy.Count < 2) busy.Add(Folk.Name(k) + " " + View.Doings.Now(View.Folk.People[k])); return "Никого нет дома: " + string.Join(", ", busy);
         }
     }
 }

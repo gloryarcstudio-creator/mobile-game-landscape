@@ -8,16 +8,17 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         static readonly double[] LIMEWASH = { .800, .735, .600 }, STOVEWHITE = { .840, .800, .700 }, GLOWING = { 1.0, .300, .035 }, ASHY = { .050, .040, .036 }, ROOMTEAL = { .040, .290, .300 }, ROOMROSE = { .640, .150, .090 }, ROOMOCHRE = { .700, .400, .090 }, SHEETED = { .880, .850, .760 };
+        static readonly double[] WALNUT = { .330, .180, .095 };
         static double[] Roompaint(int seed) => seed % 3 == 0 ? ROOMTEAL : seed % 3 == 1 ? C(.120, .300, .120) : C(.110, .200, .420);
 
         // the floor: boards along u, each with a joint somewhere
         public static void Roomfloor(Sculpt m, Rooms.Plan p)
         {
             if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; }
-            double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2);
+            double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2); if (p.Tap) Porchfloor(m, p);
             for (int k = 0; k < n; k++)
             {
-                double z = -b + half * (2 * k + 1), joint = -a + 2 * a * (.25 + .5 * Sculpt.Dice(p.Seed + k * 5, 3)); for (int e = 0; e < 2; e++) { double from = e == 0 ? -a : joint, to = e == 0 ? joint : a; Beam(m, C((from + to) / 2, -.009, z), C((to - from) / 2 - .0008, .009, half - .0009), Lit(HONEYWOOD, .74 + .30 * Sculpt.Dice(p.Seed + k, e + 7)), p.Seed + k * 2 + e, 2, .16); }
+                double z = -b + half * (2 * k + 1), joint = -a + 2 * a * (.25 + .5 * Sculpt.Dice(p.Seed + k * 5, 3)); for (int e = 0; e < 2; e++) { double from = e == 0 ? -a : joint, to = e == 0 ? joint : a; Beam(m, C((from + to) / 2, -.009, z), C((to - from) / 2 - .0008, .009, half - .0009), Lit(p.Tap ? WALNUT : HONEYWOOD, .74 + .30 * Sculpt.Dice(p.Seed + k, e + 7)), p.Seed + k * 2 + e, 2, .16); }
             }
         }
 
@@ -55,7 +56,7 @@ namespace TerraMir.Core
             {
                 // logs, one over the other, with moss between them
                 Roundholes(p, side, 0, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(C(.150, .120, .045), Shade(s, y)))); int rows = 9; double high = tall / rows;
-                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), Lit(HONEYWOOD, .66 + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
+                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), Lit(HONEYWOOD, (p.Tap ? .88 : .66) + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
             }
             else
             {
@@ -70,7 +71,7 @@ namespace TerraMir.Core
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod

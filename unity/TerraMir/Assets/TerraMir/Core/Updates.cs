@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(1192, "@people", "Вечер на постоялом дворе", "Загляните на постоялый двор: вечером и в дождь там сидят путники, и один из них играет на скрипке у очага."),
             New(1191, "@eye", "Кабинет находок", "Загляните в музей: в пяти витринах лежит всё, что вы нашли. Коснитесь витрины, чтобы рассмотреть её вблизи."),
             New(1190, "@brush", "Урок в школе", "Загляните в школу: дети сидят за партами и тянут руку, а кто-то рисует мелом на доске."),
             New(1189, "@people", "Хижина с попугаем", "В круглые хижины тоже можно заглянуть: там очаг, гамак и фрукты. Коснитесь попугая, и он поздоровается."),

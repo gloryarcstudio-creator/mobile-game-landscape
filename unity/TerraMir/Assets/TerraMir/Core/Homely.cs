@@ -7,18 +7,23 @@ namespace TerraMir.Core
     {
         public Action<double, double, double, string, double, double> Tone { get; set; } public Action<double, double, double, double, double> Rustle { get; set; }
         public Action<string, double, double> Say = (voice, high, loud) => { };
-        readonly Random dice; double crackle, steam, spoon = 2, ladle = .5, purr, chalk, tick = .5; public int Ticks { get; private set; } public int Crackles { get; private set; } public int Spoons { get; private set; } public int Purrs { get; private set; }
+        readonly Random dice; double crackle, steam, spoon = 2, ladle = .5, purr, chalk, tick = .5, tune = 1.5, clink = 1; int played; public int Ticks { get; private set; } public int Tunes { get; private set; } public int Crackles { get; private set; } public int Spoons { get; private set; } public int Purrs { get; private set; }
         public Homely(int seed = 1188) { dice = new Random(seed); }
 
         public void Update(double dt, HouseLife home)
         {
             if (home == null) return; double R() => dice.NextDouble();
             if (home.P.Show) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
-            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show; }
-            if (!home.P.Small && !home.P.Round && !home.P.Class && !home.P.Show && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
+            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && (!home.P.Tap || o.U > 0); }
+            if (!home.P.Small && home.P.Lived && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }
             if (writes && (chalk -= dt) <= 0) { double r = R(); chalk = r < .2 ? .7 + r * 4 : .10 + r * .22; this.Hiss(3600 + R() * 1400, 2700, .05 + .07 * R(), .0045, 3); if (r > .8) this.Beep(1900, .018, .003, "triangle", 1500); }      // step U1190: chalk on the blackboard
+            if (home.P.Tap)      // step U1192: the traveller's fiddle, and mugs that meet
+            {
+                if (home.Music) { if ((tune -= dt) <= 0) { var notes = Inn.FIDDLE_TUNES[played++ % Inn.FIDDLE_TUNES.Length]; tune = 2.6 + R() * 2.4; Tunes++; for (int q = 0; q < notes.Length; q++) { double f = 587.33 * Math.Pow(2, notes[q] / 12.0), d = q * .21; this.Beep(f, .24, .006, "sawtooth", f * 1.003, d); this.Beep(f / 2, .26, .005, "triangle", f / 2, d); } } } else tune = Math.Min(tune, 1.5);
+                if ((clink -= dt) <= 0) { clink = 3 + R() * 7; if (home.List.Exists(o => o.Settled && o.At.Place == "board" && o.Hands == Figure.Hands.Hold)) { Spoons++; double f = 1150 + R() * 350; this.Beep(f, .09, .006, "triangle"); this.Beep(f * 2.31, .05, .003, "sine", 0, .012); } }
+            }
             if (home.Cat != null && home.Cat.Calls && (purr -= dt) <= 0) { purr = home.Cat.Bird ? 2.2 : 1.15; Purrs++; if (home.Cat.Bird) Say("Polly", home.Cat.Coat == 0 ? 1.12 : .92, .75); else Say("Purr", 1, .30); }
         }
     }
