@@ -110,6 +110,7 @@ namespace TerraMir.Core
         // what hangs on the walls: at the back between the stove and the bed a shelf with plates, by the table a clock, over the chest a picture of a ship, by the door a coat and a hat
         static void Roomhangings(Sculpt m, Rooms.Plan p, int side, double[] dye)
         {
+            Homehanging(m, p, side);      // step U1200
             bool Free(double s, double hs) => !p.Holes[side].Exists(h => s + hs > h[0] - .045 && s - hs < h[1] + .045) && !(side == 2 && Math.Abs(s - p.Door) < hs + .13);
             double Find(double hs, double want) { double half = (side < 2 ? p.B : p.A) - hs - .02; for (double d = 0; d < 1; d += .02) foreach (int e in new[] { 1, -1 }) { double s = want + d * e; if (Math.Abs(s) <= half && Free(s, hs) && !(side == 3 && Math.Sign(s) == p.X && Math.Abs(s) + hs > p.A - Rooms.STOVE * 2 - .02)) return s; } return double.NaN; }
             if (side == 3 && Find(.10, 0) is var at && !double.IsNaN(at))

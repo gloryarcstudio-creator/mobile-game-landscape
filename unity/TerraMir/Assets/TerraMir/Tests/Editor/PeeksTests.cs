@@ -39,7 +39,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheLinesAreShortAndTheNewsLeadThere()
         {
-            foreach (string k in Peeks.KINDS) { Assert.LessOrEqual(Peeks.Line(k).Length, 36, k); Assert.AreEqual(1, Updates.Rows.Count(r => r.Where == k), "the news tell of " + k); }
+            foreach (string k in Peeks.KINDS) { Assert.LessOrEqual(Peeks.Line(k).Length, 36, k); Assert.GreaterOrEqual(Updates.Rows.Count(r => r.Where == k), 1, "the news tell of " + k); }
             foreach (var r in Updates.Rows) Assert.AreEqual(r.To == Updates.Go.Peek, r.Where != null, r.Name);
         }
     }

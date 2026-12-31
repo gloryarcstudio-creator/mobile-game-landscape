@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public static void Roomthings(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } if (p.Carves) { Jointhings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); Roomchest(m, p); Roomlamp(m, p); } Roomrug(m, p);
+            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } if (p.Carves) { Jointhings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true, p.Furn < 1), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); if (p.Furn > 0) Teachairs(m, p); Roomchest(m, p); if (p.Furn > 1) Paintedchest(m, p); Roomlamp(m, p); } Roomrug(m, p); if (p.Cloth > 0) Homerunner(m, p);
             if (!double.IsNaN(p.Door)) Doormat(m, C(p.Door, .0005, p.B - .062), .085, .046, p.Seed);
         }
 
@@ -48,14 +48,14 @@ namespace TerraMir.Core
         static void Roomquilt(Sculpt m, Rooms.Plan p, double over1)
         {
             double hl = Rooms.BedHalf(p), x = Rooms.BedU(p), z = -p.B + Rooms.BEDWIDE + .004, e0 = -p.X; const double W = Rooms.BEDWIDE, SEAT = Rooms.BED;
-            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; const int NU = 24, NV = 16; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115), feet = Math.Abs(from - (x + e0 * (hl - .058 - HouseLife.LYING))) / Math.Abs(to - from);
+            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; const int NU = 24, NV = 16; var plaid = p.Cloth > 1 ? Plaid(p) : null; int folded = plaid != null ? plaid.Length : 0; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115), feet = Math.Abs(from - (x + e0 * (hl - .058 - HouseLife.LYING))) / Math.Abs(to - from);
             Sail(m, NU, NV, (s, t) =>
                 {
                     double l = .003 + (W + .045) * 2 * t, over = Math.Max(0, l - 2 * W - .004), v = Math.Min(l, 2 * W + .004), puff = .0050 * Math.Abs(Math.Sin(s * NU / 3 * Math.PI) * Math.Sin(t * NV / 2 * Math.PI));
                     double high = over1 * Ease(feet - .20, feet + .06, s) * (1 + .24 * Math.Exp(-Math.Pow((s - .54) / .2, 2))) * Math.Pow(Math.Max(0, 1 - Math.Pow((v - W) / .092, 2)), .7);
-                    return C(from + (to - from) * s, SEAT + .0215 + high + puff * (over > 0 ? 0 : 1) - over * .97 - .012 * Math.Pow(Math.Max(0, 1 - v / .02), 2), z - W + v + (over > 0 ? puff + .004 + .003 * Math.Sin(s * 30) : 0));
+                    return C(from + (to - from) * s, SEAT + .0215 + high + (s * NU < folded + .5 ? .0050 : 0) + (s * NU < folded + .5 ? 0 : puff) * (over > 0 ? 0 : 1) - over * .97 - .012 * Math.Pow(Math.Max(0, 1 - v / .02), 2), z - W + v + (over > 0 ? puff + .004 + .003 * Math.Sin(s * 30) : 0));
                 },
-                (s, t) => .0016, (s, t, up) => { int a = Math.Min(NU / 3 - 1, (int)(s * NU / 3)), b = Math.Min(NV / 2 - 1, (int)(t * NV / 2)); double du = Math.Abs(s * NU / 3 - Math.Round(s * NU / 3)), dv = Math.Abs(t * NV / 2 - Math.Round(t * NV / 2)); return Lit(dyes[(a * 2 + b * 3 + (a * b) % 2) % dyes.Length], du < .1 || dv < .1 ? .82 : 1); });
+                (s, t) => .0016, (s, t, up) => { if (s * NU < folded) return Lit(plaid[(int)(s * NU)], .93 + .14 * ((int)(t * NV) % 2)); int a = Math.Min(NU / 3 - 1, (int)(s * NU / 3)), b = Math.Min(NV / 2 - 1, (int)(t * NV / 2)); double du = Math.Abs(s * NU / 3 - Math.Round(s * NU / 3)), dv = Math.Abs(t * NV / 2 - Math.Round(t * NV / 2)); return Lit(dyes[(a * 2 + b * 3 + (a * b) % 2) % dyes.Length], du < .1 || dv < .1 ? .82 : 1); });
         }
         // step U1188: what lies over a child asleep, about the height of the bed or of the top of the stove; a child under it makes it as high as it is, so it is drawn flatter until they lie still
         public static void Roomcover(Sculpt m, Rooms.Plan p, bool bed)

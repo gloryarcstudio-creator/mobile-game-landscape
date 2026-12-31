@@ -9,7 +9,7 @@ namespace TerraMir
     public sealed partial class EarthTool
     {
         public const string INSIDES = "TerraMir.Insides";      // step U1199: the kinds of houses the player has looked into
-        const string PEEKED = "TerraMir.Peeked", LOOK_HINT = "Проведите пальцем, чтобы обойти дом. Коснитесь жителя, чтобы поздороваться", CASED = "TerraMir.Cased", CASE_HINT = "Коснитесь витрины, чтобы рассмотреть находки", SIGHT_HINT = "Коснитесь макета, летописи, часов, кассы или доски", SIGHTED = "TerraMir.Sighted", STAGE_HINT = "Коснитесь сцены, чтобы похлопать артистам, или афиши, костюмов, самовара", STAGED = "TerraMir.Staged", TOWER_HINT = "Коснитесь фонаря или комнаты, чтобы подойти ближе", TOWERED = "TerraMir.Towered", BREAD_HINT = "Коснитесь печи, стола или полки, чтобы подойти ближе", BREADED = "TerraMir.Breaded", LOOM_HINT = "Коснитесь станка, прялки или полки, чтобы подойти ближе", LOOMED = "TerraMir.Loomed", JOIN_HINT = "Коснитесь верстака, токарного станка, круга или стульев", JOINED = "TerraMir.Joined"; int showcase = -1; Building lookedIn; string homeSays = ""; float homeSaysNext;
+        const string HOMED = "TerraMir.Homegoods", PEEKED = "TerraMir.Peeked", LOOK_HINT = "Проведите пальцем, чтобы обойти дом. Коснитесь жителя, чтобы поздороваться", CASED = "TerraMir.Cased", CASE_HINT = "Коснитесь витрины, чтобы рассмотреть находки", SIGHT_HINT = "Коснитесь макета, летописи, часов, кассы или доски", SIGHTED = "TerraMir.Sighted", STAGE_HINT = "Коснитесь сцены, чтобы похлопать артистам, или афиши, костюмов, самовара", STAGED = "TerraMir.Staged", TOWER_HINT = "Коснитесь фонаря или комнаты, чтобы подойти ближе", TOWERED = "TerraMir.Towered", BREAD_HINT = "Коснитесь печи, стола или полки, чтобы подойти ближе", BREADED = "TerraMir.Breaded", LOOM_HINT = "Коснитесь станка, прялки или полки, чтобы подойти ближе", LOOMED = "TerraMir.Loomed", JOIN_HINT = "Коснитесь верстака, токарного станка, круга или стульев", JOINED = "TerraMir.Joined"; int showcase = -1; Building lookedIn; string homeSays = ""; float homeSaysNext;
 
         void LookIn(Building b)
         {
@@ -21,6 +21,7 @@ namespace TerraMir
             else if (b.T == "bakery" && PlayerPrefs.GetInt(BREADED, 0) < 2) { PlayerPrefs.SetInt(BREADED, PlayerPrefs.GetInt(BREADED, 0) + 1); Toast(BREAD_HINT, false, 5); }
             else if (b.T == "carpenter" && PlayerPrefs.GetInt(JOINED, 0) < 2) { PlayerPrefs.SetInt(JOINED, PlayerPrefs.GetInt(JOINED, 0) + 1); Toast(JOIN_HINT, false, 5); }
             else if (b.T == "weaver" && PlayerPrefs.GetInt(LOOMED, 0) < 2) { PlayerPrefs.SetInt(LOOMED, PlayerPrefs.GetInt(LOOMED, 0) + 1); Toast(LOOM_HINT, false, 5); }
+            else if (b.T == "house" && PlayerPrefs.GetInt(PEEKED, 0) > 0 && PlayerPrefs.GetInt(HOMED, 0) < 2 && Core.Rooms.Whence(Core.Rooms.Furnished(sites.RoomOf(b), View.Sites, b)) is string whence && whence != "") { PlayerPrefs.SetInt(HOMED, PlayerPrefs.GetInt(HOMED, 0) + 1); Toast(whence, false, 5); }      // step U1200
             else if (first && PlayerPrefs.GetInt(PEEKED, 0) < 3) { PlayerPrefs.SetInt(PEEKED, PlayerPrefs.GetInt(PEEKED, 0) + 1); Toast(LOOK_HINT, false, 5); }
         }
         // on an upright screen the room is as wide as the picture only from farther away
