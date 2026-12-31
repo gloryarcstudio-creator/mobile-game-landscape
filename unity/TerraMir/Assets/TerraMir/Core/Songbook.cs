@@ -14,7 +14,7 @@ namespace TerraMir.Core
         public sealed class Chord { public int Root, Bass; public int[] Of; public double At, Long; public bool Has(int midi) => Array.IndexOf(Of, (midi - Root + 120) % 12) >= 0; }
         public sealed class Part { public int Bars; public readonly List<Tone> Tune = new List<Tone>(); public readonly List<Chord> Chords = new List<Chord>(); }
 
-        public string Name, Form; public SongFor For; public int Beats; public double Tempo; public Instrument[] Leads; public Instrument Second; public string[] Ways; public bool Beat;      // Ways: how the guitar goes with it, Beat: with shaker and drum
+        public string Name, Form; public SongFor For; public int Beats; public double Tempo; public Instrument[] Leads; public Instrument Second; public string[] Ways; public bool Beat; public int Joined;      // Ways: how the guitar goes with it, Beat: with shaker and drum, Joined: how many of the others play from the beginning
         public readonly Dictionary<char, Part> Parts = new Dictionary<char, Part>();
     }
 
@@ -48,6 +48,10 @@ namespace TerraMir.Core
                 ("aA", "D|E|A|A", "F#5:.5 A5:.5 D6:.5 A5:.5 F#5 A5|B5:.5 G#5:.5 E5:.5 G#5:.5 B5 D6|C#6:.5 B5:.5 A5:.5 G#5:.5 A5 E5|A5:2 -:2"),
                 ("B", "D|A|E|A|D|A|Bm|E", "D6 A5:.5 B5:.5 D6 A5|C#6 A5:.5 B5:.5 C#6 A5|B5:.5 C#6:.5 B5:.5 G#5:.5 E5 G#5|A5 C#6 A5:2|D6:.5 C#6:.5 B5:.5 A5:.5 F#5 D6|C#6:.5 B5:.5 A5:.5 F#5:.5 E5 A5|B5 D6 C#6 B5|G#5:.5 A5:.5 B5:.5 G#5:.5 E5:2")),
         };
+
+        // step U1194: what is sung in the people's hall: the moon, the dance, the sea; one part or two of a song, the accordion leads
+        public static readonly Song[] CONCERT = { Brief(ALL[0], "a", Instrument.Flute), Brief(ALL[6], "Aa", Instrument.Marimba), Brief(ALL[1], "A", Instrument.Flute) };
+        static Song Brief(Song s, string form, Instrument second) { var q = new Song { Name = s.Name, For = s.For, Beats = s.Beats, Tempo = s.Tempo, Form = form, Leads = new[] { Instrument.Reed, Instrument.Reed, Instrument.Flute }, Second = second, Beat = s.Beat, Ways = s.Ways, Joined = 1 }; foreach (var p in s.Parts) q.Parts[p.Key] = p.Value; return q; }
 
         static Song Of(string name, SongFor when, int beats, double tempo, string form, Instrument[] leads, Instrument second, bool beat, string[] ways, params (string key, string chords, string tune)[] parts)
         {

@@ -26,7 +26,7 @@ namespace TerraMir.Core
 
         public HouseLife(Rooms.Plan p, int seed = 1187)
         {
-            P = p; rnd = new Random(seed); if (p.Class) { Lessons(out inU, out inW); return; } if (p.Show) { Exhibits(out inU, out inW); return; } if (p.Tap) { Revels(out inU, out inW); return; } if (p.Rule) { Audience(out inU, out inW); return; } if (p.Round) { Settle(out inU, out inW); uint luck = (uint)seed * 2654435761u; luck ^= luck >> 15; if (luck % 6 > 0) Cat = new Puss { Bird = true, U = Rooms.PERCH[0], W = Rooms.PERCH[2], Lift = Rooms.PERCHTOP, Rot = Rooms.PERCHES, Coat = (int)(luck / 7 % Herds.POLLIES), Name = POLLIES[luck / 97 % POLLIES.Length], Does = PREENS }; return; } double s = p.X, half = Math.PI / 2; double bed = -p.B + 2 * Rooms.BEDWIDE + .008, stove = -p.B + .275; inU = double.IsNaN(p.Door) ? 0 : p.Door; inW = p.B - .07;
+            P = p; rnd = new Random(seed); if (p.Class) { Lessons(out inU, out inW); return; } if (p.Show) { Exhibits(out inU, out inW); return; } if (p.Tap) { Revels(out inU, out inW); return; } if (p.Rule) { Audience(out inU, out inW); return; } if (p.Plays) { Programme(out inU, out inW); return; } if (p.Round) { Settle(out inU, out inW); uint luck = (uint)seed * 2654435761u; luck ^= luck >> 15; if (luck % 6 > 0) Cat = new Puss { Bird = true, U = Rooms.PERCH[0], W = Rooms.PERCH[2], Lift = Rooms.PERCHTOP, Rot = Rooms.PERCHES, Coat = (int)(luck / 7 % Herds.POLLIES), Name = POLLIES[luck / 97 % POLLIES.Length], Does = PREENS }; return; } double s = p.X, half = Math.PI / 2; double bed = -p.B + 2 * Rooms.BEDWIDE + .008, stove = -p.B + .275; inU = double.IsNaN(p.Door) ? 0 : p.Door; inW = p.B - .07;
             void Add(string does, double u, double w, double rot, Figure.Stance st, Figure.Hands h, double seat = 0, double fu = double.NaN, double fw = double.NaN, bool child = false, bool grown = true, double beat = 7, string place = "", bool sleeps = false) => Spots.Add(new Spot { Place = place, Sleeps = sleeps, Does = does, U = u, W = w, Rot = rot, Stance = st, Hands = h, Seat = seat, FromU = double.IsNaN(fu) ? u : fu, FromW = double.IsNaN(fw) ? Aisle : fw, Child = child, Grown = grown, Beat = beat });
             double cook = s * (p.A - Rooms.STOVE - .035);
             if (p.Small)
@@ -63,25 +63,25 @@ namespace TerraMir.Core
             => Come(new One { F = f, H = h, K = k }, already);
         One Come(One o, bool already)
         {
-            o.U = inU; o.W = inW; o.Rot = Math.PI; o.Beat = rnd.NextDouble() * 40; List.Add(o); Choose(o); if (already && o.At != null) { o.Way.Clear(); Sit(o, 1); o.Stays = 6 + rnd.NextDouble() * 14; } return o;
+            o.U = inU; o.W = inW; o.Rot = Math.PI; o.Beat = rnd.NextDouble() * 40; List.Add(o); if (P.Plays) Enlist(o); Choose(o); if (already && o.At != null) { o.Way.Clear(); Sit(o, 1); o.Stays = 6 + rnd.NextDouble() * 14; } return o;
         }
 
         // here: those who belong in the room just now; the others go out
         public void Update(double dt, Func<object, bool> here)
         {
-            clock += dt; Doze(dt); for (int q = List.Count - 1; q >= 0; q--)
+            clock += dt; Doze(dt); if (P.Plays) Perform(dt); for (int q = List.Count - 1; q >= 0; q--)
             {
-                var o = List[q]; bool stays = here(o.Who); if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Class ? "выходит из школы" : P.Show ? "выходит из кабинета" : P.Tap ? "выходит во двор" : P.Rule ? "выходит на площадь" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
+                var o = List[q]; bool stays = here(o.Who); if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Class ? "выходит из школы" : P.Show ? "выходит из кабинета" : P.Tap ? "выходит во двор" : P.Rule || P.Plays ? "выходит на площадь" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
                 if (o.Greets > 0) o.Greets -= dt; double pace = o.Child ? SMALLPACE : PACE; o.Beat += dt * (o.Way.Count > 0 ? 11 : o.At != null ? o.At.Beat : 7);
                 if (o.Off != null) { o.Sank -= dt * 3; if (o.Sank > 0) { Part(o, o.Off); continue; } Part(o, o.Off); o.Off = null; o.Sank = 0; }
                 if (o.Way.Count > 0)
                 {
-                    o.Settled = false; o.Stance = Figure.Stance.Stand; o.Hands = Figure.Hands.Down; o.Lift = 0; var to = o.Way[0]; double du = to[0] - o.U, dw = to[1] - o.W, l = Math.Sqrt(du * du + dw * dw); if (l > 1e-6) Face(o, Math.Atan2(du, dw), dt);
+                    o.Settled = false; o.Stance = Figure.Stance.Stand; o.Hands = Figure.Hands.Down; o.Lift = P.Plays ? Rooms.Deckat(o.U, o.W) : 0; var to = o.Way[0]; double du = to[0] - o.U, dw = to[1] - o.W, l = Math.Sqrt(du * du + dw * dw); if (l > 1e-6) Face(o, Math.Atan2(du, dw), dt);
                     double step = pace * dt * Math.Max(.25, Math.Cos(Math.Min(1.4, Math.Abs(Stroll.Wrap(Math.Atan2(du, dw) - o.Rot))))); if (l <= step) { o.U = to[0]; o.W = to[1]; o.Way.RemoveAt(0); if (o.Way.Count == 0) { if (o.Leaves) { List.RemoveAt(q); continue; } o.Stays = (12 + rnd.NextDouble() * 16) * (P.Class ? 2 : 1); } } else { o.U += du / l * step; o.W += dw / l * step; }
                     continue;
                 }
                 if (o.At == null) { if ((o.Stays -= dt) < 0) { o.Stays = 2; Choose(o); } continue; }
-                Sit(o, dt); if (P.Class && o.Settled) Attend(o); if (o.Settled && o.At.Place == "tea" && List.Exists(x => x != o && x.Settled && x.At.Place == "tea")) { bool talks = Math.Floor(clock / 3.4) % 2 == (o.At == Spots[0] ? 0 : 1); if (talks) o.Hands = Figure.Hands.Talk; o.Does = "беседует за чаем"; }
+                if (P.Plays && Dances(o)) { Prance(o, dt); continue; } Sit(o, dt); if (P.Class && o.Settled) Attend(o); if (P.Plays) Turnout(o); if (o.Settled && o.At.Place == "tea" && List.Exists(x => x != o && x.Settled && x.At.Place == "tea")) { bool talks = Math.Floor(clock / 3.4) % 2 == (o.At == Spots[0] ? 0 : 1); if (talks) o.Hands = Figure.Hands.Talk; o.Does = "беседует за чаем"; }
                 if (Night && o.Settled && o.At.Place == "rug" && !o.At.Sleeps && !(Cat != null && Cat.Rug)) o.Does = "слушает сказку"; if (Night && o.Settled && o.At.Place == "tea" && Listener(o)) { o.Does = "рассказывает сказку"; o.Hands = Figure.Hands.Talk; }
                 if (o.Greets > 0 && o.Settled && !o.At.Sleeps) o.Hands = Figure.Hands.Wave; if (!o.Settled) continue; o.Stays -= dt;
                 if (o.At.Sleeps) { if (!Night) Choose(o); } else if (o.Child && Night && o.Stays < 8 && Pillow(o) != null || !o.Child && Night && o.At.Place == "bed" && List.Exists(x => x.Child)) Choose(o); else if (o.Stays < 0) { o.Stays = 5; if (rnd.NextDouble() < .8) Choose(o); }
@@ -134,7 +134,7 @@ namespace TerraMir.Core
             var s = o.At; Face(o, s.Rot, dt); if (Math.Abs(Stroll.Wrap(s.Rot - o.Rot)) > .5) return; o.Sank = Math.Min(1, o.Sank + dt * 3); Part(o, s); o.Does = s.Does; o.Settled = o.Sank >= 1;
         }
         // how far it is on the way from the floor before the place to the place itself, and back
-        static void Part(One o, Spot s) { double k = Math.Max(0, o.Sank); k = k * k * (3 - 2 * k); o.U = s.FromU + (s.U - s.FromU) * k; o.W = s.FromW + (s.W - s.FromW) * k; o.Lift = s.Seat * k; o.Tilt = s.Stance == Figure.Stance.Lie ? s.Leans * k : 0; o.Stance = o.Sank >= .5 ? s.Stance : Figure.Stance.Stand; o.Hands = o.Sank >= .5 ? s.Hands : Figure.Hands.Down; }
+        void Part(One o, Spot s) { double k = Math.Max(0, o.Sank); k = k * k * (3 - 2 * k); o.U = s.FromU + (s.U - s.FromU) * k; o.W = s.FromW + (s.W - s.FromW) * k; double from = P.Plays ? Rooms.Deckat(s.FromU, s.FromW) : 0; o.Lift = from + (s.Seat - from) * k; o.Tilt = s.Stance == Figure.Stance.Lie ? s.Leans * k : 0; o.Stance = o.Sank >= .5 ? s.Stance : Figure.Stance.Stand; o.Hands = o.Sank >= .5 ? s.Hands : Figure.Hands.Down; }
         static void Rise(One o) { if (o.At != null && o.Sank > 0) o.Off = o.At; else if (o.Off == null) o.Sank = 0; o.At = null; o.Settled = false; }
 
         // another free place in the room; those who are at the table together talk with one another (Hands)
@@ -144,6 +144,7 @@ namespace TerraMir.Core
             if (P.Show) { if (Visit(o, free) is Spot next) { Rise(o); o.At = next; Lead(o, next.FromU, next.FromW); o.Does = Keeps(o) ? "обходит витрины" : "идёт к витрине"; } return; }
             if (P.Tap) { if (Table(o, free) is Spot by) { Rise(o); o.At = by; Lead(o, by.FromU, by.FromW); o.Does = Hosts(o) ? "разносит угощение" : by.Place == "board" ? "идёт к столу" : "проходит в зал"; } return; }
             if (P.Rule) { if (Call(o, free) is Spot to1) { Rise(o); o.At = to1; Lead(o, to1.FromU, to1.FromW); o.Does = to1.Place == "ask" ? "идёт со своей просьбой" : "проходит в зал"; } return; }
+            if (P.Plays) { if (Part2(o, free) is Spot next1) { Rise(o); o.At = next1; Lead(o, next1.FromU, next1.FromW); o.Does = Acts(o) ? "идёт на сцену" : "проходит в зал"; } return; }
             if (P.Class) { if (Seat(o, free) is Spot at) { Rise(o); o.At = at; Lead(o, at.FromU, at.FromW); o.Does = "идёт по классу"; } return; }
             if (o.Child) { var own = free.FindAll(s => !s.Grown); if (own.Count > 0 && rnd.NextDouble() < .7) free = own; } var to = pillow ?? free[rnd.Next(free.Count)]; Rise(o); o.At = to; Lead(o, to.FromU, to.FromW); o.Does = pillow != null ? "идёт спать" : o.Child ? "бегает по дому" : "хлопочет по дому";
         }
@@ -151,7 +152,7 @@ namespace TerraMir.Core
         // the way through the room: to the aisle, along it, and to the place; from and to the door between the table and the chest
         void Lead(One o, double u, double w)
         {
-            if (P.Round) { Rounds(o, u, w); return; } if (P.Show) { Aisles(o, u, w); return; } if (P.Tap) { Byways(o, u, w); return; } if (P.Rule) { Around(o, u, w); return; } if (P.Class) { double cu = o.Off != null ? o.Off.FromU : o.U, cw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); if (Math.Abs(cw) > .02) o.Way.Add(new[] { cu, 0.0 }); o.Way.Add(new[] { u, 0.0 }); if (Math.Abs(w) > .02) o.Way.Add(new[] { u, w }); return; }
+            if (P.Round) { Rounds(o, u, w); return; } if (P.Show) { Aisles(o, u, w); return; } if (P.Tap) { Byways(o, u, w); return; } if (P.Rule) { Around(o, u, w); return; } if (P.Plays) { Backstage(o, u, w); return; } if (P.Class) { double cu = o.Off != null ? o.Off.FromU : o.U, cw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); if (Math.Abs(cw) > .02) o.Way.Add(new[] { cu, 0.0 }); o.Way.Add(new[] { u, 0.0 }); if (Math.Abs(w) > .02) o.Way.Add(new[] { u, w }); return; }
             double Lane(double x) => P.Small ? x : Math.Abs(x - inU) > 1e-6 && Math.Abs(x - farU) < Math.Abs(x - passU) ? farU : passU;      // on which side of the table
             double fu = o.Off != null ? o.Off.FromU : o.U, fw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); bool door = fw > Aisle + .06, there = w > Aisle + .06; if (door) { double at = Lane(fu); if (Math.Abs(at - fu) > 1e-6) o.Way.Add(new[] { at, fw }); o.Way.Add(new[] { at, Aisle }); } else if (fw < Aisle - .02) o.Way.Add(new[] { fu, Aisle });
             if (there) { double by = Lane(u); o.Way.Add(new[] { by, Aisle }); o.Way.Add(new[] { by, w }); } else o.Way.Add(new[] { u, Aisle }); o.Way.Add(new[] { u, w });
@@ -160,7 +161,7 @@ namespace TerraMir.Core
         // what the card says of them
         public string Words()
         {
-            if (P.Class) return Register(); if (P.Show) return Catalogue(); if (P.Tap) return Reckoning(); if (P.Rule) return Minutes(); var by = new List<string>(); foreach (var o in List) by.Add((o.Child ? Doings.NameOf(o.H) : Folk.Name(o.K)) + " " + o.Does); if (Cat != null) by.Add(Cat.Name + " " + Cat.Does); return string.Join(", ", by);
+            if (P.Class) return Register(); if (P.Show) return Catalogue(); if (P.Tap) return Reckoning(); if (P.Rule) return Minutes(); if (P.Plays) return Announce(); var by = new List<string>(); foreach (var o in List) by.Add((o.Child ? Doings.NameOf(o.H) : Folk.Name(o.K)) + " " + o.Does); if (Cat != null) by.Add(Cat.Name + " " + Cat.Does); return string.Join(", ", by);
         }
     }
 }

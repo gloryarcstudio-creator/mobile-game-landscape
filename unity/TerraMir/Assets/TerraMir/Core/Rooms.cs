@@ -15,9 +15,9 @@ namespace TerraMir.Core
             public double Wide => U1 - U0; public double Deep => W1 - W0;
 
             // the room inside, in its own frame: the middle of its floor, half its width and depth, on which side the stove stands (1: right, -1: left), where the door is; Holes: the windows of each wall: from, to, low, high
-            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small, Round, Class, Show, Tap, Rule; public bool Lived => !Round && !Class && !Show && !Tap && !Rule; public int[] Finds; public Relief Land; public int Coins; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
+            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small, Round, Class, Show, Tap, Rule, Plays; public bool Lived => !Round && !Class && !Show && !Tap && !Rule && !Plays; public int[] Finds; public Relief Land; public int Coins; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
             // how high a wall stays when it stands before the camera: under the sills of its windows
-            public double Low(int side) { double low = Tap ? .092 : Show ? .112 : .135; if (Round) return low; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
+            public double Low(int side) { double low = Tap ? .092 : Show || Plays ? .112 : .135; if (Round) return low; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
             public readonly List<double[]>[] Holes = { new List<double[]>(), new List<double[]>(), new List<double[]>(), new List<double[]>() };
         }
         // how high the walls are within, how thick, half the stove's width
@@ -30,7 +30,7 @@ namespace TerraMir.Core
         // walls: the model's triangles round its origin (OwnHouse.Walls)
         public static Plan Measure(OwnHouse h, string model)
         {
-            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); var p = new Plan { Turn = h.Turn, Model = model }; double Wall(int side)      // from without towards the middle: most of the rays end on the wall, some on a post, a shutter or a lamp
+            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); if (model == ASSEMBLY) return Assembly(); var p = new Plan { Turn = h.Turn, Model = model }; double Wall(int side)      // from without towards the middle: most of the rays end on the wall, some on a post, a shutter or a lamp
             {
                 var far = new List<double>(); double nu = side == 0 ? 1 : side == 1 ? -1 : 0, nw = side == 2 ? 1 : side == 3 ? -1 : 0; var n = h.At(nu, nw);
                 foreach (double y in LEVELS) foreach (double a in ALONG) { var o = h.At(nu * 1.9 + (nu == 0 ? a : 0), nw * 1.9 + (nw == 0 ? a : 0)); double d = SwallowNest.Ray(h.Walls, o[0], y, o[1], -n[0], 0, -n[1], 1.8); if (d >= 0) far.Add(1.9 - d); }
@@ -52,14 +52,15 @@ namespace TerraMir.Core
             int Root(int k) { while (root[k] != k) k = root[k] = root[root[k]]; return k; } for (int t = 0; t + 2 < tri.Length; t += 3) { int a = Root(tri[t]), b = Root(tri[t + 1]), c = Root(tri[t + 2]); root[b] = a; root[Root(c)] = a; }
             var top = new double[n]; var near = new bool[n]; for (int k = 0; k < n; k++) top[k] = -1e9; double cs = Math.Cos(p.Turn), sn = Math.Sin(p.Turn);
             for (int k = 0; k < n; k++) { int r = Root(k); double x = xyz[k * 3], z = xyz[k * 3 + 2], u = x * cs - z * sn, w = x * sn + z * cs; top[r] = Math.Max(top[r], xyz[k * 3 + 1] - p.Floor); if (p.Class && u < YARD || p.Tap && w > p.W1 + YARDFAR) near[r] = true;      // (the bench of the school's yard stays)
-                if (u > p.U0 - .06 && u < p.U1 + .06 && w > p.W0 - .06 && w < p.W1 + .06) near[r] = true; }
+                if (p.Plays && (w > p.W1 + PORCHFAR || Math.Abs(u) > 1.56)) near[r] = true;      // (its porch goes with the front, the square before it stays)
+                if (u > p.U0 - .06 && u < p.U1 + .06 && w > p.W0 - .06 && w < p.W1 + (p.Plays && Math.Abs(u) < .60 ? -.02 : .06)) near[r] = true; }
             var post = new bool[tri.Length / 3]; for (int t = 0; t < post.Length; t++) { int r = Root(tri[t * 3]); post[t] = !near[r] && top[r] > high; } return post;
         }
 
         // the measures of a house of the island as they were found, for the tests and for the viewer of models
         public static Plan Sample(string model)
         {
-            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); if (HutWindows.Is(model)) return Hut(model, .190);
+            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); if (model == ASSEMBLY) return Assembly(); if (HutWindows.Is(model)) return Hut(model, .190);
             var p = new Plan { Model = model, Turn = Flues.Turn(model), Floor = .085, U0 = -.603, U1 = .564, W0 = -.574, W1 = .367 }; if (model.Contains("snow")) { p.U0 = -.536; p.U1 = .536; p.W0 = -.658; p.W1 = .398; p.Floor = .110; }
             foreach (var w in new[] { new[] { 2, -.31, .39, .10, .12 }, new[] { 1, -.24, .35, .11, .12 }, new[] { 0, -.24, .35, .11, .12 }, new[] { 3, .23, .35, .11, .12 }, new[] { 3, -.28, .35, .11, .12 } }) p.Windows.Add(w); Lay(p); return p;
         }

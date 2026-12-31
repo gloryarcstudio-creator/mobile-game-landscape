@@ -85,7 +85,7 @@ namespace TerraMir
         };
 
         // step U846: the work and the things near the view (Core/Bustle)
-        Homely homely; float within; Bustle bustle; Footfalls feet; SmallTalk talk; CameraRig rig; FolkView people;
+        Homely homely; int numbers = -1; float within; Bustle bustle; Footfalls feet; SmallTalk talk; CameraRig rig; FolkView people;
         void Around()
         {
             if (bustle == null)
@@ -103,6 +103,8 @@ namespace TerraMir
             }
             // step U1188: within a house one hears the house, and the valley only from outside
             within = Mathf.MoveTowards(within, View.AtHome != null ? 1 : 0, Time.deltaTime * 1.2f); if (within > .5f && View.AtHome != null && on) { homely ??= new Homely { Tone = Play, Rustle = Hiss, Say = (voice, high, loud) => throats?.Say(voice, high, loud) }; homely.Update(Mathf.Min(Time.deltaTime, .1f), View.AtHome); }
+            // step U1194: in the people's hall the game's music is what is played on its stage
+            if (Sounds.Songs != null) { var show = View.AtHome?.Show; Sounds.Songs.Held = show != null; if (show == null) numbers = -1; else if (show.Is == HouseLife.Scene.Playing && numbers != show.Played) { numbers = show.Played; if (Sounds.MusicOn()) Sounds.Songs.Perform(Songbook.CONCERT[show.Act]); } }
             if (on) { talk?.Update(Time.time); bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
         }
 

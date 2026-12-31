@@ -23,26 +23,32 @@ namespace TerraMir.Core
         // once a frame
         public void Update(bool on)
         {
-            double now = Now(); if (!on) { if (Song != null) { Song = null; Hush?.Invoke(); } Next = now + 1.5; return; }
+            double now = Now(); if (Held && Song != null && !asked) { Song = null; Hush?.Invoke(); } if (Held && Song == null) Next = Math.Max(Next, now + 4); if (!on) { if (Song != null) { Song = null; Hush?.Invoke(); } Next = now + 1.5; return; }
             if (Song == null) { if (now < Next) return; Begin(Choose(For()), now + .3); }
             while (at < score.Notes.Count)
             {
                 var p = score.Notes[at]; if (from + p.At < now - LATE) from = now + LATE - p.At;      // the game has stood still: the song waits for it
-                int k = score.Starts.IndexOf(at); if (k > 1 && k < score.Starts.Count - 1 && For() != Song.For) { at = score.Starts[score.Starts.Count - 1]; from += p.At - score.Notes[at].At; continue; }
+                int k = score.Starts.IndexOf(at); if (!asked && k > 1 && k < score.Starts.Count - 1 && For() != Song.For) { at = score.Starts[score.Starts.Count - 1]; from += p.At - score.Notes[at].At; continue; }
                 if (from + p.At > now + AHEAD) return; p.At += from; Send?.Invoke(p); at++;
             }
             if (now < from + score.Ends) return; int w = (int)Song.For; Song = null; Next = now + REST[w, 0] + dice.NextDouble() * (REST[w, 1] - REST[w, 0]);
         }
 
+        // step U1194: while one looks into the people's hall only its own songs are heard, each when its number begins
+        public bool Held { get => held; set { if (held == value) return; held = value; if (!held && Song != null && asked) { Song = null; Hush?.Invoke(); } } } bool held, asked;
+        public void Perform(Song s) { Hush?.Invoke(); Begin(s, Now() + .15); asked = true; }
+        // from the first note of it to the end of its last chord but for the ringing
+        public static double Lasts(Song s) => Arrange(s, new Random(1194)).Close + 3.2;
+
         Song Choose(SongFor what) { var L = new List<Song>(); foreach (var s in Songbook.ALL) if (s.For == what && s != last) L.Add(s); return L.Count > 0 ? L[dice.Next(L.Count)] : last; }
-        void Begin(Song s, double when) { Song = last = s; score = Arrange(s, dice); Tonic = score.Tonic; at = 0; from = when; }
+        void Begin(Song s, double when) { asked = false; Song = last = s; score = Arrange(s, dice); Tonic = score.Tonic; at = 0; from = when; }
 
         // the notes of a song in the order they are played, where each part begins, and when the last one has died away
-        public sealed class Score { public readonly List<Played> Notes = new List<Played>(); public readonly List<int> Starts = new List<int>(); public double Ends; public int Tonic; }
+        public sealed class Score { public readonly List<Played> Notes = new List<Played>(); public readonly List<int> Starts = new List<int>(); public double Ends, Close; public int Tonic; }
 
         public static Score Arrange(Song s, Random dice)
         {
-            var o = new Score(); int shift = dice.Next(5) - 2, turn = 0; double t = 0; int[] was = null; Instrument lead = s.Leads[dice.Next(2)], other = s.Leads[2] != lead ? s.Leads[2] : s.Leads[1];
+            var o = new Score(); int shift = dice.Next(5) - 2, turn = s.Joined; double t = 0; int[] was = null; Instrument lead = s.Leads[dice.Next(2)], other = s.Leads[2] != lead ? s.Leads[2] : s.Leads[1];
             string way = s.Ways[dice.Next(s.Ways.Length)], second = s.Ways[dice.Next(s.Ways.Length)]; var first = s.Parts[s.Form[0]]; var bar = new List<Played>();
             double Gauss() => dice.NextDouble() + dice.NextDouble() + dice.NextDouble() - 1.5;
             double beat = 60 / s.Tempo;
@@ -78,14 +84,14 @@ namespace TerraMir.Core
                         var m = p.Tune[note]; double b = m.At - from, loud = arch * (Math.Abs(b % 1) > 1e-9 ? .74 : b == 0 ? 1 : .88) * (m.Long >= 1.5 ? 1.05 : 1); var c = Sounding(p, m.At);
                         Play(by, m.Midi, b, m.Long * (held ? .96 : 1), loud, .22, slow);
                         if (full && m.Long >= 1 && Under(c, m.Midi) is int u && u > 0) Play(s.Second, u, b, m.Long * .95, loud * (s.Second == Instrument.Flute || s.Second == Instrument.Reed ? .42 : .5), .45, slow);
-                        if (turn == s.Form.Length - 1 && m.Long >= 1.5 && s.For != SongFor.Feast) Play(Instrument.Celesta, m.Midi + 12, b + 1, .5, loud * .4, -.45, slow);      // a sparkle after the long notes of the last time
+                        if (turn - s.Joined == s.Form.Length - 1 && m.Long >= 1.5 && s.For != SongFor.Feast) Play(Instrument.Celesta, m.Midi + 12, b + 1, .5, loud * .4, -.45, slow);      // a sparkle after the long notes of the last time
                     }
                     Close(); t += s.Beats * beat * slow;
                 }
                 turn++;
             }
             // the close: the first chord once more, broken from below, each time slower
-            o.Starts.Add(o.Notes.Count); var last = s.Parts[s.Form[s.Form.Length - 1]]; var home = last.Chords[last.Chords.Count - 1]; var end = Voicing(home, was); o.Tonic = (home.Root + (home.Has(home.Root + 3) ? 3 : 0) + shift + 12) % 12; Play(Instrument.Bass, Low(home.Root, 33), 0, 4, .8, 0);
+            o.Starts.Add(o.Notes.Count); o.Close = t; var last = s.Parts[s.Form[s.Form.Length - 1]]; var home = last.Chords[last.Chords.Count - 1]; var end = Voicing(home, was); o.Tonic = (home.Root + (home.Has(home.Root + 3) ? 3 : 0) + shift + 12) % 12; Play(Instrument.Bass, Low(home.Root, 33), 0, 4, .8, 0);
             Play(Instrument.Guitar, Low(home.Root, 40), 0, 5, .72, -.28); for (int q = 0; q < 4; q++) Play(Instrument.Guitar, end[q], .5 + q * .55, 5, .6 - .05 * q, -.34 + .05 * q); Play(Instrument.Guitar, end[1] + 12, 2.9, 5, .5, -.2);
             for (int q = 0; q < 3; q++) Play(lead == Instrument.Flute || lead == Instrument.Reed ? Instrument.Celesta : lead, end[q] + 12, 3 + q * .03, 3, .5, .2); if (!s.Beat || s.Beats == 3) for (int q = 0; q < 3; q++) Play(Instrument.Strings, end[q], 0, 4, .7, -.5 + .5 * q);
             Close(); o.Ends = t + 6 * beat + 2; return o;

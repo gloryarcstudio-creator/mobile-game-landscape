@@ -73,13 +73,13 @@ namespace TerraMir.Core
         }
 
         // ---- the tea table: whoever drinks sits at x -.32 and .32, the samovar stands at z -.05
-        internal static void TeaTrim(Sculpt m, bool cups)
+        internal static void TeaTrim(Sculpt m, bool cups, bool stools = true)
         {
             foreach (int s in new[] { -1, 1 })
             {
                 foreach (int e in new[] { -1, 1 }) Turn(m, new[,] { { .0100, 0 }, { .0150, .0070 }, { .0105, .0190 }, { .0120, .0700 }, { .0165, .1050 }, { .0110, .1240 }, { .0150, .1420 }, { .0150, .2400 } }, 9, (k, w) => Lit(OAKEN, 1.15 + .1 * Math.Sin(w * 2)), C(s * .1500, 0, e * .1200));
                 Beam(m, C(s * .1500, .2240, 0), C(.0080, .0160, .1080), OAKEN, 1671 + s, 1); Beam(m, C(0, .2240, s * .1200), C(.1380, .0160, .0080), OAKEN, 1674 + s, 1);
-                Posed(m, C(s * .3200, 0, 0), C(0, 1, 0), C(s, 0, 0), q => Threelegged(q, .1650, s < 0 ? Lit(LAGOON, 1.5) : BUTTERCUP));
+                if (stools) Posed(m, C(s * .3200, 0, 0), C(0, 1, 0), C(s, 0, 0), q => Threelegged(q, .1650, s < 0 ? Lit(LAGOON, 1.5) : BUTTERCUP));
             }
             Beam(m, C(0, .2530, 0), C(.1800, .0130, .1500), HONEYWOOD, 1677, 4, .3);
             // the cloth: its corners hang lower, a band of teal and gold along the hem
