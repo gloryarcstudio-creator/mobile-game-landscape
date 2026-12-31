@@ -51,7 +51,7 @@ namespace TerraMir
         // the frame round what was touched and the button above the others; true: it has been pressed
         bool DrawBoard(float u, Rect key)
         {
-            if (yard.Sight != Campview.BOARD) return false; if (campLand > 0 && Event.current.type == EventType.Repaint)
+            if (yard.Sight == Campview.TUBE) { if (!Key(key, "eye", "Посмотреть")) return false; OpenAfar(); return true; } if (yard.Sight != Campview.BOARD) return false; if (campLand > 0 && Event.current.type == EventType.Repaint)
             {
                 var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); var h = Wayboard.Hole(campLand); float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f; foreach (int e in new[] { -1, 1 }) foreach (int f in new[] { 0, 1 }) { var p = cam.WorldToScreenPoint(LandView.ToWorld(o[0] + h[0] + e * .054, o[1] + h[1] + f * .108, o[2] + Wayboard.W + Wayboard.FRONT)); if (p.z <= 0) return false; x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y0 = Mathf.Min(y0, Screen.height - p.y); y1 = Mathf.Max(y1, Screen.height - p.y); }
                 Outlined(new Rect(x0, y0, x1 - x0, y1 - y0), 2.5f * u, new Color(1, .86f, .45f));

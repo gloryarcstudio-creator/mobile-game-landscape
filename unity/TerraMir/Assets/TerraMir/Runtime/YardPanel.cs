@@ -24,7 +24,7 @@ namespace TerraMir
 
         void SeeYard(Building b)
         {
-            var y = YardOf(b); if (y == null) { Toast("Сюда пока не заглянуть", false, 2.5f); return; } HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; yard = y; yardNext = 0; campLand = 0; y.Watched(true);
+            var y = YardOf(b); if (y == null) { Toast("Сюда пока не заглянуть", false, 2.5f); return; } HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; yard = y; yardNext = 0; campLand = 0; y.Watched(true); if (y is Campview) Tubering.Begin(View);
             if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null); yardSeat = new Company { Tower = true, Perched = true, Aside = y.Sides[0], Tilt = y.Tilts[0], Closes = true, Least = .85 }; yardAims = 0; YardGoal(out yardX, out yardY, out yardZ, out yardWide);
             Rig.WalkWith(p =>
             {
@@ -34,21 +34,21 @@ namespace TerraMir
         }
         // what the camera looks at: all of it or a part
         void YardGoal(out double x, out double y, out double z, out double wide) { var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); var at = yard.Seen(yard.Sight); x = o[0] + at[0]; y = o[1] + at[1]; z = o[2] + at[2]; wide = yard.Wide(yard.Sight, Screen.height > Screen.width); }
-        void LeaveYard() { if (yard == null) return; yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
+        void LeaveYard() { if (yard == null) return; CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
         void EndYard() { var b = yard.At; LeaveYard(); Rig.WalkEnd(); selB = b; }
         void YardStep(int k) { if (k == yard.Sight) return; yard.Sight = k; yardAims = 1.3; Tells(0); SoundView.Now?.Sounds.Tap(); }
 
         float Offscreen(Vector2 screen, double x, double y, double z) { var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z)); return p.z <= 0 ? 1e9f : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); }
         void TapYard(Vector2 screen)
         {
-            if (yard is Campview && yard.Sight == Campview.BOARD && TapBoard(screen)) return; float best = 34 * U * 34 * U; Folk.Person who = null;
+            if (afar != null) return; if (yard is Campview && yard.Sight == Campview.BOARD && TapBoard(screen)) return; float best = 34 * U * 34 * U; Folk.Person who = null;
             foreach (var f in yard.People(-1)) { Folk.Drawn(f, out double x, out double y, out double z); float d = Offscreen(screen, x, View.Land.StandY(f.X, f.Z) + f.SitY + .30, z); if (d < best) { best = d; who = f; } } if (who != null) { AnswerView.Now?.Greet(View.Folk.People.IndexOf(who), false); SoundView.Now?.Sounds.Tap(); return; }
-            var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); int set = -1; best = 60 * U * 60 * U; for (int k = 0; k < yard.Names.Length; k++) { var s = yard.Seen(k); float d = Offscreen(screen, o[0] + s[0], o[1] + s[1], o[2] + s[2]); if (d < best) { best = d; set = k; } } YardStep(set == yard.Sight ? -1 : set);
+            var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); int set = -1; best = 60 * U * 60 * U; for (int k = 0; k < yard.Names.Length; k++) { var s = yard.Seen(k); float d = Offscreen(screen, o[0] + s[0], o[1] + s[1], o[2] + s[2]); if (d < best) { best = d; set = k; } } if (yard is Campview && set == Campview.TUBE && yard.Sight == Campview.TUBE) { OpenAfar(); return; } YardStep(set == yard.Sight ? -1 : set);
         }
 
         void DrawYard(float u, float left, float right, float top, float bottom)
         {
-            bool lays = Event.current.type == EventType.Layout; if (!View.Sites.List.Contains(yard.At) || !yard.At.Done) { if (lays) EndYard(); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
+            bool lays = Event.current.type == EventType.Layout; if (!View.Sites.List.Contains(yard.At) || !yard.At.Done) { if (lays) EndYard(); return; } if (afar != null) { DrawAfar(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
             float s = 44 * u, w = 178 * u; int at = yard.Sight, next = at < 0 ? 0 : at == yard.Names.Length - 1 ? -1 : at + 1; if (Key(new Rect(right - w, bottom - s, w, s), next < 0 ? "home" : "next", next < 0 ? yard.All : yard.Goes[next])) { YardStep(next); return; } if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
             if (yard is Campview && DrawBoard(u, new Rect(right - w, bottom - 2 * s - 8 * u, w, s))) return; string name = campLand > 0 ? BoardName() : yard.Name(at);
             CardStyles(u); if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (lays && Time.unscaledTime >= yardNext) { yardNext = Time.unscaledTime + .5f; yardSays = campLand > 0 ? BoardSays() : yard.Says(at); }

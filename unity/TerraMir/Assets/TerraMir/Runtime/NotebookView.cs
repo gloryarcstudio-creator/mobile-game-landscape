@@ -35,7 +35,7 @@ namespace TerraMir
         }
 
         // step U721: what is under the finger is looked for in one whole frame, and what has its card open in every frame
-        FolkView folk;
+        FolkView folk; public static bool Afar;      // step U1230: through the telescope there is no ring under it
         void Touched(Camera cam)
         {
             var t = View.Touch; Draws.Touch = null; if (t == null || cam == null) return;
@@ -44,7 +44,7 @@ namespace TerraMir
                 foreach (var p in places) { int k = book.Index(p.Key); if (t.Wants(k)) p.Value((x, y, z) => t.Thing(k, x, y, z)); }
                 t.People(); t.End(Time.deltaTime);
             }
-            if (t.K >= 0 && t.Gone == 0 && Draws.Beside <= 0)  // the ring lies on the ground or the water, or hangs under what flies
+            if (t.K >= 0 && t.Gone == 0 && Draws.Beside <= 0 && !Afar)  // the ring lies on the ground or the water, or hangs under what flies
             {
                 if (folk == null) folk = FindFirstObjectByType<FolkView>(); double y = t.Y - t.Size * .3, low = View.Land.Inb((int)t.X, (int)t.Z) ? System.Math.Max(View.Land.SampleY(t.X, t.Z), LandShape.WATER) : LandShape.WATER;
                 if (folk != null && View.Notebook.List[t.K].k != SmokingHill.CHRON) folk.Ring(t.X, y < low + .6 ? low : y, t.Z, Mathf.Clamp((float)t.Size * .42f, .16f, 1.2f));

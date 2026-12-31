@@ -139,6 +139,8 @@ namespace TerraMir
                 yield return new Trial { Name = "camp", Do = () => { if (!life.On) Debug.LogError("rehearsal: nobody comes to the camp: " + life.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "camp-board", Do = () => YardStep(Campview.BOARD), Frames = 240, Shot = true };
                 yield return new Trial { Name = "camp-asked", Do = () => { Tells(5); life.Wish = 5; }, Frames = 1500, Blind = true, Until = () => life.Land == 5 && life.Told > Camplife.HOLD + .4 && life.Teller != null }; yield return new Trial { Name = "camp-shown", Do = () => { }, Frames = 5, Shot = true };
                 yield return new Trial { Name = "camp-tube", Do = () => YardStep(Campview.TUBE), Frames = 300, Shot = true }; yield return new Trial { Name = "camp-diary", Do = () => YardStep(Campview.LOG), Frames = 300, Shot = true };
+                foreach (int k in new[] { 1, 5, 8 }) if (View.Lands.LandOpen(k)) yield return new Trial { Name = "camp-afar-" + k, Do = () => { YardStep(Campview.TUBE); if (afar == null) OpenAfar(); AfarTurn(k); }, Frames = 700, Shot = true };      // step U1230
+                yield return new Trial { Name = "camp-afar", Do = () => { YardStep(Campview.TUBE); if (afar == null) OpenAfar(); AfarTurn(afar.After()); }, Frames = 500, Shot = true }; yield return new Trial { Name = "camp-afar-next", Do = () => { if (afar != null) { Rig.Scope(new Vector2(-120, 60)); AfarTurn(afar.After()); } }, Frames = 500, Shot = true };
                 yield return T("camp-evening", () => { EveningView.Hold = 1; SeeYard(tent); YardStep(Campview.BOARD); }, 500); EveningView.Hold = -1; life.Found = known;
             }
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
