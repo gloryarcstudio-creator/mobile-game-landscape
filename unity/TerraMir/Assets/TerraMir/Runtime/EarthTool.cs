@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1198";
+        public const string Cycle = "U1199";
 
         public LandView View;
         public CameraRig Rig;
@@ -90,7 +90,7 @@ namespace TerraMir
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
-            sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
+            sites = View.GetComponent<SiteView>(); if (sites != null) { View.Peeks.Inside = sites.RoomKind; View.Peeks.Home = b => { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); return folkView != null && folkView.AnyHome(b); }; } View.Folk.Gained += Brought;   // step U732
             View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             var ovation = View.GetComponent<OvationView>(); if (ovation != null) ovation.Waits = () => welcomeOpen || helloOpen || stageOpen || finaleOpen || Reading || Rig.Flying || Rig.Walk != null;   // step U1088
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
@@ -738,6 +738,7 @@ namespace TerraMir
             else if (what == Meanwhile.What.Wish) ShowWish();
             else if (what == Meanwhile.What.Deed) ShowDeed(m.Way);
             else if (what == Meanwhile.What.Letter) OpenLetters();      // step U896
+            else if (what == Meanwhile.What.Peek) LookIn(m.At);      // step U1199
             else if (what == Meanwhile.What.Sight) GoSee(View.Notebook, m.K);
             else if (what == Meanwhile.What.Fell) { if (m.Fell()) { Toast("Жители рубят деревья у ратуши", false); SoundView.Now?.Sounds.Set(); } }      // step U887
             else if (m.At != null) { if (what == Meanwhile.What.Staff) View.Folk.AddWorker(m.At, Construction.MaxW(m.At)); selB = m.At; Rig.FlyTo(selB.I + 1, selB.J + 1, Mathf.Min(Rig.dist, 18)); }

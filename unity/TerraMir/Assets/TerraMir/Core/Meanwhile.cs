@@ -11,7 +11,7 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed, Letter }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed, Letter, Peek }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
@@ -19,12 +19,12 @@ namespace TerraMir.Core
         public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Letter ? Neighbours.LIST[K].Pic : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
-        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Deed, What.Letter, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Peek, What.Deed, What.Letter, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
         public Func<int> Keep = () => 0;        // coins the next expedition will ask for: they are not offered to be spent
-        public Groundwork Ground; public Notebook Book; public Wishes Wishes; public Journal Journal;
+        public Groundwork Ground; public Notebook Book; public Wishes Wishes; public Journal Journal; public Peeks Peeks;
         readonly Construction town; int turn = TURNS.Length - 1; double till, clock; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
         public Meanwhile(Construction town) { this.town = town; }
 
@@ -163,6 +163,10 @@ namespace TerraMir.Core
                     At = b; return Say(what, "Удвоить доход: " + v.Name);
                 }
                 return false;
+            }
+            if (what == What.Peek)       // step U1199: a room the player has never seen
+            {
+                string kind = null; At = Peeks?.Next(town.List, out kind); return At != null && Say(what, Peeks.Line(kind));
             }
             if (what == What.Trade)
             {

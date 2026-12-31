@@ -8,11 +8,12 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
+        public const string INSIDES = "TerraMir.Insides";      // step U1199: the kinds of houses the player has looked into
         const string PEEKED = "TerraMir.Peeked", LOOK_HINT = "Проведите пальцем, чтобы обойти дом. Коснитесь жителя, чтобы поздороваться", CASED = "TerraMir.Cased", CASE_HINT = "Коснитесь витрины, чтобы рассмотреть находки", SIGHT_HINT = "Коснитесь макета, летописи, часов, кассы или доски", SIGHTED = "TerraMir.Sighted", STAGE_HINT = "Коснитесь сцены, чтобы похлопать артистам, или афиши, костюмов, самовара", STAGED = "TerraMir.Staged", TOWER_HINT = "Коснитесь фонаря или комнаты, чтобы подойти ближе", TOWERED = "TerraMir.Towered", BREAD_HINT = "Коснитесь печи, стола или полки, чтобы подойти ближе", BREADED = "TerraMir.Breaded", LOOM_HINT = "Коснитесь станка, прялки или полки, чтобы подойти ближе", LOOMED = "TerraMir.Loomed", JOIN_HINT = "Коснитесь верстака, токарного станка, круга или стульев", JOINED = "TerraMir.Joined"; int showcase = -1; Building lookedIn; string homeSays = ""; float homeSaysNext;
 
         void LookIn(Building b)
         {
-            if (sites == null || !sites.OpenUp(b)) { Toast("В этот дом не заглянуть", false, 2.5f); return; } bool first = Rig.Walk == null; HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; lookedIn = b; homeSaysNext = 0; View.Lantern?.With(null, null, null);
+            if (sites == null || sites.RoomOf(b) == null) { Toast("В этот дом не заглянуть", false, 2.5f); return; } bool first = Rig.Walk == null; HushStroll(); sites.OpenUp(b); /* step U1199: only now, or leaving the last house closed the next one too */ walker = null; walkerKid = null; beast = null; Draws.Mate = null; lookedIn = b; homeSaysNext = 0; if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null);
             var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b), Tower = SiteView.High(b) }; if (at.Tower) at.Aside = 0; if (SiteView.Long(b) && Screen.height > Screen.width) at.Aside = .2; showcase = -1; Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
             else if (b.T == "hall" && PlayerPrefs.GetInt(SIGHTED, 0) < 2) { PlayerPrefs.SetInt(SIGHTED, PlayerPrefs.GetInt(SIGHTED, 0) + 1); Toast(SIGHT_HINT, false, 5); }
             else if (b.T == "nhall" && PlayerPrefs.GetInt(STAGED, 0) < 2) { PlayerPrefs.SetInt(STAGED, PlayerPrefs.GetInt(STAGED, 0) + 1); Toast(STAGE_HINT, false, 5); }
@@ -29,11 +30,9 @@ namespace TerraMir
         void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; }
 
         // the nearest house that was not looked into lately; first those where somebody is at home
-        readonly Queue<Building> looked = new Queue<Building>();
         void NextHouse()
         {
-            var from = lookedIn; if (looked.Count >= 8 || looked.Count >= View.Sites.List.FindAll(b => sites.CanLook(b)).Count - 1) looked.Dequeue(); looked.Enqueue(from); Building best = null; double least = 1e9; if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>();
-            foreach (var b in View.Sites.List) { if (b == from || !sites.CanLook(b) || looked.Contains(b) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue; double far = TerraMath.JsHypot(b.I - from.I, b.J - from.J) + (folkView != null && folkView.AnyHome(b) ? 0 : 30); if (far < least) { least = far; best = b; } }
+            var from = lookedIn; var best = View.Peeks.Other(from, View.Sites.List, b => TerraMath.JsHypot(b.I - from.I, b.J - from.J));
             if (best == null) Toast("Других домов рядом нет", false, 2.5f); else LookIn(best);
         }
 

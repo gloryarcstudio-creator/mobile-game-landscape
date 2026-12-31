@@ -98,5 +98,14 @@ namespace TerraMir.Tests
             m.Book.CamX = 5; Spot("ants", 5); m.Update(1, "campaign"); Assert.AreEqual("Посмотреть: Роса", m.Line);
             void Spot(string k, double x) => m.Book.See(k, x, 0, 0);
         }
+
+        // step U1199: a room the player has never looked into, until they have
+        [Test]
+        public void ARoomNobodyHasSeen()
+        {
+            for (int n = 0; n < 3; n++) Done("house"); m.Peeks = new Peeks("hall") { Inside = b => b.Done && !b.Ruin ? Peeks.Kind(b, false) : null }; double t = 0; void Until(string kind) { for (int n = 0; n < 12; n++) { m.Update(t += Meanwhile.TURN + 1, "campaign"); if (m.Now == Meanwhile.What.Peek && m.At.T == kind) return; } Assert.Fail("nobody offers " + kind); }
+            Until("house"); Assert.AreEqual("Заглянуть в жилой дом", m.Line); Assert.AreEqual("house", m.Picture); Assert.AreEqual("ПОКА ЖДЁТЕ", m.Label); var first = m.At; m.Update(t + 1, "campaign"); Assert.AreSame(first, m.At, "it stays"); m.Peeks.Note("house");
+            for (int n = 0; n < 24; n++) { m.Update(t += Meanwhile.TURN + 1, "campaign"); Assert.IsFalse(m.Now == Meanwhile.What.Peek && (m.At.T == "house" || m.At.T == "hall"), "they were seen"); }
+        }
     }
 }

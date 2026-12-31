@@ -16,13 +16,14 @@ namespace TerraMir
             newsAsked = true; if (was >= now) return; PlayerPrefs.SetInt(SEEN, now); PlayerPrefs.Save(); if (fresh || Updates.After(was, Phone.Feels).Count == 0) return;
             OpenUpdates(was, Updates.MOST); SoundView.Now?.Sounds.Hello();
         }
-        void OpenUpdates(int from, int most) { newsFrom = from; newsMost = most; howOpen = howNew = true; settingsOpen = false; jScroll = Vector2.zero; }
+        readonly System.Collections.Generic.Dictionary<string, Building> rooms = new System.Collections.Generic.Dictionary<string, Building>();      // step U1199: the houses the news lead into
+        void OpenUpdates(int from, int most) { rooms.Clear(); if (sites != null) foreach (var k in Peeks.KINDS) if (View.Peeks.Find(View.Sites.List, k) is Building b) rooms[k] = b; newsFrom = from; newsMost = most; howOpen = howNew = true; settingsOpen = false; jScroll = Vector2.zero; }
 
         void DrawUpdates(float u, float left, float right, float top, float bottom)
         {
             JournalStyles(u); if (!(SheetOf("Что нового", 640 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen) is Rect view)) return;
-            float w = Inner(view, jHigh, u), y = 0; Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh)); var go = Updates.Go.None;
-            foreach (var row in Updates.After(newsFrom, Phone.Feels, newsMost)) if (Card(ref y, w, view.height, u, row.Pic, row.Name, row.Words, -1, row.Act, false)) go = row.To;
+            float w = Inner(view, jHigh, u), y = 0; Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh)); var go = Updates.Go.None; string where = null;
+            foreach (var row in Updates.After(newsFrom, Phone.Feels, newsMost)) if (Card(ref y, w, view.height, u, row.Pic, row.Name, row.Words, -1, row.Where == null || rooms.ContainsKey(row.Where) ? row.Act : "", false)) { go = row.To; where = row.Where; }
             jHigh = y; GUI.EndScrollView(); if (go == Updates.Go.None) return; howOpen = false;
             switch (go)
             {
@@ -37,6 +38,7 @@ namespace TerraMir
                 case Updates.Go.Letters: if (Post) OpenLetters(); else OpenJournal(); break;      // step U896
                 case Updates.Go.Stroll: StrollNear(); break;
                 case Updates.Go.Beast: NextBeast(); break;
+                case Updates.Go.Peek: LookIn(rooms[where]); break;      // step U1199
                 case Updates.Go.Finds: OpenJournal(); jFinds = true; break;
             }
         }
