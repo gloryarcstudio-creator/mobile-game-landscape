@@ -190,7 +190,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
-                mats[k] = Body(f); if (View.AtHome != null && View.AtHome.Of(f) != null) { mats[k] = Matrix4x4.TRS(new Vector3(0, -50, 0), Quaternion.identity, Vector3.zero); cols[k] = Lin(f.Col); continue; }      // step U1187: they are in the house that is open
+                mats[k] = Body(f); if (f.Away || View.AtHome != null && View.AtHome.Of(f) != null) { mats[k] = Matrix4x4.TRS(new Vector3(0, -50, 0), Quaternion.identity, Vector3.zero); cols[k] = Lin(f.Col); continue; }      // step U1187: they are in the house that is open
                 if (!f.Ham && !f.Ban && !(f.Swim && f.SwP >= 1 && f.SwP <= 4)) blobs[bn++] = mats[k];   // no shadow blob under the hammock, nor in the bath house (step U66)
                 cols[k] = Lin(f.Col);
             }
@@ -238,7 +238,7 @@ namespace TerraMir
         Figures figures; readonly List<string> scenes = new List<string>(); readonly List<ResidentScene> inScene = new List<ResidentScene>(); int asked; Elbows elbows; Builders builders; SiteView sites; System.Func<int, bool> still, idle; readonly Manners manners = new Manners(); public Manners Manners => manners;
         void Aside(int n)
         {
-            while (scenes.Count < n) { scenes.Add(null); inScene.Add(null); } asked = (asked + 1) % n; var its = View.Doings?.SceneOf?.Invoke(Folk.People[asked]); scenes[asked] = its?.GetType().Name; inScene[asked] = its as ResidentScene;
+            while (scenes.Count < n) { var first = View.Doings?.SceneOf?.Invoke(Folk.People[scenes.Count]); scenes.Add(first?.GetType().Name); inScene.Add(first as ResidentScene); } asked = (asked + 1) % n; var its = View.Doings?.SceneOf?.Invoke(Folk.People[asked]); scenes[asked] = its?.GetType().Name; inScene[asked] = its as ResidentScene;
             elbows ??= new Elbows(View.Land); still ??= k => { var f = Folk.People[k]; return scenes[k] != null || f.Rest || f.State == "work" || f.SitY != 0; };
             if (builders == null && (sites != null || (sites = View.GetComponent<SiteView>()) != null)) { builders = new Builders(View.Land, sites.Plan); Folk.Aloft = builders.Aloft; } builders?.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People);      // step U915
             elbows.Update(Mathf.Min(Time.deltaTime, .1f), Folk.People, still);
@@ -254,6 +254,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
+                if (inScene[k] is Landfall boat && boat.Holds(f)) { boat.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1202
                 if (stance == Figure.Stance.Ride && inScene[k] is BikeRide bike) beat = bike.Crank;      // step U1093: the feet go with the pedals
                 if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
                 var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }

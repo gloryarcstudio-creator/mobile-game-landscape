@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1201";
+        public const string Cycle = "U1202";
 
         public LandView View;
         public CameraRig Rig;
@@ -426,7 +426,7 @@ namespace TerraMir
             View.TreeHammock.Toast += (msg, secs) => Scene(msg, secs);   // step U553: the hammock between two trees
             View.BedWatering.Toast += (msg, secs) => Scene(msg, secs);   // step U554: watering a flower bed
             View.TightRope.Toast += (msg, secs) => Scene(msg, secs);   // step U555: the tightrope walker
-            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
+            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { if (scene is Landfall) { Toast(msg, false, 4f); return; } SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Scene(msg, secs);   // step U441: the brood hen
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
@@ -1180,7 +1180,7 @@ namespace TerraMir
                 return p.z <= 0 ? float.MaxValue : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
             }
             float near = 24 * U * 24 * U, fd = near, dd = near, cd = near; Folk.Person who = null; Dog dog = null; Kids.Kid kid = null;
-            foreach (var f in View.Folk.People) if (!View.Lands.Hidden(View.Folk.CellOf(f))) { float d = On(f.X + f.DX, View.Land.StandY(f.X, f.Z) + .22, f.Z + f.DZ); if (d < fd) { fd = d; who = f; } }
+            foreach (var f in View.Folk.People) if (!f.Away && !View.Lands.Hidden(View.Folk.CellOf(f))) { float d = On(f.X + f.DX, (f.Set ? f.Y : View.Land.StandY(f.X, f.Z)) + .22, f.Z + f.DZ); if (d < fd) { fd = d; who = f; } }
             if (who == null)
             {
                 foreach (var q in View.Dogs.List) if (q.C >= 0 && q.Ok && q.Grow > .5 && !View.Lands.Hidden(q.C)) { float d = On(q.X, q.Y + .15, q.Z); if (d < dd) { dd = d; dog = q; } }

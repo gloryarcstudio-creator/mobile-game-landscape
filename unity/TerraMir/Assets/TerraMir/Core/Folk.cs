@@ -47,6 +47,7 @@ namespace TerraMir.Core
         {
             public double X, Z;          // position in cells
             public double OX, OZ;        // own small offset inside a cell, so people do not stand on one spot
+            public bool Away;            // not here yet: it waits for the boat (step U1202, Core/Landfall)
             public bool Swing;           // on the swing (step U1024, Core/Swings)
             public double DX, DZ, DY;    // drawn so far aside, for others stand there (step U691, Core/Elbows; the page: 0)
             public double Rot;           // facing: atan2(dx, dz), three.js rotation.y
@@ -172,6 +173,7 @@ namespace TerraMir.Core
         public const double GROW_EVERY = 12;
         public Func<int, bool> EarthBusy;   // a cell in the unconfirmed earth change: no sapling there
         public event Action<Person> Arrived;
+        public Func<Person, bool> Ferried;           // a boat brings the newcomer and tells of it (step U1202, Core/Landfall; null: it stands by the hall)
         public static readonly Dictionary<string, int> PackCol = new Dictionary<string, int>
             { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 }, { "furn", 0xc79a62 }, { "cloth", 0xe8e2f0 } };   // PACK_COL
 
@@ -1772,7 +1774,7 @@ namespace TerraMir.Core
                 Stock.Food -= price;
                 HallSpot(People.Count * 3 + 1, out double x, out double z);
                 var f = Add(x, z);
-                Toast?.Invoke("Пришёл новый житель", false);
+                if (Ferried == null || !Ferried(f)) Toast?.Invoke("Пришёл новый житель", false);
                 Arrived?.Invoke(f);
             }
         }
