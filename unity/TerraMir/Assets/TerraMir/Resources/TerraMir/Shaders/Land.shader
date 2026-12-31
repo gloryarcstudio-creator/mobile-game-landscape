@@ -143,6 +143,7 @@ Shader "TerraMir/Land"
    float cliff=wall_*smoothstep(.12,.55,rock)*(1.-smoothstep(.10,.60,snow));
    UNITY_BRANCH if(cliff>.01 && face>.02) stone=lerp(stone,Cliff(p,macro+(lobe-.5)*.30,blade,hard,turf*.80,dot_)*brow*(1.-.30*wild*smoothstep(-.20,-.02,hang)),cliff);      // step U1129
    turf*=1.-.22*grown*face;
+   UNITY_BRANCH if(grown*face>.02) { float swag=lerp(1.,Swags(p,lobe,blade),1.-smoothstep(.02,.07,dot_)); turf*=lerp(float3(1.,1.,1.),lerp(.72,1.04,smoothstep(.0,.22,max(hang,foot*.85)))*swag*lerp(float3(.86,.97,1.10),float3(1.16,1.03,.80),saturate((swag-.5)*1.1)),grown*face); }      // step U1186: thin and dark at its rim, in tufts with warm tips (Bank.cginc)
    float sharp=1.-smoothstep(.03,.12,dot_);      // how near the ground is: single blades are seen (step U1127)
    bare=lerp(lerp(Fray(bare,-tufts*.55),smoothstep(.38,.62,(bare-.5)*2.6+.5-(tufts*.75+(blade-.5)*.4)*4.*bare*(1.-bare)),sharp),Crisp(bare,(dot(mineral,float3(.33,.34,.33))-.41)*1.6+(blade-.5)*.8),rock); bare*=1.-grown*.94;
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist

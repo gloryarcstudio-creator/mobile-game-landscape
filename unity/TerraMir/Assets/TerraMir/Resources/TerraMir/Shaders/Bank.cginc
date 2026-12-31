@@ -42,4 +42,11 @@ float3 Bank(float3 p,float grain,float under,float lobe,float blade,float macro,
  }
  return loam;
 }
+// step U1186: what hangs down a wall or grows at its foot was a flat green stain. Now it lies in tufts, one row over the other like the straw of a roof: dark at the root, light at the tip. How light it is, about 1
+float Swags(float3 p,float lobe,float blade)
+{
+ float2 q=float2(1.35*p.x-.65*p.z,-p.y)*float2(5.4,4.6); q.y+=lobe*.9+noise452(float2(q.x*.62,3.))*1.1; float row=floor(q.y), v=q.y-row, a=q.x+Luck(float2(row,3.)).x, b=q.x+Luck(float2(row-1.,3.)).x, ca=floor(a), cb=floor(b), xa=a-ca-.5, xb=b-cb-.5;
+ float strand=noise452(float2(q.x*8.5,q.y*.9))*.7+blade*.3; float4 mine=Luck(float2(ca,row)), above=Luck(float2(cb,row-1.)); float tip=(.38+.62*above.x)*(1.-1.7*abs(xb+(above.z-.5)*.35))+(strand-.5)*.70;      // so far the tuft of the row above hangs over this one
+ return lerp(lerp(.46,1.02,smoothstep(0.,.75,v-min(0.,tip)))*(.86+.26*mine.y),lerp(1.,1.38,saturate(v*1.5))*(.86+.26*above.y),smoothstep(0.,.10,tip-v))*(.80+.40*strand);
+}
 #endif
