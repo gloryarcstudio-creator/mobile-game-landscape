@@ -12,6 +12,9 @@ namespace TerraMir.Core
         static readonly Dictionary<string, string> ART = new Dictionary<string, string>
         {
             ["camera"] = "poly dark 1.6 2.6 7.6 7.4 7.6 9 4.4 15 4.4 16.6 7.6 21.4 7.6 21.4 19.6 2.6 19.6 | disc white 12 13.4 5.2 | disc glass 12 13.4 4 | disc dark 12 13.4 1.9 | disc white 13.4 12 1 | disc gold 18.8 10.2 1.1",
+            ["apple"] = "disc red 8.9 14.6 6.3 | disc red 15.1 14.6 6.3 | disc red 12 16.6 5 | line wood 1.9 12 10.4 12.6 7 14.2 4 | poly green .4 13 7.6 15.6 4.8 19.4 4 18.2 7.4 15.6 8.8 | disc white 7.4 12.2 1.5",      // step U1221: an apple, a heart, a horseshoe
+            ["heart"] = "poly red 1.6 12 20.8 5.4 14.8 3 11.2 3 7.8 5 5 8.2 4.6 10.6 5.8 12 8 13.4 5.8 15.8 4.6 19 5 21 7.8 21 11.2 18.6 14.8 | disc white 7.6 8.6 1.5",
+            ["horseshoe"] = "ring dark 5.8 12 11 6.6 128 412 | ring gold 4 12 11 6.6 128 412 | disc dark 5.9 13.4 .8 | disc dark 6.6 7.8 .8 | disc dark 12 5.2 .8 | disc dark 17.4 7.8 .8 | disc dark 18.1 13.4 .8",
             ["paw"] = "poly wood 2.4 12 12.2 16.6 16 15.8 19.4 12 18.4 8.2 19.4 7.4 16 | disc wood 5 11.6 2.3 | disc wood 9.4 6.6 2.5 | disc wood 14.6 6.6 2.5 | disc wood 19 11.6 2.3",
             ["feel"] = "poly dark 1.6 7.4 3.4 16.6 3.4 16.6 20.6 7.4 20.6 | poly glass .4 9 5.8 15 5.8 15 17 9 17 | disc white 12 19 .9 | line ink 1.9 4.2 8.4 3 10.2 4.2 12 3 13.8 4.2 15.6 | line ink 1.9 19.8 8.4 21 10.2 19.8 12 21 13.8 19.8 15.6",
             ["large"] = "line ink 2.6 2.6 19.6 8.6 4.6 14.6 19.6 | line ink 2.2 4.9 14.2 12.3 14.2 | line teal 2 15.6 19.6 18.6 11.6 21.6 19.6 | line teal 1.7 16.7 16.9 20.5 16.9",

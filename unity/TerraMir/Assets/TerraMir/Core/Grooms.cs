@@ -9,8 +9,9 @@ namespace TerraMir.Core
     public sealed partial class HouseLife
     {
         public enum Hay { Rest, Fork, Carry, Tip }
-        // a horse: where it stands and which way it looks; Pitch: how far its head is down, Yaw: how far it is turned; Asked: so long it still answers the player
-        public sealed class Mount { public string Name; public double U, W, Rot, Size = Rooms.RIDESIZE, Pitch = .2, Yaw, Asked; public bool Eats; internal double ToPitch, ToYaw; }
+        // a horse: where it stands and which way it looks; Pitch: how far its head is down, Yaw: how far it is turned; Asked: so long it still answers the player;
+        // step U1221: Fed: so long ago the player gave it an apple (under 0: it has none), Left: how much of that apple there still is, Side: the way the player stands
+        public sealed class Mount { public string Name; public double U, W, Rot, Size = Rooms.RIDESIZE, Pitch = .2, Yaw, Asked, Fed = -1, Left, Side; public bool Eats; internal double ToPitch, ToYaw; }
         public sealed class Barnwork
         {
             public readonly Mount[] Horses = { new Mount { Name = "Ромашка" }, new Mount { Name = "Василёк" }, new Mount { Name = "Тучка" } }; public readonly Mount Foal = new Mount { Name = "Мотылёк", Size = Rooms.FOALSIZE }; public bool Dusk;
@@ -56,16 +57,27 @@ namespace TerraMir.Core
         // the player touches a horse: 0 the mare with her foal, 1 the bay, 2 the grey
         public void Hail(int k) { if (Barn == null || k < 0 || k > 2) return; Barn.Horses[k].Asked = 2.4; if (k == 0) Barn.Foal.Asked = 3.1; Barn.Asks++; }
 
+        // step U1221: an apple from the player: it flies up in an arc (FLIES seconds), is bitten three times and chewed, and the horse is glad (GLAD). side: how far it turns to where the player looks from
+        public const double FLIES = .75, GLAD = 2.9, FEASTS = 4.6; static readonly double[] BITES = { .95, 1.40, 1.90 }; public int Crunched { get; private set; } public int Glad { get; private set; }
+        public bool Feed(int k, double side) { if (Barn == null || k < 0 || k > 2 || Barn.Horses[k].Fed >= 0) return false; var h = Barn.Horses[k]; h.Fed = 0; h.Left = 1; h.Asked = 0; h.Side = Math.Max(-.6, Math.Min(.6, side)); return true; }
+        // where the lips of a horse are
+        public static double[] Mouth(Mount h) { double y = .080, z = .262, cp = Math.Cos(h.Pitch), sp = Math.Sin(h.Pitch), y1 = (y * cp - z * sp + Stable.HEAD[1]) * h.Size, z1 = y * sp + z * cp, x = z1 * Math.Sin(h.Yaw) * h.Size, f = (z1 * Math.Cos(h.Yaw) + Stable.HEAD[2]) * h.Size, cs = Math.Cos(h.Rot), sn = Math.Sin(h.Rot); return new[] { h.U + x * cs + f * sn, .004 + y1, h.W - x * sn + f * cs }; }
+        void Feasts(Mount h, double dt)
+        {
+            double was = h.Fed, t = h.Fed += dt; h.Eats = false; h.ToYaw = h.Side; for (int q = 0; q < 3; q++) if (was < BITES[q] && t >= BITES[q]) { Crunched++; h.Left = q == 2 ? 0 : .70 - .32 * q; } if (was < GLAD && t >= GLAD) Glad++;
+            h.ToPitch = t < FLIES ? .30 : t < BITES[2] ? .34 + .10 * Math.Sin(t * 11) : t < GLAD ? .16 + .06 * Math.Sin(t * 10) : -.16 + .22 * Math.Sin((t - GLAD) * 8.5); if (t >= FEASTS) h.Fed = -1;
+        }
+
         // what goes on without anybody
         void Barnrun(double dt)
         {
             var c = Barn; if (c.By != null && (c.By.Leaves || !List.Contains(c.By))) { c.By = null; c.Now = Hay.Rest; c.T = c.Load = 0; } if (c.Forks != null && (c.Forks.Leaves || !List.Contains(c.Forks))) c.Forks = null;
-            var gives = List.Find(x => x.Child && x.Place == "apple"); c.Offers = gives != null; if (gives == null) { c.Treat = 0; c.Whole = 1; } else { double was = c.Treat; c.Treat += dt; for (int k = 0; k < 3; k++) { double at = 3.0 + .9 * k; if (was < at && c.Treat >= at) { c.Whole = k == 2 ? 0 : .72 - .30 * k; c.Bites++; } } if (c.Treat >= TREATING) { c.Treat = 0; c.Whole = 1; } }
+            var gives = List.Find(x => x.Child && x.Place == "apple"); c.Offers = gives != null; if (gives == null) { c.Treat = 0; c.Whole = 1; } else { double was = c.Treat; c.Treat += c.Horses[1].Fed >= 0 ? 0 : dt; for (int k = 0; k < 3; k++) { double at = 3.0 + .9 * k; if (was < at && c.Treat >= at) { c.Whole = k == 2 ? 0 : .72 - .30 * k; c.Bites++; } } if (c.Treat >= TREATING) { c.Treat = 0; c.Whole = 1; } }
             c.Brushes = List.Exists(x => x.Place == "brush"); if (c.Brushes) c.Strokes += dt;
             for (int k = 0; k < 3; k++)
             {
                 var h = c.Horses[k]; double phase = (clock + k * 5.3) % 17, look = Math.Sin(Math.Floor((clock + k * 1.7) / 3.6) * 2.4 + k); h.Eats = false; h.ToPitch = .16 + .10 * Math.Sin(clock * .5 + k * 2); h.ToYaw = .42 * look; bool home = k < 2 || c.Dusk;
-                if (h.Asked > 0) { h.Asked -= dt; h.ToPitch = -.22 + .10 * Math.Sin(clock * 9); h.ToYaw = 0; } else if (k == 1 && c.Offers && c.Treat < 7.6) { h.ToPitch = c.Treat < 1.1 ? .40 : c.Treat < 5.2 ? .85 : .55 + .05 * Math.Sin(clock * 8); h.ToYaw = -.24; } else if (k == 0 && List.Exists(x => x.Place == "visit")) { h.ToPitch = .80 + .03 * Math.Sin(clock * 1.3); h.ToYaw = -.34; }
+                if (h.Fed >= 0) Feasts(h, dt); else if (h.Asked > 0) { h.Asked -= dt; h.ToPitch = -.22 + .10 * Math.Sin(clock * 9); h.ToYaw = 0; } else if (k == 1 && c.Offers && c.Treat < 7.6) { h.ToPitch = c.Treat < 1.1 ? .40 : c.Treat < 5.2 ? .85 : .55 + .05 * Math.Sin(clock * 8); h.ToYaw = -.24; } else if (k == 0 && List.Exists(x => x.Place == "visit")) { h.ToPitch = .80 + .03 * Math.Sin(clock * 1.3); h.ToYaw = -.34; }
                 else if (k == 2 && c.Brushes) { h.ToPitch = .34 + .05 * Math.Sin(clock * .9); h.ToYaw = Math.Floor(clock / 7) % 3 == 0 ? -.35 : .05; } else if (home && phase < 9 && c.Full[k] > .03) { h.Eats = true; h.ToPitch = 1.30 + .045 * Math.Sin(clock * 6.5); h.ToYaw = Math.Asin(Math.Max(-.5, Math.Min(.5, (Rooms.TROUGHS[k] - h.U) / .28))); c.Full[k] = Math.Max(0, c.Full[k] - dt * .020); }
                 else if (k == 0 && c.Milk) { h.ToPitch = .30; h.ToYaw = -.72; } else if (c.Dusk) { h.ToPitch = .52 + .03 * Math.Sin(clock * .8 + k); h.ToYaw *= .3; } Nod(h, dt);
             }

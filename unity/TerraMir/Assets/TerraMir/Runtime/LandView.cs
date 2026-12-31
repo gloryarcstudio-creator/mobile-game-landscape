@@ -87,6 +87,7 @@ namespace TerraMir
         public Onward Onward { get; private set; }                 // step U853: what to do after the campaign's feast
         public Groundwork Groundwork { get; private set; }         // step U885: a place made ready for a building; null on the page
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
+        public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
         public Peeks Peeks { get; private set; }                   // step U1199: the houses seen from within
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public Meetings Meets { get; private set; }                // step U694: they come up to each other to talk
@@ -1561,7 +1562,7 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
-            Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Book = Notebook, Journal = Folk.Journal, Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
+            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
             Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) { Bridge = b => Crossing.Toward(Bridges, Land, Lands, Sites.Reach(), Crossing.Doorstep(Sites, b).Contains, out int all) is BridgeCheck way ? Bridges.Cost(way.Br) * all : 0 } : null;   // step U887
             Meanwhile = new Meanwhile(Sites) { Party = () => FeastNow is Gathering g ? g is BirthdayFeast b ? "День рождения: " + (b.StarKid ? Doings.KidName(b.StarK) : Folk.Name(b.StarK)) : "Новоселье: заглянуть на праздник" : null, Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702

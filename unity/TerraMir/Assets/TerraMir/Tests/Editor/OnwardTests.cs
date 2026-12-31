@@ -64,6 +64,14 @@ namespace TerraMir.Tests
             Assert.Greater(seen, 1); on.Peeks.Note("hall"); for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Peek, Look(Onward.STAY + 1));
         }
 
+        // step U1221: a stable the player has been in asks for an apple, while a horse waits for one
+        [Test]
+        public void AHorseWaitsForItsApple()
+        {
+            on.Peeks = new Peeks("stable") { Inside = b => b == town.Hall ? "stable" : null }; bool waits = true; on.Treats = () => waits; int seen = 0; for (int n = 0; n < 60; n++) if (Look(Onward.STAY + 1) == Onward.What.Treat) { seen++; Assert.AreSame(town.Hall, on.At); Assert.AreEqual("Угостить лошадей яблоком", on.Line); Assert.AreEqual("stable", on.Picture); }
+            Assert.Greater(seen, 1); waits = false; journal.Version++; for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Treat, Look(Onward.STAY + 1)); waits = true; on.Peeks = new Peeks { Inside = b => b == town.Hall ? "stable" : null }; journal.Version++; for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Treat, Look(Onward.STAY + 1), "it is looked into first");
+        }
+
         [Test]
         public void TheRowsAfterTheFeastCountTheSame()
         {
