@@ -13,6 +13,8 @@ float4 _CutYard;
 float Cutaway(float3 at)
 {
     float3 to = at - _CutAt.xyz; if (_CutAt.w > 1.5 && _CutAt.w < 2.5) return _CutHigh.x - to.y;
+    // step U1195: a tower with two rooms one over the other (Core/Lightroom): a plane goes through it, before that so much stays of the wall
+    if (_CutAt.w > 4.5) return (dot(to.xz, _CutWay.zw) > _CutHalf.x ? _CutHigh.x : 1e4) - to.y;
     if (_CutAt.w > 2.5)
     {
         float2 q = float2(dot(to.xz, _CutWay.xy), dot(to.xz, _CutWay.zw)); float turn = frac(atan2(q.x, q.y) / 6.2831853 + 1.0) * 10.0, k = min(floor(turn), 9.0), away = length(q) * cos((turn - k - .5) * .6283185);

@@ -11,14 +11,14 @@ namespace TerraMir
     {
         readonly Dictionary<Mesh, Rooms.Plan> rooms = new Dictionary<Mesh, Rooms.Plan>();
         public static bool Long(Building b) => b.T == "school" || b.T == "inn" || b.T == "nhall";      // a room twice as long as those of the houses
-        public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school" || b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall") && b.Done && !b.Ruin && Called(b) != null;
+        public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school" || b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || High(b)) && b.Done && !b.Ruin && Called(b) != null;
         // step U1193: the hall is drawn by BuildingView with a model of its own; looked into, that takes the material and the mesh of the house that is cut
         const string HALL = "bld_hall"; string Called(Building b) => b.T == "hall" ? hall != null ? HALL : null : NameOf(b); BuildingView stood;
         bool Whole(string called, out Mesh m) { if (called != HALL) return begun ? Ready(called, out m) : Model(called, out m); m = hall; if (!Raw.Contains(hall)) return true; var k = Ask(HALL, hall); if (begun && Forge.Beside && !k.Job.Done) return false; Land(k); return true; }
         // null: it cannot be looked into
         public Rooms.Plan RoomOf(Building b)
         {
-            if (!CanLook(b) || !(Called(b) is string called) || !Whole(called, out var m)) return null; if (rooms.TryGetValue(m, out var p)) return p;
+            if (!CanLook(b) || !(Called(b) is string called) || !Whole(called, out var m)) return null; if (High(b)) return Faced(b); if (rooms.TryGetValue(m, out var p)) return p;
             if (called == HALL) return rooms[m] = Rooms.Sample(called); var w = Walls(b); return rooms[m] = w == null ? null : Rooms.Measure(Own(b) ?? new OwnHouse(called, w, null), called);
         }
 
@@ -47,18 +47,23 @@ namespace TerraMir
             one.Job = Hands.Begin("a room", () =>
             {
                 Sheet Make(string name, System.Action<Sculpt> draw) { var s = Shaping(); draw(Into(s)); var sheet = new Sheet { name = name }; Leaf(sheet, Shaped(s)); return sheet; }
+                if (p.Tower) { var all = Lighthouse(Make, p); foreach (int k in new[] { 1, 3 }) Kindle(all[k], dim, new List<Quayside.Light>()); Kindle(all[1], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); Curls(dim); Bared(); one.Made = all; return; }
                 var made = new List<Sheet> { Make("Room floor", m => Herds.Roomfloor(m, p)), Make("Room things", m => Herds.Roomthings(m, p)), Make("Room post", m => { if (p.Round) Herds.Hutpole(m); else Herds.Roompost(m, p); }) }; if (p.Round) { made.Add(Make("Room wall", m => Herds.Hutwalls(m, p))); made.Add(Make("Room cap", m => Herds.Hutcap(m))); } else for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); made.Add(Make("Room cap", m => Herds.Roomcap(m, p, side))); }
-                if (p.Rule) { made.Add(Make("Clock pendulum", Herds.Clockbob)); made.Add(Make("Clock hand", Herds.Clockhand)); } if (p.Plays) { foreach (int e in new[] { -1, 1 }) made.Add(Make("Curtain", m => Herds.Curtainhalf(m, e))); for (int k = 0; k < Rooms.ROLLS.Length; k++) { int row = k; made.Add(Make("Stage waves", m => Herds.Stagewaves(m, row))); } made.Add(Make("Paper moon", Herds.Papermoon)); made.Add(Make("Stage fence", Herds.Stagefence)); made.Add(Make("Stage ship", Herds.Stageship)); } bool lived = p.Lived; if (lived) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (!p.Small && lived) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false))); if (p.Round) { if (pollyDrafts == null) { var bird = new Draft[POLLY.Length]; for (int k = 0; k < bird.Length; k++) bird[k] = BuildingView.Own(POLLY[k], dim); pollyDrafts = bird; } } else if (catDrafts == null) { var cat = new Draft[CATS.Length]; for (int k = 0; k < cat.Length; k++) cat[k] = BuildingView.Own(CATS[k], dim); catDrafts = cat; }
-                Kindle(made[1], dim, new List<Quayside.Light>()); Kindle(made[1], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); one.Made = made; if (corners == null) return;
-                var xyz = new float[corners.Length * 3]; for (int k = 0; k < corners.Length; k++) { xyz[k * 3] = corners[k].x; xyz[k * 3 + 1] = corners[k].y; xyz[k * 3 + 2] = -corners[k].z; } var post = Rooms.Posts(xyz, faces, p, OUT); var rest = new List<int>(); for (int t = 0; t < post.Length; t++) if (!post[t]) { rest.Add(faces[t * 3]); rest.Add(faces[t * 3 + 1]); rest.Add(faces[t * 3 + 2]); } if (rest.Count < faces.Length) one.Rest = rest.ToArray();
+                if (p.Rule) { made.Add(Make("Clock pendulum", Herds.Clockbob)); made.Add(Make("Clock hand", Herds.Clockhand)); } if (p.Plays) { foreach (int e in new[] { -1, 1 }) made.Add(Make("Curtain", m => Herds.Curtainhalf(m, e))); for (int k = 0; k < Rooms.ROLLS.Length; k++) { int row = k; made.Add(Make("Stage waves", m => Herds.Stagewaves(m, row))); } made.Add(Make("Paper moon", Herds.Papermoon)); made.Add(Make("Stage fence", Herds.Stagefence)); made.Add(Make("Stage ship", Herds.Stageship)); } bool lived = p.Lived; if (lived) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (!p.Small && lived) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false))); if (p.Round) { if (pollyDrafts == null) { var bird = new Draft[POLLY.Length]; for (int k = 0; k < bird.Length; k++) bird[k] = BuildingView.Own(POLLY[k], dim); pollyDrafts = bird; } } else Curls(dim);
+                Kindle(made[1], dim, new List<Quayside.Light>()); Kindle(made[1], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); one.Made = made; Bared();
+            void Bared()
+            {
+                if (corners == null) return; var xyz = new float[corners.Length * 3]; for (int k = 0; k < corners.Length; k++) { xyz[k * 3] = corners[k].x; xyz[k * 3 + 1] = corners[k].y; xyz[k * 3 + 2] = -corners[k].z; } var post = Rooms.Posts(xyz, faces, p, p.Tower ? Rooms.LIGHTSTUB + .02 : OUT); var rest = new List<int>(); for (int t = 0; t < post.Length; t++) if (!post[t]) { rest.Add(faces[t * 3]); rest.Add(faces[t * 3 + 1]); rest.Add(faces[t * 3 + 2]); } if (rest.Count < faces.Length) one.Rest = rest.ToArray();
+            }
             });
             open.Add(one); return true;
         }
+        void Curls(bool dim) { if (catDrafts != null) return; var cat = new Draft[CATS.Length]; for (int k = 0; k < cat.Length; k++) cat[k] = BuildingView.Own(CATS[k], dim); catDrafts = cat; }
         // what was shaped beside the game becomes the room; false: not yet
         bool Furnished(Inside o)
         {
             if (o.Floor != null) return true; if (o.Job == null || Forge.Beside && !o.Job.Done) return false; bool well = Hands.Need(o.Job) && o.Made != null; o.Job = null; if (!well) return false; var made = o.Made; o.Made = null;
-            o.Floor = made[0].Build(); o.In = made[1].Build(); o.Post = made[2].Build(); for (int k = 0; k < (o.P.Round ? 1 : 4); k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } if (o.P.Rule) { o.Swing = made[11].Build(); o.Hand = made[12].Build(); } else if (o.P.Plays) { o.Props = new Mesh[made.Count - 11]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[11 + k].Build(); } else { if (made.Count > 11) o.Quilt = made[11].Build(); if (made.Count > 12) o.Blanket = made[12].Build(); } if (catMesh == null && catDrafts != null) { catMesh = new Mesh[CATS.Length]; for (int k = 0; k < CATS.Length; k++) catMesh[k] = catDrafts[k].Build(); } if (pollyMesh == null && pollyDrafts != null) { pollyMesh = new Mesh[POLLY.Length]; for (int k = 0; k < POLLY.Length; k++) pollyMesh[k] = pollyDrafts[k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
+            o.Floor = made[0].Build(); o.In = made[1].Build(); if (o.P.Tower) { o.Side[0] = made[2].Build(); o.Props = new Mesh[made.Count - 3]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[3 + k].Build(); } else o.Post = made[2].Build(); for (int k = 0; k < (o.P.Tower ? 0 : o.P.Round ? 1 : 4); k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } if (o.P.Rule) { o.Swing = made[11].Build(); o.Hand = made[12].Build(); } else if (o.P.Tower) { } else if (o.P.Plays) { o.Props = new Mesh[made.Count - 11]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[11 + k].Build(); } else { if (made.Count > 11) o.Quilt = made[11].Build(); if (made.Count > 12) o.Blanket = made[12].Build(); } if (catMesh == null && catDrafts != null) { catMesh = new Mesh[CATS.Length]; for (int k = 0; k < CATS.Length; k++) catMesh[k] = catDrafts[k].Build(); } if (pollyMesh == null && pollyDrafts != null) { pollyMesh = new Mesh[POLLY.Length]; for (int k = 0; k < POLLY.Length; k++) pollyMesh[k] = pollyDrafts[k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
         }
         void Shut(Inside o)
         {
@@ -93,6 +98,7 @@ namespace TerraMir
             for (int q = open.Count - 1; q >= 0; q--)
             {
                 var o = open[q]; if (!View.Sites.List.Contains(o.B) || !o.B.Done) { if (Opened == o.B) Opened = null; Shut(o); continue; } if (!Furnished(o)) { if (!o.Open) Shut(o); continue; }
+                if (o.P.Tower) { if (!Sections(o, dt)) Shut(o); continue; }
                 var eye = Camera.main != null ? Camera.main.transform.position - o.Mid : Vector3.back; eye.y = 0; eye = eye.normalized; float tall = (float)Rooms.TALL; bool whole = true; for (int k = 0; k < o.High.Length; k++) whole &= o.High[k] >= tall - .004f;
                 if (o.Open) o.Roof = Mathf.Max(tall, o.Roof - dt * FALLS * Mathf.Clamp((o.Roof - tall) * 4 + .15f, .15f, 1)); else if (whole) { o.Roof += dt * FALLS * 1.3f; if (o.Roof >= o.Top) { Shut(o); continue; } }
                 for (int k = 0; k < o.High.Length; k++)
@@ -149,12 +155,12 @@ namespace TerraMir
         // the point a look into the house goes to, a little over the middle of its floor, and which way the front looks; in the world's coordinates as Core has them
         public void RoomAt(Building b, double[] p)
         {
-            var o = InsideOf(b); if (o == null) return; bool wide = o.P.Class || o.P.Tap || o.P.Plays, along = wide && Screen.height > Screen.width; var to = !wide ? o.Mid : along ? o.Mid + o.U * .12f : o.Mid + o.W * .16f; var ahead = along ? o.U : o.W; p[0] = to.x; p[1] = to.y + .07; p[2] = -to.z; p[3] = System.Math.Atan2(ahead.x, -ahead.z);      // the class is long: on an upright screen one looks along it, to the blackboard
+            var o = InsideOf(b); if (o == null) return; bool wide = o.P.Class || o.P.Tap || o.P.Plays || o.P.Tower, along = wide && !o.P.Tower && Screen.height > Screen.width; var to = !wide || o.P.Tower ? o.Mid : along ? o.Mid + o.U * .12f : o.Mid + o.W * .16f; var ahead = along ? o.U : o.W; p[0] = to.x; p[1] = to.y + (o.P.Tower ? TOWERMID : .07); p[2] = -to.z; p[3] = System.Math.Atan2(ahead.x, -ahead.z);      // the class is long: on an upright screen one looks along it, to the blackboard
         }
         // step U1191: the same for one of the cases of the museum; false: it has none
         public bool CaseAt(Building b, int set, double[] p)
         {
-            var o = InsideOf(b); if (o == null || !o.P.Show && !o.P.Rule && !o.P.Plays || set < 0) return false; var c = o.P.Plays ? Rooms.STAGESIGHTS[set] : o.P.Rule ? Rooms.SIGHTS[set] : Rooms.Case(set); var to = o.At.MultiplyPoint3x4(LandView.ToWorld(c[0], c[1], c[2])); p[0] = to.x; p[1] = to.y; p[2] = -to.z; p[3] = System.Math.Atan2(o.W.x, -o.W.z); return true;
+            var o = InsideOf(b); if (o == null || !o.P.Show && !o.P.Rule && !o.P.Plays && !o.P.Tower || set < 0) return false; var c = o.P.Tower ? Rooms.TOWERSIGHTS[set] : o.P.Plays ? Rooms.STAGESIGHTS[set] : o.P.Rule ? Rooms.SIGHTS[set] : Rooms.Case(set); var to = o.At.MultiplyPoint3x4(LandView.ToWorld(c[0], c[1], c[2])); p[0] = to.x; p[1] = to.y; p[2] = -to.z; p[3] = System.Math.Atan2(o.W.x, -o.W.z); return true;
         }
         // how far the camera has room round the house: what stands on its own place is in nobody's way
         public System.Func<double, double, double, double, double, double, double, double> Round(Building b)
@@ -172,7 +178,7 @@ namespace TerraMir
         // how much of the room a ledge, a tree or another house hides from an eye: the corners of its floor and its middle, with the weight that has among the reasons for a side (Stroll.Look)
         public System.Func<double, double, double, double, double, double, double> Hides(Building b)
         {
-            var o = InsideOf(b); var open = Round(b); const double WEIGHT = 5; if (o == null) return (ex, ey, ez, x, y, z) => 0; var at = new double[5][]; for (int k = 0; k < 5; k++) { double u = k == 4 ? 0 : (k & 1) * 2 - 1, w = k == 4 ? 0 : (k >> 1) * 2 - 1; var p = o.At.MultiplyPoint3x4(LandView.ToWorld(u * o.P.A * .8, .05, w * o.P.B * .8)); at[k] = new double[] { p.x, p.y, -p.z }; }
+            var o = InsideOf(b); var open = Round(b); const double WEIGHT = 5; if (o == null) return (ex, ey, ez, x, y, z) => 0; var at = new double[5][]; if (o.P.Tower) for (int k = 0; k < 5; k++) { var p = o.At.MultiplyPoint3x4(LandView.ToWorld(k > 2 ? k * .6 - 2.1 : 0, k > 2 ? .2 : .1 + .75 * k, .05)); at[k] = new double[] { p.x, p.y, -p.z }; } else for (int k = 0; k < 5; k++) { double u = k == 4 ? 0 : (k & 1) * 2 - 1, w = k == 4 ? 0 : (k >> 1) * 2 - 1; var p = o.At.MultiplyPoint3x4(LandView.ToWorld(u * o.P.A * .8, .05, w * o.P.B * .8)); at[k] = new double[] { p.x, p.y, -p.z }; }
             return (ex, ey, ez, x, y, z) => { double hid = 0; foreach (var p in at) { double dx = p[0] - ex, dy = p[1] - ey, dz = p[2] - ez, l = System.Math.Sqrt(dx * dx + dy * dy + dz * dz); if (open(ex, ey, ez, dx / l, dy / l, dz / l, l) < l - .01) hid++; } return WEIGHT * hid / at.Length; };
         }
         // and its mesh: once the roof is off, without the posts that carried the porch's

@@ -36,8 +36,10 @@ namespace TerraMir.Core
         public const double LOW = .70;
         public double Low => Size < LOW && !High && !Under && Above < PERCH ? Math.Max(.04, .5 * Size) : 0;
         public static bool Alone(string name) => !name.Contains(" и ") && !name.Contains(" с ");      // «Кошка и бабочка»: from beside the butterfly nothing is seen of the cat
-        public double Pitch => Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
-        public double Lowest => Room > 0 ? .42 : High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
+        public bool Tower;      // step U1195: what is looked into is a tower that is cut open: from the front, and not from above
+        public double Swing => Tower ? .80 : 0;      // so far to both sides of its front the camera may go; 0: all round
+        public double Pitch => Tower ? .24 : Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
+        public double Lowest => Tower ? .04 : Room > 0 ? .42 : High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
 
         public double Aside = Stroll.ASIDE;      // how far beside the face; step U1190: a long room on an upright screen is looked at almost along
         // on which side the camera begins, as Stroll.Yaw: behind one that is on its way; before the face of one that stands, on the side the player saw it from; yaw: where the camera is now

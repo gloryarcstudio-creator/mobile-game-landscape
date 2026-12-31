@@ -72,16 +72,18 @@ namespace TerraMir.Core
         // step U1014: beside one that stands (the camera is before its face) the leash is slack: it was taut, and the first breath the animal took led the camera round behind it
         void Leash(double x, double z, double rot, double from) { double k = double.IsNaN(from) || Math.Abs(Wrap(from - rot - Math.PI)) < .1 ? leash : 0; px = x - Math.Sin(rot) * k; pz = z - Math.Cos(rot) * k; }
 
-        public void Turn(double yaw, double pitch) { Yaw = aim = goalYaw = Wrap(Yaw + yaw); wantPitch = Math.Max(Lowest, Math.Min(HIGHEST, wantPitch + pitch)); hand = FREE; }
+        public void Turn(double yaw, double pitch) { Yaw = aim = goalYaw = Held(Wrap(Yaw + yaw)); wantPitch = Math.Max(Lowest, Math.Min(Highest, wantPitch + pitch)); hand = FREE; }
         public void Zoom(double k) { wantDist = Math.Max(nearest, Math.Min(farthest, wantDist * k)); next = 0; }
 
+        public double Front, Swing;       // step U1195: the camera stays so far to both sides of this direction (Company.Swing), and lower than STEEPEST; 0: it may go all round
+        const double STEEPEST = .80; double Highest => Swing > 0 ? STEEPEST : HIGHEST; double Held(double yaw) => Swing > 0 ? Wrap(Front + Math.Max(-Swing, Math.Min(Swing, Wrap(yaw - Front)))) : yaw;
         public double Aside = ASIDE;      // step U1190: how far beside the face of one who stands (Company.Aside)
         public void Update(double dt, double x, double y, double z, double rot)
         {
             if (!begun || dt <= 0) return; if (dt > 1e-4) { double pace = Math.Sqrt((x - wasX) * (x - wasX) + (z - wasZ) * (z - wasZ)) / dt; if (pace < FLEET) fleet += (pace - fleet) * (1 - Math.Exp(-5 * dt)); } wasX = x; wasZ = z; double k = 1 - Math.Exp(-Math.Max(quick, KEEPS * fleet) * dt); if (wantPitch < Lowest) wantPitch = Lowest; ahead += (Ahead - ahead) * (1 - Math.Exp(-1.6 * dt)); X += (x - X) * k; Y += (y + head - Y) * k * (.7 + .3 * Math.Min(1, fleet / 3)); Z += (z - Z) * k;
             if (Bower) { px = x; pz = z; } double lx = px - x, lz = pz - z, l = Math.Sqrt(lx * lx + lz * lz); bool goes = l > leash + 1e-6, stops = stood <= STANDS; if (goes) { px = x + lx / l * leash; pz = z + lz / l * leash; }      // as on a leash: steps to and fro at one place turn nothing
             stood = goes ? 0 : stood + dt; if (hand > 0) hand -= dt;
-            if (hand <= 0) { if (goes) aim = Math.Atan2(lx, lz); else if (stops && stood > STANDS) { double face = Wrap(rot + Aside), other = Wrap(rot - Aside); if (Math.Abs(Wrap(other - Yaw)) < Math.Abs(Wrap(face - Yaw))) face = other; aim = Round(face) ? face : Yaw; } }
+            if (hand <= 0) { if (goes) aim = Math.Atan2(lx, lz); else if (stops && stood > STANDS) { double face = Wrap(rot + Aside), other = Wrap(rot - Aside); if (Math.Abs(Wrap(other - Yaw)) < Math.Abs(Wrap(face - Yaw))) face = other; aim = Round(face) ? face : Yaw; } if (Swing > 0) aim = Held(aim); }
             if ((next -= dt) <= 0) { next = EACH; Look(hand > 0 ? Yaw : aim, hand <= 0); goalPitch = Rise(Yaw); }
             double soft = 1 - Math.Exp(-5 * dt), most = Dist < 1.3 ? FASTEST * 1.6 : FASTEST; turns += ((hand > 0 ? 0 : Math.Max(-most, Math.Min(most, 1.2 * Wrap(goalYaw - Yaw)))) - turns) * (hand > 0 ? 1 : soft); Yaw = Wrap(Yaw + turns * dt);      // it starts and stops softly
             if (hand > 0) { lifts = 0; Pitch += (goalPitch - Pitch) * (1 - Math.Exp(-9 * dt)); } else { lifts += (Math.Max(-FASTEST, Math.Min(FASTEST, 1.6 * (goalPitch - Pitch))) - lifts) * (1 - Math.Exp(-6.4 * dt)); Pitch += lifts * dt; }
@@ -98,7 +100,7 @@ namespace TerraMir.Core
         // the lowest height with room enough where the camera is just now, also while it goes round
         double Rise(double yaw)
         {
-            double least = 1e9, best = wantPitch; foreach (double up in UP) { double p = wantPitch + up; if (up != 0 && (p > HIGHEST || p < Lowest)) continue; double cost = High(up) - (Math.Abs(p - goalPitch) < .07 ? .15 : 0); if (cost > least) continue; cost += Cost(yaw, p); if (cost < least) cost += Veiled(yaw, p); if (cost < least) { least = cost; best = p; } }
+            double least = 1e9, best = wantPitch; foreach (double up in UP) { double p = wantPitch + up; if (up != 0 && (p > Highest || p < Lowest)) continue; double cost = High(up) - (Math.Abs(p - goalPitch) < .07 ? .15 : 0); if (cost > least) continue; cost += Cost(yaw, p); if (cost < least) cost += Veiled(yaw, p); if (cost < least) { least = cost; best = p; } }
             return best;
         }
         // step U974: from high above neither the way ahead is seen nor the sky, only roofs: that is worth more trouble than to look over a hedge
@@ -131,10 +133,10 @@ namespace TerraMir.Core
         public bool Down;      // step U1187: it looks down into a room without its roof: what stands before the lens is looked for that way
         void Look(double yaw, bool around)
         {
-            double least = 1e9, wasYaw = goalYaw;
+            double least = 1e9, wasYaw = goalYaw; yaw = Held(yaw);
             for (int q = 0; q < (around ? SIDE.Length : 1); q++) for (int h = 0; h < UP.Length; h++)
             {
-                double a = Wrap(yaw + SIDE[q]), p = wantPitch + UP[h], cost = .5 * Math.Abs(SIDE[q]) + High(UP[h]); if (h > 0 && (p > HIGHEST || p < Lowest) || cost > least) continue;
+                double a = Wrap(yaw + SIDE[q]), p = wantPitch + UP[h], cost = .5 * Math.Abs(SIDE[q]) + High(UP[h]); if (h > 0 && (p > Highest || p < Lowest) || cost > least || Swing > 0 && Math.Abs(Wrap(a - Front)) > Swing + 1e-6) continue;
                 cost += Cost(a, p) - (Math.Abs(Wrap(a - wasYaw)) < .16 ? .3 : 0); if (cost < least) cost += Veiled(a, p);
                 if (cost < least) { least = cost; goalYaw = a; goalPitch = p; }
             }

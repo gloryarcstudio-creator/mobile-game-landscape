@@ -18,12 +18,20 @@ namespace TerraMir.Core
             int hands = 0; foreach (var o in home.List) if (home.Clapping(o)) hands++; if (hands == 0) { clap = .05; return; } if ((clap -= dt) > 0) return; bool time = s.Is == HouseLife.Scene.Playing && s.Cheer <= 0; if (time) { double beat = 60 / Songbook.CONCERT[Rooms.FENCE].Tempo; clap += beat; if (clap < 0) clap = beat; for (int k = 0; k < Math.Min(5, hands); k++) Clap(.016); } else { clap = .30 / (hands + 1.5) * (.6 + .8 * R()); Clap(.017 * (s.Is == HouseLife.Scene.Bowing ? 1 - .75 * Math.Max(0, (s.T - 3) / 1.6) : 1)); }
         }
 
+        // step U1195: the lighthouse: its clockwork ticks, while somebody winds it up the pawl falls from tooth to tooth, and outside is the sea
+        double pawl, sea; public int Clicks { get; private set; }
+        void Beacon(double dt, HouseLife home)
+        {
+            if ((tick -= dt) <= 0) { tick += .5; Ticks++; this.Beep(Ticks % 2 == 0 ? 1320 : 1130, .020, .0032, "triangle", 760); } if ((sea -= dt) <= 0) { sea = 4.2 + dice.NextDouble() * 1.6; this.Hiss(520, 300, 2.6, .0060, .8); }
+            if (home.Works.Winds) { if ((pawl -= dt) <= 0) { pawl = .12; Clicks++; this.Beep(1900 + dice.NextDouble() * 300, .014, .0050, "square", 900); if (Clicks % 5 == 0) this.Hiss(420, 360, .16, .0060, 2.5); } } else pawl = 0;
+        }
+
         public void Update(double dt, HouseLife home)
         {
             if (home == null) return; double R() => dice.NextDouble();
-            if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
-            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && (!home.P.Tap || o.U > 0); }
-            if (!home.P.Small && home.P.Lived && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
+            if (home.P.Tower) Beacon(dt, home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
+            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
+            if (!home.P.Small && (home.P.Lived || home.P.Tower) && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }
             if (writes && (chalk -= dt) <= 0) { double r = R(); chalk = r < .2 ? .7 + r * 4 : .10 + r * .22; this.Hiss(3600 + R() * 1400, 2700, .05 + .07 * R(), .0045, 3); if (r > .8) this.Beep(1900, .018, .003, "triangle", 1500); }      // step U1190: chalk on the blackboard
