@@ -155,7 +155,7 @@ namespace UnityEngine
     {
         static int ids; public readonly int id = ++ids; public bool dead; string called = ""; public string name { get { MainThread.Only("GetName"); return called; } set { MainThread.Only("SetName"); called = value; } } public HideFlags hideFlags { get; set; } public int GetInstanceID() => id;
         public static bool operator ==(Object a, Object b) => ReferenceEquals(a, b) || (a is null || a.dead) && (b is null || b.dead); public static bool operator !=(Object a, Object b) => !(a == b); public override bool Equals(object o) => o is Object b ? this == b : o == null && dead; public override int GetHashCode() => id; public static implicit operator bool(Object o) => o != null;
-        public static void Destroy(Object o) { if (o is null || o.dead) return; Engine.Dead.Add(o); } public static void Destroy(Object o, float t) => Destroy(o); public static void DestroyImmediate(Object o) => Destroy(o);
+        public static void Destroy(Object o) { if (o is null || o.dead) return; Engine.Dead.Add(o); } public static void Destroy(Object o, float t) { if (o is null || o.dead) return; if (t > 0) Engine.Soon.Add((o, Time.time + t)); else Destroy(o); } public static void DestroyImmediate(Object o) => Destroy(o);
         public static T FindAnyObjectByType<T>() where T : Object => FindFirstObjectByType<T>(); public static T FindFirstObjectByType<T>() where T : Object { foreach (var c in Engine.All) if (c is T t && !c.dead) return t; return null; }
         public static T[] FindObjectsByType<T>(FindObjectsSortMode m) where T : Object => Engine.All.Where(c => c is T && !c.dead).Select(c => (T)(Object)c).ToArray();
     }
@@ -218,20 +218,22 @@ namespace UnityEngine
         {
             GUI.Begin(kind, at); Event.current.delta = by; foreach (var l in Lives.ToArray()) if (l.gui != null && l.begun && On(l)) l.guiMs += Run(l, "OnGUI", l.gui);
         }
-        static void Bury() { foreach (var o in Dead) { if (o.dead) continue; if (o is GameObject g) Kill(g); else { o.dead = true; if (o is MonoBehaviour b) Try(b, "OnDestroy", Do(b, "OnDestroy")); } } if (Dead.Count > 0) { All.RemoveAll(c => c.dead); Lives.RemoveAll(l => l.b.dead); Dead.Clear(); } }
+        // what is destroyed is gone before the frame is drawn: a mesh or a material of this very frame is missing there, and the thing is not seen, or pink all over (step U1212: a house as its roof came back)
+        public static readonly List<(Object o, float at)> Soon = new List<(Object, float)>(); static readonly HashSet<string> pink = new HashSet<string>();
+        static void Bury() { for (int k = Soon.Count - 1; k >= 0; k--) if (Soon[k].at <= Time.time) { Dead.Add(Soon[k].o); Soon.RemoveAt(k); } foreach (var o in Dead) { if (o.dead) continue; if ((o is Material || o is Mesh) && Rec.Seen.Contains(o.id) && pink.Add(o.name)) Debug.LogError("drawn and destroyed in one frame: " + o.name); if (o is GameObject g) Kill(g); else { o.dead = true; if (o is MonoBehaviour b) Try(b, "OnDestroy", Do(b, "OnDestroy")); } } if (Dead.Count > 0) { All.RemoveAll(c => c.dead); Lives.RemoveAll(l => l.b.dead); Dead.Clear(); } }
         static void Kill(GameObject g) { foreach (var k in g.transform.kids.ToArray()) Kill(k.gameObject); foreach (var c in g.Parts) { if (c is MonoBehaviour b) { Try(b, "OnDisable", Do(b, "OnDisable")); Try(b, "OnDestroy", Do(b, "OnDestroy")); } c.dead = true; } g.dead = true; g.transform.parent?.kids.Remove(g.transform); }
-        public static void Clear() { foreach (var c in All.ToArray()) if (c is Transform t && !t.dead && t.parent is null) Kill(t.gameObject); All.Clear(); Lives.Clear(); Dead.Clear(); }
+        public static void Clear() { foreach (var c in All.ToArray()) if (c is Transform t && !t.dead && t.parent is null) Kill(t.gameObject); All.Clear(); Lives.Clear(); Dead.Clear(); Soon.Clear(); }
     }
     // what a frame asked to be drawn
     public static class Rec
     {
         public struct Draw { public Mesh mesh; public int part, n, layer; public Material mat; public Matrix4x4[] at; public MaterialPropertyBlock props; public bool cast, receive; }
         public static readonly List<Draw> Draws = new List<Draw>(); public static Action<Mesh, Matrix4x4[], int> Watch; public static Action<Mesh, Material> Made; public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
-        public static void Clear() { Draws.Clear(); Calls = Instances = 0; Tris = 0; By.Clear(); }
+        public static readonly HashSet<int> Seen = new HashSet<int>(); public static void Clear() { Draws.Clear(); Seen.Clear(); Calls = Instances = 0; Tris = 0; By.Clear(); }
         public static void Add(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r)
         { Mesh.Shown?.Add(m);
             if (m == null) throw new ArgumentNullException("mesh"); if (a == null) throw new ArgumentNullException("material"); if (n > 1023) throw new ArgumentOutOfRangeException("count " + n + " > 1023 for " + m.name); if (at.Length < n) throw new ArgumentOutOfRangeException("matrices"); if (n <= 0) return;
-            Watch?.Invoke(m, at, n); Made?.Invoke(m, a); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
+            Watch?.Invoke(m, at, n); Made?.Invoke(m, a); Seen.Add(m.id); Seen.Add(a.id); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
             if (!By.TryGetValue(m.name, out var v)) By[m.name] = v = new int[3]; v[0]++; v[1] += n; v[2] += t; var q = new Matrix4x4[n]; Array.Copy(at, q, n); Draws.Add(new Draw { mesh = m, part = part, n = n, mat = new Material(a), at = q, props = p?.Copy(), cast = c != ShadowCastingMode.Off, receive = r });
         }
     }

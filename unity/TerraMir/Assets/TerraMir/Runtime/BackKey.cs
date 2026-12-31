@@ -35,6 +35,7 @@ namespace TerraMir
             if (shopOpen) { shopOpen = false; return true; }
             if (petOpen) { ClosePet(); return true; }
             if (dressOpen) { CloseWardrobe(); return true; }
+            if (lifeOpen) { CloseLife(); return true; }      // step U1212
             if (howOpen || moveOpen) { howOpen = moveOpen = false; return true; }
             if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }
             if (journalOpen)

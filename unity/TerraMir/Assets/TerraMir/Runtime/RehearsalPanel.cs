@@ -56,6 +56,7 @@ namespace TerraMir
             var house = sites != null ? View.Sites.List.Find(b => b.Done && sites.Paint(b) != null) : null; if (house != null) yield return T("paint", () => { selB = house; StartPainting(house); }, 8);
             int dyed = Array.FindIndex(View.Land.Obj, t => Dyes.Can(t)); if (dyed >= 0) yield return T("dye", () => { View.PickedCell = dyed; Do(PlaceCard.Do.Dye, dyed); if (Dyes.Paint(View.Land, dyed, 7)) dyeNew = true; }, 8);      // step U867
             for (int k = 0; k < Math.Min(12, View.Folk.People.Count); k++) { int who = k; yield return T("resident-" + k, () => View.Picked = View.Folk.People[who], 3, k == 0); }
+            if (View.Folk.People.Count > 0) { yield return T("life", () => { AlbumView.Mask = AlbumView.Whole; AlbumView.Hold = false; OpenLife(View.Folk.People.Count / 2, null); }, 24); yield return T("life-shut", () => { AlbumView.Mask = 0; AlbumView.Hold = true; }, 3, false); }      // step U1212
             if (View.Folk.People.Count > 0) yield return T("wardrobe", () => OpenWardrobe(0, null), 6); yield return T("pet", () => OpenPet(PetNames.CAT, 0));
             var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
             void Sky(string kind) { var w = View.Weather; if (w == null) return; w.Kind = w.Cur = kind; w.K = kind == "clear" ? 0 : 1; w.Left = 900; }      // step U909: the walks fell into a fog, and nobody saw the clouds

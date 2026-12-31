@@ -254,6 +254,7 @@ namespace TerraMir.Core
         public readonly Stock Stock;
         public Construction Sites;                              // building sites to work on (step U11)
         public event Action<string, bool> Toast;
+        public event Action<Person, int, int> Brought;        // step U1212: a resident brought a rare find that was not there yet: the collection, the piece
         public event Action<Person, string, int> Gained;       // a resident put n of r into the store (floatText)
         readonly LandShape land;
         readonly Lands lands;
@@ -1090,7 +1091,7 @@ namespace TerraMir.Core
             if (ResName.ContainsKey(r) && Stock.Get(r) >= StoreCap() && fullSaid.Add(r))   // furniture and cloth have no chip
                 Toast?.Invoke("Склад полон: " + ResName[f.CarryR] + ". Добытчики отдыхают. Постройте или улучшите склад", false);
             f.CarryR = null; f.CarryN = 0;
-            if (f.FindS >= 0) { int s = f.FindS; f.FindS = -1; Journal?.GainFind(s, f.FindI, f.FindWho); }
+            if (f.FindS >= 0) { int s = f.FindS; f.FindS = -1; bool fresh = Journal != null && (Journal.Finds[s] >> f.FindI & 1) == 0; Journal?.GainFind(s, f.FindI, f.FindWho); if (fresh) Brought?.Invoke(f, s, f.FindI); }
         }
 
         public void Rescue(Person f)

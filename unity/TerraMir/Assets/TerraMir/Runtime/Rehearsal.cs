@@ -91,7 +91,7 @@ namespace TerraMir
         // step U1173: the notebook's photographs, taken while the game's own camera sees nothing; in the rest of the rehearsal there are none. Before, the lens too saw nothing, and every frame of the notebook stayed empty
         IEnumerator Album(int seen, Action<bool> blind)
         {
-            var al = AlbumView.Now; if (al == null) { Say("photographs: no album"); yield break; } int had = al.Count; float from = Time.unscaledTime; AlbumView.Mask = seen; AlbumView.Hold = false; blind(true); int close = 0, last = -1;
+            var al = AlbumView.Now; if (al == null) { Say("photographs: no album"); yield break; } int had = al.Count; float from = Time.unscaledTime; AlbumView.Mask = AlbumView.Whole = seen; AlbumView.Hold = false; blind(true); int close = 0, last = -1;
             while (al.Count < had + 12 && Time.unscaledTime - from < 150) { yield return null; if (al.Taking >= 0 && al.Taking != last) { last = al.Taking; if (al.Close) close++; } Moves(); }
             for (int k = 0; k < 200 && al.Taking >= 0; k++) yield return null; AlbumView.Hold = true; AlbumView.Mask = 0; blind(false); Say("photographs: " + (al.Count - had) + " in " + (Time.unscaledTime - from).ToString("0") + " s, " + close + " from close by"); if (al.Count == had) Debug.LogError("No photograph was taken");
         }

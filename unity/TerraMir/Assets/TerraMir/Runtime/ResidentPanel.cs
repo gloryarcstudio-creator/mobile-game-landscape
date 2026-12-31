@@ -56,7 +56,7 @@ namespace TerraMir
                 case ResidentCard.Do.Home: case ResidentCard.Do.Work: View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); selB = a.At; Rig.FlyTo(a.At.I + 1, a.At.J + 1, Mathf.Min(Rig.dist, 22)); break;
                 case ResidentCard.Do.Wish: ShowWish(); break;
                 case ResidentCard.Do.Employ: Employ(k, a.At); break;
-                case ResidentCard.Do.Dress: OpenWardrobe(k, h); break;
+                case ResidentCard.Do.About: OpenLife(k, h); break;      // step U1212
                 case ResidentCard.Do.Dismiss: if (View.Folk.Dismiss(f)) View.SaveNow(); break;
             }
         }

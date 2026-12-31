@@ -65,11 +65,13 @@ namespace TerraMir
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
         public School School { get; private set; }                 // step U648: the lessons and the breaks
+        public Lifestory Lives { get; private set; }               // step U1212: what is remembered of the residents and children
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
         public bool Signs;                                        // the signs of the map stand in for the page's yellow pins (step U717)
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public HouseLife AtHome;                                  // those in the house whose roof is off (step U1187, Runtime/HomeView); null: no house is open
         public bool Quiet;                                        // a walk beside a resident: no ring and no markers either (step U875)
+        public bool Unringed;                                      // step U1212: no ring round who is picked, their likeness is taken
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)
         public SightTouch Touch;                                  // or the animal (step U721), from ArtRevision 455
@@ -1525,7 +1527,7 @@ namespace TerraMir
                 { SceneOf = f => f == MushroomString.F ? MushroomString : f == TreeHammock.F ? TreeHammock : f == BedWatering.F ? BedWatering : f == TightRope.F ? TightRope : (object)Scenes.Find(s => s.Holds(f)) };
             Picked = null; PickedKid = null; Touch = null; PickedCell = -1;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
-            Folk.Journal.Wishes = Wishes;
+            Folk.Journal.Wishes = Wishes; Lives = Land.ArtRevision >= 455 ? new Lifestory(Sites, Folk, Kids, Doings, Wishes) { Home = f => Walks.Home(f) } : null;   // step U1212
             Sites.Moved = (was, now) => { Kids.Moved(was, now); Wishes.Moved(was, now); };      // step U847
             Openings = Land.ArtRevision >= 455 ? new Openings(Sites) { Say = m => Folk.Journal.Note(m, Openings.SHOWN, Openings.DELAY, true) } : null;   // step U839
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
@@ -1589,6 +1591,7 @@ namespace TerraMir
                 Notebook?.Load(save);                             // step U642
                 Chronicle?.Load(save);                            // step U643
                 Wishes.Load(save);                                // step U644
+                Lives?.Load(save.lv);                             // step U1212
                 Walks.AtHome();                                   // step U677
                 clockSeen = Sites.NowSeconds(); long back = ClockBack.By(save.seen, clockSeen); ClockBack.Shift(Sites, Voyage, back); if (back > 0) PendingToast = ClockBack.SAID;   // step U860
                 if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
@@ -1787,6 +1790,7 @@ namespace TerraMir
             if (Surface != null && Folk != null && soakedAt != GroundVersion && !Surface.Moving) { Folk.Drown(soakedAt < 0); soakedAt = GroundVersion; }   // step U901: no trees in the sea
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
+            Lives?.Update(Time.deltaTime);               // step U1212
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
             if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
@@ -1868,6 +1872,7 @@ namespace TerraMir
             data.wd = Wardrobe.Save(); PetNames.Keep(c => Land.Inb(c % Land.W, c / Land.W) && Land.Obj[c] == Pens.T_GOAT); data.pn = PetNames.Save();                                     // step U854
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
+            data.lv = Lives?.Save();                                       // step U1212
             return data;
         }
 

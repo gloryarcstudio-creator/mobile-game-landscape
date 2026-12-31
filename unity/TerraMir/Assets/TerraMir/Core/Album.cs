@@ -34,6 +34,21 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U1212: somebody's likeness: from the waist up, from a little to the side of where they look; feet: the ground they stand on, high: how tall they are. Of several places the one from which they are really
+        // seen: a camera of a walk does not mind the haystack that a child plays at, for its way begins in it, so one looks back from there
+        static readonly double[] SIDES = { .38, -.38, .85, -.85, 1.35, -1.35 };
+        public static bool Likeness(Stroll by, double x, double feet, double z, double high, double turn, out Pose p)
+        {
+            const double UP = .66, OFF = 2.6, FROM = .30, FACE = .25; double y = feet + high * UP, far = high * OFF, wide = high * 1.36, best = -1; double[] eye = new double[3], at = new double[3]; p = default;
+            for (int k = 0; k < SIDES.Length && best < .95; k++)
+            {
+                by.Ahead = 0; by.Fit(high * UP, far, FROM, FROM - .06); by.Begin(x, feet, z, turn, turn + SIDES[k]); if (by.Dist < far * PART) continue; by.Pose(eye, at); double ux = x - eye[0], uy = y - eye[1], uz = z - eye[2], d = Math.Sqrt(ux * ux + uy * uy + uz * uz), way = d - high * .3; if (-(ux * Math.Sin(turn) + uz * Math.Cos(turn)) < FACE * TerraMath.JsHypot(ux, uz)) continue;      // the camera has gone round behind them
+                double seen = Math.Min(1, by.Open(eye[0], eye[1], eye[2], ux / d, uy / d, uz / d, way) / way) - .02 * k; if (seen <= best) continue;
+                best = seen; double down = Math.Asin(Math.Min(1, Math.Max(0, -uy) / d)); p.X = eye[0]; p.Y = eye[1]; p.Z = eye[2]; p.Wide = wide; p.Near = true; p.Far = REACH; p.Angle = Math.Min(Degrees(wide, d), Math.Max(14, 2 * (down - SKY) * 180 / Math.PI));
+            }
+            return best >= 0;
+        }
+
         public static Pose Of(double camX, double camY, double camZ, double x, double y, double z, double size, bool afar, bool people, double wide = 0)
         {
             double dx = camX - x, dy = camY - y, dz = camZ - z, d = Math.Max(1e-3, Math.Sqrt(dx * dx + dy * dy + dz * dz)), s = size > 0 ? size : THING; var p = new Pose();

@@ -87,6 +87,7 @@ namespace TerraMir.Core
         public Kids Kids; public Decor Decor;
         public event Action<string, float> Toast;
         public event Action Asked, Thanked;                    // SFX.hello, SFX.done
+        public event Action<Wish> Granted;                     // step U1212: which one
         readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Folk folk;
         double clock;                                          // wishC
 
@@ -171,7 +172,7 @@ namespace TerraMir.Core
 
         void Done()
         {
-            var w = Now; Now = null; folk.Journal.WishN++; Till = AllDone() ? 45 : 120; sites.Stock.Add(w.gr, w.gn); Thanked?.Invoke();
+            var w = Now; Now = null; folk.Journal.WishN++; Till = AllDone() ? 45 : 120; sites.Stock.Add(w.gr, w.gn); Thanked?.Invoke(); Granted?.Invoke(w);
             Toast?.Invoke("Просьба выполнена. " + w.who + " благодарит и дарит: " + Journal.GiftText(w.gr, w.gn), 4.8f);
         }
 

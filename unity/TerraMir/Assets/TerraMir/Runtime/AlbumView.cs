@@ -20,7 +20,7 @@ namespace TerraMir
         const string MARK = "~2"; const int FINE = 82;   // the photographs of step U1173 have it after the key
 
         public static AlbumView Now { get; private set; }
-        public static bool Hold; public static int Mask;   // the rehearsal: no photographs just now; what the lens sees where the game's own camera sees nothing
+        public static bool Hold; public static int Mask, Whole = ~0;   // the rehearsal: no photographs just now; what the lens sees where the game's own camera sees nothing
         public int Taking { get; private set; } = -1;  // the entry being photographed
         public string Taken => taken;                  // its key, or the file of an event of the history
         public Camera Lens { get; private set; }
@@ -58,6 +58,15 @@ namespace TerraMir
             if (View == null || Busy(0)) return false; low = 0; Set(Townalbum.From(s, View.Open, View.Floor), s.X, s.Y, s.Z); was = at; Taking = TOWN; taken = Townalbum.File(s.Key); town = s.Key; return true;
         }
         string town;
+        // step U1212: a resident or a child for their own page (LifePanel): file is where it is kept, the next one takes its place
+        public bool Take(string file, double x, double feet, double z, double high, double turn)
+        {
+            if (View == null || Busy(0)) return false; if (!Album.Likeness(Eyes(), x, feet, z, high, turn, out var p)) { dull[file] = TRIES; return false; }
+            low = 0; Set(p, x, feet + high * .66, z); was = at; Taking = TOWN; taken = town = file; return true;
+        }
+        public Texture Likeness(string file) => have.Contains(file) ? Print(file, -1) : null;
+        public bool Failed(string file) => dull.TryGetValue(file, out int n) && n > 0;
+        Stroll Eyes() => eyes ??= new Stroll { Open = View.Open, Barred = View.Barred, Ground = View.Floor, Hidden = (ex, ey, ez, px, py, pz) => Draws.Around == null ? 0 : Draws.Around.Hide(ex, ey, ez, px, py, pz) };
 
         bool Busy(float more) { var main = Camera.main; return Hold || Taking >= 0 || work != null || Time.unscaledTime < rest + more || main == null || main.cullingMask == 0 && Mask == 0; }
         void Set(Album.Pose p, double tx, double ty, double tz)
@@ -75,10 +84,9 @@ namespace TerraMir
         Album.Pose From(int k, ref double x, ref double y, ref double z, double size, double turn)
         {
             var s = book.List[k]; if (View == null || !Album.Near(s.k, s.f != 0, size)) return book.Pose(k, x, y, z, size);
-            if (eyes == null) eyes = new Stroll { Open = View.Open, Barred = View.Barred, Ground = View.Floor, Hidden = (ex, ey, ez, px, py, pz) => Draws.Around == null ? 0 : Draws.Around.Hide(ex, ey, ez, px, py, pz) };
             double yaw = Math.Atan2(book.CamX - x, book.CamZ - z), feet = double.NaN, ax = x, ay = y, az = z, floor = View.Floor(x, z); if (double.IsNaN(floor)) return book.Pose(k, x, y, z, size);
             if (s.g == 1) { if (book.Whom(x, y, z, out double px, out double fy, out double pz, out double rot)) { ax = (x + px) / 2; az = (z + pz) / 2; feet = fy; ay = fy + .28; turn = rot; } else turn = double.NaN; }
-            if (!Album.Close(eyes, yaw, ax, ay, az, size, turn, floor, feet, out var p)) return book.Pose(k, x, y, z, size);
+            if (!Album.Close(Eyes(), yaw, ax, ay, az, size, turn, floor, feet, out var p)) return book.Pose(k, x, y, z, size);
             x = ax; y = ay; z = az; return p;
         }
 
