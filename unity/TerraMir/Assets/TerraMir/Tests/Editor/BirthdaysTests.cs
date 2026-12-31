@@ -57,6 +57,13 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void SoonAndFartherAhead()
+        {
+            days.Load(new Calendar { who = new[] { 1230, 1231, 102, 104, 110, 120, 131, 501, 1229 }, kid = new[] { 105 }, last = 20271229, kept = 20261229 }); CollectionAssert.AreEqual(new[] { 0, 1, 3, 5, 11, 21, 32, 122, 364 }, Enumerable.Range(0, 9).Select(k => days.Until(k, false)));
+            CollectionAssert.AreEqual(new[] { "Сегодня, 30 декабря", "Завтра, 31 декабря", "Через 3 дня, 2 января", "Через 5 дней, 4 января", "Через 11 дней, 10 января", "Через 21 день, 20 января", "31 января", "1 мая", "29 декабря" }, Enumerable.Range(0, 9).Select(k => days.Soon(k, false))); Assert.AreEqual("Через 6 дней, 5 января", days.Soon(0, true)); Assert.AreEqual("", days.Soon(20, false));
+        }
+
+        [Test]
         public void WhoseIsInSoManyDays()
         {
             days.Give(People(4), false); int k0 = Enumerable.Range(0, 4).First(k => days.Until(k, false) == 0), k1 = Enumerable.Range(0, 4).OrderBy(k => days.Until(k, false)).ElementAt(1); Assert.IsTrue(days.In(0, out int who, out bool kid)); Assert.AreEqual(k0, who); Assert.IsFalse(kid);

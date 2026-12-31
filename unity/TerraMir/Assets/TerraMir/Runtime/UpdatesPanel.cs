@@ -34,6 +34,7 @@ namespace TerraMir
                 case Updates.Go.Build: SetBuild(true); break;
                 case Updates.Go.Decor: SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; break;   // step U910
                 case Updates.Go.Journal: OpenJournal(); break;
+                case Updates.Go.Birthdays: OpenCampaign(3); rosterWho = Roster.Who.Days; rosterNext = 0; break;      // step U1215
                 case Updates.Go.History: OpenJournal(); if (View.Chronicle != null) { chronOpen = true; naming = histFirsts = false; histBig = null; chronScroll = jScroll = Vector2.zero; } break;      // step U1211
                 case Updates.Go.Book: OpenBook(); break;
                 case Updates.Go.Letters: if (Post) OpenLetters(); else OpenJournal(); break;      // step U896

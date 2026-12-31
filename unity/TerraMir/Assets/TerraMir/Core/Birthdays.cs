@@ -48,11 +48,17 @@ namespace TerraMir.Core
         // it was held
         public void Keep(int k, bool kid) { int d = Of(k, kid); for (int back = 0; back <= LATE; back++) { var at = Today.AddDays(-back); if (at.Month * 100 + at.Day == d) { kept = Math.Max(kept, Whole(at)); return; } } }
         // how many days until it comes, 0: it is today
-        public int Until(int k, bool kid) { int d = Of(k, kid); if (d == 0) return -1; var at = Today; for (int n = 0; n < 366; n++) if (at.AddDays(n).Month * 100 + at.AddDays(n).Day == d) return n; return -1; }
+        public int Until(int k, bool kid) { int d = Of(k, kid); if (d == 0) return -1; var now = Today; var at = new DateTime(now.Year, d / 100, d % 100); return (int)((at < now ? at.AddYears(1) : at) - now).TotalDays; }
 
         static readonly string[] MONTHS = { "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря" };
         // «14 мая», «14 мая, сегодня!»; empty: none yet
         public string Line(int k, bool kid) { int d = Of(k, kid), n = Until(k, kid); return d == 0 ? "" : d % 100 + " " + MONTHS[d / 100 - 1] + (n == 0 ? ", сегодня!" : n == 1 ? ", завтра" : ""); }
+        // step U1215, for the list: «Сегодня, 14 мая», «Через 3 дня, 17 мая», farther than a month only the day
+        public string Soon(int k, bool kid)
+        {
+            int d = Of(k, kid), n = Until(k, kid), t = n % 100, o = n % 10; if (d == 0) return ""; string on = d % 100 + " " + MONTHS[d / 100 - 1];
+            return n == 0 ? "Сегодня, " + on : n == 1 ? "Завтра, " + on : n > 31 ? on : "Через " + n + (t >= 11 && t <= 14 ? " дней, " : o == 1 ? " день, " : o >= 2 && o <= 4 ? " дня, " : " дней, ") + on;
+        }
 
         public Calendar Save()
         {

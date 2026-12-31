@@ -8,7 +8,7 @@ namespace TerraMir.Core
     public sealed class Doings
     {
         readonly LandShape land; readonly Construction sites; readonly Folk folk; readonly Kids kids;
-        public BirthdayFeast Party;                      // the children are asked there too (step U1213; null: none)
+        public Func<Kids.Kid, string> Guest;             // what a child does at a party it was asked to (step U1213; null: none)
         public Func<Folk.Person, object> SceneOf;       // the scene that has the resident (null: none)
 
         public Doings(LandShape land, Construction sites, Folk folk, Kids kids) { this.land = land; this.sites = sites; this.folk = folk; this.kids = kids; }
@@ -168,7 +168,7 @@ namespace TerraMir.Core
             }
             if (h.St == "play" && h.Pk == Kids.PK_HUT) return kids.HUT.Exists(q => q.C == h.Play && q.G >= 1) ? "сидит в шалаше" : "строит шалаш";
             if (h.St == "play") return PLAY.TryGetValue(h.Pk, out string s) ? s : "играет";
-            if (Kids.Asked(h) && Party?.Says(h) is string party) return party;      // step U1213
+            if (Kids.Asked(h) && Guest?.Invoke(h) is string party) return party;      // step U1213
             if (h.St == "fest")                              // festHall72: at the nearer of the two
             {
                 Building n = sites.Of70("nhall"), a = sites.Hall; double Far(Building b) => TerraMath.JsHypot(b.I + 1 - h.X, b.J + 1 - h.Z);

@@ -44,5 +44,13 @@ namespace TerraMir.Tests
             var free = Of(Roster.Who.Free); Assert.AreSame(lumber, free[0].Jobs[0]); Assert.AreEqual("Рубить лес", ResidentCard.Job(free[0].Jobs[0])); Assert.LessOrEqual(free.Max(r => r.Jobs.Count), ResidentCard.JOBS);
             Assert.IsTrue(folk.Employ(folk.People[free[0].K], lumber, max)); Assert.AreEqual(7, Of(Roster.Who.Free).Count); Assert.AreEqual(7, Roster.Count(Roster.Who.Free, folk, kids)); Assert.AreSame(lumber, Of(Roster.Who.All).Find(r => r.K == free[0].K).Work); Assert.IsFalse(Of(Roster.Who.Free).Any(r => r.K == free[0].K));
         }
+
+        [Test]
+        public void WhoseDayIsNextComesFirst()
+        {
+            var days = new Birthdays { Clock = () => new System.DateTime(2026, 5, 14, 12, 0, 0) }; System.Collections.Generic.List<Roster.Row> By() => Roster.Of(Roster.Who.Days, town, kids, f => "гуляет", h => "играет", new Wish { who = Folk.Name(4) }, days); Assert.IsEmpty(By(), "nobody has one yet");
+            days.Give(Enumerable.Range(0, 8).Select(k => (k, false)).Concat(Enumerable.Range(0, 3).Select(k => (k, true))), false); var all = By(); Assert.AreEqual(11, all.Count); Assert.AreEqual(3, all.Count(r => r.Kid != null)); Assert.AreEqual(0, all[0].Until); Assert.AreEqual("Сегодня, 14 мая", all[0].Now);
+            for (int k = 1; k < all.Count; k++) Assert.Greater(all[k].Until, all[k - 1].Until); Assert.IsFalse(all.Any(r => r.Asks || r.Jobs != null)); Assert.IsTrue(Of(Roster.Who.All).All(r => r.Until == -1)); Assert.AreEqual(1, Of(Roster.Who.All, new Wish { who = Folk.Name(4) }).Count(r => r.Asks));
+        }
     }
 }

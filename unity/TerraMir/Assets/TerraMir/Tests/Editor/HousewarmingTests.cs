@@ -76,6 +76,26 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void ChildrenComeTooAndDanceHandInHand()
+        {
+            var kids = new Kids(folk, rig.land, rig.lands, rig.sites) { Eve = () => 0, RainNow = () => false, Rain = over => false }; feast = new Housewarming(rig.land, rig.lands, rig.sites, folk, kids); rig.Wire(feast, 7); folk.Welcomes = feast.Welcome;
+            void Step() { t += .05; folk.Update(.05, t); kids.Update(.05, t); feast.Update(.05, t); }
+            var first = Built(1); first.Lvl = 3; for (int k = 0; k < 1200 && kids.List.Count(kids.Idle) < 2; k++) { t += .05; kids.Update(.05, t); } Assert.AreEqual(2, kids.List.Count(kids.Idle), "two children live there"); while (feast.St != "off" && t < 400) Step(); Assert.AreEqual("off", feast.St);
+            var b = Built(0); foreach (var h in kids.List.Where(h => h.Ok && h.B != null)) { h.St = "home"; h.X = b.I + 1.6; h.Z = b.J + 2.6; h.Path = null; } double end = t + 160; int most = 0, joined = 0; var says = new HashSet<string>(); double apart = 0;
+            while (feast.St != "after" && t < end)
+            {
+                Step(); var young = feast.Actors.Where(a => a.H != null).ToList(); most = Math.Max(most, young.Count); Assert.LessOrEqual(feast.Actors.Count(a => a.F != null), Housewarming.MOST + 1);
+                foreach (var a in young)
+                {
+                    Assert.IsTrue(feast.Has(a.H)); Assert.IsTrue(Kids.Asked(a.H)); if (feast.Says(a.H) is string s) says.Add(s); if (feast.St != "ring" || feast.U < 4 || feast.U > 9) continue; feast.Grasp(a.H, out var right, out var left); if (right is Grips.At r && left is Grips.At l) joined++;
+                    foreach (var o in feast.Actors) if (o != a && (o.H != null ? Math.Abs(o.H.X - a.H.X) + Math.Abs(o.H.Z - a.H.Z) : Math.Abs(o.F.X - a.H.X) + Math.Abs(o.F.Z - a.H.Z)) is double d) apart = apart == 0 ? d : Math.Min(apart, d);
+                }
+            }
+            Assert.AreEqual("after", feast.St); Assert.GreaterOrEqual(most, 1); Assert.LessOrEqual(most, Housewarming.KIDS); Assert.Greater(joined, 20, "hand in hand"); Assert.Greater(apart, .2); CollectionAssert.Contains(says, "бежит на новоселье"); CollectionAssert.Contains(says, "водит хоровод на новоселье");
+            for (int k = 0; k < 60; k++) Step(); Assert.IsFalse(kids.List.Exists(Kids.Asked), "they go on playing"); Assert.IsTrue(feast.Presents.All(p => p.By == null || p.By.H == null), "they bring nothing");
+        }
+
+        [Test]
         public void TooFewPeopleOrNoRoomAreAsOnThePage()
         {
             var b = Built(0, 2); while (parties == 0 && t < 90) Frame(); Assert.AreEqual("off", feast.St); Assert.AreEqual(0, feast.Count); Assert.IsFalse(feast.Expects(b)); Assert.IsTrue(folk.People.Any(f => f.Hw || f.Next == "hw"), "they walk there and hop");

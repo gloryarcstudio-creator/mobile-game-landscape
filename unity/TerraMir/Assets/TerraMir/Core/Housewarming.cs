@@ -9,13 +9,13 @@ namespace TerraMir.Core
 {
     public sealed class Housewarming : Gathering
     {
-        public const int MOST = 4, LEAST = 2;                                                  // the guests
+        public const int MOST = 4, LEAST = 2, KIDS = 2;                                        // the guests; so many children come to look and dance along (step U1215)
         public const double POSTS = .88, STEP = .74;                 // in the house's frame, u to its right, v to its front: where the posts are, where the host stands
         public const double SETTLES = 2.2, WAITS = 25, PATIENCE = 45, LINGER = 45, CUTS = 2.5, CUTTING = 5.2, GIVING = 1.5, DANCING = 11, BOWS = 1.8;      // seconds
         const double TU = .70, TV = 1.06, HOLD = .205, AHEAD = .135, KITTY = .62;              // the table; how high and how far before them they hold a present; the kitten's size
         static readonly int[] TURN = { 0, 2, 1, 3 };                                            // whoever is found first brings the loaf, the next one the kitten
         // where the guests stand, each with its present
-        static readonly double[][] SPOT = { new[] { -.157, 1.62 }, new[] { .337, 1.62 }, new[] { -.565, 1.32 }, new[] { .70, 1.40 } };
+        static readonly double[][] SPOT = { new[] { -.157, 1.62 }, new[] { .337, 1.62 }, new[] { -.565, 1.32 }, new[] { .70, 1.40 }, new[] { .09, 1.84 }, new[] { -.42, 1.80 } };
         public static readonly string[] GIFTS = { "loaf", "flowers", "kitten", "quilt" };
         static readonly string[] BRINGS = { "несёт на новоселье хлеб-соль", "несёт на новоселье цветы", "несёт на новоселье котёнка", "несёт на новоселье лоскутное одеяло" };
         // from where each present is put down, and where: loaf (by the host), flowers, basket, quilt
@@ -31,11 +31,12 @@ namespace TerraMir.Core
         public Func<Folk.Person, Building> Home;                                                 // where somebody lives (Core/HomeWalks), null: nobody asks
         public readonly Part Posts, Ribbon, Bow, Blades, Table, Loaf, Bread, Flowers, Quilt, Hamper, Kitten;
         readonly List<(Building b, double from)> due = new List<(Building b, double from)>();
-        double grown, turn, spin, r, purr = -1; int note; bool cut;
+        double grown, turn, spin, r, purr = -1; int note; bool cut; readonly Kids kids;
 
         protected override string Hook => "housewarm";
-        public Housewarming(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1209)
+        public Housewarming(LandShape land, Lands lands, Construction sites, Folk folk, Kids kids = null) : base(land, lands, sites, folk, 1209)
         {
+            this.kids = kids; Invites(kids);
             Posts = NewPart("own_hw_post", 2, true); Ribbon = NewPart("own_hw_ribbon", 2, true); Bow = NewPart("own_hw_bow", 1, true); Blades = NewPart("own_hw_blade", 2, true); Table = NewPart("own_hw_table", 1, true); Loaf = NewPart("own_hw_loaf", 1, true); Bread = NewPart("own_hw_bread", 1, true); Flowers = NewPart("own_hw_flowers", 1, true); Quilt = NewPart("own_hw_quilt", 1, true); Hamper = NewPart("own_hw_basket", 1, true); Kitten = NewPart("own_hw_kitten", 1, true);
         }
 
@@ -53,9 +54,14 @@ namespace TerraMir.Core
                 if (Actors.Count > most || asked++ >= 14) break; int k = Actors.Count < 1 ? -1 : TURN[Actors.Count - 1], goal = k < 0 ? e : SPOT[k][0] < 0 ? a : e; var way = folk.PathTo(folk.CellOf(f), goal, 45); if (way == null || way.Count > 45 || way.Count > 0 && way[way.Count - 1] != goal) continue; Actors.Add(new Actor { F = f, K = k, Host = k < 0 }); ways.Add(way);
             }
             if (Actors.Count < LEAST + 1) { Actors.Clear(); return false; }
+            if (kids != null && EveNow < .7)
+            {
+                var young = kids.List.FindAll(h => kids.Idle(h) && Hyp(h.X - (ai + ei + 1) / 2.0, h.Z - (aj + ej + 1) / 2.0) < 18); double Far(Kids.Kid h) => Hyp(h.X - (ai + ei + 1) / 2.0, h.Z - (aj + ej + 1) / 2.0); young.Sort((p, q) => Far(p) != Far(q) ? Far(p).CompareTo(Far(q)) : p.K.CompareTo(q.K));
+                int n = 0; foreach (var h in young) { if (n == KIDS) break; if (kids.Invite(h, SPOT[4 + n][0] < 0 ? a : e)) Actors.Add(new Actor { H = h, K = 4 + n++ }); }
+            }
             House = b; Host = Actors[0]; F = Host.F; dances = false; Settle(b.I, b.J, side, land.Heights[land.Idx(b.I, b.J)], true, Deck(b));
             St = "go"; U = W = 0; Dur = 1; K++; grown = turn = spin = 0; purr = -1; note = 0; cut = false; Message = "";
-            for (int k = 0; k < Actors.Count; k++) { var q = Actors[k]; if (!q.Host) Presents.Add(new Present { Kind = q.K, By = q }); if (ways[k].Count > 0) folk.Send(q.F, ways[k], Hook); else Come(q); } return true;
+            for (int k = 0; k < ways.Count; k++) { var q = Actors[k]; if (!q.Host) Presents.Add(new Present { Kind = q.K, By = q }); if (ways[k].Count > 0) folk.Send(q.F, ways[k], Hook); else Come(q); } return true;
         }
         public override bool Arrive(Folk.Person f) { if (f.Next != Hook) return false; f.State = "idle"; f.Next = "idle"; f.Wait = 99; if (Of(f) is Actor a) Come(a); return true; }
 
@@ -65,7 +71,7 @@ namespace TerraMir.Core
             if (St == "after") { grown = U < LINGER ? 1 : Math.Max(0, 1 - (U - LINGER) / .8); Kitty(dt); Shows(t); if (grown <= 0) { St = "off"; House = null; Presents.Clear(); C = left = -1; } return; }
             for (int k = Actors.Count - 1; k >= 0; k--)
             {
-                var a = Actors[k]; a.T += dt; if (folk.People.Contains(a.F) && (a.St == "way" ? a.F.Next == Hook : a.F.State == "idle")) continue; Leave(a); if (a.Host) { End(); return; }
+                var a = Actors[k]; a.T += dt; if (Stays(a)) continue; Leave(a); if (a.Host) { End(); return; }
             }
             if (Actors.Count < 2) { End(); return; }
             switch (St) { case "go": Gathers(dt); break; case "cut": Opens(dt); break; case "gifts": Gives(dt); break; case "ring": Rings(dt, t); break; case "bow": Bows(dt, t); break; }
@@ -76,10 +82,10 @@ namespace TerraMir.Core
             if (due.Count == 0) return; var (b, from) = due[0]; if (!sites.List.Contains(b) || !b.Done) { due.RemoveAt(0); return; } if (clock < from) return; if (Side(b) < 0) { due.RemoveAt(0); folk.HwStart(b, true); return; }
             if (Wet < .15 && Start(b)) { due.RemoveAt(0); return; } if (clock > from + WAITS) { due.RemoveAt(0); folk.HwStart(b, true); return; } due[0] = (b, from);
         }
-        void Leave(Actor a) { Actors.Remove(a); Presents.RemoveAll(p => p.By == a && p.At == "hand"); a.F.Hw = false; Free(a.F, .2, .8); }
+        void Leave(Actor a) { Actors.Remove(a); Presents.RemoveAll(p => p.By == a && p.At == "hand"); Frees(a, .2, .8); }
         // step U1210: somebody looks into the house: the presents are inside by now
         public void Inside(Building b) { if (St == "after" && House == b && U < LINGER) U = LINGER; }
-        void Over() { foreach (var a in Actors) { a.F.Hw = false; Free(a.F, .2, 1.4); } Actors.Clear(); Host = null; F = null; }
+        void Over() { foreach (var a in Actors) Frees(a, .2, 1.4); Actors.Clear(); Host = null; F = null; }
         // they go; if the ribbon is cut, what stands there stays
         void End() { Over(); if (cut) Next("after", LINGER); else { St = "off"; House = null; Presents.Clear(); C = left = -1; } }
 
@@ -108,7 +114,7 @@ namespace TerraMir.Core
             var guests = Actors.FindAll(a => !a.Host); bool all = true; Actor next = guests.Exists(a => a.St == "step" || a.St == "give" || a.St == "back" && a.T < .5) ? null : guests.Find(a => a.St == "here" && Presents.Exists(q => q.By == a && q.At == "hand")); for (int k = 0; k < guests.Count; k++)
             {
                 var a = guests[k]; var p = Presents.Find(q => q.By == a); if (p != null && p.At == "hand") { all = false; if (a == next) { a.St = "step"; a.T = 0; } }
-                double u = a.K == 0 ? MIDDLE + .04 : FROM[a.K][0], v = a.K == 0 ? 1.09 : FROM[a.K][1];
+                double u = a.K == 0 ? MIDDLE + .04 : a.K > 3 ? a.U : FROM[a.K][0], v = a.K == 0 ? 1.09 : a.K > 3 ? a.V : FROM[a.K][1];
                 if (a.St == "step") { all = false; if (Go(a, u, v, dt)) { a.St = "give"; a.T = 0; } }
                 else if (a.St == "give")
                 {
@@ -185,23 +191,29 @@ namespace TerraMir.Core
         }
 
         // ---- the card of a resident, how they stand, where their hands are
-        public string Says(Folk.Person f)
+        public string Says(Folk.Person f) => Says(Of(f));
+        public override string Says(Kids.Kid h) => Says(Of(h));
+        string Says(Actor a)
         {
-            var a = Of(f); if (a == null) return null; if (St == "ring" || St == "bow") return "водит хоровод на новоселье"; bool own = a.Host && Home?.Invoke(f) == House; if (a.Host) return a.St == "way" || a.St == "come" ? own ? "спешит встречать гостей" : "идёт на новоселье" : St == "cut" ? "разрезает ленту у нового дома" : St == "gifts" ? "принимает подарки" : "ждёт гостей у нового дома";
+            if (a == null) return null; if (St == "ring" || St == "bow") return "водит хоровод на новоселье"; bool own = a.Host && Home?.Invoke(a.F) == House; if (a.H != null) return a.St == "way" || a.St == "come" ? "бежит на новоселье" : "радуется новому дому"; if (a.Host) return a.St == "way" || a.St == "come" ? own ? "спешит встречать гостей" : "идёт на новоселье" : St == "cut" ? "разрезает ленту у нового дома" : St == "gifts" ? "принимает подарки" : "ждёт гостей у нового дома";
             return a.St == "way" || a.St == "come" ? BRINGS[a.K] : a.St == "step" || a.St == "give" ? "дарит подарок на новоселье" : "поздравляет соседей с новосельем";
         }
-        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands)
+        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) => Pose(Of(f), ref stance, ref hands);
+        public override void Pose(Kids.Kid h, ref Figure.Stance stance, ref Figure.Hands hands) => Pose(Of(h), ref stance, ref hands);
+        void Pose(Actor a, ref Figure.Stance stance, ref Figure.Hands hands)
         {
-            var a = Of(f); if (a == null || a.St == "way") return; stance = Figure.Stance.Stand; hands = Figure.Hands.Down; bool free = !Presents.Exists(p => p.At == "hand" && p.By == a || p.At == "host" && a.Host);
+            if (a == null || a.St == "way") return; stance = Figure.Stance.Stand; hands = Figure.Hands.Down; bool free = !Presents.Exists(p => p.At == "hand" && p.By == a || p.At == "host" && a.Host);
             if (St == "bow" || St == "cut" && cut && U < CUTS + 2.2 && free) hands = Figure.Hands.Up; else if (St == "go" && a.Host && a.St == "here" && Actors.Exists(q => q.St != "here")) hands = Figure.Hands.Wave; else if (St == "gifts" && !a.Host && a.St == "back" && a.T < 1) hands = Figure.Hands.Wave;
         }
         // from the feet, turned as f is; null: that hand is free
-        public void Grasp(Folk.Person f, out Grips.At? right, out Grips.At? left)
+        public void Grasp(Folk.Person f, out Grips.At? right, out Grips.At? left) => Grasp(Of(f), out right, out left);
+        public override void Grasp(Kids.Kid h, out Grips.At? right, out Grips.At? left) => Grasp(Of(h), out right, out left);
+        void Grasp(Actor a, out Grips.At? right, out Grips.At? left)
         {
-            right = left = null; var a = Of(f); if (a == null) return; Folk.Drawn(f, out double x, out double y, out double z);
+            right = left = null; if (a == null) return; Drawn(a, out double x, out double y, out double z);
             if (Dancing && U > .1 && U < DANCING - .1)      // hand in hand
             {
-                int n = Actors.Count; Actor By(int d) => Actors.Find(q => q.K == 10 + ((a.K - 10 + d) % n + n) % n); foreach (int d in new[] { 1, -1 }) { var o = By(d); if (o == null || o == a) continue; Folk.Drawn(o.F, out double ox, out double oy, out double oz); Reach(a, x, y, z, (x + ox) / 2, (y + oy) / 2 + .185, (z + oz) / 2, ref right, ref left, .38); } return;
+                int n = Actors.Count; Actor By(int d) => Actors.Find(q => q.K == 10 + ((a.K - 10 + d) % n + n) % n); foreach (int d in new[] { 1, -1 }) { var o = By(d); if (o == null || o == a) continue; Joins(a, o, x, y, z, .185, a.H != null || o.H != null ? .44 : .38, ref right, ref left); } return;
             }
             if (St == "cut" && a.Host && U > .7 && U < CUTS + .6) { double up = steps ? deck - .007 : 0; right = new Grips.At(.012, Herds.HWRIBBON + .062 - up, .066); left = new Grips.At(.090, Herds.HWRIBBON - .012 - up, .130); return; }
             foreach (var p in Presents)

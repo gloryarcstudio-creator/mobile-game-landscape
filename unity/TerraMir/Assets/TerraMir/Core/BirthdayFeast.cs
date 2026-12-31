@@ -37,7 +37,7 @@ namespace TerraMir.Core
         protected override string Hook => "birthday";
         public BirthdayFeast(LandShape land, Lands lands, Construction sites, Folk folk, Kids kids) : base(land, lands, sites, folk, 1213)
         {
-            this.kids = kids; if (kids != null) kids.Invited = h => St != "off" && St != "after" && Of(h) != null; Posts = NewPart("own_hw_post", 2, true); Flags = NewPart("own_bd_flags", 1, true); Table = NewPart("own_hw_table", 1, true); Stool = NewPart("own_bd_step", 1, true); Dish = NewPart("own_bd_stand", 1, true); Wedges = NewPart("own_bd_wedge", SLICES, true); Candles = NewPart("own_bd_candle", SLICES, false); Flowers = NewPart("own_hw_flowers", 1, true); Balloons = NewPart("own_bd_balloons", 1, true); Parcels = NewPart("own_bd_parcel", 2, true); Boxes = NewPart("own_bd_box", 2, true); Plates = NewPart("own_bd_plate", MOST + 1, true); Spoons = NewPart("own_bd_spoon", MOST + 1, false); Wreath = NewPart("rs_wr_ring", 1, true); glow = NewLight(0xffb45a, false); glow.Far = 1.7; wisps = NewPoints(SLICES * 3, .05); wisps.Close = true;
+            this.kids = kids; Invites(kids); Posts = NewPart("own_hw_post", 2, true); Flags = NewPart("own_bd_flags", 1, true); Table = NewPart("own_hw_table", 1, true); Stool = NewPart("own_bd_step", 1, true); Dish = NewPart("own_bd_stand", 1, true); Wedges = NewPart("own_bd_wedge", SLICES, true); Candles = NewPart("own_bd_candle", SLICES, false); Flowers = NewPart("own_hw_flowers", 1, true); Balloons = NewPart("own_bd_balloons", 1, true); Parcels = NewPart("own_bd_parcel", 2, true); Boxes = NewPart("own_bd_box", 2, true); Plates = NewPart("own_bd_plate", MOST + 1, true); Spoons = NewPart("own_bd_spoon", MOST + 1, false); Wreath = NewPart("rs_wr_ring", 1, true); glow = NewLight(0xffb45a, false); glow.Far = 1.7; wisps = NewPoints(SLICES * 3, .05); wisps.Close = true;
         }
 
         // ---- it begins
@@ -93,14 +93,13 @@ namespace TerraMir.Core
             if (St == "after") { grown = U < LINGER ? 1 : Math.Max(0, 1 - (U - LINGER) / .8); Shows(t, dt); if (grown <= 0) { St = "off"; House = null; Presents.Clear(); Slices.Clear(); C = left = -1; } return; }
             for (int k = Actors.Count - 1; k >= 0; k--)
             {
-                var a = Actors[k]; a.T += dt; if (a.H != null) { if (a.St == "way" && a.H.St == Kids.GUEST) Come(a); if (a.H.Ok && Kids.Asked(a.H)) continue; } else if (folk.People.Contains(a.F) && (a.St == "way" ? a.F.Next == Hook : a.F.State == "idle")) continue; Leave(a); if (a.Host) { End(); return; }
+                var a = Actors[k]; a.T += dt; if (Stays(a)) continue; Leave(a); if (a.Host) { End(); return; }
             }
             if (Actors.Count < 2) { End(); return; }
             switch (St) { case "go": Gathers(dt); break; case "gifts": Gives(dt); break; case "ring": Rings(dt); break; case "cake": Blows(dt); break; case "slices": Eats(dt); break; case "bow": Bows(dt); break; }
             if (St == "off" || St == "after") return; if (Actors.Exists(a => a.St != "way")) grown = Math.Min(1, grown + dt / .7); foreach (var p in Presents) Carried(p, dt); Shows(t, dt);
         }
         void Leave(Actor a) { Actors.Remove(a); Presents.RemoveAll(p => p.By == a && p.At == "hand"); Slices.RemoveAll(s => s.By == a); Frees(a, .2, .8); }
-        void Frees(Actor a, double from, double to) { if (a.H != null) { a.H.Hop = 0; return; } a.F.Hw = false; a.F.SitY = 0; Free(a.F, from, to); }      // a child goes home by itself: it is asked no longer
         void Over() { foreach (var a in Actors) Frees(a, .2, 1.4); Actors.Clear(); Star = null; F = null; }
         void End() { Over(); Slices.RemoveAll(s => s.T >= 0); if (sung) Next("after", 0); else { St = "off"; House = null; Presents.Clear(); Slices.Clear(); C = left = -1; look = 20; } }
 
@@ -256,20 +255,20 @@ namespace TerraMir.Core
 
         // ---- the card, how they stand, where their hands are
         public string Says(Folk.Person f) => Says(Of(f));
-        public string Says(Kids.Kid h) => Says(Of(h));
+        public override string Says(Kids.Kid h) => Says(Of(h));
         string Says(Actor a)
         {
             if (a == null) return null; bool way = a.St == "way"; if (St == "go") return a.Host ? way ? "спешит на свой день рождения" : "ждёт гостей на день рождения" : way ? BRINGS[a.K] : "поздравляет с днём рождения"; if (St == "gifts") return a.Host ? "принимает подарки, сегодня день рождения" : "дарит подарок на день рождения";
             return St == "ring" ? "водит «Каравай» на дне рождения" : St == "cake" ? a.Host ? "задувает свечи на торте" : "ждёт, когда погаснут свечи" : St == "slices" ? "ест праздничный торт" : "радуется празднику";
         }
         public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) => Pose(Of(f), ref stance, ref hands);
-        public void Pose(Kids.Kid h, ref Figure.Stance stance, ref Figure.Hands hands) => Pose(Of(h), ref stance, ref hands);
+        public override void Pose(Kids.Kid h, ref Figure.Stance stance, ref Figure.Hands hands) => Pose(Of(h), ref stance, ref hands);
         void Pose(Actor a, ref Figure.Stance stance, ref Figure.Hands hands)
         {
             if (a == null || a.St == "way") return; stance = Figure.Stance.Stand; hands = Figure.Hands.Down; if (St == "bow" || St == "cake" && U > BLOWS + 1 || St == "ring" && a.K < 10 && Up > .5) hands = Figure.Hands.Up; else if (St == "go" && a.Host && a.St == "here" && Actors.Exists(q => q.St == "come")) hands = Figure.Hands.Wave;
         }
         public void Grasp(Folk.Person f, out Grips.At? right, out Grips.At? left) => Grasp(Of(f), out right, out left);
-        public void Grasp(Kids.Kid h, out Grips.At? right, out Grips.At? left) => Grasp(Of(h), out right, out left);
+        public override void Grasp(Kids.Kid h, out Grips.At? right, out Grips.At? left) => Grasp(Of(h), out right, out left);
         void Grasp(Actor a, out Grips.At? right, out Grips.At? left)
         {
             right = left = null; if (a == null) return; Drawn(a, out double x, out double y, out double z);

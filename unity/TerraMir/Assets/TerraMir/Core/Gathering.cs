@@ -90,6 +90,21 @@ namespace TerraMir.Core
         }
         protected double Hop(Actor a) => Reduced ? 0 : Math.Abs(Math.Sin(clock * 6.5 + a.Ph)) * .06;
 
+        // ---- children may be asked too: what they say, how they stand, where their hands are (step U1215)
+        public virtual string Says(Kids.Kid h) => null;
+        public virtual void Pose(Kids.Kid h, ref Figure.Stance stance, ref Figure.Hands hands) { }
+        public virtual void Grasp(Kids.Kid h, out Grips.At? right, out Grips.At? left) { right = left = null; }
+        public bool Has(Kids.Kid h) => h != null && Of(h) != null;
+        protected void Invites(Kids kids) { if (kids == null) return; var was = kids.Invited; kids.Invited = h => was != null && was(h) || St != "off" && St != "after" && Of(h) != null; }
+        // it is over for somebody; a child goes home by itself: it is asked no longer
+        protected void Frees(Actor a, double from, double to) { if (a.H != null) { a.H.Hop = 0; return; } a.F.Hw = false; a.F.SitY = 0; Free(a.F, from, to); }
+        // still of the party, or on the way to it; a child that has just come takes its place
+        protected bool Stays(Actor a) { if (a.H == null) return folk.People.Contains(a.F) && (a.St == "way" ? a.F.Next == Hook : a.F.State == "idle"); if (a.St == "way" && a.H.St == Kids.GUEST) Come(a); return a.H.Ok && Kids.Asked(a.H); }
+        // hand in hand with a neighbour of the ring, so high over the ground: between them, nearer to whoever has the shorter arms
+        protected static void Joins(Actor a, Actor o, double x, double y, double z, double high, double far, ref Grips.At? right, ref Grips.At? left)
+        {
+            Drawn(o, out double ox, out double oy, out double oz); double mine = a.H != null ? CHILD : 1, its = o.H != null ? CHILD : 1, k = mine / (mine + its); Reach(a, x, y, z, x + (ox - x) * k, y + (oy - y) * k + high * (.35 + .65 * Math.Min(mine, its)), z + (oz - z) * k, ref right, ref left, far);
+        }
         // where somebody stands as it is drawn
         public static void Drawn(Actor a, out double x, out double y, out double z) { if (a.H == null) { Folk.Drawn(a.F, out x, out y, out z); return; } x = a.H.X + a.H.Wx; y = a.H.Y; z = a.H.Z + a.H.Wz; }
         // a hand to a point of the world, if it reaches so far; from the feet, turned as they are, a child's by the size of its body
