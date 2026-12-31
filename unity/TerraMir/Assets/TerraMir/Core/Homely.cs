@@ -36,6 +36,14 @@ namespace TerraMir.Core
             foreach (var b in c.Loaves) { if (!lay.TryGetValue(b, out var was)) { lay[b] = b.At; continue; } if (was == b.At) continue; lay[b] = b.At; Knocks++; this.Beep(b.At == HouseLife.Lies.Oven ? 150 : 205 + R() * 30, .05, .0075, "triangle", 130); } if (lay.Count > c.Loaves.Count + 24) lay.Clear();
         }
 
+        // step U1198: the joiner's house: the plane that hisses along the board, the saw to and fro, the mallet, the lathe that hums while the gouge cuts, the brush
+        int strokes1, saws1, taps1; double lathe1, brush1; public int Planes { get; private set; } public int Saws { get; private set; } public int Mallets { get; private set; } public int Hums { get; private set; } public int Brushes { get; private set; }
+        void Joiners(HouseLife home)
+        {
+            var c = home.Make; double R() => dice.NextDouble(); if (c.Strokes != strokes1) { strokes1 = c.Strokes; Planes++; this.Hiss(2100 + R() * 300, 3300, .62, .0110, .9); } if (c.Saws != saws1) { saws1 = c.Saws; Saws++; this.Hiss(Saws % 2 == 0 ? 1500 : 1150, Saws % 2 == 0 ? 2100 : 800, .26, .0120, 2.2); }
+            if (c.Taps != taps1) { taps1 = c.Taps; Mallets++; this.Beep(300 + R() * 26, .06, .0140, "triangle", 190); this.Hiss(1300, 600, .03, .0090, 1.0); } double turn = Math.Floor(c.Tread / Math.PI); if (turn != lathe1) { lathe1 = turn; if (c.Spins) { Hums++; this.Beep(118 + R() * 5, .34, .0050, "sine", 112); this.Hiss(c.Sands ? 3600 : 2500, c.Sands ? 3300 : 2900, .30, .0045, 1.4); } }
+            double dab = Math.Floor(c.Coat * 2); if (dab != brush1) { brush1 = dab; if (c.Paints) { Brushes++; this.Hiss(3900, 3000, .20, .0045, .8); } }
+        }
         // step U1197: the weaver's house: the shuttle that slides through the warp, the beater, the wheel that hums and clicks with each turn
         double boat, beat1, turn1; public int Shuttles { get; private set; } public int Beats { get; private set; } public int Clicks1 { get; private set; }
         void Looms(HouseLife home)
@@ -47,8 +55,8 @@ namespace TerraMir.Core
         public void Update(double dt, HouseLife home)
         {
             if (home == null) return; double R() => dice.NextDouble();
-            if (home.P.Tower) Beacon(dt, home); if (home.P.Bakes) Ovens(home); if (home.P.Weaves) Looms(home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
-            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && !home.P.Bakes && !home.P.Weaves && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
+            if (home.P.Tower) Beacon(dt, home); if (home.P.Bakes) Ovens(home); if (home.P.Weaves) Looms(home); if (home.P.Carves) Joiners(home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
+            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && !home.P.Bakes && !home.P.Weaves && !home.P.Carves && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
             if (!home.P.Small && (home.P.Lived || home.P.Tower) && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }

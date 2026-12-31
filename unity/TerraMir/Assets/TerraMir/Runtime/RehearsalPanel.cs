@@ -75,6 +75,7 @@ namespace TerraMir
             if (Open("inn") is Building tavern) yield return T("look-in-inn", () => LookIn(tavern), 400);      // step U1192
             if (Open("hall") is Building council) { yield return T("look-in-hall", () => LookIn(council), 400); yield return T("look-in-model", () => { LookIn(council); Showcase(0); }, 400); }      // step U1193
             if (Open("bakery") is Building bakes) { yield return T("look-in-bakery", () => LookIn(bakes), 600); yield return T("look-in-oven", () => { LookIn(bakes); Showcase(0); }, 400); }      // step U1196
+            if (Open("carpenter") is Building joins) { yield return T("look-in-joiner", () => LookIn(joins), 600); yield return T("look-in-lathe", () => { LookIn(joins); Showcase(1); }, 400); }      // step U1198
             if (Open("weaver") is Building weaves) { yield return T("look-in-weaver", () => LookIn(weaves), 600); yield return T("look-in-loom", () => { LookIn(weaves); Showcase(0); }, 400); }      // step U1197
             if (Open("light") is Building beacon) { yield return T("look-in-tower", () => LookIn(beacon), 400); yield return T("look-in-lens", () => { LookIn(beacon); Showcase(0); }, 400); }      // step U1195
             if (Open("nhall") is Building gathering) { yield return T("look-in-concert", () => LookIn(gathering), 500); yield return T("look-in-stage", () => { LookIn(gathering); Showcase(0); }, 500); }      // step U1194

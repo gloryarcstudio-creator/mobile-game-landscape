@@ -53,7 +53,7 @@ namespace TerraMir.Core
 
         // Step U1197: beside a terrace the bank comes in under a building too, and through the floor of a room that is looked into (Core/Rooms). As long as one looks the ground lies under the floor there
         public sealed class Cellar { public double X, Z, Cos = 1, Sin, A, B, Y; public bool Holds(double x, double z, double more) { double dx = x - X, dz = z - Z; return Math.Abs(dx * Cos + dz * Sin) < A + more && Math.Abs(dz * Cos - dx * Sin) < B + more; }
-            public bool Keeps(double x, double y, double z) => y > Y - .20 && y < Y + .90 && Holds(x, z, .04);      // what walks or flies there would be in the room
+            public bool Keeps(double x, double y, double z) => y > Y - .20 && y < Y + 2.4 && Holds(x, z, .04 + .30 * Math.Min(1, Math.Max(0, y - Y - .2)));      // what walks there would be in the room, what flies there before it
         }      // its middle, which way its right side looks, half its width and depth, how high its floor is
         public const double UNDER = .02, WIDER = .13; readonly List<Cellar> cellars = new List<Cellar>();      // so much lower; a little less than a square of the net farther, so that the bank does not lean in through the wall
         // true: some ground is to be drawn anew (Changed); nothing is dug where the ground is low enough

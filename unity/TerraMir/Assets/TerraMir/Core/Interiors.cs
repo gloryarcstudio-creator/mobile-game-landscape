@@ -71,7 +71,7 @@ namespace TerraMir.Core
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else if (p.Bakes) Breadhangings(m, p, side); else if (p.Weaves) Loomhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else if (p.Bakes) Breadhangings(m, p, side); else if (p.Weaves) Loomhangings(m, p, side); else if (p.Carves) Joinhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod
@@ -89,7 +89,7 @@ namespace TerraMir.Core
             var cloth = p.Seed % 2 == 0 ? ROOMROSE : C(.780, .480, .110); foreach (int e in new[] { -1, 1 })
             {
                 // drawn aside: gathered by a band at half its height, fuller below
-                double outer = e < 0 ? h[0] - .034 : h[1] + .034, wide = hs * .72 + .034, top = h[3] + .028, low = h[2] - .040; Sail(m, 16, 10, (a, t) => { double pinch = 1 - .52 * Math.Exp(-Math.Pow((t - .62) / .20, 2)), sway = Math.Sin(a * 26 + e) * (.0035 + .0030 * t); return Onwall(p, side, outer - e * wide * pinch * a, top + (low - top) * t, .017 + sway); }, (a, t) => .0008, (a, t, up) => t is > .90 and < .955 ? SHEETED : Lit(cloth, .92 + .16 * Math.Cos(a * 26 + e)));
+                double outer = e < 0 ? h[0] - .034 : h[1] + .034, wide = hs * .72 + .034, top = h[3] + .028, low = h[2] - (p.Carves ? .008 : .040); Sail(m, 16, 10, (a, t) => { double pinch = 1 - .52 * Math.Exp(-Math.Pow((t - .62) / .20, 2)), sway = Math.Sin(a * 26 + e) * (.0035 + .0030 * t); return Onwall(p, side, outer - e * wide * pinch * a, top + (low - top) * t, .017 + sway); }, (a, t) => .0008, (a, t, up) => t is > .90 and < .955 ? SHEETED : Lit(cloth, .92 + .16 * Math.Cos(a * 26 + e)));
                 double w0 = wide * .48; Wallbeam(m, p, side, outer - e * w0 / 2, top + (low - top) * .62, .017, w0 / 2 + .003, .0050, .0090, GILDING, seed + 90, 1, .6);
             }
             if (side == 2 || side == 3) Flowerpot(m, Onwall(p, side, s + hs * .30, h[2], .010), .024, seed);

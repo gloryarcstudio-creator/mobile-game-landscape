@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public static void Roomthings(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); Roomchest(m, p); Roomlamp(m, p); } Roomrug(m, p);
+            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } if (p.Carves) { Jointhings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); Roomchest(m, p); Roomlamp(m, p); } Roomrug(m, p);
             if (!double.IsNaN(p.Door)) Doormat(m, C(p.Door, .0005, p.B - .062), .085, .046, p.Seed);
         }
 
@@ -100,7 +100,7 @@ namespace TerraMir.Core
         internal static double TableU(Plan p) => -p.X * (p.A - .400);
         internal static double TableW(Plan p) => p.B - .205;
         internal static double ChestW(Plan p) => Math.Abs(p.Door - p.X * (p.A - .062)) < .17 ? p.B - .260 : p.B - .150;
-        public static double[] Lamp(Plan p) => p.Weaves ? new[] { -.130, .395, -p.B + .060 } : p.Bakes ? Ovenpoint(0, .270, .330) : p.Tower ? new[] { .100, LIGHTUP + .300, .030 } : p.Plays ? new[] { 0, .300, -.120 } : p.Rule ? new[] { CLERK[0] + .070, .306, CLERK[1] + .034 } : p.Tap ? new[] { FIREAT[0], .150, FIREAT[2] + .200 } : p.Show ? new[] { DESK[0] + .034, .306, DESK[1] - .070 } : p.Class ? new[] { MASTER[0] + .010, .312, MASTER[1] - .104 } : p.Round ? new[] { BOARD[0] + .060, BOARD[1] + .082, BOARD[2] + .010 } : p.Small ? null : new[] { p.X * (p.A - .062), .232, ChestW(p) - .062 };      // the flame of the lamp on the chest
+        public static double[] Lamp(Plan p) => p.Carves ? new[] { .400, .425, -p.B + .060 } : p.Weaves ? new[] { -.130, .395, -p.B + .060 } : p.Bakes ? Ovenpoint(0, .270, .330) : p.Tower ? new[] { .100, LIGHTUP + .300, .030 } : p.Plays ? new[] { 0, .300, -.120 } : p.Rule ? new[] { CLERK[0] + .070, .306, CLERK[1] + .034 } : p.Tap ? new[] { FIREAT[0], .150, FIREAT[2] + .200 } : p.Show ? new[] { DESK[0] + .034, .306, DESK[1] - .070 } : p.Class ? new[] { MASTER[0] + .010, .312, MASTER[1] - .104 } : p.Round ? new[] { BOARD[0] + .060, BOARD[1] + .082, BOARD[2] + .010 } : p.Small ? null : new[] { p.X * (p.A - .062), .232, ChestW(p) - .062 };      // the flame of the lamp on the chest
         internal static double RugU(Plan p) => p.Round ? -.170 : p.Small ? 0 : p.X * (p.A - .215);
         internal static double RugW(Plan p) => p.Round ? .245 : p.Small ? p.B * .35 : p.B * .20;
     }

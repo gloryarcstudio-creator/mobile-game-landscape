@@ -16,7 +16,7 @@ namespace TerraMir.Core
         // the loom, the wheel, the shelf: what can be touched
         public static readonly double[][] LOOMSIGHTS = { new[] { LOOMAT[0] - .02, .300, LOOMAT[1] }, new[] { WHEELAT[0] + .03, .240, WHEELAT[1] }, new[] { RUGSHELF[0], .240, RUGSHELF[1] } };
         // the house as it was found, for the tests
-        static Plan Loomhouse() { var p = new Plan { Model = WEAVERY, Weaves = true, Floor = .100, U0 = -.800, U1 = .300, W0 = -.625, W1 = .225 }; p.Windows.Add(new[] { 2, .20, .360, .090, .090 }); Lay(p); return p; }
+        static Plan Loomhouse() { var p = new Plan { Model = WEAVERY, Weaves = true, Floor = .100, U0 = -.800, U1 = .300, W0 = -.625, W1 = .225, Door = BREADDOOR }; p.Windows.Add(new[] { 2, .20, .360, .090, .090 }); Lay(p); return p; }
         // a point of the loom and of the wheel (in their own frames) in the room
         public static double[] Loomspot(double x, double y, double z) => new[] { LOOMAT[0] - z * LOOMSIZE, y * LOOMSIZE, LOOMAT[1] + x * LOOMSIZE };
         public static double[] Wheelspot(double x, double y, double z) { double c = Math.Cos(WHEELTURN), s = Math.Sin(WHEELTURN); return new[] { WHEELAT[0] + (x * c + z * s) * WHEELSIZE, y * WHEELSIZE, WHEELAT[1] + (z * c - x * s) * WHEELSIZE }; }

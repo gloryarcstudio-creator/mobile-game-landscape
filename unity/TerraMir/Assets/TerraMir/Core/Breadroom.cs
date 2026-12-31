@@ -19,7 +19,8 @@ namespace TerraMir.Core
         // the oven, the table, the shelves: what can be touched
         public static readonly double[][] BREADSIGHTS = { new[] { OVENAT[0] + OVENWAY[0] * .16, .270, OVENAT[1] + OVENWAY[1] * .16 }, new[] { KNEADS[0], .235, KNEADS[1] }, new[] { RACKAT[0], .260, RACKAT[1] } };
         // the bakery as it was found, for the tests
-        static Plan Ovenroom() { var p = new Plan { Model = BAKERY, Bakes = true, Floor = .100, U0 = -.800, U1 = .400, W0 = -.575, W1 = .375 }; p.Windows.Add(new[] { 2, .05, .360, .100, .090 }); Lay(p); return p; }
+        public const double BREADDOOR = -.15;      // the bakery's door, and the weaver's
+        static Plan Ovenroom() { var p = new Plan { Model = BAKERY, Bakes = true, Floor = .100, U0 = -.800, U1 = .400, W0 = -.575, W1 = .375, Door = BREADDOOR }; p.Windows.Add(new[] { 2, .05, .360, .100, .090 }); Lay(p); return p; }
         // a point of the oven: a to its right, y up, d towards its mouth
         public static double[] Ovenpoint(double a, double y, double d) => new[] { OVENAT[0] + OVENWAY[1] * a + OVENWAY[0] * d, y, OVENAT[1] - OVENWAY[0] * a + OVENWAY[1] * d };
         // where a loaf lies in the oven, on the shelves, in the basket
