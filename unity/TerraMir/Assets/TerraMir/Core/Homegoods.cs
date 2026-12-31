@@ -12,7 +12,7 @@ namespace TerraMir.Core
         // the same room with what has come to it
         public static Plan Furnished(Plan p, Construction town, Building b)
         {
-            if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } return p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts);
+            if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } var q = p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts); q.Taste = b.Taste; return q;
         }
         // step U1210: what the neighbours gave at the housewarming and is seen in this room, in words; "": nothing
         static readonly string[] GIVEN = { "хлеб-соль", "цветы", "котёнка", "лоскутное одеяло" };
@@ -32,7 +32,7 @@ namespace TerraMir.Core
         public const double TEACHAIR = 1.25;
         static void Teachairs(Sculpt m, Rooms.Plan p)
         {
-            double u = Rooms.TableU(p), w = Rooms.TableW(p); foreach (int s in new[] { -1, 1 }) { int stain = (p.Seed + (s < 0 ? 0 : 1 + p.Seed / 4 % 3)) % STAINS.Length; Ornaments.Put(m, q => Paintedchair(q, stain), C(u + s * .3200, 0, w), TEACHAIR, -s * Math.PI / 2); }
+            double u = Rooms.TableU(p), w = Rooms.TableW(p); foreach (int s in new[] { -1, 1 }) { int liked = Homestyle.Get(p.Taste, Homestyle.Part.Chairs), stain = liked > 0 ? liked - 1 : (p.Seed + (s < 0 ? 0 : 1 + p.Seed / 4 % 3)) % STAINS.Length; Ornaments.Put(m, q => Paintedchair(q, stain), C(u + s * .3200, 0, w), TEACHAIR, -s * Math.PI / 2); }
         }
 
         // the chest painted anew: a wreath on its front, a border of dots, corners of another colour
@@ -48,10 +48,10 @@ namespace TerraMir.Core
         }
 
         // the runner lies along the room from the wall to the stove's side
-        static void Homerunner(Sculpt m, Rooms.Plan p) => Runner(m, p.Small ? 0 : -p.X * .070, Rooms.RunnerW(p), p.A - (p.Small ? .090 : .170), Rooms.RUNNERWIDE, p.Seed % RUGS.Length);
+        static void Homerunner(Sculpt m, Rooms.Plan p) => Runner(m, p.Small ? 0 : -p.X * .070, Rooms.RunnerW(p), p.A - (p.Small ? .090 : .170), Rooms.RUNNERWIDE, Likedrug(p, 0));
 
         // a striped blanket over the foot of the bed: the colours of its stripes (Roomquilt lays it)
-        static double[][] Plaid(Rooms.Plan p) { var d = RUGS[(p.Seed + 2) % RUGS.Length]; double[] a = Evening.Lin(d[0]), pale = Evening.Lin(d[1]), c = Evening.Lin(d[2]); return new[] { a, a, pale, c, pale, a, a }; }
+        static double[][] Plaid(Rooms.Plan p) { var d = RUGS[Likedrug(p, 2)]; double[] a = Evening.Lin(d[0]), pale = Evening.Lin(d[1]), c = Evening.Lin(d[2]); return new[] { a, a, pale, c, pale, a, a }; }
 
         // a free piece of wall, as near to `want` as there is one: not over a window, the stove, nor within `apart` of what hangs at `other`
         static double Wallfree(Rooms.Plan p, int side, double hs, double want, double other = double.NaN, double apart = 0)
@@ -72,7 +72,7 @@ namespace TerraMir.Core
         // a rod with two knobs, the cloth with three diamonds between bands of stripes, a fringe
         static void Homehanging(Sculpt m, Rooms.Plan p, int side)
         {
-            if (p.Cloth < 2 || !(Hungspot(p) is (int, double) at) || at.Item1 != side) return; double s0 = at.Item2, mid = (HUNGLOW + HUNGTOP) / 2, hy = (HUNGTOP - HUNGLOW) / 2; var dyes = RUGS[(p.Seed + 1) % RUGS.Length]; double[] a = Evening.Lin(dyes[0]), pale = Evening.Lin(dyes[1]), c = Evening.Lin(dyes[2]);
+            if (p.Cloth < 2 || !(Hungspot(p) is (int, double) at) || at.Item1 != side) return; double s0 = at.Item2, mid = (HUNGLOW + HUNGTOP) / 2, hy = (HUNGTOP - HUNGLOW) / 2; var dyes = RUGS[Likedrug(p, 1)]; double[] a = Evening.Lin(dyes[0]), pale = Evening.Lin(dyes[1]), c = Evening.Lin(dyes[2]);
             Wallpiece(m, p, side, s0 - HUNGWIDE, s0 + HUNGWIDE, HUNGLOW, HUNGTOP, .0060, (s, y) =>
             {
                 double u = (s - s0) / HUNGWIDE, v = (y - mid) / hy, edge = Math.Max(Math.Abs(u), Math.Abs(v) * 1.0); if (edge > .90) return Lit(a, .85); if (Math.Abs(u) > .80) return c; if (Math.Abs(u) > .72) return pale;

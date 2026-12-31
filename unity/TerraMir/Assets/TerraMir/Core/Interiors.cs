@@ -51,17 +51,17 @@ namespace TerraMir.Core
         public static void Roomwall(Sculpt m, Rooms.Plan p, int side)
         {
             if (p.Horses) { Barnwall(m, p, side); return; }      // step U1220
-            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Plays ? Lit(PLUSH, 1.15) : p.Rule ? Lit(TEALCLOTH, 1.6) : p.Show ? Lit(OAKEN, 1.15) : Roompaint(p.Seed);
+            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Plays ? Lit(PLUSH, 1.15) : p.Rule ? Lit(TEALCLOTH, 1.6) : p.Show ? Lit(OAKEN, 1.15) : Liked(p, Homestyle.Part.Panels, Roompaint(p.Seed)); var lime = Liked(p, Homestyle.Part.Walls, p.Lime); bool tinted = p.Logs && p.Lived && Homestyle.Get(p.Taste, Homestyle.Part.Walls) > 0;
             double Shade(double s, double y) => (.80 + .20 * Ease(0, .10, half - Math.Abs(s))) * (.84 + .16 * Ease(0, .16, y)) * (.97 + .06 * Sculpt.Dice(Math.Round(s * 40) + side, Math.Round(y * 40)));      // it is darker in the corners and at the floor
             if (p.Logs)
             {
                 // logs, one over the other, with moss between them
                 Roundholes(p, side, 0, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(C(.150, .120, .045), Shade(s, y)))); int rows = 9; double high = tall / rows;
-                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), Lit(HONEYWOOD, (p.Tap ? .88 : .66) + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
+                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), tinted ? Lit(lime, .74 + .20 * Sculpt.Dice(seed + row, 5)) : Lit(HONEYWOOD, (p.Tap ? .88 : .66) + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
             }
             else
             {
-                const double RAIL = .172; Roundholes(p, side, RAIL, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(p.Lime, Shade(s, y))));
+                const double RAIL = .172; Roundholes(p, side, RAIL, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(lime, Shade(s, y)))); Wallpattern(m, p, side, RAIL + .014, tall - .085, half, lime, dye, Shade);
                 // boards painted in the house's colour, a rail over them, and a stencilled band under the ceiling
                 Roundholes(p, side, 0, RAIL, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, -.0030, (s, y) => Lit(dye, .55), .3));      // (behind them, or the grass shines through the seams)
                 int n = (int)Math.Round(2 * half / .058); double wide = half / n; for (int k = 0; k < n; k++) Wallbeam(m, p, side, -half + wide * (2 * k + 1), RAIL / 2, .001, wide - .0010, RAIL / 2, .0045, Lit(dye, (.86 + .20 * Sculpt.Dice(seed + k, 2)) * (.80 + .20 * Ease(0, .1, half - Math.Abs(-half + wide * (2 * k + 1))))), seed + k, 2, .5);
@@ -87,7 +87,7 @@ namespace TerraMir.Core
                 Wallbeam(m, p, side, s, y, -.030, .0045, hy, .0045, SHEETED, seed + 85, 1); Wallbeam(m, p, side, s, y + hy * .25, -.030, hs, .0045, .0045, SHEETED, seed + 86, 1);
             }); if (p.Horses) return;
             m.Stick(new[] { Onwall(p, side, h[0] - .040, h[3] + .030, .020), Onwall(p, side, h[1] + .040, h[3] + .030, .020) }, Even(2, .0032), GILDING, t => 1, 7); foreach (double e in new[] { h[0] - .042, h[1] + .042 }) Orb(m, Onwall(p, side, e, h[3] + .030, .020), .0062, .0062, .0062, t => GILDING, 9, 6);
-            var cloth = p.Seed % 2 == 0 ? ROOMROSE : C(.780, .480, .110); foreach (int e in new[] { -1, 1 })
+            var cloth = Liked(p, Homestyle.Part.Curtains, Owncurtain(p)); foreach (int e in new[] { -1, 1 })
             {
                 // drawn aside: gathered by a band at half its height, fuller below
                 double outer = e < 0 ? h[0] - .034 : h[1] + .034, wide = hs * .72 + .034, top = h[3] + .028, low = h[2] - (p.Carves ? .008 : .040); Sail(m, 16, 10, (a, t) => { double pinch = 1 - .52 * Math.Exp(-Math.Pow((t - .62) / .20, 2)), sway = Math.Sin(a * 26 + e) * (.0035 + .0030 * t); return Onwall(p, side, outer - e * wide * pinch * a, top + (low - top) * t, .017 + sway); }, (a, t) => .0008, (a, t, up) => t is > .90 and < .955 ? SHEETED : Lit(cloth, .92 + .16 * Math.Cos(a * 26 + e)));

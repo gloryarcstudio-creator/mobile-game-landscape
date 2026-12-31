@@ -27,7 +27,7 @@ namespace TerraMir
         sealed class Inside
         {
             public Building B; public Rooms.Plan P; public Matrix4x4 At; public Vector3 Mid, U, W; public float Top, Roof; public readonly float[] High; public bool Open = true;
-            public Material House, Painted, Things; public readonly Material[] Wall = new Material[4]; public Mesh Floor, In, Post, Shell, Bare, Quilt, Blanket, Swing, Hand; public Mesh[] Props; public Pads.Cellar Cellar; public Hands.Job Job; public List<Sheet> Made; public int[] Rest;      // Shell: the house as it is drawn; Bare: the same without the posts of its porch, Rest: its triangles
+            public Material House, Painted, Things; public readonly Material[] Wall = new Material[4]; public Mesh Floor, In, Post, Shell, Bare, Quilt, Blanket, Swing, Hand; public Mesh[] Props; public Pads.Cellar Cellar; public Hands.Job Job, Anew; public List<Sheet> Made, Next; public int Wants = -1; public int[] Rest;      // Shell: the house as it is drawn; Bare: the same without the posts of its porch, Rest: its triangles
             public readonly Mesh[] Side = new Mesh[4], Cap = new Mesh[4]; public Inside(Rooms.Plan p) { P = p; High = new float[p.Round ? Rooms.SIDES : 4]; }      // a round hut: ten walls of one mesh, Side[0], and one cap for each
         }
         readonly List<Inside> open = new List<Inside>(); static readonly int CutYard = Shader.PropertyToID("_CutYard"), CutAt = Shader.PropertyToID("_CutAt"), CutWay = Shader.PropertyToID("_CutWay"), CutHalf = Shader.PropertyToID("_CutHalf"), CutHigh = Shader.PropertyToID("_CutHigh"), CutRoof = Shader.PropertyToID("_CutRoof");
@@ -63,8 +63,24 @@ namespace TerraMir
         // what was shaped beside the game becomes the room; false: not yet
         bool Furnished(Inside o)
         {
-            if (o.Floor != null) return true; if (o.Job == null || Forge.Beside && !o.Job.Done) return false; bool well = Hands.Need(o.Job) && o.Made != null; o.Job = null; if (!well) return false; var made = o.Made; o.Made = null;
+            if (o.Floor != null) { Redressed(o); return true; } if (o.Job == null || Forge.Beside && !o.Job.Done) return false; bool well = Hands.Need(o.Job) && o.Made != null; o.Job = null; if (!well) return false; var made = o.Made; o.Made = null;
             o.Floor = made[0].Build(); o.In = made[1].Build(); if (o.P.Tower) { o.Side[0] = made[2].Build(); o.Props = new Mesh[made.Count - 3]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[3 + k].Build(); } else o.Post = made[2].Build(); for (int k = 0; k < (o.P.Tower ? 0 : o.P.Round ? 1 : 4); k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } if (o.P.Rule) { o.Swing = made[11].Build(); o.Hand = made[12].Build(); } else if (o.P.Tower) { } else if (o.P.Plays || o.P.Bakes || o.P.Weaves || o.P.Carves || o.P.Horses) { o.Props = new Mesh[made.Count - 11]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[11 + k].Build(); } else { if (made.Count > 11) o.Quilt = made[11].Build(); if (made.Count > 12) o.Blanket = made[12].Build(); } if (catMesh == null && catDrafts != null) { catMesh = new Mesh[CATS.Length]; for (int k = 0; k < CATS.Length; k++) catMesh[k] = catDrafts[k].Build(); } if (pollyMesh == null && pollyDrafts != null) { pollyMesh = new Mesh[POLLY.Length]; for (int k = 0; k < POLLY.Length; k++) pollyMesh[k] = pollyDrafts[k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
+        }
+        // step U1222: the same room as the player likes it now (Core/Homestyle): its walls and things are shaped anew beside the game, and then they change places with the old ones
+        public void Redress(Building b) { var o = InsideOf(b); if (o == null || !o.P.Lived || o.Floor == null) return; o.Wants = b.Taste; Redressed(o); }
+        void Redressed(Inside o)
+        {
+            if (o.Anew != null)
+            {
+                if (Forge.Beside && !o.Anew.Done) return; bool well = Hands.Need(o.Anew) && o.Next != null; o.Anew = null; var next = o.Next; o.Next = null; if (!well) return; int q = 0; Mesh Swap(Mesh old) { if (old != null) Destroy(old, LAST); return next[q++].Build(); }
+                o.In = Swap(o.In); for (int k = 0; k < 4; k++) o.Side[k] = Swap(o.Side[k]); if (o.Quilt != null) o.Quilt = Swap(o.Quilt); if (o.Blanket != null) o.Blanket = Swap(o.Blanket);
+            }
+            if (o.Wants < 0) return; o.P.Taste = o.Wants; o.Wants = -1; var p = o.P.With(o.P.Furn, o.P.Cloth, o.P.Gifts); bool dim = gamma, quilt = o.Quilt != null, blanket = o.Blanket != null; o.Anew = Hands.Begin("a room anew", () =>
+            {
+                Sheet Make(string name, System.Action<Sculpt> draw) { var s = Shaping(); draw(Into(s)); var sheet = new Sheet { name = name }; Leaf(sheet, Shaped(s)); return sheet; }
+                var made = new List<Sheet> { Make("Room things", m => Herds.Roomthings(m, p)) }; for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); } if (quilt) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (blanket) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false)));
+                Kindle(made[0], dim, new List<Quayside.Light>()); Kindle(made[0], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); o.Next = made;
+            });
         }
         const float LAST = .5f;      // step U1212: the house has been drawn for this frame with the material of the cut, and it was gone before the picture was: for one frame the whole house was pink
         void Shut(Inside o)
