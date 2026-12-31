@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public static void Roomthings(Sculpt m, Rooms.Plan p)
         {
-            Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); Roomchest(m, p); Roomlamp(m, p); } Roomrug(m, p);
+            if (p.Round) { Hutthings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); Roomchest(m, p); Roomlamp(m, p); } Roomrug(m, p);
             if (!double.IsNaN(p.Door)) Doormat(m, C(p.Door, .0005, p.B - .062), .085, .046, p.Seed);
         }
 
@@ -60,7 +60,7 @@ namespace TerraMir.Core
         // step U1188: what lies over a child asleep, about the height of the bed or of the top of the stove; a child under it makes it as high as it is, so it is drawn flatter until they lie still
         public static void Roomcover(Sculpt m, Rooms.Plan p, bool bed)
         {
-            int from = m.Count; if (bed) { Roomquilt(m, p, .102); for (int k = from; k < m.Count; k++) m.Pos[k * 3 + 1] -= Rooms.BED + .0215; return; }
+            if (p.Round) return;             int from = m.Count; if (bed) { Roomquilt(m, p, .102); for (int k = from; k < m.Count; k++) m.Pos[k * 3 + 1] -= Rooms.BED + .0215; return; }
             double u = p.X * (p.A - Rooms.STOVE - .002), z = -p.B + Rooms.STOVETOP, foot = u + p.X * .150, chest = u - p.X * (Rooms.NAPE - .062); double[] knit = Lit(LAGOON, 1.5);
             Sail(m, 24, 16, (s, t) => { double v = (t * 2 - 1) * .072, high = .118 * Ease(-.02, .10, s) * (1 + .24 * Math.Exp(-Math.Pow((s - .54) / .2, 2))) * Math.Pow(Math.Max(0, 1 - Math.Pow(v / .072, 2)), .7); return C(foot + (chest - foot) * s, .0035 + high + .0012 * Math.Sin(s * 24 + v * 60), z + v); }, (s, t) => .0014, (s, t, up) => { double w = Math.Abs(s - .84); return w < .05 ? SHEETED : w < .09 ? ROOMOCHRE : knit; });
         }
@@ -77,7 +77,7 @@ namespace TerraMir.Core
         static readonly double[] LAMPGLASS = { .939, .624, .191 }; public const int ROOMFIRE = 0xff9a2e; static readonly double[] ROOMFLAME = { 1, .323, .0273 };
         static void Roomlamp(Sculpt m, Rooms.Plan p)
         {
-            var at = Rooms.Lamp(p); if (at == null) return; at = C(at[0], .1520, at[2]);
+            var at = Rooms.Lamp(p); if (at == null) return; at = C(at[0], at[1] - .080, at[2]);
             Turn(m, new[,] { { .0220, 0 }, { .0240, .0040 }, { .0110, .0090 }, { .0075, .0220 }, { .0190, .0290 }, { .0230, .0400 }, { .0170, .0500 }, { .0100, .0530 }, { .0125, .0560 }, { .0125, .0600 }, { 0, .0600 } }, 16, (k, w) => Lit(GILDING, k == 1 || k == 5 ? 1.25 : .95), at);
             Turn(m, new[,] { { .0095, .0605 }, { .0165, .0700 }, { .0175, .0800 }, { .0120, .0960 }, { .0095, .1180 }, { 0, .1180 } }, 14, (k, w) => LAMPGLASS, at);
         }
@@ -85,7 +85,11 @@ namespace TerraMir.Core
         // a braided rug: rounds of three colours, each a plait
         static void Roomrug(Sculpt m, Rooms.Plan p)
         {
-            double x = Rooms.RugU(p), z = Rooms.RugW(p), size = p.Small ? .72 : 1; double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.5), SHEETED, ROOMOCHRE, Lit(LAGOON, 1.5), ROOMROSE }; for (int k = 0; k < 7; k++) { double r = (.014 + .0165 * k) * size; var at = new List<double[]>(); int n = 14 + 5 * k; for (int i = 0; i <= n; i++) { double a = 2 * Math.PI * (i % n) / n; at.Add(C(x + r * 1.18 * Math.Cos(a), .0045, z + r * Math.Sin(a))); } Rope(m, at, .0092 * size, dyes[k], n * .9, .78); }
+            Plaited(m, Rooms.RugU(p), Rooms.RugW(p), p.Small ? .72 : 1, new[] { ROOMROSE, SHEETED, Lit(LAGOON, 1.5), SHEETED, ROOMOCHRE, Lit(LAGOON, 1.5), ROOMROSE });
+        }
+        static void Plaited(Sculpt m, double x, double z, double size, double[][] dyes)
+        {
+            for (int k = 0; k < 7; k++) { double r = (.014 + .0165 * k) * size; var at = new List<double[]>(); int n = 14 + 5 * k; for (int i = 0; i <= n; i++) { double a = 2 * Math.PI * (i % n) / n; at.Add(C(x + r * 1.18 * Math.Cos(a), .0045, z + r * Math.Sin(a))); } Rope(m, at, .0092 * size, dyes[k], n * .9, .78); }
         }
     }
 
@@ -98,8 +102,8 @@ namespace TerraMir.Core
         internal static double TableU(Plan p) => -p.X * (p.A - .400);
         internal static double TableW(Plan p) => p.B - .205;
         internal static double ChestW(Plan p) => Math.Abs(p.Door - p.X * (p.A - .062)) < .17 ? p.B - .260 : p.B - .150;
-        public static double[] Lamp(Plan p) => p.Small ? null : new[] { p.X * (p.A - .062), .232, ChestW(p) - .062 };      // the flame of the lamp on the chest
-        internal static double RugU(Plan p) => p.Small ? 0 : p.X * (p.A - .215);
-        internal static double RugW(Plan p) => p.Small ? p.B * .35 : p.B * .20;
+        public static double[] Lamp(Plan p) => p.Round ? new[] { BOARD[0] + .060, BOARD[1] + .082, BOARD[2] + .010 } : p.Small ? null : new[] { p.X * (p.A - .062), .232, ChestW(p) - .062 };      // the flame of the lamp on the chest
+        internal static double RugU(Plan p) => p.Round ? -.170 : p.Small ? 0 : p.X * (p.A - .215);
+        internal static double RugW(Plan p) => p.Round ? .245 : p.Small ? p.B * .35 : p.B * .20;
     }
 }

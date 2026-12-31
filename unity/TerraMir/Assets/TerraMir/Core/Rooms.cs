@@ -15,9 +15,9 @@ namespace TerraMir.Core
             public double Wide => U1 - U0; public double Deep => W1 - W0;
 
             // the room inside, in its own frame: the middle of its floor, half its width and depth, on which side the stove stands (1: right, -1: left), where the door is; Holes: the windows of each wall: from, to, low, high
-            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
+            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small, Round; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
             // how high a wall stays when it stands before the camera: under the sills of its windows
-            public double Low(int side) { double low = .135; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
+            public double Low(int side) { double low = .135; if (Round) return low; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
             public readonly List<double[]>[] Holes = { new List<double[]>(), new List<double[]>(), new List<double[]>(), new List<double[]>() };
         }
         // how high the walls are within, how thick, half the stove's width
@@ -37,7 +37,7 @@ namespace TerraMir.Core
                 if (Hits != null) { far.Sort(); Hits(side + ": " + string.Join(" ", far.ConvertAll(q => q.ToString("0.000")))); }
                 if (far.Count == 0) return .6; far.Sort(); double best = far[far.Count / 2]; int most = 0; foreach (double at in far) { int c = 0; foreach (double q in far) if (Math.Abs(q - at) < .012) c++; if (c > most) { most = c; best = at; } } return best;
             }
-            p.U1 = Wall(0); p.U0 = -Wall(1); p.W1 = Wall(2); p.W0 = -Wall(3); double deck = 0; for (double w = p.W1 + .06; w < p.W1 + .22; w += .04) { var q = h.At(0, w); deck = Math.Max(deck, h.Floor(q[0], q[1])); } p.Floor = Math.Max(.05, deck);
+            p.U1 = Wall(0); p.U0 = -Wall(1); p.W1 = Wall(2); p.W0 = -Wall(3); double deck = 0; for (double w = p.W1 + .06; w < p.W1 + .22; w += .04) { var q = h.At(0, w); deck = Math.Max(deck, h.Floor(q[0], q[1])); } p.Floor = Math.Max(.05, deck); if (HutWindows.Is(model)) return Hut(model, p.Floor);
             foreach (var g in h.Panes)
             {
                 double c = Math.Cos(p.Turn), s = Math.Sin(p.Turn), u = g[0] * c - g[2] * s, w = g[0] * s + g[2] * c, nu = g[3] * c - g[4] * s, nw = g[3] * s + g[4] * c; int side = Math.Abs(nu) > Math.Abs(nw) ? nu > 0 ? 0 : 1 : nw > 0 ? 2 : 3; p.Windows.Add(new[] { side, side < 2 ? w : u, g[1] - p.Floor, g[5], g[6] });
@@ -58,8 +58,9 @@ namespace TerraMir.Core
         // the measures of a house of the island as they were found, for the tests and for the viewer of models
         public static Plan Sample(string model)
         {
-            var p = new Plan { Model = model, Turn = Flues.Turn(model), Floor = .085, U0 = -.603, U1 = .564, W0 = -.574, W1 = .367 }; if (model.Contains("palm")) { p.U0 = -.472; p.U1 = .472; p.W0 = -.424; p.W1 = .204; p.Floor = .190; } else if (model.Contains("snow")) { p.U0 = -.536; p.U1 = .536; p.W0 = -.658; p.W1 = .398; p.Floor = .110; }
-            foreach (var w in model.Contains("palm") ? new double[0][] : new[] { new[] { 2, -.31, .39, .10, .12 }, new[] { 1, -.24, .35, .11, .12 }, new[] { 0, -.24, .35, .11, .12 }, new[] { 3, .23, .35, .11, .12 }, new[] { 3, -.28, .35, .11, .12 } }) p.Windows.Add(w); Lay(p); return p;
+            if (HutWindows.Is(model)) return Hut(model, .190);
+            var p = new Plan { Model = model, Turn = Flues.Turn(model), Floor = .085, U0 = -.603, U1 = .564, W0 = -.574, W1 = .367 }; if (model.Contains("snow")) { p.U0 = -.536; p.U1 = .536; p.W0 = -.658; p.W1 = .398; p.Floor = .110; }
+            foreach (var w in new[] { new[] { 2, -.31, .39, .10, .12 }, new[] { 1, -.24, .35, .11, .12 }, new[] { 0, -.24, .35, .11, .12 }, new[] { 3, .23, .35, .11, .12 }, new[] { 3, -.28, .35, .11, .12 } }) p.Windows.Add(w); Lay(p); return p;
         }
 
         // the room within the walls

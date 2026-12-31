@@ -13,6 +13,7 @@ namespace TerraMir.Core
         // the floor: boards along u, each with a joint somewhere
         public static void Roomfloor(Sculpt m, Rooms.Plan p)
         {
+            if (p.Round) { Hutfloor(m, p); return; }
             double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2);
             for (int k = 0; k < n; k++)
             {

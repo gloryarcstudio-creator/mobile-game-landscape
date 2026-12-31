@@ -33,7 +33,7 @@ namespace TerraMir
         {
             var home = View.AtHome; if (home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
             foreach (var o in home.List) { var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(o.U, o.Lift + (o.Child ? .16 : .26), o.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; who = o; } }
-            if (home.Cat != null) { var c = home.Cat; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(c.U, c.Lift + .05, c.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { home.Stroke(); SoundView.Now?.Voice("Purr"); return; } }
+            if (home.Cat != null) { var c = home.Cat; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(c.U, c.Lift + .05, c.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { home.Stroke(); if (c.Bird) SoundView.Now?.Sounds.Tap(); else SoundView.Now?.Voice("Purr"); return; } }
             if (who == null) { if (HouseUnder(screen) is Building other && other != lookedIn) { SoundView.Now?.Sounds.Tap(); LookIn(other); } return; } who.Greets = 2.4; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Greet(who.K, who.Child);
         }
 

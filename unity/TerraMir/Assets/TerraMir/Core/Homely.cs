@@ -14,11 +14,11 @@ namespace TerraMir.Core
         {
             if (home == null) return; double R() => dice.NextDouble();
             if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
-            bool tea = false, cooks = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Lift > .1 && o.Lift < .13 && o.Stance == Figure.Stance.Sit && o.W > 0; cooks |= o.Hands == Figure.Hands.Work; }
-            if (!home.P.Small && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
+            bool tea = false, cooks = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; cooks |= o.Hands == Figure.Hands.Work; }
+            if (!home.P.Small && !home.P.Round && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }
-            if (home.Cat != null && home.Cat.Awake > .6 && (purr -= dt) <= 0) { purr = 1.15; Purrs++; Say("Purr", 1, .30); }
+            if (home.Cat != null && home.Cat.Calls && (purr -= dt) <= 0) { purr = home.Cat.Bird ? 2.2 : 1.15; Purrs++; if (home.Cat.Bird) Say("Polly", home.Cat.Coat == 0 ? 1.12 : .92, .75); else Say("Purr", 1, .30); }
         }
     }
 }
