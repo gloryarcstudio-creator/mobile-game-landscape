@@ -19,6 +19,8 @@ namespace TerraMir.Core
 
         static readonly List1 IRON = new List1 { Glyph = "horseshoe", Asks = "Заказать", Title = "Что ковать", Names = new[] { "Разное", "Подковы", "Флюгеры", "Фонари" }, Now = new[] { "разное", "подковы", "флюгеры", "фонари" }, Says = new[] { "Кузнец снова куёт всё по очереди", "Заказ принят: дальше куют подковы на счастье", "Заказ принят: дальше куют флюгеры с петушком", "Заказ принят: дальше куют фонари" } };
 
+        public static List1 Iron => IRON;      // step U1227
+
         // null: nothing can be asked for in this room
         public static List1 Of(Rooms.Plan p) => p == null ? null : p.Carves ? CHAIRS : p.Weaves ? RUNNERS : p.Bakes ? BREAD : p.Plays ? STAGE : p.Class ? LESSON : p.Irons ? IRON : null;
         public static int Get(int taste, List1 of) { int n = taste & 7; return of == null || n >= of.Names.Length ? 0 : n; }

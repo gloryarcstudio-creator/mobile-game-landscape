@@ -245,7 +245,7 @@ namespace TerraMir
         public void Lanterns(List<Quayside.Light> into)                     // the pier's, and those of the buildings (step U798)
         {
             if (office != null && View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa)) { var at = Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f); foreach (var l in office) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); var n = at.MultiplyVector(LandView.ToWorld(l.Nx, 0, l.Nz)) / .74f; into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Nx = n.x, Nz = -n.z, Size = l.Size * .74 }); } }
-            into.AddRange(PierLights); foreach (var lit in bridgeLights.Values) into.AddRange(lit); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
+            into.AddRange(PierLights); foreach (var lit in bridgeLights.Values) into.AddRange(lit); Smithlights(into); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
             {
                 if (!b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
                 var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
@@ -406,7 +406,7 @@ namespace TerraMir
                 }
             }
 
-            Tidy(); if (open.Count > 0 || roomy) Cuts(dt);      // step U1187
+            Smithed(); Tidy(); if (open.Count > 0 || roomy) Cuts(dt);      // steps U1227 and U1187
 
             // placeBlades(): the sails of the working mill, 1.12 up and .62 to the front, turning (rotation.z = time × 1.1)
             if (mill != null && blades != null)
@@ -766,7 +766,7 @@ namespace TerraMir
         void OnDestroy()
         {
             if (dock != null) Destroy(dock);
-            pictures?.Destroy(); Strip();
+            pictures?.Destroy(); Strip(); Unsmith();
             foreach (var e in entire) if (e.Value != null && e.Value != e.Key) Destroy(e.Value);
             if (previewMat != null) Destroy(previewMat);
             if (previewPaint != null) Destroy(previewPaint);

@@ -31,7 +31,7 @@ namespace TerraMir
         public Vector2 Flat { get { float d = (level - PLANE) / Mathf.Tan(pitch); return new Vector2(tx - d * Mathf.Sin(yaw), tz - d * Mathf.Cos(yaw)); } }      // where the view meets the plane, as FlyTo with plain takes it
         public bool PanEnabled = true;   // off while a land tool uses the single finger
         public float Spin;               // -1, 0 or 1 while an arrow button is held (cam.yaw += spin*dt*1.6)
-        const float YAW = .19f, AFAR = 18; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
+        public const float YAW = .19f; const float AFAR = 18; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
         public void Stay() { flying = false; fling.Stop(); }

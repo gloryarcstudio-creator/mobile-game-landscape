@@ -96,6 +96,7 @@ static class Play
             if (Opt(a, "blow", "") is string blown && blown.Contains(",") && k % 24 == 0) { double blowX = Num(blown.Split(',')[0]), blowZ = Num(blown.Split(',')[1]); view.Bubbles.Blow(blowX, view.Land.StandY(blowX, blowZ) + .3, blowZ); }      // blow=X,Z: soap bubbles there
             if (Sit(view, rig, Opt(a, "sit", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
+            Smithing(view, Opt(a, "smith", ""));
             if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || k * dt >= Num(Opt(a, "from", "0")) && When(view, Opt(a, "when", ""), dt) && Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); if (told) Told(view, rig); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
@@ -360,6 +361,9 @@ static class Play
             var was = close.TryGetValue(m.name, out var w) ? w : (0, 0, 1); close[m.name] = (was.Item1 + 1, Math.Max(was.Item2, big), Math.Min(was.Item3, s.z / r.dist));
         }
     }
+    // smith=I,J,KIND: a thing from the smithy is brought to this house as soon as somebody is free (step U1227); with when=Smithcall.K,1,SECONDS mesh=own_if_shoe stare=…
+    static bool smithing;
+    static void Smithing(LandView v, string what) { if (what == "" || smithing) return; var q = what.Split(',').Select(int.Parse).ToArray(); var b = v.Sites.List.Find(h => h.I == q[0] && h.J == q[1]); b.Iron = 0; smithing = v.Scenes.OfType<Smithcall>().First().Start(b, q[2]); }
     // mesh=NAME,dist: the run ends with the camera on the first mesh of this name that is drawn (with `tour`: wherever that is)
     static float[] drawnAt; static float drawnFor = -1;
     // when=Class.Field,VALUE[,SECONDS]: with mesh=, so many seconds after a number of that scene (or the first of a row of them) has come to the value
@@ -550,6 +554,15 @@ static class Play
             }
             if (word.StartsWith("#case:")) { typeof(EarthTool).GetMethod("Showcase", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), new object[] { int.Parse(word.Substring(6)) }); for (float t = 0; t < 4; t += dt) Step(dt); return; }      // step U1191: up to a case of the museum
             if (word.StartsWith("#mates:")) { var mates = UnityEngine.Object.FindFirstObjectByType<LandView>().Stablemates; int horse = 0; foreach (var n in word.Substring(7).Split(',')) { for (int d = 0; d < int.Parse(n); d++) mates.Give(horse, d + 1, out _); horse++; } return; }      // step U1221: so many apples the horses have had
+            // step U1227: #iron:I,J,BITS = what the smith has put up on a house (I -1: on all of them); #smith:I,J,KIND[,STATE,SECONDS[,BITS]] = a thing is brought to a house (0 horseshoe, 1 weathercock, 2 lantern), up to that time of a stage (go take carry up fix down look off)
+            if (word.StartsWith("#iron:")) { var q = word.Substring(6).Split(',').Select(int.Parse).ToArray(); foreach (var h in UnityEngine.Object.FindFirstObjectByType<LandView>().Sites.List) if (h.T == "house" && (q[0] < 0 || h.I == q[0] && h.J == q[1])) h.Iron = q[2]; for (float t = 0; t < 1; t += dt) Step(dt); return; }
+            if (word.StartsWith("#smith:"))
+            {
+                var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var call = view.Scenes.OfType<Smithcall>().First(); var q = word.Substring(7).Split(','); var b = view.Sites.List.Find(h => h.I == int.Parse(q[0]) && h.J == int.Parse(q[1])); bool begun = false; if (b != null) b.Iron = q.Length > 5 ? int.Parse(q[5]) : 0; for (float t = 0; t < 12 && !begun; t += dt) { begun = call.Start(b, int.Parse(q[2])); if (!begun) Step(dt); }
+                Console.WriteLine($"the smith: {(begun ? "goes" : "does not go")} to {b?.I},{b?.J} with {call.Kind} {call.Why}"); if (!begun && b != null) for (int d = 0; d < 4; d++) { var c = Ironfits.Reach(call.Own(b), call.Fits(b)?[int.Parse(q[2])], d); Console.WriteLine($"  side {d}: {(c == null ? "none" : $"from {c.Way[0][0]:0.00},{c.Way[0][2]:0.00}")}"); }
+                string until = q.Length > 3 ? q[3] : "off"; float all = 0; for (; begun && all < 300 && call.St != "off" && !(call.St == until && call.U >= (q.Length > 4 ? Num(q[4]) : 0)); all += dt) { string was = call.St; Step(dt); if (call.St != was) Console.WriteLine($"smith {all:0.0} s: {was} -> {call.St}"); }
+                if (call.F != null) { call.Grasp(out var gr, out var gl); Folk.Drawn(call.F, out double x, out double y, out double z); Console.WriteLine($"smith {call.St} {call.U:0.00} along {call.Along:0.00} at {x:0.00},{y:0.00},{z:0.00} right {gr?.X:0.00},{gr?.Y:0.00},{gr?.Z:0.00} left {gl?.X:0.00},{gl?.Y:0.00},{gl?.Z:0.00} «{call.Says(call.F)}»"); } return;
+            }
             if (word.StartsWith("#wait:")) { for (float t = 0, till = float.Parse(word.Substring(6), CultureInfo.InvariantCulture); t < till; t += dt) Step(dt); return; }      // so many seconds go by
             if (word.StartsWith("#scope:"))      // step U1218: the telescope turned to the K-th thing (Core/Eyepiece); #scope:-1: all of them found
             {
