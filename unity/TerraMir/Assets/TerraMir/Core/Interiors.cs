@@ -14,7 +14,7 @@ namespace TerraMir.Core
         // the floor: boards along u, each with a joint somewhere
         public static void Roomfloor(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; }
+            if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; } if (p.Bakes) { Breadfloor(m, p); return; }
             double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2); if (p.Tap) Porchfloor(m, p);
             for (int k = 0; k < n; k++)
             {
@@ -71,7 +71,7 @@ namespace TerraMir.Core
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else if (p.Bakes) Breadhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod

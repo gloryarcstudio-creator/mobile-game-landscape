@@ -1,5 +1,6 @@
 // Step U1188 (Core/HouseLife): what is heard in a house one looks into: the fire in the stove, the samovar, a spoon against a cup, the ladle in the pot, and the cat that purrs. Tones and rustles as in Core/Bustle.
 using System;
+using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
@@ -26,11 +27,20 @@ namespace TerraMir.Core
             if (home.Works.Winds) { if ((pawl -= dt) <= 0) { pawl = .12; Clicks++; this.Beep(1900 + dice.NextDouble() * 300, .014, .0050, "square", 900); if (Clicks % 5 == 0) this.Hiss(420, 360, .16, .0060, 2.5); } } else pawl = 0;
         }
 
+        // step U1196: the bakery: dough that is thrown on the table, the peel on the stones, a loaf that is laid on a board
+        int beats; double slid; HouseLife.Batch step; readonly Dictionary<HouseLife.Bread, HouseLife.Lies> lay = new Dictionary<HouseLife.Bread, HouseLife.Lies>(); public int Thumps { get; private set; } public int Slides { get; private set; } public int Knocks { get; private set; }
+        void Ovens(HouseLife home)
+        {
+            var c = home.Bakes; double R() => dice.NextDouble(); int beat = (int)(c.Kneaded * 5.2 / (2 * Math.PI)); if (beat != beats) { beats = beat; Thumps++; this.Beep(118 + R() * 16, .07, .013, "sine", 82); this.Hiss(420 + R() * 120, 300, .10, .0075, 1.2); }
+            if (c.Slide > .02 && slid <= .02 || c.Slide < .98 && slid >= .98) { Slides++; this.Hiss(1250, 760, .42, .0070, 1.6); } slid = c.Slide;
+            foreach (var b in c.Loaves) { if (!lay.TryGetValue(b, out var was)) { lay[b] = b.At; continue; } if (was == b.At) continue; lay[b] = b.At; Knocks++; this.Beep(b.At == HouseLife.Lies.Oven ? 150 : 205 + R() * 30, .05, .0075, "triangle", 130); } if (lay.Count > c.Loaves.Count + 24) lay.Clear();
+        }
+
         public void Update(double dt, HouseLife home)
         {
             if (home == null) return; double R() => dice.NextDouble();
-            if (home.P.Tower) Beacon(dt, home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
-            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
+            if (home.P.Tower) Beacon(dt, home); if (home.P.Bakes) Ovens(home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if ((crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
+            bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && !home.P.Bakes && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
             if (!home.P.Small && (home.P.Lived || home.P.Tower) && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }

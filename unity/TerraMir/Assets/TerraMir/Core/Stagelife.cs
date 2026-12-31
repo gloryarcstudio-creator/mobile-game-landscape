@@ -82,7 +82,7 @@ namespace TerraMir.Core
         public double Bellows(double t) => Show != null && Show.Is == Scene.Playing ? 1.02 + .36 * Math.Sin(t * 2.4) + .08 * Math.Sin(t * 5.3) : .66;
         public bool Grasp(One o, double t, out Grips.At right, out Grips.At left)
         {
-            right = left = default; if (Works != null) return Turns(o, out right, out left); if (Show == null || !o.Settled) return false; if (o.At.Place == "band") { double wide = Bellows(t); right = Strangers.Squeezes(wide, -1); left = Strangers.Squeezes(wide, 1); return true; }
+            right = left = default; if (Works != null) return Turns(o, out right, out left); if (Bakes != null) return Handles(o, t, out right, out left); if (Show == null || !o.Settled) return false; if (o.At.Place == "band") { double wide = Bellows(t); right = Strangers.Squeezes(wide, -1); left = Strangers.Squeezes(wide, 1); return true; }
             if (Clapping(o)) { bool time = Show.Is == Scene.Playing && Show.Cheer <= 0; double beat = time ? Songbook.CONCERT[Rooms.FENCE].Tempo / 60 : 3.1 + (o.K * 7 % 10) * .11, open = time ? Math.Abs(Math.Sin(Math.PI * beat * Show.T)) : .5 + .5 * Math.Sin(2 * Math.PI * beat * t + o.K * 2.1), x = .010 + .052 * open; right = new Grips.At(-x, .232 + .010 * open, .132 - .020 * open); left = new Grips.At(x, .232 + .010 * open, .132 - .020 * open); return true; }
             if (Dances(o)) { double k = Soft(Show.T / 1.2) * Soft((Show.Lasts - Show.T) / 1.4), swing = Math.Sin(t * 6.6 + (o == Show.A ? 0 : 1.6)); right = new Grips.At(-.110 - .020 * k + .018 * swing * k, .165 + .265 * k, .030 + .020 * swing * k); left = new Grips.At(.108, .165, .012); return true; }
             return false;
