@@ -12,7 +12,7 @@ namespace TerraMir.Core
         // the same room with what has come to it
         public static Plan Furnished(Plan p, Construction town, Building b)
         {
-            if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } var q = p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts); q.Taste = b.Taste; return q;
+            if (p != null && p.Round) { var hut = p.With(p.Furn, p.Cloth, p.Gifts); hut.Taste = b.Taste; return hut; } if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } var q = p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts); q.Taste = b.Taste; return q;
         }
         // step U1210: what the neighbours gave at the housewarming and is seen in this room, in words; "": nothing
         static readonly string[] GIVEN = { "хлеб-соль", "цветы", "котёнка", "лоскутное одеяло" };

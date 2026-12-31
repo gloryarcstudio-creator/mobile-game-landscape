@@ -67,18 +67,18 @@ namespace TerraMir
             o.Floor = made[0].Build(); o.In = made[1].Build(); if (o.P.Tower) { o.Side[0] = made[2].Build(); o.Props = new Mesh[made.Count - 3]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[3 + k].Build(); } else o.Post = made[2].Build(); for (int k = 0; k < (o.P.Tower ? 0 : o.P.Round ? 1 : 4); k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } if (o.P.Rule) { o.Swing = made[11].Build(); o.Hand = made[12].Build(); } else if (o.P.Tower) { } else if (o.P.Plays || o.P.Bakes || o.P.Weaves || o.P.Carves || o.P.Horses) { o.Props = new Mesh[made.Count - 11]; for (int k = 0; k < o.Props.Length; k++) o.Props[k] = made[11 + k].Build(); } else { if (made.Count > 11) o.Quilt = made[11].Build(); if (made.Count > 12) o.Blanket = made[12].Build(); } if (catMesh == null && catDrafts != null) { catMesh = new Mesh[CATS.Length]; for (int k = 0; k < CATS.Length; k++) catMesh[k] = catDrafts[k].Build(); } if (pollyMesh == null && pollyDrafts != null) { pollyMesh = new Mesh[POLLY.Length]; for (int k = 0; k < POLLY.Length; k++) pollyMesh[k] = pollyDrafts[k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
         }
         // step U1222: the same room as the player likes it now (Core/Homestyle): its walls and things are shaped anew beside the game, and then they change places with the old ones
-        public void Redress(Building b) { var o = InsideOf(b); if (o == null || !o.P.Lived || o.Floor == null) return; o.Wants = b.Taste; Redressed(o); }
+        public void Redress(Building b) { var o = InsideOf(b); if (o == null || !Homestyle.Goes(o.P) || o.Floor == null) return; o.Wants = b.Taste; Redressed(o); }
         void Redressed(Inside o)
         {
             if (o.Anew != null)
             {
                 if (Forge.Beside && !o.Anew.Done) return; bool well = Hands.Need(o.Anew) && o.Next != null; o.Anew = null; var next = o.Next; o.Next = null; if (!well) return; int q = 0; Mesh Swap(Mesh old) { if (old != null) Destroy(old, LAST); return next[q++].Build(); }
-                o.In = Swap(o.In); for (int k = 0; k < 4; k++) o.Side[k] = Swap(o.Side[k]); if (o.Quilt != null) o.Quilt = Swap(o.Quilt); if (o.Blanket != null) o.Blanket = Swap(o.Blanket);
+                o.In = Swap(o.In); for (int k = 0; k < (o.P.Round ? 1 : 4); k++) o.Side[k] = Swap(o.Side[k]); if (o.Quilt != null) o.Quilt = Swap(o.Quilt); if (o.Blanket != null) o.Blanket = Swap(o.Blanket);
             }
             if (o.Wants < 0) return; o.P.Taste = o.Wants; o.Wants = -1; var p = o.P.With(o.P.Furn, o.P.Cloth, o.P.Gifts); bool dim = gamma, quilt = o.Quilt != null, blanket = o.Blanket != null; o.Anew = Hands.Begin("a room anew", () =>
             {
                 Sheet Make(string name, System.Action<Sculpt> draw) { var s = Shaping(); draw(Into(s)); var sheet = new Sheet { name = name }; Leaf(sheet, Shaped(s)); return sheet; }
-                var made = new List<Sheet> { Make("Room things", m => Herds.Roomthings(m, p)) }; for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); } if (quilt) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (blanket) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false)));
+                var made = new List<Sheet> { Make("Room things", m => Herds.Roomthings(m, p)) }; if (p.Round) made.Add(Make("Room wall", m => Herds.Hutwalls(m, p))); else for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); } if (quilt) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (blanket) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false)));
                 Kindle(made[0], dim, new List<Quayside.Light>()); Kindle(made[0], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); o.Next = made;
             });
         }

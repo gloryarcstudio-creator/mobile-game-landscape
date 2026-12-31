@@ -9,6 +9,9 @@ namespace TerraMir.Core
     {
         public enum Part { Walls, Panels, Curtains, Pattern, Chairs, Runner }
         public const int PARTS = 6; public static readonly string[] NAMES = { "Стены", "Панели", "Шторы", "Узор", "Стулья", "Половик" }, PATTERNS = { "Кайма", "Горох", "Цветы", "Полосы" };
+        static readonly string[] HUTNAMES = { "Стены", "Гамак", "Подушки", "Узор", "", "Циновка" }, HUTPATTERNS = { "Ромбы", "Волны", "Цветы", "Рыбки" };      // step U1223: what they are in a round hut (Core/Hutstyle)
+        public static string[] Names(Rooms.Plan p) => p.Round ? HUTNAMES : NAMES; public static string[] Patterns(Rooms.Plan p) => p.Round ? HUTPATTERNS : PATTERNS;
+        public static bool Goes(Rooms.Plan p) => p != null && (p.Lived || p.Round);      // rooms somebody lives in
         static readonly int[] WALLS = { 0xf4e6cc, 0xcfe6d2, 0xc8dfef, 0xf7cdb2, 0xdccbea, 0xf6e09a }, PANELS = { 0x35909a, 0x5a9a50, 0x4f74b5, 0xc8664a, 0x8c5c94, 0xefe4cf }, CURTAINS = { 0xd2604c, 0xe2a634, 0x4a9fbb, 0x79ad52, 0xa47fc6, 0xf5edda };
         static readonly int[] RUGS = Array.ConvertAll(Herds.RUGS, r => r[0]);      // the ground of each runner
 
@@ -20,11 +23,11 @@ namespace TerraMir.Core
         // what a room has of these: a house of logs has no boards and no plaster, chairs and runners come with time
         public static bool Has(Rooms.Plan p, Part part)
         {
-            if (p == null || !p.Lived) return false; switch (part) { case Part.Panels: case Part.Pattern: return !p.Logs; case Part.Chairs: return p.Furn > 0 && !p.Small; case Part.Runner: return p.Cloth > 0; default: return true; }
+            if (!Goes(p)) return false; if (p.Round) return part != Part.Chairs; switch (part) { case Part.Panels: case Part.Pattern: return !p.Logs; case Part.Chairs: return p.Furn > 0 && !p.Small; case Part.Runner: return p.Cloth > 0; default: return true; }
         }
         // the colour a part has in this room now, 0xRRGGBB, and the one it has by itself
         public static int Now(Rooms.Plan p, Part part) { int n = Get(p.Taste, part); return n > 0 ? Colours(part)[n - 1] : Own(p, part); }
-        public static int Own(Rooms.Plan p, Part part) => part == Part.Walls ? Evening.Hex(p.Logs ? Herds.Logtone() : p.Lime) : part == Part.Panels ? Evening.Hex(Herds.Ownpanel(p)) : part == Part.Curtains ? Evening.Hex(Herds.Owncurtain(p)) : part == Part.Chairs ? Herds.STAINS[p.Seed % Herds.STAINS.Length] : part == Part.Runner ? RUGS[p.Seed % RUGS.Length] : 0;
+        public static int Own(Rooms.Plan p, Part part) => p.Round ? Evening.Hex(part == Part.Walls ? Herds.Owncane() : part == Part.Panels ? Herds.Ownsling() : part == Part.Curtains ? Herds.Owncushion() : Herds.Ownmat()) : part == Part.Walls ? Evening.Hex(p.Logs ? Herds.Logtone() : p.Lime) : part == Part.Panels ? Evening.Hex(Herds.Ownpanel(p)) : part == Part.Curtains ? Evening.Hex(Herds.Owncurtain(p)) : part == Part.Chairs ? Herds.STAINS[p.Seed % Herds.STAINS.Length] : part == Part.Runner ? RUGS[p.Seed % RUGS.Length] : 0;
         // the row of colours for a part: its own first, then the others that are not the same
         public static int[] Row(Rooms.Plan p, Part part) { var row = new List<int> { Own(p, part) }; foreach (int c in Colours(part)) if (!Alike(c, row[0]) || c == Now(p, part)) if (!row.Contains(c)) row.Add(c); return row.ToArray(); }
         // two colours nobody tells apart on a small disc
@@ -34,7 +37,9 @@ namespace TerraMir.Core
         // by chance: walls, boards and curtains that are not of one colour family
         public static int Chance(Rooms.Plan p, Random luck)
         {
-            int taste = 0; for (int k = 0; k < PARTS; k++) if (Has(p, (Part)k)) taste = With(taste, (Part)k, luck.Next(Choices((Part)k) + 1)); int panel = Get(taste, Part.Panels), cloth = Get(taste, Part.Curtains); if (panel > 0 && KIN[panel - 1] == cloth) taste = With(taste, Part.Curtains, cloth % CURTAINS.Length + 1); return taste;
+            int taste = 0; var bare = p.With(p.Furn, p.Cloth, p.Gifts); bare.Taste = 0;      // (one of the colours that are offered: two greens nobody tells apart would stand side by side)
+            for (int k = 0; k < PARTS; k++) { var part = (Part)k; if (!Has(p, part)) continue; if (part == Part.Pattern) { taste = With(taste, part, luck.Next(Choices(part) + 1)); continue; } var row = Row(bare, part); taste = With(taste, part, Pick(bare, part, row[luck.Next(row.Length)])); }
+            int panel = Get(taste, Part.Panels), cloth = Get(taste, Part.Curtains); if (panel > 0 && KIN[panel - 1] == cloth) { int other = cloth % CURTAINS.Length + 1; taste = With(taste, Part.Curtains, Alike(CURTAINS[other - 1], Own(bare, Part.Curtains)) ? 0 : other); } return taste;
         }
         static readonly int[] KIN = { 3, 4, 3, 1, 5, 6 };      // for each colour of the boards the curtains that would be lost before them
     }
@@ -42,7 +47,7 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         internal static double[] Logtone() => Lit(HONEYWOOD, .80); internal static double[] Ownpanel(Rooms.Plan p) => Roompaint(p.Seed); internal static double[] Owncurtain(Rooms.Plan p) => p.Seed % 2 == 0 ? ROOMROSE : C(.780, .480, .110);
-        static double[] Liked(Rooms.Plan p, Homestyle.Part part, double[] own) { int n = p.Lived ? Homestyle.Get(p.Taste, part) : 0; return n > 0 ? Evening.Lin(Homestyle.Colours(part)[n - 1]) : own; }
+        static double[] Liked(Rooms.Plan p, Homestyle.Part part, double[] own) { int n = Homestyle.Goes(p) ? Homestyle.Get(p.Taste, part) : 0; return n > 0 ? Evening.Lin(Homestyle.Colours(part)[n - 1]) : own; }
         static int Likedrug(Rooms.Plan p, int more) { int n = p.Lived ? Homestyle.Get(p.Taste, Homestyle.Part.Runner) : 0; return ((n > 0 ? n - 1 : p.Seed) + more) % RUGS.Length; }
 
         // the pattern over the plaster, between the rail and the band: spots, small flowers or stripes, a little darker than the wall or in the colour of the boards; flat pieces of their own, as the band is
