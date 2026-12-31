@@ -22,16 +22,18 @@ namespace TerraMir
         public static AlbumView Now { get; private set; }
         public static bool Hold; public static int Mask;   // the rehearsal: no photographs just now; what the lens sees where the game's own camera sees nothing
         public int Taking { get; private set; } = -1;  // the entry being photographed
+        public string Taken => taken;                  // its key, or the file of an event of the history
         public Camera Lens { get; private set; }
         public int Count => have.Count;
 
         public LandView View; Stroll eyes; bool near; float dist; Vector3 at, was; float sight;
-        Notebook book; RenderTexture film; Texture2D paper; int asked, loaded = -1; float rest; int[] failed; string folder; Task<bool> work; int kept = -1;
-        readonly HashSet<string> have = new HashSet<string>(), fresh = new HashSet<string>(); readonly Dictionary<int, Texture2D> held = new Dictionary<int, Texture2D>(); readonly List<int> order = new List<int>();
+        Notebook book; RenderTexture film; Texture2D paper; int asked, loaded = -1; float rest; int[] failed; string folder; Task<bool> work; int kept = -1; string keptAs, taken;      // taken: what is being photographed, a sight of the notebook by its key or an event of the history (step U1211, Core/Townalbum: TOWN is its number)
+        public const int TOWN = 1 << 20; readonly Dictionary<string, int> dull = new Dictionary<string, int>();
+        readonly HashSet<string> have = new HashSet<string>(), fresh = new HashSet<string>(); readonly Dictionary<string, Texture2D> held = new Dictionary<string, Texture2D>(); readonly List<string> order = new List<string>();
 
         public void Open(Notebook b)
         {
-            Now = this; book = b; have.Clear(); fresh.Clear(); Forget(); failed = new int[b.List.Length]; folder = SaveStore.AlbumPath; Taking = kept = -1; work = null; rest = Time.unscaledTime + START; if (Lens != null) Lens.enabled = false;
+            Now = this; book = b; have.Clear(); fresh.Clear(); Forget(); failed = new int[b.List.Length]; folder = SaveStore.AlbumPath; Taking = kept = -1; dull.Clear(); work = null; rest = Time.unscaledTime + START; if (Lens != null) Lens.enabled = false;
             try { Directory.CreateDirectory(folder); foreach (var f in Directory.GetFiles(folder, "*.jpg")) { string n = Path.GetFileNameWithoutExtension(f); if (n.EndsWith(MARK, StringComparison.Ordinal)) fresh.Add(n = n.Substring(0, n.Length - MARK.Length)); have.Add(n); } }
             catch (Exception e) { Debug.LogWarning("TerraMir: the album: " + e.Message); return; }   // no album then: Bare stays null
             var bare = new bool[b.List.Length]; for (int k = 0; k < bare.Length; k++) bare[k] = b.When[k] < 0 || !fresh.Contains(b.List[k].k); b.Bare = bare;
@@ -41,20 +43,32 @@ namespace TerraMir
         public bool Close => near;                     // from close by, not as the player sees it
         public bool Begun => Taking >= 0 && Time.frameCount == asked;           // it opens on the next one
         public bool Has(int k) => book != null && book.When[k] >= 0 && have.Contains(book.List[k].k);
+        public bool Has(string town) => have.Contains(Townalbum.File(town));
+        public bool Gives(string town) => dull.TryGetValue(town, out int n) && n >= TRIES;      // it did not come out several times
         string FileOf(string key, bool now) => Path.Combine(folder, key + (now ? MARK : "") + ".jpg");
 
         public void Take(int k, double x, double y, double z, double size, double turn = double.NaN)
         {
-            var main = Camera.main; if (Hold || Taking >= 0 || work != null || Time.unscaledTime < rest + (have.Contains(book.List[k].k) ? AGAIN - GAP : 0) || main == null || main.cullingMask == 0 && Mask == 0) return;
-            if (Lens == null)
+            if (Busy(have.Contains(book.List[k].k) ? AGAIN - GAP : 0)) return; double tx = x, ty = y, tz = z; var p = From(k, ref tx, ref ty, ref tz, size, turn); low = size > 0 && size < Company.LOW ? Mathf.Max(.04f, (float)size * .5f) : 0;
+            Set(p, tx, ty, tz); was = LandView.ToWorld(x, y, z); Taking = k; taken = book.List[k].k; book.Follow(k, x, y, z);       // it opens on the next frame: until then only what the main camera sees was drawn (step U769)
+        }
+        // step U1211: an event of the settlement's history; false: not just now
+        public bool Take(Townalbum.Shot s)
+        {
+            if (View == null || Busy(0)) return false; low = 0; Set(Townalbum.From(s, View.Open, View.Floor), s.X, s.Y, s.Z); was = at; Taking = TOWN; taken = Townalbum.File(s.Key); town = s.Key; return true;
+        }
+        string town;
+
+        bool Busy(float more) { var main = Camera.main; return Hold || Taking >= 0 || work != null || Time.unscaledTime < rest + more || main == null || main.cullingMask == 0 && Mask == 0; }
+        void Set(Album.Pose p, double tx, double ty, double tz)
+        {
+            var main = Camera.main; if (Lens == null)
             {
                 Lens = new GameObject("Album camera").AddComponent<Camera>(); Lens.enabled = false; Lens.gameObject.AddComponent<AlbumSight>().Album = this;
                 film = new RenderTexture(SIZE, SIZE, 24) { antiAliasing = 4 };
             }
-            double tx = x, ty = y, tz = z; var p = From(k, ref tx, ref ty, ref tz, size, turn);
             Lens.CopyFrom(main); Lens.targetTexture = film; Lens.aspect = 1; Lens.depthTextureMode = main.depthTextureMode; Lens.depth = main.depth - 1; Lens.fieldOfView = (float)p.Angle; Lens.nearClipPlane = p.Near ? .12f : .3f; Lens.farClipPlane = (float)p.Far; if (Mask != 0) Lens.cullingMask = Mask;
-            at = LandView.ToWorld(tx, ty, tz); was = LandView.ToWorld(x, y, z); Lens.transform.position = LandView.ToWorld(p.X, p.Y, p.Z); Lens.transform.LookAt(at); near = p.Near; dist = (at - Lens.transform.position).magnitude; sight = (float)p.Wide * .24f; low = size > 0 && size < Company.LOW ? Mathf.Max(.04f, (float)size * .5f) : 0;
-            Taking = k; asked = Time.frameCount; book.Follow(k, x, y, z);       // it opens on the next frame: until then only what the main camera sees was drawn (step U769)
+            at = LandView.ToWorld(tx, ty, tz); Lens.transform.position = LandView.ToWorld(p.X, p.Y, p.Z); Lens.transform.LookAt(at); near = p.Near; dist = (at - Lens.transform.position).magnitude; sight = (float)p.Wide * .24f; asked = Time.frameCount;
         }
 
         // from close by where there is room, else as the player sees it. Of a resident at work both they and their work are in the middle
@@ -69,7 +83,7 @@ namespace TerraMir
         }
 
         // the frame in which the lens opens, after everything has been drawn: where the thing is by now
-        public void Aim() { if (!Opens) return; var now = LandView.ToWorld(book.NowX, book.NowY, book.NowZ); if (now == was) return; at += now - was; was = now; Lens.transform.LookAt(at); }
+        public void Aim() { if (!Opens || Taking == TOWN) return; var now = LandView.ToWorld(book.NowX, book.NowY, book.NowZ); if (now == was) return; at += now - was; was = now; Lens.transform.LookAt(at); }
 
         // step U1173: leaves before the thing are sifted out as on a walk (Shaders/Beside), for this camera only
         static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"), LeafLow = Shader.PropertyToID("_LeafLow"); float lensWas, low, lowWas; Vector4 sightWas;
@@ -83,22 +97,23 @@ namespace TerraMir
         {
             if (work != null && work.IsCompleted)
             {
-                int n = kept; kept = -1; bool ok = !work.IsFaulted && work.Result; if (work.IsFaulted) Debug.LogWarning("TerraMir: the album: " + work.Exception?.GetBaseException().Message); work = null; if (n >= 0 && n < book.List.Length) { if (ok) { have.Add(book.List[n].k); fresh.Add(book.List[n].k); Drop(n); } book.Bare[n] = false; }
+                int n = kept; kept = -1; string name = keptAs; bool ok = !work.IsFaulted && work.Result; if (work.IsFaulted) Debug.LogWarning("TerraMir: the album: " + work.Exception?.GetBaseException().Message); work = null; if (n >= 0 && ok) { have.Add(name); fresh.Add(name); Drop(name); } if (n >= 0 && n < book.List.Length) book.Bare[n] = false;
             }
             if (Taking < 0) { if (film != null && film.IsCreated() && Time.unscaledTime > rest + IDLE) film.Release(); return; }
             int age = Time.frameCount - asked; if (age <= 2) Lens.enabled = age == 1;
             if (age <= WAIT) return;
-            int k = Taking; Taking = -1; rest = Time.unscaledTime + GAP; string key = book.List[k].k;
+            int k = Taking; Taking = -1; rest = Time.unscaledTime + GAP; string key = taken;
             try
             {
                 if (paper == null) paper = new Texture2D(SIZE, SIZE, TextureFormat.RGB24, false);
                 var active = RenderTexture.active; RenderTexture.active = film; paper.ReadPixels(new Rect(0, 0, SIZE, SIZE), 0, 0, false); RenderTexture.active = active; var raw = paper.GetRawTextureData();
-                if (Flat(raw)) { if (++failed[k] >= TRIES) book.Bare[k] = false; return; }
-                string to = FileOf(key, true), old = FileOf(key, false); var form = paper.graphicsFormat; kept = k; bool Write() { File.WriteAllBytes(to, ImageConversion.EncodeArrayToJPG(raw, form, SIZE, SIZE, 0, FINE)); if (File.Exists(old)) File.Delete(old); return true; }
+                if (Flat(raw)) { if (k == TOWN) Dull(TRIES); else if (++failed[k] >= TRIES) book.Bare[k] = false; return; }
+                string to = FileOf(key, true), old = FileOf(key, false); var form = paper.graphicsFormat; kept = k; keptAs = key; bool Write() { File.WriteAllBytes(to, ImageConversion.EncodeArrayToJPG(raw, form, SIZE, SIZE, 0, FINE)); if (File.Exists(old)) File.Delete(old); return true; }
                 if (Distant.Beside) work = Task.Run(Write); else work = Task.FromResult(Write());
             }
-            catch (Exception e) { Debug.LogWarning("TerraMir: the album: " + e.Message); work = null; kept = -1; book.Bare[k] = false; }
+            catch (Exception e) { Debug.LogWarning("TerraMir: the album: " + e.Message); work = null; kept = -1; if (k == TOWN) Dull(TRIES); else book.Bare[k] = false; }
         }
+        void Dull(int most) { dull.TryGetValue(town, out int n); dull[town] = Math.Min(most, n + 1); }
 
         // a picture of one colour: nothing was drawn, or it is too dark to see anything
         static bool Flat(byte[] c)
@@ -108,18 +123,20 @@ namespace TerraMir
         }
 
         // the photograph for the sheet, or null; one file a frame is read
-        public Texture Photo(int k)
+        public Texture Photo(int k) => Has(k) ? Print(book.List[k].k, k) : null;
+        public Texture Photo(string town) => Has(town) ? Print(Townalbum.File(town), -1) : null;
+        Texture Print(string key, int k)
         {
-            if (held.TryGetValue(k, out var t)) return t;
-            if (!Has(k) || loaded == Time.frameCount) return null; string key = book.List[k].k; bool now = fresh.Contains(key);
+            if (held.TryGetValue(key, out var t)) return t;
+            if (loaded == Time.frameCount) return null; bool now = fresh.Contains(key);
             loaded = Time.frameCount; t = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
             try { if (!t.LoadImage(File.ReadAllBytes(FileOf(key, now)), true)) throw new IOException("not a picture"); }
-            catch (Exception e) { Debug.LogWarning("TerraMir: the album: " + e.Message); Destroy(t); have.Remove(key); fresh.Remove(key); book.Bare[k] = true; return null; }
+            catch (Exception e) { Debug.LogWarning("TerraMir: the album: " + e.Message); Destroy(t); have.Remove(key); fresh.Remove(key); if (k >= 0) book.Bare[k] = true; return null; }
             if (order.Count >= KEEP) Drop(order[0]);
-            held[k] = t; order.Add(k); return t;
+            held[key] = t; order.Add(key); return t;
         }
 
-        void Drop(int k) { if (held.TryGetValue(k, out var t)) { Destroy(t); held.Remove(k); order.Remove(k); } }
+        void Drop(string key) { if (held.TryGetValue(key, out var t)) { Destroy(t); held.Remove(key); order.Remove(key); } }
         public void Forget() { foreach (var t in held.Values) Destroy(t); held.Clear(); order.Clear(); }   // the sheet is closed
 
         void OnDestroy() { Forget(); if (film != null) film.Release(); if (Lens != null) Destroy(Lens.gameObject); if (Now == this) Now = null; }

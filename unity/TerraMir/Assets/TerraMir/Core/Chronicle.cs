@@ -83,7 +83,7 @@ namespace TerraMir.Core
             if (Now < 5 && folk.ChronKeys.Count == 0)              // a new game: what stands there at its start is no event
             {
                 foreach (var s in Steps()) folk.ChronKeys.Add(s.Key);
-                Add(sites.List.Exists(b => b.T == "house" && b.Done) ? BEGAN + n + " " + Plur(n, "житель", "жителя", "жителей") : FIRST);
+                if (History && !sites.List.Exists(b => b.T == "house" && b.Done)) Put(Now, FIRST, Townalbum.LANDING); else Add(sites.List.Exists(b => b.T == "house" && b.Done) ? BEGAN + n + " " + Plur(n, "житель", "жителя", "жителей") : FIRST);
                 return;
             }
             foreach (var k in new List<string>(folk.ChronKeys)) if (text.TryGetValue(k, out var t)) Put(BEFORE, t, k);
