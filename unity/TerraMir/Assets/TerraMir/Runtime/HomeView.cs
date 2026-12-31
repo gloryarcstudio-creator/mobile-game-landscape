@@ -101,7 +101,7 @@ namespace TerraMir
         void Indoors(float dt)
         {
             if (sites == null) sites = View.GetComponent<SiteView>(); if (sites == null) return; var b = sites.Opened;
-            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(sites.RoomOf(b), 1187 + b.I * 31 + b.J) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
+            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(Rooms.Furnished(sites.RoomOf(b), View.Sites, b), 1187 + b.I * 31 + b.J, EveningView.Eve > .5) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
             if (View.School != null) View.School.Held = b != null && b.T == "school";      // the lesson lasts while one looks in
             if (homeOf == null) return; if (!sites.Within(homeOf, out var room, out _)) { homeOf = null; home = View.AtHome = null; return; }
             if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Update(dt, who => Dwells(who, homeOf)); }

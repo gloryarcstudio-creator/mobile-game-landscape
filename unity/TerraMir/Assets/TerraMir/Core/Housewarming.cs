@@ -114,6 +114,8 @@ namespace TerraMir.Core
             if (Wet < .15 && Start(b)) { due.RemoveAt(0); return; } if (clock > from + WAITS) { due.RemoveAt(0); folk.HwStart(b, true); return; } due[0] = (b, from);
         }
         void Leave(Actor a) { Actors.Remove(a); Presents.RemoveAll(p => p.By == a && p.At == "hand"); a.F.Hw = false; Free(a.F, .2, .8); }
+        // step U1210: somebody looks into the house: the presents are inside by now
+        public void Inside(Building b) { if (St == "after" && House == b && U < LINGER) U = LINGER; }
         void Over() { foreach (var a in Actors) { a.F.Hw = false; Free(a.F, .2, 1.4); } Actors.Clear(); Host = null; F = null; }
         // they go; if the ribbon is cut, what stands there stays
         void End() { Over(); if (cut) Next("after", LINGER); else { St = "off"; House = null; Presents.Clear(); C = left = -1; } }
@@ -128,7 +130,7 @@ namespace TerraMir.Core
                 else if (a.Host) Turned(a, 0, dt); else Look(a, MIDDLE, STEP, dt); Stand(a);
             }
             if (!all && W > PATIENCE) { if (Host.St != "here") { End(); return; } foreach (var a in Actors.FindAll(q => q.St == "way")) Leave(a); if (Actors.Count < 2) { End(); return; } all = Actors.TrueForAll(q => q.St == "here"); } if (!all) return;
-            Next("cut", CUTTING); Count++; int who = folk.People.IndexOf(Host.F); Message = Home?.Invoke(Host.F) == House ? "Новоселье! " + Folk.Name(who) + " разрезает ленту у своего нового дома" : "Новоселье! Соседи собрались у нового дома"; Whose = Home?.Invoke(Host.F) == House ? Folk.Name(who) + " зовёт соседей в новый дом" : "Соседи радуются новому дому"; Say(Message);
+            Next("cut", CUTTING); Count++; folk.ChronOnce("hw1"); int who = folk.People.IndexOf(Host.F); Message = Home?.Invoke(Host.F) == House ? "Новоселье! " + Folk.Name(who) + " разрезает ленту у своего нового дома" : "Новоселье! Соседи собрались у нового дома"; Whose = Home?.Invoke(Host.F) == House ? Folk.Name(who) + " зовёт соседей в новый дом" : "Соседи радуются новому дому"; Say(Message);
         }
         // the ribbon: scissors, a snip, paper flies, everybody cheers
         void Opens(double dt)
@@ -189,7 +191,7 @@ namespace TerraMir.Core
         {
             p.T += dt; if (p.At == "hand") { Before(p.By, p.Kind, q0); p.X = q0[0]; p.Y = q0[1]; p.Z = q0[2]; p.Yaw = q0[3]; return; } if (p.At == "host") { Before(Host, 0, q0); p.X = q0[0]; p.Y = q0[1]; p.Z = q0[2]; p.Yaw = q0[3]; return; } if (p.At != "move") return;
             bool hands = p.Kind == 0 && St == "gifts"; double x, y, z, yaw; if (hands) { Before(Host, 0, q0); x = q0[0]; y = q0[1]; z = q0[2]; yaw = q0[3]; } else { var d = DOWN[p.Kind]; Out(d[0], d[2], out x, out z); y = y0 + d[1]; yaw = dir + (p.Kind == 0 ? Math.PI / 2 : p.Kind == 1 ? .5 : p.Kind == 2 ? .35 : .22); }
-            double k = SStep(0, 1, p.T / .9); p.X = p.fx + (x - p.fx) * k; p.Z = p.fz + (z - p.fz) * k; p.Y = p.fy + (y - p.fy) * k + .025 * Math.Sin(Math.PI * k) * (p.Kind == 2 ? 0 : 1); p.Yaw = p.fyaw + Wrap(yaw - p.fyaw) * k; if (p.T >= .9) { p.At = hands ? "host" : "down"; if (!hands) Hiss(700, 400, .08, .008, 1.2); }
+            double k = SStep(0, 1, p.T / .9); p.X = p.fx + (x - p.fx) * k; p.Z = p.fz + (z - p.fz) * k; p.Y = p.fy + (y - p.fy) * k + .025 * Math.Sin(Math.PI * k) * (p.Kind == 2 ? 0 : 1); p.Yaw = p.fyaw + Wrap(yaw - p.fyaw) * k; if (p.T >= .9) { p.At = hands ? "host" : "down"; House.Gifts |= 1 << p.Kind; if (!hands) Hiss(700, 400, .08, .008, 1.2); }
         }
 
         // the kitten looks out of its basket, then hops up the steps and sits down there

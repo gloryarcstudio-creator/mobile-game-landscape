@@ -49,10 +49,10 @@ namespace TerraMir.Tests
                 foreach (var p in feast.Presents) if (p.At == "hand" && p.By.St == "here") { Folk.Drawn(p.By.F, out double x, out _, out double z); apart = Math.Max(apart, TerraMath.JsHypot(p.X - x, p.Z - z)); }
                 loose |= feast.Loose; if (feast.St == "cut" && feast.U > .8 && feast.U < Housewarming.CUTS) { Assert.AreEqual(2, feast.Blades.N); Assert.AreEqual(2, feast.Posts.N); Assert.AreEqual(2, feast.Ribbon.N); }
             }
-            CollectionAssert.AreEqual(new[] { "off", "go", "cut", "gifts", "ring", "bow", "after" }, seen); Assert.AreEqual(1, feast.Count); Assert.AreEqual(1, parties, "the paper flies once, when the ribbon is cut"); Assert.AreEqual(1, said.Count(m => m == feast.Message)); StringAssert.StartsWith("Новоселье!", feast.Message);
+            CollectionAssert.AreEqual(new[] { "off", "go", "cut", "gifts", "ring", "bow", "after" }, seen); Assert.AreEqual(1, feast.Count); Assert.AreEqual(1, parties, "the paper flies once, when the ribbon is cut"); Assert.IsTrue(folk.ChronKeys.Contains("hw1"), "the history tells of the first one"); Assert.AreEqual(1, said.Count(m => m == feast.Message)); StringAssert.StartsWith("Новоселье!", feast.Message);
             Assert.AreEqual(Housewarming.MOST + 1, most); Assert.Less(step, .2, "nobody jumps"); Assert.Less(apart, .2, "what they bring is in their hands"); Assert.IsTrue(up && held && loose); Assert.Greater(high, .05, "the host stands on the steps"); Assert.Greater(dancing, 100); Assert.Greater(hands, dancing * .95, "hand in hand");
             foreach (string s in new[] { "несёт на новоселье хлеб-соль", "несёт на новоселье котёнка", "разрезает ленту у нового дома", "дарит подарок на новоселье", "водит хоровод на новоселье" }) CollectionAssert.Contains(says, s);
-            Assert.AreEqual(4, feast.Presents.Count); Assert.IsTrue(feast.Presents.All(p => p.At == "down")); foreach (var f in people) { Assert.IsFalse(feast.Holds(f)); Assert.IsFalse(f.Hw); Assert.IsNull(feast.Says(f)); }
+            Assert.AreEqual(4, feast.Presents.Count); Assert.IsTrue(feast.Presents.All(p => p.At == "down")); Assert.AreEqual(15, b.Gifts, "they belong to the house now"); foreach (var f in people) { Assert.IsFalse(feast.Holds(f)); Assert.IsFalse(f.Hw); Assert.IsNull(feast.Says(f)); }
             Frame(); Assert.AreEqual(1, feast.Kitten.N); Assert.AreEqual(1, feast.Bread.N); Assert.AreEqual(0, feast.Loaf.N + feast.Blades.N); while (feast.St == "after" && t < end + 80) Frame(); Assert.AreEqual("off", feast.St); Frame(); Assert.AreEqual(0, feast.Posts.N + feast.Table.N + feast.Kitten.N + feast.Quilt.N + feast.Bread.N, "all is taken away"); Assert.IsFalse(feast.Expects(b)); Assert.IsFalse(feast.Takes(rig.land.Idx(b.I, b.J + 2)));
         }
 
@@ -61,6 +61,12 @@ namespace TerraMir.Tests
         {
             var b = Built(0); int c = rig.land.Idx(b.I, b.J + 2); rig.land.Rock[c] = 1; int side = feast.Side(b); Assert.AreNotEqual(0, side); if (side < 0) { rig.land.Rock[c] = 0; Assert.Inconclusive("no yard beside it"); }
             Gather(b, 9); foreach (var f in folk.People) { f.X = side == 1 ? b.I + 2.5 : b.I - .5; f.Z = b.J + .5; } while (feast.St != "ring" && t < 120) Frame(); Assert.AreEqual("ring", feast.St); foreach (var a in feast.Actors) if (side == 1) Assert.Greater(a.F.X, b.I + 1.6); else Assert.Less(a.F.X, b.I + .4);
+        }
+
+        [Test]
+        public void WhoeverLooksInFindsThePresentsInside()
+        {
+            var b = Built(0); while (feast.St != "after" && t < 180) { feast.Inside(b); Frame(); } Assert.AreEqual("after", feast.St); feast.Inside(new Building { T = "house" }); for (int k = 0; k < 40; k++) Frame(); Assert.AreEqual("after", feast.St); Assert.AreEqual(1, feast.Kitten.N); feast.Inside(b); for (int k = 0; k < 40; k++) Frame(); Assert.AreEqual("off", feast.St); Assert.AreEqual(0, feast.Kitten.N + feast.Table.N);
         }
 
         [Test]

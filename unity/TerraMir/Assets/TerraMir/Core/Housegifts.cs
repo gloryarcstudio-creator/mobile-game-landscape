@@ -93,9 +93,10 @@ namespace TerraMir.Core
             m.Stick(new[] { C(0, .084, -.026), C(0, .086, -.050), C(0, .062, -.060), C(0, .036, -.042) }, new[] { .0050, .0055, .0055, .0045 }, C(.62, .235, .095), t => .95, 8); Nosegay(m, C(0, .088, 0), .062, .062, .070, 1, 1210);
         }
         // a quilt of many pieces, folded in three and tied with a ribbon
+        static double[][] Rags() => new[] { C(.900, .165, .090), C(.92, .86, .72), C(.030, .420, .400), C(.95, .66, .16), C(.40, .20, .62), C(.92, .42, .50), C(.18, .42, .70) };
         static void HwQuilt(Sculpt m)
         {
-            double[][] rag = { C(.900, .165, .090), C(.92, .86, .72), C(.030, .420, .400), C(.95, .66, .16), C(.40, .20, .62), C(.92, .42, .50), C(.18, .42, .70) }; const double HX = .080, HZ = .054, H = .0085;
+            double[][] rag = Rags(); const double HX = .080, HZ = .054, H = .0085;
             for (int layer = 0; layer < 3; layer++)
             {
                 double y = H + layer * H * 1.92; int nu = 20, nv = 12; int n = layer; double Puff(double u, double v) { double e = Math.Min(Math.Min(u, 1 - u) * 2 * HX, Math.Min(v, 1 - v) * 2 * HZ), round = Math.Sqrt(Math.Max(.02, 1 - Math.Pow(1 - Math.Min(1, e / .009), 2))), seam = Math.Min(Math.Abs(Math.IEEERemainder(u * 5, 1)), Math.Abs(Math.IEEERemainder(v * 3 + .0, 1))); return H * round * (.86 + .14 * Math.Min(1, seam * 5)); }

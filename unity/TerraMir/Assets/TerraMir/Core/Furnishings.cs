@@ -8,7 +8,7 @@ namespace TerraMir.Core
     {
         public static void Roomthings(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } if (p.Carves) { Jointhings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true, p.Furn < 1), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); if (p.Furn > 0) Teachairs(m, p); Roomchest(m, p); if (p.Furn > 1) Paintedchest(m, p); Roomlamp(m, p); } Roomrug(m, p); if (p.Cloth > 0) Homerunner(m, p);
+            if (p.Round) { Hutthings(m, p); return; } if (p.Class) { Classthings(m, p); return; } if (p.Show) { Showthings(m, p); return; } if (p.Tap) { Tapthings(m, p); return; } if (p.Rule) { Councilthings(m, p); return; } if (p.Plays) { Concertthings(m, p); return; } if (p.Bakes) { Breadthings(m, p); return; } if (p.Weaves) { Loomthings(m, p); return; } if (p.Carves) { Jointhings(m, p); return; } Roomstove(m, p); Roombed(m, p); if (!p.Small) { Ornaments.Put(m, q => TeaTrim(q, true, p.Furn < 1), C(Rooms.TableU(p), 0, Rooms.TableW(p)), 1); if (p.Furn > 0) Teachairs(m, p); if (p.Given(0)) Ornaments.Put(m, HwBread, C(Rooms.TableU(p), Teatime.CLOTH + .0020, Rooms.TableW(p) + .0920), .78); Roomchest(m, p); if (p.Furn > 1) Paintedchest(m, p); Roomlamp(m, p); } Roomrug(m, p); if (p.Cloth > 0) Homerunner(m, p);
             if (!double.IsNaN(p.Door)) Doormat(m, C(p.Door, .0005, p.B - .062), .085, .046, p.Seed);
         }
 
@@ -48,7 +48,7 @@ namespace TerraMir.Core
         static void Roomquilt(Sculpt m, Rooms.Plan p, double over1)
         {
             double hl = Rooms.BedHalf(p), x = Rooms.BedU(p), z = -p.B + Rooms.BEDWIDE + .004, e0 = -p.X; const double W = Rooms.BEDWIDE, SEAT = Rooms.BED;
-            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; const int NU = 24, NV = 16; var plaid = p.Cloth > 1 ? Plaid(p) : null; int folded = plaid != null ? plaid.Length : 0; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115), feet = Math.Abs(from - (x + e0 * (hl - .058 - HouseLife.LYING))) / Math.Abs(to - from);
+            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; if (p.Given(3)) dyes = Rags(); const int NU = 24, NV = 16; var plaid = p.Cloth > 1 ? Plaid(p) : null; int folded = plaid != null ? plaid.Length : 0; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115), feet = Math.Abs(from - (x + e0 * (hl - .058 - HouseLife.LYING))) / Math.Abs(to - from);
             Sail(m, NU, NV, (s, t) =>
                 {
                     double l = .003 + (W + .045) * 2 * t, over = Math.Max(0, l - 2 * W - .004), v = Math.Min(l, 2 * W + .004), puff = .0050 * Math.Abs(Math.Sin(s * NU / 3 * Math.PI) * Math.Sin(t * NV / 2 * Math.PI));
@@ -70,7 +70,7 @@ namespace TerraMir.Core
         {
             double x = p.X * (p.A - .062), z = Rooms.ChestW(p); int seed = p.Seed + 600; var dye = Roompaint(p.Seed + 1); Beam(m, C(x, .070, z), C(.054, .056, .105), dye, seed, 3, .12); Beam(m, C(x, .137, z), C(.058, .012, .110), Lit(dye, 1.25), seed + 1, 2, .3);
             foreach (int e in new[] { -1, 1 }) { Beam(m, C(x, .078, z + e * .072), C(.0555, .065, .0060), WROUGHT, seed + 2, 1); foreach (int s in new[] { -1, 1 }) Beam(m, C(x + s * .042, .008, z + e * .088), C(.010, .008, .012), Lit(DARKWOOD, 1.6), seed + 4, 1); } double face = x - p.X * .0548; for (int k = 0; k < 6; k++) { double a = Math.PI * k / 3; Dab(m, C(face - p.X * .0006, .074 + .017 * Math.Sin(a), z + .017 * Math.Cos(a)), C(-p.X, 0, 0), .0085, ROOMROSE); } Dab(m, C(face - p.X * .0010, .074, z), C(-p.X, 0, 0), .0075, GILDING);
-            Beam(m, C(x, .1505, z), C(.040, .0016, .070), CHINA, seed + 6, 1, .4); Ornaments.Put(m, q => Potjug(q, 1), C(x, .1520, z + .018), .52); for (int k = 0; k < 7; k++) { double a = k * 2.4, r = .010 + .0044 * k; Keepflower(m, x + r * Math.Cos(a), .262 + .020 * Sculpt.Dice(k, seed), z + .018 + r * Math.Sin(a), .0140, k % 3 == 0 ? PETALMILK : k % 3 == 1 ? PETALSUN : C(.120, .200, .720), seed + k); }
+            Beam(m, C(x, .1505, z), C(.040, .0016, .070), CHINA, seed + 6, 1, .4); if (p.Given(1)) { Ornaments.Put(m, HwFlowers, C(x, .1520, z + .018), .92, -p.X * .6); return; } Ornaments.Put(m, q => Potjug(q, 1), C(x, .1520, z + .018), .52); for (int k = 0; k < 7; k++) { double a = k * 2.4, r = .010 + .0044 * k; Keepflower(m, x + r * Math.Cos(a), .262 + .020 * Sculpt.Dice(k, seed), z + .018 + r * Math.Sin(a), .0140, k % 3 == 0 ? PETALMILK : k % 3 == 1 ? PETALSUN : C(.120, .200, .720), seed + k); }
         }
 
         // an oil lamp on the chest: a brass foot, a glass that shines in the evening (SiteView.Kindle knows it by its colour, one of Quayside's lanterns)

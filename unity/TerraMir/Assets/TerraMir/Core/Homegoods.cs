@@ -12,7 +12,13 @@ namespace TerraMir.Core
         // the same room with what has come to it
         public static Plan Furnished(Plan p, Construction town, Building b)
         {
-            if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } return p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth));
+            if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } return p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts);
+        }
+        // step U1210: what the neighbours gave at the housewarming and is seen in this room, in words; "": nothing
+        static readonly string[] GIVEN = { "хлеб-соль", "цветы", "котёнка", "лоскутное одеяло" };
+        public static string Presents(Plan p)
+        {
+            if (p == null || !p.Lived) return ""; var had = new System.Collections.Generic.List<string>(); for (int k = p.Small ? 2 : 0; k < GIVEN.Length; k++) if (p.Given(k)) had.Add(GIVEN[k]); int n = had.Count; return n == 0 ? "" : "Соседи подарили на новоселье " + (n == 1 ? had[0] : string.Join(", ", had.GetRange(0, n - 1)) + " и " + had[n - 1]);
         }
         // whence the new things are, told when somebody looks in
         public static string Whence(Plan p) { string wood = p.Small || p.Furn < 1 ? "" : p.Furn < 2 ? "Крашеные стулья" : "Крашеные стулья и сундук", cloth = p.Cloth < 1 ? "" : p.Cloth < 2 ? "половик" : "половик и плед"; return wood != "" && cloth != "" ? wood + " сделали в столярной, а " + cloth + " соткали в ткацкой" : wood != "" ? wood + " сделали в столярной" : cloth != "" ? char.ToUpper(cloth[0]) + cloth.Substring(1) + " соткали в ткацкой" : ""; }

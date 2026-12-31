@@ -44,6 +44,21 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void ThePresentsOfTheHousewarmingStayThere()
+        {
+            foreach (string model in MODELS)
+            {
+                var bare = Rooms.Sample(model); Assert.AreEqual("", Rooms.Presents(bare)); int before = Drawn(m => Herds.Roomthings(m, bare), bare, model); var p = bare.With(0, 0, 15); Assert.AreEqual(0, bare.Gifts); int now = Drawn(m => Herds.Roomthings(m, p), p, model); Assert.Less(now, 40000, model); if (!p.Small) Assert.Greater(now, before, model + ": a loaf on the table");
+                Assert.AreEqual(p.Small ? "Соседи подарили на новоселье котёнка и лоскутное одеяло" : "Соседи подарили на новоселье хлеб-соль, цветы, котёнка и лоскутное одеяло", Rooms.Presents(p)); if (!p.Small) Assert.AreEqual("Соседи подарили на новоселье цветы", Rooms.Presents(bare.With(1, 1, 2)));
+                for (int seed = 0; seed < 12; seed++) foreach (bool dusk in new[] { false, true })
+                {
+                    var cat = new HouseLife(p, seed, dusk).Cat; StringAssert.StartsWith("котёнок ", cat.Name); Assert.AreEqual(0, cat.Coat); Assert.Less(cat.Size, HouseLife.CATSIZE); Assert.AreEqual(dusk && !p.Small, cat.Rug, "in the evening it plays with the yarn"); Assert.Less(Math.Abs(cat.U), p.A); Assert.Less(Math.Abs(cat.W), p.B); if (!cat.Rug) Assert.AreEqual(Rooms.BED, cat.Lift, .04);
+                    var usual = new HouseLife(bare, seed, dusk).Cat; if (usual != null) { StringAssert.DoesNotStartWith("котёнок", usual.Name); Assert.AreEqual(HouseLife.CATSIZE, usual.Size); }
+                }
+            }
+        }
+
+        [Test]
         public void TheChairsAreAsHighAsTheStools() => Assert.AreEqual(.165, (Rooms.SEATY + Rooms.SEATHICK) * Herds.TEACHAIR, .003);
 
         [Test]
