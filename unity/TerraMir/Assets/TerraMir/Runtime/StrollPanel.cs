@@ -23,7 +23,7 @@ namespace TerraMir
         // what has its card open, or was touched during a walk
         void BeginStrollSight()
         {
-            var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; LeaveHouse(); LeaveTea(); bool first = Rig.Walk == null; walker = null; walkerKid = null; Draws.Mate = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
+            var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; LeaveHouse(); LeaveYard(); bool first = Rig.Walk == null; walker = null; walkerKid = null; Draws.Mate = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
             if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company { Snug = View.Land.ArtRevision >= 455 && Company.Alone(View.Notebook.List[t.K].n) }, 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); View.Lantern?.With(null, null, b); AnswerView.Now?.Sight();
             if (first) StrollHint();
         }
@@ -44,7 +44,7 @@ namespace TerraMir
         // a touch on the land during a walk: a resident or a child who is seen there, or else an animal
         void TapStroll(Vector2 screen)
         {
-            if (lookedIn != null) { TapHouse(screen); return; } if (teaAt != null) { TapTea(screen); return; } float best = 24 * U * 24 * U; Folk.Person who = null; Kids.Kid kid = null; var e = cam.transform.position;
+            if (lookedIn != null) { TapHouse(screen); return; } if (yard != null) { TapYard(screen); return; } float best = 24 * U * 24 * U; Folk.Person who = null; Kids.Kid kid = null; var e = cam.transform.position;
             bool Hit(double x, double y, double z)
             {
                 var at = LandView.ToWorld(x, y, z); var p = cam.WorldToScreenPoint(at); if (p.z <= 0) return false; float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (d >= best) return false;
@@ -60,10 +60,10 @@ namespace TerraMir
         {
             BeginStroll(Stroll.Near(View.Folk.People, Rig.tx, Rig.tz, 8), null);
         }
-        void HushStroll() { LeaveHouse(); LeaveTea(); selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
+        void HushStroll() { LeaveHouse(); LeaveYard(); selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
 
         // back to the usual view over the same place, with the card of the companion
-        void EndStroll() { if (scope != null) { CloseScope(); return; } if (lookedIn != null) { EndLook(); return; } if (teaAt != null) { EndTea(); return; } Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; Draws.Mate = null; rcardNext = 0; }
+        void EndStroll() { if (scope != null) { CloseScope(); return; } if (lookedIn != null) { EndLook(); return; } if (yard != null) { EndYard(); return; } Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; Draws.Mate = null; rcardNext = 0; }
 
         // the next one who is on the way somewhere; nobody is: just the next
         void NextStroll()
@@ -74,7 +74,7 @@ namespace TerraMir
 
         void DrawStroll(float u, float left, float right, float top, float bottom)
         {
-            if (lookedIn != null) { DrawLook(u, left, right, top, bottom); return; } if (teaAt != null) { DrawTea(u, left, right, top, bottom); return; }      // step U1228
+            if (lookedIn != null) { DrawLook(u, left, right, top, bottom); return; } if (yard != null) { DrawYard(u, left, right, top, bottom); return; }      // step U1228
             // step U916: an animal that has left does not end the walk: it goes on with the nearest one
             var t = View.Touch; bool lays = Event.current.type == EventType.Layout; if (beast != null && (t == null || t.K < 0)) { if (lays) EndStroll(); return; }
             if (beast != null && t.Lost && !seeking && lays) { parted = View.Notebook.List[t.K].n; NextBeast(); }

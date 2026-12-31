@@ -3498,6 +3498,7 @@ namespace TerraMir
                 }
             }
         }
+        TentView tentmap;
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -3506,6 +3507,7 @@ namespace TerraMir
                 if (scene is Gathering feast && feast.Board is double[] board) View.Land.Around.Tell(null, board[0], board[1], board[2], 0, 1, 0, Gathering.BOARDWIDE, thing: true);      // step U1213: walkers go round the table
                 if (scene is BirthdayFeast party && Draws.Flames != null) foreach (var q in party.Flames) Draws.Flames.Burn(LandView.ToWorld(q[0], q[1], q[2]), .020f * (float)q[3], .030f * (float)q[3], true);      // step U1213
                 if (scene is Tealife tea && Draws.Puffs != null) Steaming(tea);      // step U1228
+                if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !Found(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms

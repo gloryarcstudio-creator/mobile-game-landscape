@@ -60,6 +60,7 @@ namespace TerraMir.Core
         public bool Exploring => Due > 0 && Bound > 0 && !lands.LandOpen(Bound);
         public int Goal => Bound;                        // the land it is bound for, 0: none (step U704)
         public int LeftSeconds => Exploring ? (int)Math.Max(0, Due - sites.NowSeconds()) : 0;
+        public double Over => Exploring ? Math.Max(0, Math.Min(1, 1 - LeftSeconds / (double)Math.Max(1, Pace.Trip(Bound, Charter)))) : 0;      // step U1229: how much of its time is behind it
         public int SkipCost => Pace.Coins(LeftSeconds, Pace.TripCoin);
         public bool CanSkip => Exploring && stock.Coins >= SkipCost;
         public bool Skip()

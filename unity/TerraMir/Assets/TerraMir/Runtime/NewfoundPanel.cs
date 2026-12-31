@@ -38,6 +38,6 @@ namespace TerraMir
             GUI.EndScrollView(); if (!stageOpen) foundK = 0;
         }
 
-        static void Outlined(Rect r, float w) { var was = GUI.color; GUI.color = new Color(.11f, .45f, .47f, was.a); foreach (var q in new[] { new Rect(r.x - w, r.y - w, r.width + 2 * w, w), new Rect(r.x - w, r.yMax, r.width + 2 * w, w), new Rect(r.x - w, r.y, w, r.height), new Rect(r.xMax, r.y, w, r.height) }) GUI.DrawTexture(q, Texture2D.whiteTexture); GUI.color = was; }
+        static void Outlined(Rect r, float w, Color? c = null) { var was = GUI.color; var of = c ?? new Color(.11f, .45f, .47f); GUI.color = new Color(of.r, of.g, of.b, was.a); foreach (var q in new[] { new Rect(r.x - w, r.y - w, r.width + 2 * w, w), new Rect(r.x - w, r.yMax, r.width + 2 * w, w), new Rect(r.x - w, r.y, w, r.height), new Rect(r.xMax, r.y, w, r.height) }) GUI.DrawTexture(q, Texture2D.whiteTexture); GUI.color = was; }
     }
 }

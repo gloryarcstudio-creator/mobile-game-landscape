@@ -124,9 +124,22 @@ namespace TerraMir
             Building teas = View.Sites.List.Find(b => b.T == Teahouse.KIND && b.Done && !b.Ruin); if (teas == null && View.Tealife != null) { View.Stock.Wood += 50; if (View.Sites.SuggestSpot(Teahouse.KIND, out int ti, out int tj)) teas = View.Sites.Place(ti, tj, Teahouse.KIND); if (teas != null) { teas.Prog = 1; View.Sites.Finish(teas); } }
             if (teas != null && View.Tealife != null)
             {
-                yield return new Trial { Name = "tea-comes", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; SeeTea(teas); Debug.Log("rehearsal: the tea house at " + teas.I + "," + teas.J + " " + View.Tealife.Why); }, Frames = 3600, Blind = true, Until = () => View.Tealife.Actors.Exists(a => a.St == "tea" && a.T > 2) };
-                yield return new Trial { Name = "tea-house", Do = () => { if (!View.Tealife.On) Debug.LogError("rehearsal: the tea house stays shut: " + View.Tealife.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "tea-table", Do = () => TeaStep(0), Frames = 300, Shot = true }; yield return new Trial { Name = "tea-urn", Do = () => TeaStep(URN), Frames = 300, Shot = true };
-                yield return T("tea-evening", () => { EveningView.Hold = 1; SeeTea(teas); }, 500); EveningView.Hold = -1;
+                yield return new Trial { Name = "tea-comes", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; SeeYard(teas); Debug.Log("rehearsal: the tea house at " + teas.I + "," + teas.J + " " + View.Tealife.Why); }, Frames = 3600, Blind = true, Until = () => View.Tealife.Actors.Exists(a => a.St == "tea" && a.T > 2) };
+                yield return new Trial { Name = "tea-house", Do = () => { if (!View.Tealife.On) Debug.LogError("rehearsal: the tea house stays shut: " + View.Tealife.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "tea-table", Do = () => YardStep(0), Frames = 300, Shot = true }; yield return new Trial { Name = "tea-urn", Do = () => YardStep(Teaview.URN), Frames = 300, Shot = true };
+                yield return T("tea-evening", () => { EveningView.Hold = 1; SeeYard(teas); }, 500); EveningView.Hold = -1;
+            }
+            // step U1229: the explorers' camp; it is built when there is none, and all lands have sent something home as long as these steps last
+            Building tent = View.Sites.List.Find(b => b.T == Wayboard.KIND && b.Done && !b.Ruin); if (tent == null && View.Camplife != null)
+            {
+                if (View.Sites.SuggestSpot("house", out int ei, out int ej)) { tent = new Building { T = Wayboard.KIND, I = ei, J = ej, Prog = 1, Lvl = 1 }; View.Sites.List.Add(tent); View.Sites.IndexBuildings(); View.Sites.Finish(tent); } else Debug.Log("rehearsal: no place for the explorers");
+            }
+            if (tent != null && View.Camplife != null)
+            {
+                var life = View.Camplife; var known = life.Found; yield return new Trial { Name = "camp-comes", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; life.Found = k => true; SeeYard(tent); Debug.Log("rehearsal: the camp at " + tent.I + "," + tent.J + " " + life.Why); }, Frames = 3600, Blind = true, Until = () => life.Actors.FindAll(a => a.St is "at" or "write").Count > 2 };
+                yield return new Trial { Name = "camp", Do = () => { if (!life.On) Debug.LogError("rehearsal: nobody comes to the camp: " + life.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "camp-board", Do = () => YardStep(Campview.BOARD), Frames = 240, Shot = true };
+                yield return new Trial { Name = "camp-asked", Do = () => { Tells(5); life.Wish = 5; }, Frames = 1500, Blind = true, Until = () => life.Land == 5 && life.Told > Camplife.HOLD + .4 && life.Teller != null }; yield return new Trial { Name = "camp-shown", Do = () => { }, Frames = 5, Shot = true };
+                yield return new Trial { Name = "camp-tube", Do = () => YardStep(Campview.TUBE), Frames = 300, Shot = true }; yield return new Trial { Name = "camp-diary", Do = () => YardStep(Campview.LOG), Frames = 300, Shot = true };
+                yield return T("camp-evening", () => { EveningView.Hold = 1; SeeYard(tent); YardStep(Campview.BOARD); }, 500); EveningView.Hold = -1; life.Found = known;
             }
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891

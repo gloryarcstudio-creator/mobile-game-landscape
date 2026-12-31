@@ -60,7 +60,7 @@ namespace TerraMir.Core
                 case "wm_sails": if (q.Faces == 32) Sails(m, 1.36, .27, .08, 9); return true;
                 case "market": if (q.Faces != 18 || Math.Abs(q.Half(0) - .043) > .004 || Math.Abs(q.Half(1) - .035) > .003 || q.Lo[1] < .4) return false; Goods(m, q); return true;
                 case "explorer":
-                    if (q.Faces == 18 && q.Hi[1] > .9) { Herds.CampTent(m); return false; }                    // step U995: what is on the canvas
+                    if (q.Faces == 18 && q.Hi[1] > .9) { Herds.CampTent(m); Herds.Travelboard(m); return false; }                    // steps U995: what is on the canvas, U1229: the travellers' board
                     if (q.Faces == 32 && At(.62, .529, .455)) { Telescope(m); return true; }
                     if (q.Faces == 12 && At(.81, 1.36, -.5)) { Flag(m, FLAGS[1]); return true; } if (q.Faces == 12 && At(.05, .335, .62)) { Chart(m); return false; } if (q.Faces == 9 && At(-.3, .25, .383)) { Doorway(m); return true; }
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs

@@ -57,6 +57,7 @@ namespace TerraMir
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
         public Tealife Tealife { get; private set; }   // step U1228
+        public Camplife Camplife { get; private set; }   // step U1229
         public Housewarming Housewarming { get; private set; }   // step U1209
         public BirthdayFeast Birthday { get; private set; } public Birthdays Birthdays { get; private set; } float bornAt;   // step U1213
         // step U1215: the party that has asked a child, null: none
@@ -1171,6 +1172,7 @@ namespace TerraMir
             HeadlandGarden theirs = null; if (Land.ArtRevision >= 455) Chimneys.Others = () => theirs != null || (theirs = GetComponent<HeadlandGarden>()) != null ? theirs.Flues() : new List<double[]>();      // step U987
             if (Land.ArtRevision >= 455) Chimneys.Own = b => { if (siteView != null && siteView.Within(b, out _, out _)) return new double[0]; var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
             if (Land.ArtRevision >= 455) Scenes.Add(Tealife = new Tealife(Land, Lands, Sites, Folk));   // step U1228
+            if (Land.ArtRevision >= 455) Scenes.Add(Camplife = new Camplife(Land, Lands, Sites, Folk) { Trip = () => Voyage != null && Voyage.Exploring ? (Voyage.Goal, Voyage.Over) : (0, 0) });   // step U1229
             if (Land.ArtRevision >= 455) Scenes.Add(new Smithcall(Land, Lands, Sites, Folk) { Own = own, Fits = b => houses()?.Fits(b) });   // step U1227
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
