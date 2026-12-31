@@ -73,6 +73,7 @@ namespace TerraMir
             Building Open(string type) { if (sites != null) foreach (var b in View.Sites.List) if (b.T == type && sites.CanLook(b) && !View.Lands.Hidden(View.Land.Idx(b.I, b.J))) return b; return null; }
             if (Open("school") is Building school) yield return T("look-in-school", () => LookIn(school), 400); if (Open("museum") is Building museum) { yield return T("look-in-museum", () => LookIn(museum), 400); yield return T("look-in-case", () => { LookIn(museum); Showcase(4); }, 400); }
             if (Open("inn") is Building tavern) yield return T("look-in-inn", () => LookIn(tavern), 400);      // step U1192
+            if (Open("hall") is Building council) { yield return T("look-in-hall", () => LookIn(council), 400); yield return T("look-in-model", () => { LookIn(council); Showcase(0); }, 400); }      // step U1193
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);

@@ -12,7 +12,7 @@ namespace TerraMir
         // has nothing to do and is nowhere else: at home, then
         bool Idle(Folk.Person f, int k) => (f.State == "idle" || f.State == "walk" && f.Next == "idle" && f.Stroll == null) && !f.Rest && !f.Swim && !f.Ham && !f.Load && f.CarryR == null && f.JobKind == null && !(f.Cheer && Folk.FestT > 0) && !(f.Hw && Folk.HwT > 0) && !f.Wd && (View.Doings?.SceneOf == null || View.Doings.SceneOf(f) == null);
         static bool Idle(Kids.Kid h) => ResidentCard.Inside(h) || h.St == "home";
-        bool Dwells(object who, Building b) => b.T == "inn" ? who is Inn.Guest at ? at.St == "in" && !at.Lv && View.Inn != null && View.Inn.List.Contains(at) : who is Folk.Person e && Idle(e, 0) : b.T == "museum" ? who is Folk.Person g ? Idle(g, 0) : who is Kids.Kid c && c.Ok && (Idle(c) || TerraMath.JsHypot(c.X - b.I - 1, c.Z - b.J - 1) > SIGHT) : b.T == "school" ? who is Folk.Person t ? Idle(t, 0) : who is Kids.Kid s && Learns(s, b) : who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
+        bool Dwells(object who, Building b) => b.T == "inn" ? who is Inn.Guest at ? at.St == "in" && !at.Lv && View.Inn != null && View.Inn.List.Contains(at) : who is Folk.Person e && Idle(e, 0) : b.T == "museum" || b.T == "hall" ? who is Folk.Person g ? Idle(g, 0) : who is Kids.Kid c && c.Ok && (Idle(c) || TerraMath.JsHypot(c.X - b.I - 1, c.Z - b.J - 1) > SIGHT) : b.T == "school" ? who is Folk.Person t ? Idle(t, 0) : who is Kids.Kid s && Learns(s, b) : who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
 
         // step U1190: at the lesson in the school: the children who have gone in to it, and by day all those who are not somewhere near where one could see them outside; a grown-up who has nothing to do teaches
         const double SIGHT = 11; bool Learns(Kids.Kid h, Building b) => h.Ok && EveningView.Eve < .45 && (h.St == "play" && h.Pk == Kids.PK_SCHOOL && h.SchIn || Idle(h) || TerraMath.JsHypot(h.X - b.I - 1, h.Z - b.J - 1) > SIGHT);
@@ -35,9 +35,17 @@ namespace TerraMir
             if (View.Inn != null) foreach (var g in View.Inn.List) if (home.Of(g) == null && Dwells(g, homeOf)) home.Lodge(g, already);
             int n = Folk.People.Count, from = homeOf.I * 7 + homeOf.J, here = home.List.FindAll(o => o.F != null).Count, most = 1 + Rooms.DINERS; if (!already && here > 0) most = System.Math.Min(most, here + 1); for (int q = 0; q < n && here < most; q++) { int k = (from + q * 5) % n; var f = Folk.People[k]; if (Idle(f, k) && home.Of(f) == null) { home.Enter(f, null, k, already); here++; } }
         }
+        // step U1193: in the hall: whoever has an open wish, a clerk, some who come to see the model
+        void Callers(bool already)
+        {
+            var wish = View.Wishes != null ? View.Wishes.Now : null; int n = Folk.People.Count, from = homeOf.I * 7 + homeOf.J, asks = -1; if (wish != null) for (int k = 0; k < n; k++) if (Folk.Name(k) == wish.who && (home.Of(Folk.People[k]) != null || Idle(Folk.People[k], k))) { asks = k; break; } home.Asker = asks;
+            if (asks >= 0 && home.Of(Folk.People[asks]) == null) home.Enter(Folk.People[asks], null, asks, already); int grown = home.List.FindAll(o => !o.Child).Count, small = home.List.Count - grown, most = (home.Night ? 2 : Rooms.CALLERS - 1) + (asks >= 0 ? 1 : 0); if (!already && home.List.Count > 0) most = System.Math.Min(most, grown + 1);
+            for (int q = 0; q < n && grown < most; q++) { int k = (from + q * 5) % n; var f = Folk.People[k]; if (Idle(f, k) && home.Of(f) == null) { home.Enter(f, null, k, already); grown++; } } if (home.Night) return;
+            foreach (var h in View.Kids.List) if (small < 2 && home.Of(h) == null && Dwells(h, homeOf)) { home.Enter(null, h, h.K, already); small++; }
+        }
         public bool AnyHome(Building b)
         {
-            if (b.T == "museum" || b.T == "inn") return true;
+            if (b.T == "museum" || b.T == "inn" || b.T == "hall") return true;
             if (b.T == "school") { foreach (var h in View.Kids.List) if (Learns(h, b)) return true; return false; }
             foreach (int k in View.Sites.HomeFolk(b)) if (Idle(Folk.People[k], k)) return true; foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h)) return true; return false;
         }
@@ -80,7 +88,7 @@ namespace TerraMir
         // those of the house who are at home and not in the room yet
         void Gather(Building b, bool already)
         {
-            if (b.T == "school") { Assemble(already); return; } if (b.T == "museum") { Guests(already); return; } if (b.T == "inn") { Diners(already); return; }
+            if (b.T == "school") { Assemble(already); return; } if (b.T == "museum") { Guests(already); return; } if (b.T == "inn") { Diners(already); return; } if (b.T == "hall") { Callers(already); return; }
             foreach (int k in View.Sites.HomeFolk(b)) { var f = Folk.People[k]; if (home.Of(f) == null && Idle(f, k)) home.Enter(f, null, k, already); }
             foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h) && home.Of(h) == null) home.Enter(null, h, h.K, already);
         }

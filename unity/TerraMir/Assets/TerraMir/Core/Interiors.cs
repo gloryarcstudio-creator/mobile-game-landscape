@@ -50,7 +50,7 @@ namespace TerraMir.Core
 
         public static void Roomwall(Sculpt m, Rooms.Plan p, int side)
         {
-            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Show ? Lit(OAKEN, 1.15) : Roompaint(p.Seed);
+            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Rule ? Lit(TEALCLOTH, 1.6) : p.Show ? Lit(OAKEN, 1.15) : Roompaint(p.Seed);
             double Shade(double s, double y) => (.80 + .20 * Ease(0, .10, half - Math.Abs(s))) * (.84 + .16 * Ease(0, .16, y)) * (.97 + .06 * Sculpt.Dice(Math.Round(s * 40) + side, Math.Round(y * 40)));      // it is darker in the corners and at the floor
             if (p.Logs)
             {
@@ -71,7 +71,7 @@ namespace TerraMir.Core
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod

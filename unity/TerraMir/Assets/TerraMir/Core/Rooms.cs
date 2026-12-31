@@ -15,7 +15,7 @@ namespace TerraMir.Core
             public double Wide => U1 - U0; public double Deep => W1 - W0;
 
             // the room inside, in its own frame: the middle of its floor, half its width and depth, on which side the stove stands (1: right, -1: left), where the door is; Holes: the windows of each wall: from, to, low, high
-            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small, Round, Class, Show, Tap; public bool Lived => !Round && !Class && !Show && !Tap; public int[] Finds; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
+            public double Cu, Cw, A, B, Door = double.NaN; public int X = 1, Seed; public bool Logs, Small, Round, Class, Show, Tap, Rule; public bool Lived => !Round && !Class && !Show && !Tap && !Rule; public int[] Finds; public Relief Land; public int Coins; public double[] Lime; public Plan Nearer(double by) { var p = (Plan)MemberwiseClone(); p.A -= by; p.B -= by; return p; }      // the same room with walls that much nearer: what hangs on logs hangs before them
             // how high a wall stays when it stands before the camera: under the sills of its windows
             public double Low(int side) { double low = Tap ? .092 : Show ? .112 : .135; if (Round) return low; foreach (var h in Holes[side]) low = Math.Min(low, h[2] - .014); return Math.Max(.07, low); }
             public readonly List<double[]>[] Holes = { new List<double[]>(), new List<double[]>(), new List<double[]>(), new List<double[]>() };
@@ -30,7 +30,7 @@ namespace TerraMir.Core
         // walls: the model's triangles round its origin (OwnHouse.Walls)
         public static Plan Measure(OwnHouse h, string model)
         {
-            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); var p = new Plan { Turn = h.Turn, Model = model }; double Wall(int side)      // from without towards the middle: most of the rays end on the wall, some on a post, a shutter or a lamp
+            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); var p = new Plan { Turn = h.Turn, Model = model }; double Wall(int side)      // from without towards the middle: most of the rays end on the wall, some on a post, a shutter or a lamp
             {
                 var far = new List<double>(); double nu = side == 0 ? 1 : side == 1 ? -1 : 0, nw = side == 2 ? 1 : side == 3 ? -1 : 0; var n = h.At(nu, nw);
                 foreach (double y in LEVELS) foreach (double a in ALONG) { var o = h.At(nu * 1.9 + (nu == 0 ? a : 0), nw * 1.9 + (nw == 0 ? a : 0)); double d = SwallowNest.Ray(h.Walls, o[0], y, o[1], -n[0], 0, -n[1], 1.8); if (d >= 0) far.Add(1.9 - d); }
@@ -59,7 +59,7 @@ namespace TerraMir.Core
         // the measures of a house of the island as they were found, for the tests and for the viewer of models
         public static Plan Sample(string model)
         {
-            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (HutWindows.Is(model)) return Hut(model, .190);
+            if (model == SCHOOL) return Hall(); if (model == MUSEUM) return Showroom(); if (model == HOSTEL) return Taproom(); if (model == COUNCIL) return Council(); if (HutWindows.Is(model)) return Hut(model, .190);
             var p = new Plan { Model = model, Turn = Flues.Turn(model), Floor = .085, U0 = -.603, U1 = .564, W0 = -.574, W1 = .367 }; if (model.Contains("snow")) { p.U0 = -.536; p.U1 = .536; p.W0 = -.658; p.W1 = .398; p.Floor = .110; }
             foreach (var w in new[] { new[] { 2, -.31, .39, .10, .12 }, new[] { 1, -.24, .35, .11, .12 }, new[] { 0, -.24, .35, .11, .12 }, new[] { 3, .23, .35, .11, .12 }, new[] { 3, -.28, .35, .11, .12 } }) p.Windows.Add(w); Lay(p); return p;
         }

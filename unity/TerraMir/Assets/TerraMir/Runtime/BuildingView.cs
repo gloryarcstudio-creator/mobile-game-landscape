@@ -261,6 +261,14 @@ namespace TerraMir
             var bay = View.Folk != null ? View.Folk.Bay : null; return go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
         }
 
+        // step U1193: the hall while one looks into it: this mesh and this material; null: its own again
+        GameObject council; Mesh councilMesh; Material councilSkin;
+        public void Cut(Mesh mesh, Material with)
+        {
+            if (council == null) { foreach (var (b, go, _) in shown) if (b.Type == "hall") council = go; if (council == null) return; councilMesh = council.GetComponent<MeshFilter>().sharedMesh; councilSkin = council.GetComponent<MeshRenderer>().sharedMaterial; }
+            var f = council.GetComponent<MeshFilter>(); var r = council.GetComponent<MeshRenderer>(); var m = mesh != null ? mesh : councilMesh; var s = with != null ? with : councilSkin; if (f.sharedMesh != m) f.sharedMesh = m; if (r.sharedMaterial != s) r.sharedMaterial = s;
+        }
+
         void UpdateVisible()
         {
             var list = View.Sites != null ? View.Sites.List : null; bool busy = false;

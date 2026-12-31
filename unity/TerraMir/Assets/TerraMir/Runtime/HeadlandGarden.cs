@@ -138,6 +138,10 @@ namespace TerraMir
                     foreach(var matrix in pair.Value){Draws.One(mesh,matrix,art.Carved,0);for(int k=0;k<2;k++)if(more[from+k]!=null)Draws.One(more[from+k],matrix,k==0?art.Carved:art.Surface,0);}
                     continue;
                 }
+                if(pair.Key=="islandFlags" && Houses!=null && view.Sites.Hall!=null && houses.Standing(view.Sites.Hall) is float stands && stands<.999f)      // step U1193: the masts before the hall stood before the lens of who looks into it
+                {
+                    if(stands>.02f) foreach(var matrix in pair.Value) { var low=matrix*Matrix4x4.Scale(new Vector3(stands,stands,stands)); Draws.One(mesh,low,art.Of(pair.Key),0); if(art.Banners!=null) Draws.One(art.Banners,low,art.Cloth,0); } continue;
+                }
                 if(pair.Key=="islandFlags" && art.Banners!=null) foreach(var matrix in pair.Value) Draws.One(art.Banners,matrix,art.Cloth,0);      // step U791
                 if(pair.Key.StartsWith("snow_") && Houses!=null) mesh=houses.Capped(mesh);      // step U962
                 if(with!=null)      // step U987: a thing in a yard; what stands in the snow carries some

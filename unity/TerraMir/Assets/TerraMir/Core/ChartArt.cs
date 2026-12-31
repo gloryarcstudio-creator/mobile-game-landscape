@@ -24,6 +24,13 @@ namespace TerraMir.Core
         readonly Dictionary<int, int> theirs = new Dictionary<int, int>();
         const int PATH = 0xdcc593, DECK = 0xb07a45, STONE = 0xa39b90, BUSH = 0x58a544, FOAM = 0xffffff, SHADE = 0x16324a, WHITE = 0xffffff, DUSK = 0xb4c6d8;
 
+        // step U1193: the plain colour of a cell, for the model in the hall
+        public static int Plain(LandShape land, int c) 
+        {
+            int y = land.Heights[c], i = c % land.W, j = c / land.W; if (y < 2) return SEA[Math.Max(0, Math.Min(5, y + 4))]; bool beach = false; if (y == 2) for (int q = -1; q <= 1; q++) for (int t = -1; t <= 1; t++) beach |= land.Inb(i + t, j + q) && land.Heights[land.Idx(i + t, j + q)] < 2;
+            int b = ArchipelagoMap.Biome(i, j, land.ArtRevision); return beach ? LAND[b][0] : y == 2 ? INLAND[b] : LAND[b][Math.Min(5, y - 2)];
+        }
+
         int W, H, w, h; float[] high, deep, mask, way, veil, lush; float[][] kind; byte[] what, bld, biome; bool[] deck; byte[] img; LandShape cone; BrookBed.Wets fire;
 
         // what the picture is made of, cell by cell; quick
