@@ -52,7 +52,7 @@ namespace TerraMir
             {
                 objSeen = land.SetVersion; groundSeen = View.GroundVersion; liftedSeen = View.Decor.Lifted; trodden.Clear(); for (int c = 0; c < land.N; c++) if (Trodden.Radius(land.Obj[c]) > 0 && c != liftedSeen && !View.Lands.Hidden(c)) trodden.Add(c);
                 var pos = new List<double>(); var there = new List<double>(); var tri = new List<int>(); foreach (int c in trodden) Trodden.Ring(land, c, pos, there, tri); var v = new Vector3[there.Count]; var col = new Color[v.Length];
-                for (int k = 0; k < v.Length; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); col[k] = new Color(Flora.TreeZone(trodden[k / (Trodden.ROUND * Trodden.ACROSS)], land.W, land.ArtRevision) == "snow" ? 1 : 0, 0, 0, (float)there[k]); }
+                for (int k = 0; k < v.Length; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); int at = trodden[k / (Trodden.ROUND * Trodden.ACROSS)]; col[k] = new Color(Flora.TreeZone(at, land.W, land.ArtRevision) == "snow" ? 1 : 0, LandSurface.BayRegion(at % land.W, at / land.W, land.ArtRevision) == "rock" ? 1 : 0, 0, (float)there[k]); }      // step U1191: on rock no earth comes to light, only its dust
                 if (rounds == null) { rounds = new Mesh { name = "Trodden rounds" }; rounds.MarkDynamic(); } rounds.Clear(); if (v.Length > 0) { if (v.Length > 65000) rounds.indexFormat = IndexFormat.UInt32; rounds.vertices = v; rounds.colors = col; rounds.triangles = tri.ToArray(); rounds.RecalculateNormals(); rounds.RecalculateBounds(); }
             }
             if (trodden.Count > 0) Draws.One(rounds, Matrix4x4.identity, earth, 0, null, 0, null, ShadowCastingMode.Off, true);

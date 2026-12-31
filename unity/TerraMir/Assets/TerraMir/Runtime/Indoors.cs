@@ -10,7 +10,7 @@ namespace TerraMir
     public sealed partial class SiteView
     {
         readonly Dictionary<Mesh, Rooms.Plan> rooms = new Dictionary<Mesh, Rooms.Plan>();
-        public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school") && b.Done && !b.Ruin && NameOf(b) != null;
+        public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school" || b.T == "museum") && b.Done && !b.Ruin && NameOf(b) != null;
         // null: it cannot be looked into
         public Rooms.Plan RoomOf(Building b)
         {
@@ -33,7 +33,8 @@ namespace TerraMir
         public Building Opened { get; private set; }
         public bool OpenUp(Building b)
         {
-            var p = b == null ? null : RoomOf(b); foreach (var o in open) o.Open = o.B == b; Opened = p == null ? null : b; if (p == null || InsideOf(b) != null) return p != null;
+            var p = b == null ? null : RoomOf(b); foreach (var o in open) o.Open = o.B == b; Opened = p == null ? null : b; if (p == null || InsideOf(b) != null) return p != null; if (p.Show && View.Folk.Journal != null) p.Finds = (int[])View.Folk.Journal.Finds.Clone();      // step U1191: the cases show what was found until now
+           
             var at = Stand(b, out var way); var one = new Inside(p) { B = b, At = Matrix4x4.TRS(at, way, Vector3.one) * Matrix4x4.Rotate(Quaternion.Euler(0, -(float)(p.Turn * Mathf.Rad2Deg), 0)) * Matrix4x4.Translate(LandView.ToWorld(p.Cu, p.Floor, p.Cw)) };
             one.Mid = one.At.MultiplyPoint3x4(Vector3.zero); one.U = one.At.MultiplyVector(Vector3.right); one.W = one.At.MultiplyVector(Vector3.back); one.Top = one.Roof = Mathf.Max((float)Rooms.TALL + .1f, (float)Tall(b) + .15f - (float)p.Floor); for (int k = 0; k < one.High.Length; k++) one.High[k] = one.Top;
             one.House = new Material(mat) { name = "Cut house" }; if (art != null && art.Surface != null) one.Painted = new Material(art.Surface) { name = "Cut painted house" }; one.Things = new Material(mat) { name = "Things in a house" }; if (p.Class) foreach (var m in new[] { one.House, one.Painted }) if (m != null) m.SetVector(CutYard, new Vector4((float)Rooms.YARD, 0, 0, 0)); for (int k = 0; k < 4; k++) one.Wall[k] = new Material(mat) { name = "Cut wall" };
@@ -43,7 +44,7 @@ namespace TerraMir
             {
                 Sheet Make(string name, System.Action<Sculpt> draw) { var s = Shaping(); draw(Into(s)); var sheet = new Sheet { name = name }; Leaf(sheet, Shaped(s)); return sheet; }
                 var made = new List<Sheet> { Make("Room floor", m => Herds.Roomfloor(m, p)), Make("Room things", m => Herds.Roomthings(m, p)), Make("Room post", m => { if (p.Round) Herds.Hutpole(m); else Herds.Roompost(m, p); }) }; if (p.Round) { made.Add(Make("Room wall", m => Herds.Hutwalls(m, p))); made.Add(Make("Room cap", m => Herds.Hutcap(m))); } else for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); made.Add(Make("Room cap", m => Herds.Roomcap(m, p, side))); }
-                bool lived = !p.Round && !p.Class; if (lived) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (!p.Small && lived) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false))); if (p.Round) { if (pollyDrafts == null) { var bird = new Draft[POLLY.Length]; for (int k = 0; k < bird.Length; k++) bird[k] = BuildingView.Own(POLLY[k], dim); pollyDrafts = bird; } } else if (catDrafts == null) { var cat = new Draft[CATS.Length]; for (int k = 0; k < cat.Length; k++) cat[k] = BuildingView.Own(CATS[k], dim); catDrafts = cat; }
+                bool lived = !p.Round && !p.Class && !p.Show; if (lived) made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (!p.Small && lived) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false))); if (p.Round) { if (pollyDrafts == null) { var bird = new Draft[POLLY.Length]; for (int k = 0; k < bird.Length; k++) bird[k] = BuildingView.Own(POLLY[k], dim); pollyDrafts = bird; } } else if (catDrafts == null) { var cat = new Draft[CATS.Length]; for (int k = 0; k < cat.Length; k++) cat[k] = BuildingView.Own(CATS[k], dim); catDrafts = cat; }
                 Kindle(made[1], dim, new List<Quayside.Light>()); Kindle(made[1], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); one.Made = made; if (corners == null) return;
                 var xyz = new float[corners.Length * 3]; for (int k = 0; k < corners.Length; k++) { xyz[k * 3] = corners[k].x; xyz[k * 3 + 1] = corners[k].y; xyz[k * 3 + 2] = -corners[k].z; } var post = Rooms.Posts(xyz, faces, p, OUT); var rest = new List<int>(); for (int t = 0; t < post.Length; t++) if (!post[t]) { rest.Add(faces[t * 3]); rest.Add(faces[t * 3 + 1]); rest.Add(faces[t * 3 + 2]); } if (rest.Count < faces.Length) one.Rest = rest.ToArray();
             });
@@ -122,6 +123,11 @@ namespace TerraMir
         {
             var o = InsideOf(b); if (o == null) return; bool along = o.P.Class && Screen.height > Screen.width; var to = !o.P.Class ? o.Mid : along ? o.Mid + o.U * .12f : o.Mid + o.W * .16f; var ahead = along ? o.U : o.W; p[0] = to.x; p[1] = to.y + .07; p[2] = -to.z; p[3] = System.Math.Atan2(ahead.x, -ahead.z);      // the class is long: on an upright screen one looks along it, to the blackboard
         }
+        // step U1191: the same for one of the cases of the museum; false: it has none
+        public bool CaseAt(Building b, int set, double[] p)
+        {
+            var o = InsideOf(b); if (o == null || !o.P.Show || set < 0) return false; var c = Rooms.Case(set); var to = o.At.MultiplyPoint3x4(LandView.ToWorld(c[0], c[1], c[2])); p[0] = to.x; p[1] = to.y; p[2] = -to.z; p[3] = System.Math.Atan2(o.W.x, -o.W.z); return true;
+        }
         // how far the camera has room round the house: what stands on its own place is in nobody's way
         public System.Func<double, double, double, double, double, double, double, double> Round(Building b)
         {
@@ -133,6 +139,8 @@ namespace TerraMir
                 return to >= far ? far : to + View.Open(x + ux * to, y + uy * to, z + uz * to, ux, uy, uz, far - to);
             };
         }
+        // step U1191: a trunk before the lens; the posts of its own porch are cut down
+        public System.Func<double, double, double, double, double, bool> Before(Building b) { var at = Stand(b, out _); double cx = at.x, cz = -at.z, half = b.T == "school" ? 2.24 : 1.02; return (x, y, z, ux, uz) => (System.Math.Abs(x - cx) > half || System.Math.Abs(z - cz) > half) && View.Barred(x, y, z, ux, uz); }
         // how much of the room a ledge, a tree or another house hides from an eye: the corners of its floor and its middle, with the weight that has among the reasons for a side (Stroll.Look)
         public System.Func<double, double, double, double, double, double, double> Hides(Building b)
         {

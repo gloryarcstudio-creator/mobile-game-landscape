@@ -1,5 +1,5 @@
 // Step U913 (Core/Trodden): ground trodden bare by children who run in a round. The vertex colour's alpha says how much of it there is, and it ends in tufts as the grass does on Land.shader; nothing is
-// blended, so that shadows and mist lie on it as on the ground beside it. _Seabed: the sand of the ground, tinted here to dry earth; on snow (the vertex colour's red) it is only pressed.
+// blended, so that shadows and mist lie on it as on the ground beside it. _Seabed: the sand of the ground, tinted here to dry earth; on snow (the vertex colour's red) it is only pressed, on rock (its green) only dusty.
 Shader "TerraMir/Trodden"
 {
     Properties
@@ -33,9 +33,14 @@ Shader "TerraMir/Trodden"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            float2 p = IN.worldPos.xz; float tufts = noise(p * 26) * .6 + noise(p * 9 + 7) * .4, w = IN.color.a;
+            float2 p = IN.worldPos.xz; float tufts = noise(p * 26) * .42 + noise(p * 9 + 7) * .30 + noise(p * 71 + 3) * .28, w = IN.color.a;
             clip(w - .18 - tufts * .62);
-            float3 earth = tex2D(_Seabed, p * .62).rgb * float3(.59, .44, .31) * (.82 + .36 * noise(p * 5 + 3)) * lerp(.80, 1, saturate((w - .18 - tufts * .62) * 7));
+            // step U1191: the sand's own yellow made it orange beside the brown banks; from close by it has grains and little stones
+            float3 sand = tex2D(_Seabed, p * .62).rgb; sand = lerp(sand, dot(sand, float3(.3, .5, .2)).xxx, .50);
+            float near = saturate(1.6 - distance(IN.worldPos, _WorldSpaceCameraPos) * .35), stone = noise(p * 34 + 11), grain = noise(p * 120);
+            float3 earth = sand * float3(.50, .37, .265) * (.80 + .36 * noise(p * 5 + 3)) * (1 + near * (.30 * grain - .15)) * lerp(.72, 1, saturate((w - .18 - tufts * .62) * 7));
+            earth = lerp(earth, float3(.40, .35, .29), near * smoothstep(.86, .93, stone) * .8);
+            earth = lerp(earth, dot(sand, float3(.3, .5, .2)) * float3(.47, .435, .37) * (.88 + .24 * noise(p * 5 + 3)) * (1 + near * (.24 * grain - .12)), IN.color.g);
             o.Albedo = lerp(earth, float3(.52, .62, .74), IN.color.r);
             o.Alpha = 1;
             o.Gloss = 1;

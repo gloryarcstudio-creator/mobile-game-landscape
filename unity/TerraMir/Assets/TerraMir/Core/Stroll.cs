@@ -112,7 +112,7 @@ namespace TerraMir.Core
             double c = Math.Cos(pitch), d = Math.Max(low, Math.Min(wantDist, Way(yaw, pitch))), ex = d * c * Math.Sin(yaw), ey = d * Math.Sin(pitch), ez = d * c * Math.Cos(yaw), up = ey + waist, l = Math.Sqrt(ex * ex + up * up + ez * ez), far = Math.Max(.1, l - ROOM);
             // an animal may lie close behind a stone, or inside what is taken for its bounds: the eye should have as little of that before it as can be
             double hid = 0; if (head <= 0 && !Bower) { double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez); hid = Math.Max(0, Math.Min(1.2, dist - Open(X + ex, Y + ey, Z + ez, -ex / dist, -ey / dist, -ez / dist, dist) - .15)); }
-            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .8 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z) + Shut(X + ex, Y + ey, Z + ez, -ex, -ez, head > 0 ? BESIDE : Math.Min(BESIDE, d * .6));
+            return 1.6 * hid + (Down ? 1.2 * (1 - Below(X + ex, Y + ey, Z + ez) / OVERLAND) : 0) + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .8 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z) + Shut(X + ex, Y + ey, Z + ez, -ex, -ez, head > 0 ? BESIDE : Math.Min(BESIDE, d * .6));
         }
 
         // step U909: what stands close before the lens at one side of the picture, a roof, a tent or a crown, is as much in the way as what stands behind the camera: four looks from the eye to the left and the right
@@ -126,6 +126,8 @@ namespace TerraMir.Core
         }
 
         // where to go: as near to the wanted side and as low as there is room for; where it stands already is a little better than anywhere else, so that it does not waver
+        const double OVERLAND = .9;      // step U1191: from a ledge close above its grass a quarter of the picture was that ledge
+        double Below(double x, double y, double z) { double low = Math.Max(0, Open(x, y, z, 0, -1, 0, OVERLAND)); for (int k = 0; k < 4; k++) low = Math.Min(low, Math.Max(0, Open(x + (k < 2 ? (2 * k - 1) * .45 : 0), y, z + (k > 1 ? (2 * k - 5) * .45 : 0), 0, -1, 0, OVERLAND))); return low; }
         public bool Down;      // step U1187: it looks down into a room without its roof: what stands before the lens is looked for that way
         void Look(double yaw, bool around)
         {

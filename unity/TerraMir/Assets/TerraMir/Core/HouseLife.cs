@@ -26,7 +26,7 @@ namespace TerraMir.Core
 
         public HouseLife(Rooms.Plan p, int seed = 1187)
         {
-            P = p; rnd = new Random(seed); if (p.Class) { Lessons(out inU, out inW); return; } if (p.Round) { Settle(out inU, out inW); uint luck = (uint)seed * 2654435761u; luck ^= luck >> 15; if (luck % 6 > 0) Cat = new Puss { Bird = true, U = Rooms.PERCH[0], W = Rooms.PERCH[2], Lift = Rooms.PERCHTOP, Rot = Rooms.PERCHES, Coat = (int)(luck / 7 % Herds.POLLIES), Name = POLLIES[luck / 97 % POLLIES.Length], Does = PREENS }; return; } double s = p.X, half = Math.PI / 2; double bed = -p.B + 2 * Rooms.BEDWIDE + .008, stove = -p.B + .275; inU = double.IsNaN(p.Door) ? 0 : p.Door; inW = p.B - .07;
+            P = p; rnd = new Random(seed); if (p.Class) { Lessons(out inU, out inW); return; } if (p.Show) { Exhibits(out inU, out inW); return; } if (p.Round) { Settle(out inU, out inW); uint luck = (uint)seed * 2654435761u; luck ^= luck >> 15; if (luck % 6 > 0) Cat = new Puss { Bird = true, U = Rooms.PERCH[0], W = Rooms.PERCH[2], Lift = Rooms.PERCHTOP, Rot = Rooms.PERCHES, Coat = (int)(luck / 7 % Herds.POLLIES), Name = POLLIES[luck / 97 % POLLIES.Length], Does = PREENS }; return; } double s = p.X, half = Math.PI / 2; double bed = -p.B + 2 * Rooms.BEDWIDE + .008, stove = -p.B + .275; inU = double.IsNaN(p.Door) ? 0 : p.Door; inW = p.B - .07;
             void Add(string does, double u, double w, double rot, Figure.Stance st, Figure.Hands h, double seat = 0, double fu = double.NaN, double fw = double.NaN, bool child = false, bool grown = true, double beat = 7, string place = "", bool sleeps = false) => Spots.Add(new Spot { Place = place, Sleeps = sleeps, Does = does, U = u, W = w, Rot = rot, Stance = st, Hands = h, Seat = seat, FromU = double.IsNaN(fu) ? u : fu, FromW = double.IsNaN(fw) ? Aisle : fw, Child = child, Grown = grown, Beat = beat });
             double cook = s * (p.A - Rooms.STOVE - .035);
             if (p.Small)
@@ -69,7 +69,7 @@ namespace TerraMir.Core
         {
             clock += dt; Doze(dt); for (int q = List.Count - 1; q >= 0; q--)
             {
-                var o = List[q]; bool stays = here(o.Who); if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Class ? "выходит из школы" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
+                var o = List[q]; bool stays = here(o.Who); if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Class ? "выходит из школы" : P.Show ? "выходит из кабинета" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
                 if (o.Greets > 0) o.Greets -= dt; double pace = o.Child ? SMALLPACE : PACE; o.Beat += dt * (o.Way.Count > 0 ? 11 : o.At != null ? o.At.Beat : 7);
                 if (o.Off != null) { o.Sank -= dt * 3; if (o.Sank > 0) { Part(o, o.Off); continue; } Part(o, o.Off); o.Off = null; o.Sank = 0; }
                 if (o.Way.Count > 0)
@@ -139,6 +139,7 @@ namespace TerraMir.Core
         void Choose(One o)
         {
             var free = new List<Spot>(); foreach (var s in Spots) if (s != o.At && !s.Sleeps && (o.Child ? s.Child : s.Grown && !(Night && s.Place == "bed" && List.Exists(x => x.Child))) && Free(s, o)) free.Add(s); var pillow = o.Child && Night ? Pillow(o) : null; if (free.Count == 0 && pillow == null) return;
+            if (P.Show) { if (Visit(o, free) is Spot next) { Rise(o); o.At = next; Lead(o, next.FromU, next.FromW); o.Does = Keeps(o) ? "обходит витрины" : "идёт к витрине"; } return; }
             if (P.Class) { if (Seat(o, free) is Spot at) { Rise(o); o.At = at; Lead(o, at.FromU, at.FromW); o.Does = "идёт по классу"; } return; }
             if (o.Child) { var own = free.FindAll(s => !s.Grown); if (own.Count > 0 && rnd.NextDouble() < .7) free = own; } var to = pillow ?? free[rnd.Next(free.Count)]; Rise(o); o.At = to; Lead(o, to.FromU, to.FromW); o.Does = pillow != null ? "идёт спать" : o.Child ? "бегает по дому" : "хлопочет по дому";
         }
@@ -146,7 +147,7 @@ namespace TerraMir.Core
         // the way through the room: to the aisle, along it, and to the place; from and to the door between the table and the chest
         void Lead(One o, double u, double w)
         {
-            if (P.Round) { Rounds(o, u, w); return; } if (P.Class) { double cu = o.Off != null ? o.Off.FromU : o.U, cw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); if (Math.Abs(cw) > .02) o.Way.Add(new[] { cu, 0.0 }); o.Way.Add(new[] { u, 0.0 }); if (Math.Abs(w) > .02) o.Way.Add(new[] { u, w }); return; }
+            if (P.Round) { Rounds(o, u, w); return; } if (P.Show) { Aisles(o, u, w); return; } if (P.Class) { double cu = o.Off != null ? o.Off.FromU : o.U, cw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); if (Math.Abs(cw) > .02) o.Way.Add(new[] { cu, 0.0 }); o.Way.Add(new[] { u, 0.0 }); if (Math.Abs(w) > .02) o.Way.Add(new[] { u, w }); return; }
             double Lane(double x) => P.Small ? x : Math.Abs(x - inU) > 1e-6 && Math.Abs(x - farU) < Math.Abs(x - passU) ? farU : passU;      // on which side of the table
             double fu = o.Off != null ? o.Off.FromU : o.U, fw = o.Off != null ? o.Off.FromW : o.W; o.Way.Clear(); bool door = fw > Aisle + .06, there = w > Aisle + .06; if (door) { double at = Lane(fu); if (Math.Abs(at - fu) > 1e-6) o.Way.Add(new[] { at, fw }); o.Way.Add(new[] { at, Aisle }); } else if (fw < Aisle - .02) o.Way.Add(new[] { fu, Aisle });
             if (there) { double by = Lane(u); o.Way.Add(new[] { by, Aisle }); o.Way.Add(new[] { by, w }); } else o.Way.Add(new[] { u, Aisle }); o.Way.Add(new[] { u, w });
@@ -155,7 +156,7 @@ namespace TerraMir.Core
         // what the card says of them
         public string Words()
         {
-            if (P.Class) return Register(); var by = new List<string>(); foreach (var o in List) by.Add((o.Child ? Doings.NameOf(o.H) : Folk.Name(o.K)) + " " + o.Does); if (Cat != null) by.Add(Cat.Name + " " + Cat.Does); return string.Join(", ", by);
+            if (P.Class) return Register(); if (P.Show) return Catalogue(); var by = new List<string>(); foreach (var o in List) by.Add((o.Child ? Doings.NameOf(o.H) : Folk.Name(o.K)) + " " + o.Does); if (Cat != null) by.Add(Cat.Name + " " + Cat.Does); return string.Join(", ", by);
         }
     }
 }

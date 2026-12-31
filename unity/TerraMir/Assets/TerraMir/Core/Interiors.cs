@@ -13,7 +13,7 @@ namespace TerraMir.Core
         // the floor: boards along u, each with a joint somewhere
         public static void Roomfloor(Sculpt m, Rooms.Plan p)
         {
-            if (p.Round) { Hutfloor(m, p); return; }
+            if (p.Round) { Hutfloor(m, p); return; } if (p.Show) { Showfloor(m, p); return; }
             double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2);
             for (int k = 0; k < n; k++)
             {
@@ -49,7 +49,7 @@ namespace TerraMir.Core
 
         public static void Roomwall(Sculpt m, Rooms.Plan p, int side)
         {
-            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = Roompaint(p.Seed);
+            double half = side < 2 ? p.B : p.A, tall = Rooms.TALL; int seed = p.Seed + side * 101; var dye = p.Show ? Lit(OAKEN, 1.15) : Roompaint(p.Seed);
             double Shade(double s, double y) => (.80 + .20 * Ease(0, .10, half - Math.Abs(s))) * (.84 + .16 * Ease(0, .16, y)) * (.97 + .06 * Sculpt.Dice(Math.Round(s * 40) + side, Math.Round(y * 40)));      // it is darker in the corners and at the floor
             if (p.Logs)
             {
@@ -61,15 +61,16 @@ namespace TerraMir.Core
             {
                 const double RAIL = .172; Roundholes(p, side, RAIL, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(p.Lime, Shade(s, y))));
                 // boards painted in the house's colour, a rail over them, and a stencilled band under the ceiling
+                Roundholes(p, side, 0, RAIL, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, -.0030, (s, y) => Lit(dye, .55), .3));      // (behind them, or the grass shines through the seams)
                 int n = (int)Math.Round(2 * half / .058); double wide = half / n; for (int k = 0; k < n; k++) Wallbeam(m, p, side, -half + wide * (2 * k + 1), RAIL / 2, .001, wide - .0010, RAIL / 2, .0045, Lit(dye, (.86 + .20 * Sculpt.Dice(seed + k, 2)) * (.80 + .20 * Ease(0, .1, half - Math.Abs(-half + wide * (2 * k + 1))))), seed + k, 2, .5);
                 Wallbeam(m, p, side, 0, RAIL + .004, .004, half, .0065, .0095, Lit(dye, 1.25), seed + 71); int q = p.Class && side == 1 ? 0 : (int)Math.Round(2 * half / .062); for (int k = 0; k < q; k++)
                 {
-                    double s = -half + 2 * half * (k + .5) / q, y = tall - .055; if (p.Holes[side].Exists(h => s > h[0] - .02 && s < h[1] + .02 && h[3] > y - .05)) continue; var c = k % 2 == 0 ? ROOMROSE : dye; int f = m.Count; var g = Inward(side); double r = k % 2 == 0 ? .017 : .011;
+                    double s = -half + 2 * half * (k + .5) / q, y = tall - .055; if (p.Holes[side].Exists(h => s > h[0] - .02 && s < h[1] + .02 && h[3] > y - .05)) continue; var c = p.Show ? k % 2 == 0 ? LEAFGOLD : SHEETED : k % 2 == 0 ? ROOMROSE : dye; int f = m.Count; var g = Inward(side); double r = k % 2 == 0 ? .017 : .011;
                     m.Corner(Onwall(p, side, s - r, y, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s, y + r * 1.15, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s + r, y, .0012), g, c, Shade(s, y)); m.Corner(Onwall(p, side, s, y - r * 1.15, .0012), g, c, Shade(s, y)); m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3);
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod
