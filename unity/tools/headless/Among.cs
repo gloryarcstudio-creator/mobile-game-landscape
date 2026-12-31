@@ -20,8 +20,28 @@ static class Among
         for (float t = 0; t < seconds; t += .1f) { step(.1f); frames++; foreach (var f in v.Folk.People) { Folk.Drawn(f, out double x, out double y, out double z); One("resident", LandView.ToWorld(x, y, z)); } }
         Console.WriteLine($"thorny plants: {plants.Count}; {frames} frames"); foreach (var k in all.OrderByDescending(k => k.Value.n).Take(45)) Console.WriteLine($"  {k.Key,-44} {(double)k.Value.n / frames,6:0.00} at a time, {k.Value.at}");
     }
+    // plants=1 (step U1185): residents inside a bush or in the trunk of a tree, and animals whose middle is there
+    public static bool Plants;
+    static void Grown(LandView v, float seconds, Action<float> step)
+    {
+        var land = v.Land; var all = new Dictionary<string, (int n, double deep, string at)>(); int frames = 0; var where = new Dictionary<string, (int n, double deep)>(); Folk.Person who_ = null;
+        void One(string who, double x, double z, double y)
+        {
+            TerraMath.Unwarp(x, z, out double gx, out double gz); int ci = (int)Math.Floor(gx), cj = (int)Math.Floor(gz); for (int j = cj - 1; j <= cj + 1; j++) for (int i = ci - 1; i <= ci + 1; i++)
+            {
+                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j), o = land.Obj[c]; bool bush = o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY; if (!bush && o != Flora.T_TREE) continue; var at = Flora.Place(land, c, 1); double d = Math.Sqrt((x - at.X) * (x - at.X) + (z - at.Z) * (z - at.Z)), deep = (bush ? Elbows.BUSH : Elbows.TRUNK) * at.Scale - d; if (deep < .05 || Math.Abs(y - land.CurY[c]) > .4) continue;
+                if (who_ != null && (who_.State == "walk" || who_.State == "idle")) { string w = (who_.State == "idle" ? $"idle rest {who_.Rest} chat {who_.Chat} load {who_.Load} carry {who_.CarryR} sit {who_.SitY} at {who_.X:0.00},{who_.Z:0.00} " : "") + $"{(bush ? "bush" : "tree")} {i},{j} step {(int)Math.Round(Math.Atan2(-who_.DX, who_.DZ) * 57.3)}:{Math.Sqrt(who_.DX * who_.DX + who_.DZ * who_.DZ):0.0} way {Math.Round(who_.Rot * 57.3 / 30) * 30}"; where.TryGetValue(w, out var u); where[w] = (u.n + 1, Math.Max(u.deep, deep)); }
+                string key = who + (bush ? " in a bush" : " in a tree"); all.TryGetValue(key, out var k); all[key] = (k.n + 1, Math.Max(k.deep, deep), deep > k.deep ? $"{x:0.00},{z:0.00} at {Time.time:0}" : k.at);
+            }
+        }
+        Rec.Watch += (m, at, n) => { string s = m.name; foreach (var f in new[] { "Building ", "Site " }) if (s.StartsWith(f)) s = s.Substring(f.Length); s = s.Split(' ')[0]; if (!(Draws.Book?.Of(s) is List<int> e) || e.Count == 0 || s.StartsWith("dec_") || s.StartsWith("bld_") || m.bounds.size.magnitude < .25f || Math.Abs(m.bounds.min.y) > .05f) return; for (int k = 0; k < n; k++) One(s, at[k].m03, -at[k].m23, at[k].m13); };
+        for (float t = 0; t < seconds; t += .1f) { step(.1f); frames++; foreach (var f in v.Folk.People) { Folk.Drawn(f, out double x, out double y, out double z); who_ = f; One("resident " + (v.Doings.SceneOf?.Invoke(f)?.GetType().Name ?? f.State + (f.State == "walk" && f.Path != null && f.Pi >= f.Path.Count - 1 ? " last" : "")), x, z, y); who_ = null; } }
+        Console.WriteLine($"{v.Folk.People.Count} residents, {frames} frames"); foreach (var k in all.OrderByDescending(k => k.Value.n).Take(45)) Console.WriteLine($"  {k.Key,-44} {(double)k.Value.n / frames,6:0.000} at a time, up to {k.Value.deep:0.00} deep, {k.Value.at}");
+        foreach (var k in where.OrderByDescending(k => k.Value.n).Take(24)) Console.WriteLine($"   at {k.Key}: {k.Value.n} frames, up to {k.Value.deep:0.00}");
+    }
     public static void Watch(LandView v, float seconds, Action<float> step)
     {
+        if (Plants) { Grown(v, seconds, step); return; }
         if (Thorns) { Prick(v, seconds, step); return; }
         Rec.Keep = true; step(.05f); Rec.Keep = false; var seen = new HashSet<string>(); foreach (var d in Rec.Draws)
         {

@@ -133,6 +133,17 @@ namespace TerraMir.Tests
         // how many corners of its new parts have this colour (linear), within reach
         static int Many(CottagesTests.House h, double r, double g, double b, double y0 = -9, double y1 = 9) { int n = 0; for (int k = 0; k < h.Pos.Count; k += 3) if (h.Pos[k + 1] >= y0 && h.Pos[k + 1] <= y1) { double s = h.Col[k + 1] / g; if (s > .5 && s < 1.4 && Math.Abs(h.Col[k] - r * s) < .012 && Math.Abs(h.Col[k + 2] - b * s) < .012) n++; } return n; }
 
+        // step U1185: the boxes behind the hall were turned to the wall: their brackets stuck out of it by themselves, and the flowers were inside (counted: the yellow petals)
+        [Test]
+        public void FlowersOfTheHallLookOutOnBothSides()
+        {
+            // (as the game does it: the windows of its back wall are copies of one of its own)
+            var h = Of("bld_hall"); var p = h.P.ToList(); var c = h.C.ToList(); foreach (var w in Backs.Find(h.P, h.Glass, Backs.Of(h.P, h.Glass))) foreach (int k in w.Corners) { p.AddRange(Backs.Set(w, h.P[k * 3], h.P[k * 3 + 1], h.P[k * 3 + 2]).Select(v => (float)v)); for (int i = 0; i < 3; i++) c.Add(h.C[k * 3 + i]); }
+            var pos = new List<double>(); var col = new List<double>(); Cottages.Make("bld_hall", p, c, new List<int>(), pos, new List<double>(), col, new List<int>()); double back = 0, front = 0; int nb = 0, nf = 0;
+            for (int k = 0; k < pos.Count / 3; k++) { double r = col[k * 3], g = col[k * 3 + 1], b = col[k * 3 + 2], y = pos[k * 3 + 1], z = pos[k * 3 + 2]; if (r < .6 || g < .60 * r || g > .72 * r || b > .1 * r || y < .40 || y > .62 || Math.Abs(z) < .33) continue; if (z < 0) { back += z; nb++; } else { front += z; nf++; } }
+            Assert.Greater(Math.Min(nb, nf), 20, $"{nb} behind, {nf} before"); Assert.Less(back / nb, -.56 - .010, "behind"); Assert.Greater(front / nf, .36 + .010, "before");
+        }
+
         [Test]
         public void EveryWorkplace()
         {

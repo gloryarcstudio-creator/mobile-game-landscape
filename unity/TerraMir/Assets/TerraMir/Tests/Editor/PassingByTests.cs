@@ -71,9 +71,9 @@ namespace TerraMir.Tests
         public void NobodyStepsOffABankOrIntoAWallForIt()
         {
             var land = Valley(); int tried = 0; var e = new Elbows(land);
-            for (int c = 0; c < land.N && tried < 60; c += 5)
+            for (int c = 0; c < land.N && tried < 60; c++)
             {
-                int i = c % land.W, j = c / land.W; if (i < 2 || j < 2 || i > land.W - 3 || j > land.H - 3 || land.Heights[c] < 3 || land.Bld[c] != 0 || land.Obj[c] != 0) continue; int d = land.Idx(i, j + 1), u = land.Idx(i, j - 1); if (land.Heights[d] == land.Heights[c] && land.Bld[d] == 0 && land.Obj[d] == 0) continue; tried++;
+                int i = c % land.W, j = c / land.W; if (i < 2 || j < 2 || i > land.W - 3 || j > land.H - 3 || land.Heights[c] < 3 || land.Bld[c] != 0 || land.Obj[c] != 0) continue; int d = land.Idx(i, j + 1), u = land.Idx(i, j - 1); if (land.Heights[d] == land.Heights[c] && land.Bld[d] == 0 && land.Obj[d] == 0) continue; bool grown = false; for (int q = 0; q < 25; q++) grown |= land.Obj[land.Idx(i + q % 5 - 2, j + q / 5 - 2)] != 0; if (grown) continue; tried++;      // (step U1185: past a tree they may step up a slope, PastPlantsTests)
                 var f = At(land, i + .1, j + .8); var L = new List<Folk.Person> { f, At(land, i + .9, j + .78, "idle") }; e = new Elbows(land);
                 for (int k = 0; k < 9; k++) { f.X += WALK * DT; f.Y = land.StandY(f.X, f.Z); land.Around.Next(); e.Update(DT, L, q => q == 1); int q2 = land.Idx((int)Math.Floor(f.X + f.DX), (int)Math.Floor(f.Z + f.DZ)); Assert.Less(Math.Abs(land.StandY(f.X + f.DX, f.Z + f.DZ) - land.StandY(f.X, f.Z)), .0901); if (q2 != c) Assert.IsTrue(land.Bld[q2] == 0 && land.Obj[q2] == 0, "in a wall or a tree"); }
             }
