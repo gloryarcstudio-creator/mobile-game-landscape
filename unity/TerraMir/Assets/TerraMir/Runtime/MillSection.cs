@@ -10,7 +10,7 @@ namespace TerraMir
     public sealed partial class SiteView
     {
         public static bool Grinds(Building b) => b != null && b.T == "windmill"; const float MILLOUT = .95f; const double BESIDE = .95, MILLMID = .72, MILLSEEN = 4.0; static readonly float[] MILLSIDES = { -35, -50, -20, -65, -5, -80 };      // which sides of the mill are free of its store
-        static double TowerMid(Rooms.Plan p) => p.Mill ? MILLMID : TOWERMID; public static double TowerFar(Building b) => Grinds(b) ? MILLSEEN : EarthTool.TowerFar;
+        static double TowerMid(Rooms.Plan p) => p.Stars ? SKYMID : p.Mill ? MILLMID : TOWERMID; public static double TowerFar(Building b) => Gazes(b) ? SKYSEEN : Grinds(b) ? MILLSEEN : EarthTool.TowerFar;
         static List<Sheet> Gristsheets(System.Func<string, System.Action<Sculpt>, Sheet> make, Rooms.Plan p) => new List<Sheet> { make("Mill floors", m => Herds.Gristfloors(m, p)), make("Mill things", m => Herds.Gristthings(m, p)), make("Mill walls", m => Herds.Gristwalls(m, p)), make("Upright shaft", Herds.Uprightshaft), make("Runner stone", Herds.Runnerstone), make("Shaft of the sails", Herds.Sailshaft), make("Cap from within", Herds.Capinside),
             make("Sack of flour", Herds.Mealsack), make("Sack of grain", Herds.Grainsack), make("Sack that fills", Herds.Fillsack), make("Grain in the hopper", Herds.Hoppergrain), make("Falling flour", Herds.Flourfall), make("Rope of the hoist", Herds.Hoistline), make("Hook of the hoist", Herds.Hoisthook), make("Sieve", Herds.Floursieve), make("Mill pick", Herds.Millpick) };
 

@@ -8,8 +8,8 @@ namespace TerraMir.Core
     public sealed class Peeks
     {
         // in the order they are offered: the hall stands from the beginning
-        public static readonly string[] KINDS = { "hall", "house", "inn", "bakery", "carpenter", "weaver", "school", "light", "nhall", "museum", "hut", "windmill" };
-        static readonly string[] LINES = { "в Дом управления", "в жилой дом", "на постоялый двор", "в пекарню", "в столярную", "в ткацкую", "на урок в школу", "в старый маяк", "в Народный дом", "в кабинет находок", "в круглую хижину", "в ветряную мельницу" };
+        public static readonly string[] KINDS = { "hall", "house", "inn", "bakery", "carpenter", "weaver", "school", "light", "nhall", "museum", "hut", "windmill", "obs" };
+        static readonly string[] LINES = { "в Дом управления", "в жилой дом", "на постоялый двор", "в пекарню", "в столярную", "в ткацкую", "на урок в школу", "в старый маяк", "в Народный дом", "в кабинет находок", "в круглую хижину", "в ветряную мельницу", "в обсерваторию" };
         public static string Line(string kind) => "Заглянуть " + LINES[Array.IndexOf(KINDS, kind)];
         // round: a hut of palm leaves; null: a building nobody can look into
         public static string Kind(Building b, bool round) { string kind = b == null ? null : b.T == "house" && round ? "hut" : b.T; return Array.IndexOf(KINDS, kind) < 0 ? null : kind; }

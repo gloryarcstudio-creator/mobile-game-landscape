@@ -15,7 +15,7 @@ namespace TerraMir.Core
         public static readonly double[][] TOWERSIGHTS = { new[] { 0, 1.750, 0 }, new[] { 0, LIGHTUP + .300, 0 }, new[] { 0, .270, .060 } };      // the lens, the watch room, the room below
         // the tower from without and from within, at that height
         public static double Lightskin(double y) => .951 * (.44 - .14 * y / 1.5); public static double Lightwall(double y) => Lightskin(y) - .040;
-        internal static double[] Lightat(double deg, double r, double y) => new[] { r * Math.Sin(deg * Math.PI / 180), y, r * Math.Cos(deg * Math.PI / 180) };
+        public static double[] Lightat(double deg, double r, double y) => new[] { r * Math.Sin(deg * Math.PI / 180), y, r * Math.Cos(deg * Math.PI / 180) };
         // where one stands on a step
         internal static double[] Stepat(int k) => Lightat(STEPFROM + STEPTURN * (k + .5), STEPWAY, LIGHTUP * (k + 1) / STEPS);
         // turn: where the front of the cut looks, from the tower's own front with its door

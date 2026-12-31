@@ -27,6 +27,15 @@ namespace TerraMir.Core
             if (home.Works.Winds) { if ((pawl -= dt) <= 0) { pawl = .12; Clicks++; this.Beep(1900 + dice.NextDouble() * 300, .014, .0050, "square", 900); if (Clicks % 5 == 0) this.Hiss(420, 360, .16, .0060, 2.5); } } else pawl = 0;
         }
 
+        // step U1217: the observatory: the clock of the stars, the spring of the planets that is wound up and runs down, a pen, the globe on its axle
+        double ratchet, runs, pen, hum; public int Ratchets { get; private set; } public int Pens { get; private set; } public int Hums1 { get; private set; }
+        void Heavens(double dt, HouseLife home)
+        {
+            double R() => dice.NextDouble(); var s = home.Sky; if ((tick -= dt) <= 0) { tick += 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1480 : 1240, .022, .0038, "triangle", 820); }
+            if (s.Winds) { if ((ratchet -= dt) <= 0) { ratchet = .16; Ratchets++; this.Beep(2100 + R() * 260, .014, .0046, "square", 1000); } } else ratchet = 0; if (s.Speed > .2 && (runs -= dt) <= 0) { runs = .34 / s.Speed; double f = Ratchets % 2 == 0 ? 1046.5 : 1174.7; this.Beep(f * (1 + .5 * (int)(R() * 3)), .10, .0011, "sine", 0); }
+            if (home.List.Exists(o => o.Place == "note" || o.Place == "chart") && (pen -= dt) <= 0) { double r = R(); pen = r < .2 ? .9 + r * 5 : .14 + r * .26; Pens++; this.Hiss(4600 + R() * 1200, 3500, .06 + .08 * R(), .0032, 2.4); } if (home.List.Exists(o => o.Place == "globe") && (hum -= dt) <= 0) { hum = 1.7; Hums1++; this.Hiss(640, 720, 1.2, .0030, 3); }
+        }
+
         // step U1216: the great windmill: the stones that rumble under all of it, the wooden cogs, the rope over its pulley, grain that runs into the hopper, the pick on the stone, the sieve
         double rumble, cog, rope, pour, sway; bool struck; public int Rumbles { get; private set; } public int Cogs { get; private set; } public int Creaks { get; private set; } public int Pours { get; private set; } public int Picks { get; private set; } public int Sieves { get; private set; }
         void Stones(double dt, HouseLife home)
@@ -67,9 +76,9 @@ namespace TerraMir.Core
         public void Update(double dt, HouseLife home)
         {
             if (home == null) return; double R() => dice.NextDouble();
-            if (home.P.Mill) Stones(dt, home); else if (home.P.Tower) Beacon(dt, home); if (home.P.Bakes) Ovens(home); if (home.P.Weaves) Looms(home); if (home.P.Carves) Joiners(home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if (!home.P.Mill && (crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
+            if (home.P.Stars) Heavens(dt, home); else if (home.P.Mill) Stones(dt, home); else if (home.P.Tower) Beacon(dt, home); if (home.P.Bakes) Ovens(home); if (home.P.Weaves) Looms(home); if (home.P.Carves) Joiners(home); if (home.P.Plays) Hall(dt, home); else if (home.P.Show || home.P.Rule) { if ((tick -= dt) <= 0) { tick = 1; Ticks++; this.Beep(Ticks % 2 == 0 ? 1750 : 1420, .022, .0045, "triangle", 900); } } else if (!home.P.Mill && !home.P.Stars && (crackle -= dt) <= 0) { double r = R(), f = 1400 + R() * 2600; crackle = .07 + r * r * .9; Crackles++; this.Hiss(f, f * .7, .015 + R() * .03, .010 + .012 * R(), 1.2); if (Crackles % 11 == 0) this.Beep(130, .06, .006, "sine", 80); }
             bool tea = false, cooks = false, writes = false; foreach (var o in home.List) { if (!o.Settled) continue; tea |= o.Drinks; writes |= o.Chalks; cooks |= o.Hands == Figure.Hands.Work && !home.P.Class && !home.P.Show && !home.P.Rule && !home.P.Plays && !home.P.Bakes && !home.P.Weaves && !home.P.Carves && (!home.P.Tap || o.U > 0) && (!home.P.Tower || o.Place == "stove"); }
-            if (!home.P.Small && (home.P.Lived || home.P.Tower && !home.P.Mill) && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
+            if (!home.P.Small && (home.P.Lived || home.P.Tower && !home.P.Mill && !home.P.Stars) && (steam -= dt) <= 0) { steam = 1.1; this.Hiss(3300 + R() * 300, 3000, 1.7, .0028, 1.5); this.Hiss(520, 560, 1.7, .0032, 7); }
             if (tea && (spoon -= dt) <= 0) { spoon = 3.5 + R() * 6; Spoons++; double f = 2350 + R() * 500; int n = 1 + (int)(R() * 3); for (int k = 0; k < n; k++) { this.Beep(f, .11, .006, "sine", 0, k * .17); this.Beep(f * 2.74, .05, .0025, "sine", 0, k * .17); } }
             if (cooks && (ladle -= dt) <= 0) { ladle = .8 + R() * .5; this.Hiss(700 + R() * 200, 480, .22, .008, 2); if (R() < .3) this.Beep(310, .05, .007, "triangle", 240); }
             if (writes && (chalk -= dt) <= 0) { double r = R(); chalk = r < .2 ? .7 + r * 4 : .10 + r * .22; this.Hiss(3600 + R() * 1400, 2700, .05 + .07 * R(), .0045, 3); if (r > .8) this.Beep(1900, .018, .003, "triangle", 1500); }      // step U1190: chalk on the blackboard

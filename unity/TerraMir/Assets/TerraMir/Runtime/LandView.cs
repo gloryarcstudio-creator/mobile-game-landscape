@@ -1210,7 +1210,7 @@ namespace TerraMir
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c) || Land.Garden != null && Land.Garden[c] || SightNow() != null && SightNow().Planted(c);
                 if (Land.ArtRevision >= 455) { scene.Clock = () => Time.time; scene.Shown = (x, z, up) => SightNow().Seen(x, z, up, scene.CamPX() - scene.CamX(), scene.CamPY() - 1.2, scene.CamPZ() - scene.CamZ()); }   // step U683
-                if (scene is BenchTalk talk && Land.ArtRevision >= 455) talk.Plain = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; return v.Between(x, y, z, p.x, p.y, -p.z, .06); };      // step U1123
+                if (scene is BenchTalk talk && Land.ArtRevision >= 455) talk.Plain = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; if ((p - ToWorld(x, y, z)).sqrMagnitude < 1.7f) return false; return v.Between(x, y, z, p.x, p.y, -p.z, .06); };      // step U1123; step U1217: right before the lens of a walk three of them filled a third of the picture
                 scene.KidAt = c => Kids.At(c, null);
                 scene.KidsNear = (x, z, r) => { int n = 0; foreach (var k in Kids.List) if (TerraMath.JsHypot(k.X - x, k.Z - z) < r) n++; return n; };
                 scene.SceneNear = (x, z, r) => Near(scene, x, z, r);
