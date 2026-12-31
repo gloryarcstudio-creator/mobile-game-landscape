@@ -184,7 +184,7 @@ namespace TerraMir.Core
         // what the card says of a class: the teacher, one of the children, and how many there are
         string Register()
         {
-            var by = new List<string>(); foreach (var o in List) if (!o.Child) by.Add(Folk.Name(o.K) + " " + o.Does); var kids = List.FindAll(o => o.Child); kids = kids.OrderBy(o => o.At == null || !o.Settled ? 2 : o.At.Place != "desk" || o.Hands == Figure.Hands.Up ? 0 : 1).ToList(); int told = kids.Count > 2 ? 1 : kids.Count, n = kids.Count; for (int k = 0; k < told; k++) by.Add(Doings.NameOf(kids[k].H) + " " + kids[k].Does);
+            var by = new List<string>(); foreach (var o in List) if (!o.Child) by.Add(Folk.Name(o.K) + " " + o.Does); var kids = List.FindAll(o => o.Child && o.Comes <= 0); if (by.Count + kids.Count == 0) return "Дети идут на урок"; kids = kids.OrderBy(o => o.At == null || !o.Settled ? 2 : o.At.Place != "desk" || o.Hands == Figure.Hands.Up ? 0 : 1).ToList(); int told = kids.Count > 2 ? 1 : kids.Count, n = kids.Count; for (int k = 0; k < told; k++) by.Add(Doings.NameOf(kids[k].H) + " " + kids[k].Does);
             return string.Join(", ", by) + (n > told ? ". В классе " + n + (n % 100 is > 10 and < 20 || n % 10 is 0 or > 4 ? " детей" : n % 10 == 1 ? " ребёнок" : " ребёнка") : "");
         }
     }

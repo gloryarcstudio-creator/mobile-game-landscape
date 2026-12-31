@@ -13,7 +13,7 @@ namespace TerraMir.Core
         public sealed class One
         {
             public Folk.Person F; public Kids.Kid H; public Inn.Guest G; public int K; public bool Child => H != null; public object Who => (object)F ?? (object)H ?? G; public string Place => Settled && At != null ? At.Place : "";
-            public double U, W, Rot, Lift, Beat; public Figure.Stance Stance; public Figure.Hands Hands; public string Does = ""; public bool Leaves, Settled; public double Foot; public bool Drinks => Settled && At != null && At.Place == "tea"; public bool Chalks => Settled && At != null && At.Stance == Figure.Stance.Stand && At.Hands == Figure.Hands.Up; public double Greets, Tilt; public bool Buyer, Gone; internal double Asks;      // Foot: how high the floor is under it (Core/Keepers); Greets: so long it still waves to the player; Tilt: how far it lies on its back
+            public double U, W, Rot, Lift, Beat; public Figure.Stance Stance; public Figure.Hands Hands; public string Does = ""; public bool Leaves, Settled; public double Foot, Comes; public bool Drinks => Settled && At != null && At.Place == "tea"; public bool Chalks => Settled && At != null && At.Stance == Figure.Stance.Stand && At.Hands == Figure.Hands.Up; public double Greets, Tilt; public bool Buyer, Gone; internal double Asks;      // Foot: how high the floor is under it (Core/Keepers); Greets: so long it still waves to the player; Tilt: how far it lies on its back
             internal Spot At, Off; internal readonly List<double[]> Way = new List<double[]>(); internal double Stays, Sank;
         }
         // the cat: where it lies, which way, how far awake (0 … 1) and where it looks
@@ -61,9 +61,11 @@ namespace TerraMir.Core
         // somebody is at home as the roof comes off (at once), or comes home now
         public One Enter(Folk.Person f, Kids.Kid h, int k, bool already)
             => Come(new One { F = f, H = h, K = k }, already);
+        // step U1206: a whole class came in by the door in one and the same place. Now one comes after another; Comes: in how many seconds, until then nobody sees him
+        const double GAP = .62; double last = -9;
         One Come(One o, bool already)
         {
-            o.U = inU; o.W = inW; o.Rot = Math.PI; o.Beat = rnd.NextDouble() * 40; List.Add(o); if (P.Plays) Enlist(o); if (P.Bakes || P.Weaves || P.Carves) Hire(o); Choose(o); if (already && o.At != null) { o.Way.Clear(); Sit(o, 1); o.Stays = 6 + rnd.NextDouble() * 14; } return o;
+            if (!already) { last = Math.Max(clock, last + GAP); o.Comes = last - clock; } o.U = inU; o.W = inW; o.Rot = Math.PI; o.Beat = rnd.NextDouble() * 40; List.Add(o); if (P.Plays) Enlist(o); if (P.Bakes || P.Weaves || P.Carves) Hire(o); Choose(o); if (already && o.At != null) { o.Way.Clear(); Sit(o, 1); o.Stays = 6 + rnd.NextDouble() * 14; } return o;
         }
 
         // here: those who belong in the room just now; the others go out
@@ -71,7 +73,7 @@ namespace TerraMir.Core
         {
             clock += dt; Doze(dt); if (P.Plays) Perform(dt); if (P.Tower) Runs(dt); if (P.Bakes) Bakery(dt); if (P.Weaves) Loomrun(dt); if (P.Carves) Joinrun(dt); for (int q = List.Count - 1; q >= 0; q--)
             {
-                var o = List[q]; bool stays = here(o.Who) && !o.Gone; if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Carves ? o.Gone ? "уносит новый стул" : "выходит из столярной" : P.Weaves ? o.Gone ? "уносит новый половик" : "выходит из ткацкой" : P.Bakes ? o.Gone ? "уносит тёплый хлеб" : "выходит из пекарни" : P.Tower ? "выходит из маяка" : P.Class ? "выходит из школы" : P.Show ? "выходит из кабинета" : P.Tap ? "выходит во двор" : P.Rule || P.Plays ? "выходит на площадь" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
+                var o = List[q]; bool stays = here(o.Who) && !o.Gone; if (o.Comes > 0) { if (!stays) { List.RemoveAt(q); continue; } if ((o.Comes -= dt) > 0) { o.Does = P.Class ? "идёт на урок" : "подходит к двери"; continue; } o.Comes = 0; if (o.Way.Count == 0) Choose(o); } if (!stays && !o.Leaves) { o.Leaves = true; Rise(o); Lead(o, inU, inW); o.Does = P.Carves ? o.Gone ? "уносит новый стул" : "выходит из столярной" : P.Weaves ? o.Gone ? "уносит новый половик" : "выходит из ткацкой" : P.Bakes ? o.Gone ? "уносит тёплый хлеб" : "выходит из пекарни" : P.Tower ? "выходит из маяка" : P.Class ? "выходит из школы" : P.Show ? "выходит из кабинета" : P.Tap ? "выходит во двор" : P.Rule || P.Plays ? "выходит на площадь" : "выходит из дома"; } else if (stays && o.Leaves) { o.Leaves = false; o.Way.Clear(); Choose(o); }
                 if (o.Greets > 0) o.Greets -= dt; double pace = o.Child ? SMALLPACE : PACE; o.Beat += dt * (o.Way.Count > 0 ? 11 : o.At != null ? o.At.Beat : 7);
                 if (o.Off != null) { o.Sank -= dt * 3; if (o.Sank > 0) { Part(o, o.Off); continue; } Part(o, o.Off); o.Off = null; o.Sank = 0; }
                 if (o.Way.Count > 0)

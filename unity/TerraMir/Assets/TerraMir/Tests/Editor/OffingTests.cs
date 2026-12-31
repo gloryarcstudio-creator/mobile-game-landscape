@@ -1,5 +1,5 @@
 // Step U1205: a new land is shown from beside the ship that has found it. Checked here: where the ship is shown (in the sea, before the shore of that land, its bow to it), that it waits there while the
-// player looks on and then sails home from there, that the message leaves out what the player has just read, and that both explorers stand on the deck between the masts, inside the rail.
+// player looks on and then sails home from there, that no message tells what the page after it does, and that both explorers stand on the deck between the masts, inside the rail.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,7 +40,7 @@ namespace TerraMir.Tests
         {
             Yard(); bool lies = false; double x = 0, z = 0, rot = 0; voy.Nears = k => { Assert.IsTrue(voy.Offing(k, out x, out z, out rot)); voy.Lies = lies = true; return true; }; Assert.AreEqual("ok", voy.Start(1, true));
             for (int n = 0; n < 4000 && !lies; n++) voy.Update(.05); Assert.IsTrue(lies); voy.Anchor(1, x, z, rot); for (int n = 0; n < 200; n++) voy.Update(.05); Assert.AreEqual("land", voy.St); Assert.AreEqual(x, voy.X, 1e-9); Assert.AreEqual(z, voy.Z, 1e-9);
-            StringAssert.DoesNotContain("Корабль доплыл", told[0]); StringAssert.Contains("Корабль привёз", told[0]); Assert.IsTrue(char.IsUpper(told[0][0]));
+            Assert.AreEqual(0, told.Count, "a page tells it"); Assert.IsNull(voy.RuinNote);
             voy.Lies = false; while (voy.St == "land") voy.Update(.05); Assert.IsTrue(voy.Offing(1, out double x2, out double z2, out double r2)); Assert.AreEqual(x, x2, 1e-9, "under way home it is shown at the same place"); Assert.AreEqual(z, z2, 1e-9); Assert.AreEqual(rot, r2, 1e-9); double most = 0, px = voy.X, pz = voy.Z; for (int n = 0; n < 4000 && voy.St != "none"; n++) { voy.Update(.05); most = Math.Max(most, Math.Abs(voy.X - px) + Math.Abs(voy.Z - pz)); px = voy.X; pz = voy.Z; } Assert.AreEqual("none", voy.St); Assert.Less(most, .2, "it does not jump");
         }
 

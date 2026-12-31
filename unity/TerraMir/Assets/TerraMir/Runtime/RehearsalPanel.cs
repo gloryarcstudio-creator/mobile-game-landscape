@@ -70,6 +70,7 @@ namespace TerraMir
             {
                 yield return new Trial { Name = "ship", Do = () => { Shut(); Rig.Cut(); ShowShore(shore, true); }, Frames = 400, Blind = true, Until = () => shoreK == 0 || shoreAt == 1 && Time.unscaledTime - shoreFrom > INTO + PARTS }; yield return new Trial { Name = "shore-clouds", Do = () => { }, Frames = 3, Shot = true };
                 yield return new Trial { Name = "parting", Do = () => { }, Frames = 400, Blind = true, Until = () => shoreK == 0 || Time.unscaledTime - shoreFrom > INTO + 4 }; yield return new Trial { Name = "shore", Do = () => { }, Frames = 3, Shot = true };
+                yield return T("newfound", () => OpenFound(shore)); if (View.Notebook != null) yield return T("newfound-hint", () => { OpenFound(shore, true); foundOne = View.Notebook.Index(Newfound.DWELLERS[shore][0]); });      // step U1206
             }
             if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
             {
@@ -131,6 +132,6 @@ namespace TerraMir
             if (!sown) { Debug.LogWarning("rehearsal: no room for a field"); return; } var m = field.On(field.L / 2.0, 1); Rig.tx = (float)m[0]; Rig.tz = (float)m[1]; Rig.dist = 9; Rig.Apply(); Debug.Log($"rehearsal: a field at {m[0]:0},{m[1]:0}");
         }
 
-        void Shut() { EndLanding(false); for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }
+        void Shut() { EndLanding(false); EndShore(false); for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }
     }
 }

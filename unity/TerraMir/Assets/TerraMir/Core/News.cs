@@ -20,6 +20,9 @@ namespace TerraMir.Core
             L.Add(item); if (L.Count > (item.Scene ? SCENES : OWN)) L.RemoveAt(0);
         }
 
+        // step U1206: what a page has told by now is not said once more
+        public void Drop(string part) { own.RemoveAll(q => q.Text.Contains(part)); }
+
         // the next one to be said; false when nothing is left worth saying
         public bool Next(double now, out Item item)
         {

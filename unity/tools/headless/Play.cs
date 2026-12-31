@@ -178,6 +178,7 @@ static class Play
         if (Opt(a, "bury", "") == "panes") Bury.Panes(view, d => Step(d)); else if (Opt(a, "bury", "") == "plants") Bury.Plants(view, d => Step(d)); else if (Opt(a, "bury", "") == "walls") Bury.Walls(view, d => Step(d)); else if (Opt(a, "bury", "") != "") Bury.Tell(view, d => Step(d), Opt(a, "bury", "") == "houses");      // how decorations stand on uneven ground (Bury.cs)
         if (Opt(a, "leaves", "") != "") Leaves.Tell(view, d => Step(d), Opt(a, "leaves", ""), rig.tx, rig.tz);      // Leaves.cs
         if (Opt(a, "tarns", "") != "") Tarns.Watch(view, rig, (float)Num(Opt(a, "tarns", "40")), (int)Num(Opt(a, "only", "0")), Opt(a, "brine", "") == "1", d => Step(d));      // Tarns.cs
+        if (Opt(a, "dwellers", "") != "") Dwellers.Watch(view, rig, (float)Num(Opt(a, "dwellers", "20")), (int)Num(Opt(a, "only", "0")), d => Step(d));      // Dwellers.cs
         if (Opt(a, "climes", "") != "") Climes.Watch(view, rig, (float)Num(Opt(a, "climes", "20")), (int)Num(Opt(a, "only", "0")), d => Step(d));      // Climes.cs
         if (Opt(a, "rocks", "") != "") Rocks.Tell(view);
         if (Opt(a, "hills", "") != "")      // hills=1 (step U1169): the hilltops where the wolf may howl, and how many places of the map it finds one from

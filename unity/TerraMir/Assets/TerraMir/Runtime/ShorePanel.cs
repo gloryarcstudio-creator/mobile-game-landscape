@@ -1,6 +1,6 @@
 // Step U1205 «Открытие земли»: a new land is the greatest thing an expedition brings, and it was shown from high above with three lines of words over it. Now a veil of cloud takes the player to the ship that lies
 // off that shore: from behind the helmsman one sees the clouds part, the hills and the trees come out, and the name of the land stands over them. Then the camera rises to where the whole land is seen, and only
-// there the message tells what has come of it. A touch goes on at once. It is not shown over an open sheet, in the middle of the player's work or with reduced motion: then it is as before (Core/Voyage.FlyTo).
+// there a page tells what it has in store (Runtime/NewfoundPanel). A touch goes on at once. It is not shown over an open sheet, in the middle of the player's work or with reduced motion: then it is as before (Core/Voyage.FlyTo).
 // After the game has been closed «Показать» in «С возвращением!» shows the same.
 using TerraMir.Core;
 using UnityEngine;
@@ -38,7 +38,7 @@ namespace TerraMir
         {
             var L = Voyage.LANDS[shoreK]; CloudView.Now?.Hold(0); shoreAt = 2; var to = new Vector4((float)L.Cx, (float)L.Cz, OVERLOOK, shoreYaw); if (Rig.Walk != null) Rig.WalkEnd(to);
         }
-        void EndShore() { if (shoreK == 0) return; if (shoreAt < 2) Overlook(); shoreK = 0; shoreSeat = null; ShipView.Stage = null; View.Voyage.Lies = false; }
+        void EndShore(bool tells = true) { if (shoreK == 0) return; if (shoreAt < 2) Overlook(); int k = shoreK; shoreK = 0; shoreSeat = null; ShipView.Stage = null; View.Voyage.Lies = false; if (tells) OpenFound(k); }
         void SkipShore() { if (shoreAt == 1) Overlook(); }
 
         void DrawShore(float u, float left, float right, float top, float bottom)

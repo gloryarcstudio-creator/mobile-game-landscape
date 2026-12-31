@@ -103,7 +103,7 @@ namespace TerraMir
         void LandCard(int k, bool open, float wide, float u)
         {
             var town = View.Sites; var campaign = town.Campaign; string about = open ? ArchipelagoMap.ABOUT[k] : "Берег лежит под облаками."; var site = open && k > 0 ? campaign.FirstSite(k) : null; keys.Clear();
-            if (open) { keys.Add(("eye", k == 0 ? "Посмотреть бухту" : "Посмотреть")); if (k > 0) keys.Add(("home", "Место для дома")); if (site != null) keys.Add(("build", "Показать стройку")); }
+            if (open) { keys.Add(("eye", k == 0 ? "Посмотреть бухту" : "Посмотреть")); if (k > 0) { keys.Add(("home", "Место для дома")); if (View.Notebook != null) keys.Add(("paw", "Кто здесь живёт")); } if (site != null) keys.Add(("build", "Показать стройку")); }
             float sub = SubHigh(about, wide, u), inner = wide - 2 * EDGE * u, rows = KeysHigh(inner, u), body = Mathf.Max((PICTURE + 10) * u, 31 * u + sub + (open ? 28 * u : 0)); var r = Paper(body + (rows > 0 ? rows + 14 * u : 6 * u), wide, u);
             Glyph(Frame(r, u), FLAG[k], false, open ? 1 : .55f); float y = Words(r, LandName(k), about, u);
             if (open)
@@ -116,6 +116,7 @@ namespace TerraMir
             switch (keys[hit].glyph)
             {
                 case "eye": campaignOpen = false; if (k == 0) Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28); else Rig.FlyTo((float)Voyage.LANDS[k].Cx, (float)Voyage.LANDS[k].Cz, 29); break;
+                case "paw": campaignOpen = false; OpenFound(k, true); break;      // step U1206
                 case "build": campaignOpen = false; Rig.FlyTo(site.I + 1, site.J + 1, 18); break;   // step U492: one tap to the land's building site
                 default:
                     if (campaign.FindPlot(k, out int hx, out int hz))

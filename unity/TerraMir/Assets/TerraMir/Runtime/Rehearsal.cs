@@ -12,14 +12,14 @@ namespace TerraMir
 {
     public sealed class Rehearsal : MonoBehaviour
     {
-        static string folder; static float budget = float.MaxValue; volatile string step = "start"; int bad, shots; readonly Dictionary<string, int> said = new Dictionary<string, int>(); float began; static long loaded; long moved;
+        static string folder, since; static float budget = float.MaxValue; volatile string step = "start"; int bad, shots; readonly Dictionary<string, int> said = new Dictionary<string, int>(); float began; static long loaded; long moved;
 
-        // «-seconds N»: after so long no new step is begun
+        // «-seconds N»: after so long no new step is begun; «-from NAME» (step U1206): begins with the step of that name, and what comes before it, the sheets for the most part, follows as long as there is time
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Begin()
         {
             if (Application.platform != RuntimePlatform.LinuxPlayer && Application.platform != RuntimePlatform.LinuxEditor) return; var a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-rehearse"); if (k < 0 || k + 1 >= a.Length) return;
-            folder = a[k + 1]; k = Array.IndexOf(a, "-seconds"); if (k > 0 && k + 1 < a.Length && float.TryParse(a[k + 1], out float most)) budget = most; Directory.CreateDirectory(folder); var go = new GameObject("Rehearsal"); DontDestroyOnLoad(go); go.AddComponent<Rehearsal>();
+            folder = a[k + 1]; k = Array.IndexOf(a, "-seconds"); if (k > 0 && k + 1 < a.Length && float.TryParse(a[k + 1], out float most)) budget = most; k = Array.IndexOf(a, "-from"); if (k > 0 && k + 1 < a.Length) since = a[k + 1]; Directory.CreateDirectory(folder); var go = new GameObject("Rehearsal"); DontDestroyOnLoad(go); go.AddComponent<Rehearsal>();
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Loaded() => loaded = System.Diagnostics.Stopwatch.GetTimestamp();
 
@@ -110,12 +110,12 @@ namespace TerraMir
             IEnumerator Cost(string what, int frames) { watch.Restart(); for (int k = 0; k < frames; k++) yield return null; Say("a frame " + what + ": " + (watch.Elapsed.TotalMilliseconds / frames).ToString("0") + " ms"); Moves(); }
             yield return Cost("as it is", 2); cam.enabled = false; yield return null; yield return Cost("without a picture", 60); cam.enabled = true; if (look != null) { look.enabled = false; yield return null; yield return Cost("without the colour pass", 2); look.enabled = true; }
             var shade = QualitySettings.shadows; QualitySettings.shadows = ShadowQuality.Disable; yield return null; yield return Cost("without shadows", 2); QualitySettings.shadows = shade;      // edges stay rough from here on: smooth ones cost Mesa eight times as much
-            int steps = 0; var late = new List<string>(); var all = tool.Rehearsal().GetEnumerator(); double Took() { double ms = watch.Elapsed.TotalMilliseconds; watch.Restart(); return ms; }
+            int steps = 0; var late = new List<string>(); var all = tool.Rehearsal().GetEnumerator(); var passed = new HashSet<string>(); bool before = since != null, again = false; double Took() { double ms = watch.Elapsed.TotalMilliseconds; watch.Restart(); return ms; }
             // step U912: between the pictures the camera stays on and looks at nothing. Switched off it is no longer Camera.main, and the last picture was then laid out as if there were no camera: whoever stood before the lens of a walk was not sifted out
             int seen = cam.cullingMask; void Blind(bool on) { cam.cullingMask = on ? 0 : seen; if (look != null) look.enabled = !on; }
             while (true)
             {
-                EarthTool.Trial t; watch.Restart(); Moves(); try { if (!all.MoveNext()) break; t = all.Current; if (Time.realtimeSinceStartup - began > budget) { late.Add(t.Name); continue; } step = t.Name; steps++; t.Do(); } catch (Exception e) { Hear(e.GetType().Name + ": " + e.Message, e.StackTrace, LogType.Exception); continue; }
+                EarthTool.Trial t; watch.Restart(); Moves(); try { if (!all.MoveNext()) { if (passed.Count == 0) break; if (again) break; again = true; all = tool.Rehearsal().GetEnumerator(); continue; } t = all.Current; if (t.Name == since) before = false; if (again ? !passed.Remove(t.Name) : before && t.Name != "start" && t.Name != "valley" && passed.Add(t.Name)) continue; if (Time.realtimeSinceStartup - began > budget) { late.Add(t.Name); continue; } step = t.Name; steps++; t.Do(); } catch (Exception e) { Hear(e.GetType().Name + ": " + e.Message, e.StackTrace, LogType.Exception); continue; }
                 double did = Took(); int blind = t.Blind || !t.Shot ? t.Frames : t.Frames - 1; Blind(true); float from = Time.unscaledTime; for (int k = 0; k < blind || t.Shot && !t.Blind && Time.unscaledTime - from < .5f; k++) { yield return null; if (t.Until != null && k > 10 && t.Until()) { blind = k + 1; break; } if (k == 1) from = Time.unscaledTime; if (k % 50 == 0) Moves(); if (k >= blind) blind++; } double each = Took() / Math.Max(1, blind); Blind(false);       // only the last frame is drawn; a sheet has slid in by then, its pictures are there
                 if (t.Shot && !t.Blind) { yield return new WaitForEndOfFrame(); var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(folder, (shots++).ToString("00") + "-" + t.Name + ".jpg"), shot.EncodeToJPG(82)); Destroy(shot); }
                 Say(t.Name + ": begun in " + did.ToString("0") + " ms, " + blind + " frames of " + each.ToString("0.0") + " ms" + (t.Shot && !t.Blind ? ", picture " + Took().ToString("0") + " ms" : "") + (tool.WalkLine() is string beside ? "; " + beside : ""));

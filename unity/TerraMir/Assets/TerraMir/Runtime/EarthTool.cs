@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1205";
+        public const string Cycle = "U1206";
 
         public LandView View;
         public CameraRig Rig;
@@ -1316,7 +1316,7 @@ namespace TerraMir
             var st = View.Stock;
             if (welcomeOpen) { In(Slot.Sheet, "welcome", 0, 0, RISE * u); DrawWelcome(u,left,right,top,bottom); Out(); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
             if (helloOpen) { In(Slot.Sheet, "hello", 0, 0, RISE * u); DrawHello(u,left,right,top,bottom); Finish(); return; }   // step U714
-            if (stageOpen) { In(Slot.Sheet, "stage", 0, 0, RISE * u); DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
+            if (stageOpen) { In(Slot.Sheet, "stage", 0, 0, RISE * u); if (foundK > 0) DrawFound(u, left, right, top, bottom); else DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
             if (remindOpen) { In(Slot.Sheet, "remind", 0, 0, RISE * u); DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
             if (campaignOpen) { In(Slot.Sheet, "campaign", 0, 0, RISE * u); DrawCampaign(left,right,top,bottom,u); Out(); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             if (!Row()) { DrawToast(u, left, right, top); Finish(); return; } Lifts(); DrawBadges(u);   // step U711: under everything else

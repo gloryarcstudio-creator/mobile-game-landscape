@@ -76,7 +76,7 @@ namespace TerraMir.Core
         public string TripLine() => Exploring ? LANDS[Bound].Name + " · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : "";
 
         public event Action<string, bool, float> Toast;  // message, bad, seconds
-        public Func<int, bool> Nears;                    // step U1205: a land is found: before it is told; true: the player is shown it and reads its name there
+        public const string BROUGHT = " Корабль привёз: "; public Func<int, bool> Nears;                    // step U1205: a land is found: before it is told; true: the player is shown it and reads its name there
         public bool Lies;                                // the ship stays off the shore while it is shown
         public const double OFF = 1.95, GLIDES = 2.6;     // cells: how far from the last of its way the ship is shown, and how far it still comes while the player looks on
         // where the ship lies, or lay, off that land, and how it is turned; false: no way there is known
@@ -294,8 +294,8 @@ namespace TerraMir.Core
             lands.Open[k] = true; land.ObjVersion++; sites.Version++;   // revealLand: the trees and the ruins there show
             for (int n = 0; n < 4; n++) Add(n, g[n]);
             folk?.StartFest(10);
-            folk?.ChronOnce("land" + k); bool shown = Nears != null && Nears(k);
-            Toast?.Invoke((shown ? "" : "Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! ") + (sites.Campaign.Active ? "На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам." : "Проложите туда мост, чтобы жители могли там строить.") + " Корабль привёз: " + GiftText(g), false, 7f);
+            folk?.ChronOnce("land" + k); if (Nears != null && Nears(k)) return;      // a page tells it then (Core/Newfound)
+            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! " + (sites.Campaign.Active ? "На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам." : "Проложите туда мост, чтобы жители могли там строить.") + BROUGHT + GiftText(g), false, 7f);
             FlyTo?.Invoke(L.Cx, L.Cz);
             if (k - 1 < Construction.NewRuins.Length)
             {

@@ -53,6 +53,18 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void TheClassComesInOneAfterAnother()
+        {
+            var life = Class(0, true, out var here); for (int n = 0; n < 60; n++) life.Update(1 / 30.0, here.Contains); for (int k = 0; k < 6; k++) { var h = new Kids.Kid { K = k }; here.Add(h); life.Enter(null, h, k, false); } double near = 9; int most = 0; var known = new HashSet<object>();
+            for (int n = 0; n < 30 * 14; n++)
+            {
+                life.Update(1 / 30.0, here.Contains); var seen = life.List.Where(o => o.Child && o.Comes <= 0).ToList(); if (seen.Count > most) { var fresh = seen.First(o => known.Add(o)); foreach (var o in seen) if (o != fresh) near = Math.Min(near, TerraMath.JsHypot(o.U - fresh.U, o.W - fresh.W)); } Assert.LessOrEqual(seen.Count - most, 1, "two at once"); most = Math.Max(most, seen.Count);
+                if (seen.Count > 2) StringAssert.Contains("В классе " + seen.Count, life.Words());
+            }
+            Assert.AreEqual(6, most); Assert.Greater(near, .15, "one in the other"); Assert.AreEqual(6, life.List.Count(o => o.Child)); var late = new Kids.Kid { K = 6 }; var next = new Kids.Kid { K = 7 }; here.Add(late); life.Enter(null, late, 6, false); life.Enter(null, next, 7, false); life.Update(.05, here.Contains); Assert.AreEqual(7, life.List.Count(o => o.Child), "who turns back at the door is not waited for");
+        }
+
+        [Test]
         public void OneAfterAnotherPutsUpAHand()
         {
             var life = Class(6, true, out var here); var asked = new HashSet<int>(); int up = 0, n = 0; for (; n < 30 * 40; n++) { life.Update(1 / 30.0, here.Contains); var hands = life.List.Where(o => o.Does == "тянет руку").ToList(); Assert.LessOrEqual(hands.Count, 1); foreach (var o in hands) { up++; asked.Add(o.K); Assert.AreEqual(Figure.Hands.Up, o.Hands); Assert.AreEqual(Figure.Stance.Sit, o.Stance); } }

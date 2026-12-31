@@ -23,10 +23,14 @@ namespace TerraMir
             if (Time.unscaledTime - momentAt < 2 && momentAt <= Time.unscaledTime) return; momentAt = Time.unscaledTime; waits.Clear(); momentNow = Moments.Now(SummerIn(0), EveIn(0), SkyNow()); momentNext = Moments.Next(SummerIn, EveIn);
         }
 
+        void AlbumStyles(float u)
+        {
+            if (albumName == null || albumName.fontSize != Mathf.RoundToInt(12 * u)) { albumName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Clip }; albumMark = new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter }; }
+        }
         void DrawAlbum(float u, float left, float right, float top, float bottom)
         {
             var book = View.Notebook; bool stay = true; int g = bookGroup; float wide = 650 * u, step = 56 * u;
-            if (albumName == null || albumName.fontSize != Mathf.RoundToInt(12 * u)) { albumName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Clip }; albumMark = new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter }; }
+            AlbumStyles(u);
             JournalStyles(u); book.Offer(false); Moment(); if (albumSoon == null || albumSoon.fontSize != Mathf.RoundToInt(12.5f * u)) { albumWaits = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(12.5f * u) }; albumWaits.normal.textColor = new Color(.13f, .25f, .26f, .62f); albumSoon = new GUIStyle(albumWaits); albumSoon.normal.textColor = new Color(.06f, .46f, .48f); }
             string title = g < 0 ? "Блокнот наблюдений: " + book.Count + " из " + book.List.Length : book.Groups[g] + ": " + book.SeenIn(g) + " из " + book.SizeOf(g);
             float high = g < 0 ? 54 * u + (book.Offers.Count > 0 ? 30 * u + book.Offers.Count * step : 0) + (StatueRow(book, out _, out _) ? step : 0) + book.Groups.Length * step + 60 * u : (ROOMY - 66) * u;
