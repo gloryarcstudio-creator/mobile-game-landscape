@@ -52,5 +52,14 @@ namespace TerraMir.Tests
             Assert.IsFalse(Reminders.Worth(town, 0, 0, now)); Assert.IsFalse(Reminders.Worth(town, 1, now + 600, now), "the first expedition is short"); Assert.IsTrue(Reminders.Worth(town, 4, now + 1800, now)); Site("house", 60); Assert.IsFalse(Reminders.Worth(town, 0, 0, now)); Site("market", 1800); Assert.IsTrue(Reminders.Worth(town, 0, 0, now));
             town.Land.ArtRevision = 454; Assert.IsFalse(Reminders.Worth(town, 4, now + 1800, now)); Assert.IsEmpty(Of(4, now + 7200), "the page's own game stays as it was");
         }
+
+        // step U1214: a birthday, at ten in the morning, the next one only
+        [Test]
+        public void OnABirthday()
+        {
+            List<Reminder> With(params int[] days) => Reminders.Of(town, 0, 0, now, 0, d => days.Contains(d) ? "Савва" : null); long ten = NOON - 2 * 3600; Assert.IsEmpty(With()); Assert.IsEmpty(With(0), "ten is past"); Assert.IsEmpty(With(Reminders.AHEAD));
+            var r = With(0, 2, 3); Assert.AreEqual(1, r.Count); Assert.AreEqual(ten + 2 * DAY, r[0].At); Assert.AreEqual("Сегодня день рождения: Савва. Друзья готовят торт и ждут вас.", r[0].Text); now = NOON - 6 * 3600; Assert.AreEqual(ten, With(0)[0].At); now = NOON;
+            for (int k = 1; k <= 5; k++) Site("market", 3000 * k); r = With(1); Assert.AreEqual(Reminders.MOST, r.Count); Assert.AreEqual(ten + DAY, r[Reminders.MOST - 1].At, "the last of the others gives way"); Assert.AreEqual(ten + DAY - 7200, Reminders.Of(town, 0, 0, now, 7200, d => d == 1 ? "Зоя" : null)[Reminders.MOST - 1].At, "by the clock of the phone");
+        }
     }
 }

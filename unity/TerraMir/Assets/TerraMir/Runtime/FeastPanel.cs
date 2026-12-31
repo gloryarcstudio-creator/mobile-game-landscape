@@ -31,6 +31,7 @@ namespace TerraMir
         void DrawFeast(float u, float left, float right, float top, float bottom)
         {
             string asks = feastLeft >= 0 ? Asks : ""; if (asks != "") { float wide = Mathf.Max(200 * u, W(asks)); if (Button(new Rect((left + right - wide) / 2, bottom - 92 * u, wide, 46 * u), asks)) { FeastGo(); return; } }
+            if (feastOf is BirthdayFeast party && party.Greets) { float wide = Mathf.Max(200 * u, W("Поздравить")); if (Button(new Rect((left + right - wide) / 2, bottom - 92 * u, wide, 46 * u), "Поздравить", true)) { party.Greet(); return; } }      // step U1214
             if (Event.current.type != EventType.Repaint) return; float now = Time.unscaledTime - feastFrom; var was = GUI.color; ShownStyles(u); float name = Mathf.Clamp01((now - 1.2f) / .8f) * Mathf.Clamp01((1.2f + FEASTNAME - now) / .8f);
             if (feastOf.Words != sungWords) { sungWords = feastOf.Words; sungAt = Time.unscaledTime; } if (sungWords != "" && now > 1)
             {

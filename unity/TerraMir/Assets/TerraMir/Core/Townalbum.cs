@@ -10,7 +10,7 @@ namespace TerraMir.Core
     {
         // X, Y, Z: the middle of the picture on the drawn map; Wide: so much of the land is in it; Up: how high one looks from, Yaw: from which side (0: from the front); Sides: how far round one may go for a clear view
         public struct Shot { public string Key; public double X, Y, Z, Wide, Up, Yaw, Sides; }
-        public const string LANDING = "c:0", FEAST = "hw1", STAGES = "c:s", MARK = "t-";
+        public const string LANDING = "c:0", FEAST = "hw1", BIRTHDAY = "bd1", STAGES = "c:s", MARK = "t-";
         public const double FRESH = 2, FRONT = .48, LENS = 30, CLEAR = 1.2;      // seconds after an event before it is photographed; a little from the side; the lens in degrees; so far round the eye there is nothing
 
         // what is higher than it is wide: how much must be in the picture
@@ -19,13 +19,16 @@ namespace TerraMir.Core
         // the file's name; ":" is not allowed in one everywhere
         public static string File(string key) => MARK + key.Replace(':', '-');
 
-        // whether this entry can have a photograph at all
-        public static bool Wants(Chronicle.Entry e) => e.Key != null && Chronicle.Own(e) && (e.Key == LANDING || e.Key == FEAST || e.Key.StartsWith(STAGES, StringComparison.Ordinal) || e.Key.StartsWith("b:", StringComparison.Ordinal) || e.Key.StartsWith("c:w", StringComparison.Ordinal) || e.Key.StartsWith("c:m", StringComparison.Ordinal) || e.Key == "c:f" || e.Key.StartsWith("land", StringComparison.Ordinal));
+        // step U1214: the photograph of somebody's birthday, on their own page (Runtime/LifePanel); there is one, of the last party
+        public static string Own(int k, bool kid) => "bd-" + (kid ? "k" : "") + k;
 
-        // the picture of an event whose place stays as it is; false: there is none, or it must be taken while it goes on (the landing, the housewarming)
+        // whether this entry can have a photograph at all
+        public static bool Wants(Chronicle.Entry e) => e.Key != null && Chronicle.Own(e) && (e.Key == LANDING || e.Key == FEAST || e.Key == BIRTHDAY || e.Key.StartsWith(STAGES, StringComparison.Ordinal) || e.Key.StartsWith("b:", StringComparison.Ordinal) || e.Key.StartsWith("c:w", StringComparison.Ordinal) || e.Key.StartsWith("c:m", StringComparison.Ordinal) || e.Key == "c:f" || e.Key.StartsWith("land", StringComparison.Ordinal));
+
+        // the picture of an event whose place stays as it is; false: there is none, or it must be taken while it goes on (the landing, the housewarming, the birthday)
         public static bool Of(Chronicle ch, LandShape land, Construction town, Chronicle.Entry e, out Shot s)
         {
-            s = default; if (!Wants(e) || e.Key == LANDING || e.Key == FEAST) return false; s.Key = e.Key;
+            s = default; if (!Wants(e) || e.Key == LANDING || e.Key == FEAST || e.Key == BIRTHDAY) return false; s.Key = e.Key;
             if (e.Key.StartsWith(STAGES, StringComparison.Ordinal))
             {
                 for (int k = ch.List.Count - 1; k >= 0; k--) { var o = ch.List[k]; if (o.Key != null && o.Key.StartsWith(STAGES, StringComparison.Ordinal)) { if (o != e) return false; break; } }      // an earlier stage is over: the village looks another way by now
@@ -50,6 +53,9 @@ namespace TerraMir.Core
 
         // people who stand together, or a scene: all of it in the picture. turn: the way it looks
         public static Shot Scene(string key, double x, double y, double z, double wide, double turn) => new Shot { Key = key, X = x, Y = y, Z = z, Wide = wide, Up = .40, Yaw = turn + FRONT, Sides = 1.2 };
+
+        // step U1214: a cake on a table and those who stand round it: from higher up, over the heads of those in front, and hardly from the side: the one it is all about looks to the front
+        public static Shot Table(string key, double x, double y, double z, double wide, double turn) => new Shot { Key = key, X = x, Y = y, Z = z, Wide = wide, Up = .66, Yaw = turn + .16, Sides = .4 };
 
         // from where: a few steps off, round to the side from which least stands between; open: how far one sees from a point in a direction (LandView.Open), floor: the ground there
         public static Album.Pose From(Shot s, Func<double, double, double, double, double, double, double, double> open, Func<double, double, double> floor)

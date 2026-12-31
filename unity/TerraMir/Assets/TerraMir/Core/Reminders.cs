@@ -12,8 +12,10 @@ namespace TerraMir.Core
     {
         public const int SOON = 600, NEAR = 900, MOST = 3, MORNING = 9, NIGHT = 22, WORTH = 1500;   // WORTH: seconds of waiting from which on it is worth asking whether to tell
 
+        // birthday: whose is in so many days, null: nobody's (step U1214): the next one within a week is told of, at ten in the morning
+        public const int TEN = 10, AHEAD = 7;
         // land: the shore being explored and due: when it is, 0: none; offset: the seconds that the phone's clock is ahead of UTC
-        public static List<Reminder> Of(Construction town, int land, long due, long now, long offset)
+        public static List<Reminder> Of(Construction town, int land, long due, long now, long offset, Func<int, string> birthday = null)
         {
             var ends = new List<(long at, string land, Building b, string place, string boat)>(); var told = new List<Reminder>(); if (!town.Campaign.Active) return told;
             if (land > 0 && due > now) ends.Add((due, Voyage.LANDS[land].Name, null, null, null));
@@ -26,6 +28,10 @@ namespace TerraMir.Core
             {
                 int n = k; string shore = null, place = null, boat = null; var built = new List<Building>(); while (n < ends.Count && ends[n].at - ends[k].at < NEAR) { if (ends[n].land != null) shore = ends[n].land; else if (ends[n].place != null) place = ends[n].place; else if (ends[n].boat != null) boat = ends[n].boat; else built.Add(ends[n].b); n++; }
                 told.Add(new Reminder { At = ends[n - 1].at, Text = Say(shore, place, boat, built) }); k = n;
+            }
+            for (int d = 0; birthday != null && d < AHEAD; d++)
+            {
+                long at = ((now + offset) / 86400 + d) * 86400 + TEN * 3600 - offset; if (at < now + SOON || !(birthday(d) is string who)) continue; if (told.Count == MOST) told.RemoveAt(MOST - 1); told.Add(new Reminder { At = at, Text = "Сегодня день рождения: " + who + ". Друзья готовят торт и ждут вас." }); told.Sort((p, q) => p.At.CompareTo(q.At)); break;
             }
             return told;
         }

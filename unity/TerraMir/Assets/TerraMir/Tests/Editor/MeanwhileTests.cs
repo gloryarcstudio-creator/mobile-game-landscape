@@ -107,5 +107,13 @@ namespace TerraMir.Tests
             Until("house"); Assert.AreEqual("Заглянуть в жилой дом", m.Line); Assert.AreEqual("house", m.Picture); Assert.AreEqual("ПОКА ЖДЁТЕ", m.Label); var first = m.At; m.Update(t + 1, "campaign"); Assert.AreSame(first, m.At, "it stays"); m.Peeks.Note("house");
             for (int n = 0; n < 24; n++) { m.Update(t += Meanwhile.TURN + 1, "campaign"); Assert.IsFalse(m.Now == Meanwhile.What.Peek && (m.At.T == "house" || m.At.T == "hall"), "they were seen"); }
         }
+
+        // step U1214: a party comes before everything else, it does not wait
+        [Test]
+        public void APartyIsNow()
+        {
+            string on = null; m.Party = () => on; Rich(); Assert.IsTrue(town.SuggestSpot("house", out int i, out int j)); var b = town.Place(i, j, "house"); b.BuildSince = now; Rich(); m.Update(0, "house"); Assert.AreEqual(Meanwhile.What.Build, m.Now); on = "День рождения: Савва"; m.Update(1, "house"); Assert.AreEqual(Meanwhile.What.Party, m.Now); Assert.AreEqual(on, m.Line); Assert.AreEqual("bunting", m.Picture);
+            on = null; m.Update(2, "house"); Assert.AreEqual(Meanwhile.What.Build, m.Now); on = "x"; b.BuildSince = 0; m.Update(3, "house"); Assert.AreEqual(Meanwhile.What.None, m.Now, "the card's own step can be done");
+        }
     }
 }

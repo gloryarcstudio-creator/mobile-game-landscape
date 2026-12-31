@@ -17,7 +17,7 @@ namespace TerraMir
         {
             if (!Phone.Tells) return; if (!away || Remind != 1) { Phone.Clear(); return; }
             var trip = View.Voyage; long now = View.Sites.NowSeconds(); string town = View.Chronicle != null && View.Chronicle.Town != "" ? View.Chronicle.Town : "Синий пролив";
-            Phone.Plan(town, Reminders.Of(View.Sites, trip.Exploring ? trip.Goal : 0, trip.Due, now, (long)DateTimeOffset.Now.Offset.TotalSeconds));
+            Phone.Plan(town, Reminders.Of(View.Sites, trip.Exploring ? trip.Goal : 0, trip.Due, now, (long)DateTimeOffset.Now.Offset.TotalSeconds, d => View.Birthdays != null && View.Birthdays.In(d, out int k, out bool kid) ? kid ? Doings.KidName(k) : Folk.Name(k) : null));
         }
 
         void RemindTurn()

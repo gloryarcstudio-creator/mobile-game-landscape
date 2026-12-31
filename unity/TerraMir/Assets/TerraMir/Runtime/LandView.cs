@@ -58,6 +58,8 @@ namespace TerraMir
         public MarketDay MarketDay { get; private set; }           // step U548: market day
         public Housewarming Housewarming { get; private set; }   // step U1209
         public BirthdayFeast Birthday { get; private set; } public Birthdays Birthdays { get; private set; } float bornAt;   // step U1213
+        // step U1214: the party that goes on now and can still be looked at, null: none
+        public Gathering FeastNow => Birthday != null && Birthday.St != "off" && Birthday.St != "after" && Birthday.St != "bow" ? Birthday : Housewarming != null && Housewarming.St != "off" && Housewarming.St != "after" && Housewarming.St != "bow" ? (Gathering)Housewarming : null;
         public Landfall Landfall { get; private set; }   // step U1202: the boat that brings the newcomers
         public readonly List<ResidentScene> Scenes = new List<ResidentScene>();   // step U556 and on: scenes with one resident, drawn alike
         public TightRope TightRope { get; private set; }           // step U555: a resident walks a rope between two trees
@@ -1531,7 +1533,7 @@ namespace TerraMir
             Picked = null; PickedKid = null; Touch = null; PickedCell = -1;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes; Lives = Land.ArtRevision >= 455 ? new Lifestory(Sites, Folk, Kids, Doings, Wishes) { Home = f => Walks.Home(f) } : null;   // step U1212
-            if (Birthday != null) { Birthday.Lives = Lives; Doings.Party = Birthday; Birthday.Kept += Lives.Feasted; Birthday.Ready = () => Time.time > 20 && Folk.FestT <= 0 && (Housewarming == null || Housewarming.St == "off") && (Landfall == null || Landfall.St == "off"); }      // step U1213
+            if (Birthday != null) { Birthday.Lives = Lives; Doings.Party = Birthday; Birthday.Kept += Lives.Feasted; Birthday.Greeted += Lives.Greeted; Birthday.Ready = () => Time.time > 20 && Folk.FestT <= 0 && (Housewarming == null || Housewarming.St == "off") && (Landfall == null || Landfall.St == "off"); }      // step U1213
             Sites.Moved = (was, now) => { Kids.Moved(was, now); Wishes.Moved(was, now); };      // step U847
             Openings = Land.ArtRevision >= 455 ? new Openings(Sites) { Say = m => Folk.Journal.Note(m, Openings.SHOWN, Openings.DELAY, true) } : null;   // step U839
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
@@ -1560,7 +1562,7 @@ namespace TerraMir
             Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Book = Notebook, Journal = Folk.Journal, Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
             Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) { Bridge = b => Crossing.Toward(Bridges, Land, Lands, Sites.Reach(), Crossing.Doorstep(Sites, b).Contains, out int all) is BridgeCheck way ? Bridges.Cost(way.Br) * all : 0 } : null;   // step U887
-            Meanwhile = new Meanwhile(Sites) { Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
+            Meanwhile = new Meanwhile(Sites) { Party = () => FeastNow is Gathering g ? g is BirthdayFeast b ? "День рождения: " + (b.StarKid ? Doings.KidName(b.StarK) : Folk.Name(b.StarK)) : "Новоселье: заглянуть на праздник" : null, Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Sites.MarketInfo = Ship.MarketLine;   // step U517

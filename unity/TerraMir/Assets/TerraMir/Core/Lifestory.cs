@@ -13,7 +13,7 @@ namespace TerraMir.Core
     {
         public const int FOUNDERS = 5, LIKES = 3, FRIENDS = 4, NOTES = 6, KEPT = 6, CLOSE = 2;      // the first five were there from the start; so many are shown; so many are kept of each; so often together and they are friends
         public const double EACH = .04, BESIDE = 1.7, PAUSE = 60;                                    // seconds from one of them to the next; how near is together; who comes back to the same thing sooner has not begun it anew
-        public const string ARRIVED = "Приезд на остров", HOUSED = "Новый дом: ", EMPLOYED = "Новая работа: ", GRANTED = "Исполнена просьба", FEASTED = "Праздник в день рождения", FOUND = "Находка: ", FOUNDER = "Среди первых жителей острова", PUPIL = "учится в школе";
+        public const string ARRIVED = "Приезд на остров", HOUSED = "Новый дом: ", EMPLOYED = "Новая работа: ", GRANTED = "Исполнена просьба", FEASTED = "Праздник в день рождения", GREETED = FEASTED + ", вы поздравили", FOUND = "Находка: ", FOUNDER = "Среди первых жителей острова", PUPIL = "учится в школе";
 
         public struct Note { public int T; public string Text; }      // T: seconds in the valley
         sealed class One
@@ -87,6 +87,9 @@ namespace TerraMir.Core
         static string Game(Kids.Kid h) => h.Pk == Kids.PK_HIDE ? "играет в прятки" : h.Pk == Kids.PK_SCHOOL ? PUPIL : h.Pk == Kids.PK_HUT ? "строит шалаш" : Doings.PLAY.TryGetValue(h.Pk, out string s) ? s : null;
 
         public void Feasted(int k, bool kid) => Put(Of(Key(k, kid)), FEASTED);      // step U1213
+        // step U1214: the player congratulated them: it stands with the day itself
+        public void Greeted(int k, bool kid) { var L = Of(Key(k, kid)).Notes; for (int n = L.Count - 1; n >= 0; n--) if (L[n].Text == FEASTED) { L[n] = new Note { T = L[n].T, Text = GREETED }; return; } }
+        public static bool Feast(string text) => text.StartsWith(FEASTED, StringComparison.Ordinal);
         void Put(One o, string text) { o.Notes.Add(new Note { T = Now, Text = text }); if (o.Notes.Count > NOTES) o.Notes.RemoveAt(o.Notes[0].Text == ARRIVED ? 1 : 0); }      // the day they came stays
 
         // ---------- what the page shows ----------

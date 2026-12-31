@@ -55,5 +55,12 @@ namespace TerraMir.Tests
         {
             Assert.AreEqual("", days.Line(0, false)); days.Give(People(1), false); Assert.AreEqual("30 декабря, сегодня!", days.Line(0, false)); now = now.AddDays(-1); Assert.AreEqual("30 декабря, завтра", days.Line(0, false)); now = now.AddDays(30); Assert.AreEqual("30 декабря", days.Line(0, false));
         }
+
+        [Test]
+        public void WhoseIsInSoManyDays()
+        {
+            days.Give(People(4), false); int k0 = Enumerable.Range(0, 4).First(k => days.Until(k, false) == 0), k1 = Enumerable.Range(0, 4).OrderBy(k => days.Until(k, false)).ElementAt(1); Assert.IsTrue(days.In(0, out int who, out bool kid)); Assert.AreEqual(k0, who); Assert.IsFalse(kid);
+            days.Keep(k0, false); Assert.IsFalse(days.In(0, out who, out _), "it has been held"); Assert.AreEqual(-1, who); Assert.IsTrue(days.In(days.Until(k1, false), out who, out _)); Assert.AreEqual(k1, who);
+        }
     }
 }

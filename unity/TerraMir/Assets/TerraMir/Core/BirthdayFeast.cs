@@ -67,7 +67,7 @@ namespace TerraMir.Core
             if (Actors.Count < 2) { Actors.Clear(); Star = null; return false; } int elders = Actors.Count; if (kid && !kids.Invite(h, e)) { Actors.Clear(); Star = null; return false; }
             foreach (var p in young) { if (Actors.Count > most || Actors.Count - elders >= Math.Max(small, 1)) break; int kind = KINDS[Actors.Count - 1]; if (!kids.Invite(p.h, SPOT[kind][0] < 0 ? a : e)) continue; Actors.Add(new Actor { H = p.h, K = kind }); ways.Add(null); }
             if (Actors.Count < LEAST + 1) { Actors.Clear(); Star = null; return false; }
-            House = b; F = f; StarK = k; StarKid = kid; dances = inside = sung = false; Settle(i, j, Math.Max(0, side), high, b != null, b != null ? Deck(b) : 0); St = "go"; U = W = 0; Dur = 1; K++; grown = turn = spin = nearer = lean = candle = 0; note = blown = eaten = 0; Message = "";
+            House = b; F = f; StarK = k; StarKid = kid; dances = inside = sung = greeted = false; thanks = 0; Settle(i, j, Math.Max(0, side), high, b != null, b != null ? Deck(b) : 0); St = "go"; U = W = 0; Dur = 1; K++; grown = turn = spin = nearer = lean = candle = 0; note = blown = eaten = 0; Message = "";
             string name = Called(k, kid); Whose = name + (kid ? " зовёт друзей на торт" : " собирает друзей"); for (int q = 0; q < Actors.Count; q++) { var o = Actors[q]; if (!o.Host) Presents.Add(new Present { Kind = (Gift)o.K, By = o }); if (o.H != null) continue; if (ways[q].Count > 0) folk.Send(o.F, ways[q], Hook); else Come(o); } return true;
         }
         public override bool Arrive(Folk.Person f) { if (f.Next != Hook) return false; f.State = "idle"; f.Next = "idle"; f.Wait = 99; if (Of(f) is Actor a) Come(a); return true; }
@@ -139,7 +139,12 @@ namespace TerraMir.Core
 
         // ---- «Каравай»
         public bool Dancing => St == "ring" && dances; int Line => Dancing ? Math.Max(0, Array.FindLastIndex(LINES, q => U >= q * BEAT)) : -1;
-        public override string Words => Dancing && Line < WORDS.Length ? WORDS[Line] : "";
+        public override string Words => thanks > 0 ? THANKS : Dancing && Line < WORDS.Length ? WORDS[Line] : "";
+        // step U1214: the player may congratulate too, once, while the cake is eaten: they jump for joy and give thanks
+        public const string THANKS = "Спасибо, что пришли!"; public const double JOY = 2.2, THANKED = 3.4; double thanks; bool greeted;
+        public bool Greets => !greeted && St == "slices" && U > .4 && U < EATS - THANKED; public event Action<int, bool> Greeted;
+        public void Greet() { if (!Greets) return; greeted = true; thanks = THANKED; Joy(); Greeted?.Invoke(StarK, StarKid); }
+        void Joy() { Out(MIDDLE, RV, out double x, out double z); folk.Cheer(x, y0 + .52, z); double[] f = { 523, 659, 784, 1047 }; for (int k = 0; k < f.Length; k++) Beep(f[k], k == 3 ? .5 : .16, .020, "triangle", 0, k * .12); }
         // how far a line's move is made: it comes at its beginning and goes at its end
         double Move(int line) { double from = LINES[line] * BEAT, to = LINES[line + 1] * BEAT; return SStep(from, from + .55, U) * (1 - SStep(to - .30, to + .10, U)); }
         double Up => Dancing ? Move(1) : 0; double Low => Dancing ? Move(2) : 0;
@@ -178,14 +183,14 @@ namespace TerraMir.Core
         {
             lean = SStep(BLOWS - 1.2, BLOWS - .3, U) * (1 - SStep(BLOWS + .7, BLOWS + 1.3, U)); double cheer = U > BLOWS + 1 ? 1 : 0; if (!Stands(dt, cheer) && U > 2.6 && Star.T < 9) U = 2.6;
             if (Due(BLOWS - .1, dt)) Hiss(900, 400, .8, .022, .8); for (; blown < SLICES && U >= BLOWS + .07 * blown; blown++) { }
-            if (Due(BLOWS + 1, dt)) { folk.Cheer(new Building { T = "house", I = (int)Math.Round(X - 1), J = (int)Math.Round(Z - 1) }); double[] f = { 523, 659, 784, 1047 }; for (int k = 0; k < f.Length; k++) Beep(f[k], k == 3 ? .5 : .16, .020, "triangle", 0, k * .12); for (int k = 0; k < 9; k++) Hiss(1500, 1100, .04, .010, 1.2); }
+            if (Due(BLOWS + 1, dt)) { Joy(); for (int k = 0; k < 9; k++) Hiss(1500, 1100, .04, .010, 1.2); }
             if (U < CAKE) return; Next("slices", EATS); Kept?.Invoke(StarK, StarKid); Slices.Clear(); var l = Actors.FindAll(a => !a.Host); l.Insert(0, Star); for (int k = 0; k < l.Count; k++) Slices.Add(new Slice { By = l[k], T = -1 - PASSES * k });
         }
         // a slice for each, on a plate; they eat it with a spoon
         const double EATEN = 1.55, FLIES = .8;
         void Eats(double dt)
         {
-            Stands(dt); foreach (var s in Slices)
+            thanks = Math.Max(0, thanks - dt); Stands(dt, thanks > THANKED - JOY ? 1 : 0); foreach (var s in Slices)
             {
                 double was = s.T; s.T += dt; if (was < 0 && s.T >= 0) { Beep(700 + 40 * Slices.IndexOf(s), .07, .007, "sine", 500); } if (s.T > FLIES + .3) { double q = (s.T - FLIES - .3) / EATEN; s.Left = Math.Max(0, 1 - .18 * Math.Floor(q + .35)); }
             }

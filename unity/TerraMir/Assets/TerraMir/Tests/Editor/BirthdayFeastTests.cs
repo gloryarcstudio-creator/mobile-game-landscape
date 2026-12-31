@@ -82,5 +82,14 @@ namespace TerraMir.Tests
             house = Built(); Gather(house.I + 1.1, house.J + 2.5, 9); var now = new DateTime(2026, 5, 14); bool there = false; feast.Calendar = new Birthdays { Clock = () => now }; feast.Ready = () => there; feast.Calendar.Give(Enumerable.Range(0, 9).Select(k => (k, false)), false); for (int k = 0; k < 60; k++) Frame(); Assert.AreEqual("off", feast.St);
             there = true; while (feast.St == "off" && t < 60) Frame(); Assert.AreNotEqual("off", feast.St); Assert.AreEqual(0, feast.Calendar.Until(feast.StarK, false)); while (feast.St != "off" && t < 300) Frame(); for (int k = 0; k < 100; k++) Frame(); Assert.AreEqual("off", feast.St, "once"); Assert.AreEqual(1, feast.Count);
         }
+
+        // step U1214
+        [Test]
+        public void ThePlayerCongratulatesOnce()
+        {
+            house = Built(); Gather(house.I + 1.1, house.J + 2.5, 9); var told = new List<(int, bool)>(); int paper = 0; feast.Greeted += (k, kid) => told.Add((k, kid)); folk.PaperFlies += (x, y, z) => { paper++; Assert.Less(Math.Abs(x - feast.X) + Math.Abs(z - feast.Z), 1); }; Assert.IsTrue(feast.Begin(2, false));
+            while (feast.St != "slices" && t < 200) { Frame(); Assert.IsFalse(feast.Greets); feast.Greet(); } Assert.IsEmpty(told); Assert.AreEqual(1, paper, "when the candles are out"); while (!feast.Greets && t < 210) Frame(); feast.Greet(); CollectionAssert.AreEqual(new[] { (2, false) }, told); Assert.AreEqual(2, paper); Assert.AreEqual(BirthdayFeast.THANKS, feast.Words);
+            double high = 0; for (int k = 0; k < 30; k++) { Frame(); high = Math.Max(high, feast.Star.F.SitY); } Assert.Greater(high, .02, "for joy"); feast.Greet(); Assert.AreEqual(1, told.Count); while (feast.St == "slices" && t < 260) Frame(); Assert.AreEqual("", feast.Words);
+        }
     }
 }

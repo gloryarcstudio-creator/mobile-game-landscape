@@ -9,7 +9,7 @@ namespace TerraMir
     public sealed class TownalbumView : MonoBehaviour
     {
         const float EVERY = .5f, APART = 6; const double AROUND = 7, HIGHEST = 60;      // seconds between two photographs that can wait; how far from the middle of the view the place may be, and the camera from there
-        public LandView View; float next = 2, rest; double was = -1;
+        public LandView View; float next = 2, rest; int caked; double was = -1;
 
         void LateUpdate()
         {
@@ -20,6 +20,10 @@ namespace TerraMir
                 if (n > 2) { album.Take(Townalbum.Scene(Townalbum.LANDING, x / n, y / n + .30, z / n, 2.6, 0)); return; }
             }
             var feast = View.Housewarming; if (feast != null && feast.Dancing && feast.U > 1 && !album.Has(Townalbum.FEAST) && !album.Gives(Townalbum.FEAST)) { feast.Middle(out double x, out double y, out double z, out double turn); album.Take(Townalbum.Scene(Townalbum.FEAST, x, y, z, 3.0, turn)); return; }
+            var cake = View.Birthday; if (cake != null && cake.St == "cake" && cake.U > 1.2 && cake.U < BirthdayFeast.BLOWS)      // step U1214: over the burning candles, for the history the first time and for the page of the one whose day it is each time
+            {
+                bool first = !album.Has(Townalbum.BIRTHDAY) && !album.Gives(Townalbum.BIRTHDAY); if (first || caked != cake.Count) { cake.Middle(out double x, out double y, out double z, out double turn); if (album.Take(Townalbum.Table(first ? Townalbum.BIRTHDAY : Townalbum.Own(cake.StarK, cake.StarKid), x, y + .05, z, 1.62, turn)) && !first) caked = cake.Count; return; }
+            }
             if (Time.unscaledTime < rest || EveningView.Eve > .55 || View.Weather.Murk(.2)) return; var cam = Camera.main; if (cam == null) return; double cx = View.Tables.CamX, cz = View.Tables.CamZ, now = View.Folk.Journal != null ? View.Folk.Journal.PlayT : 0; if (View.Tables.CamDist > HIGHEST) return;
             for (int k = ch.List.Count - 1; k >= 0; k--)
             {

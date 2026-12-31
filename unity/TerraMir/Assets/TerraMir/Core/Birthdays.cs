@@ -31,6 +31,12 @@ namespace TerraMir.Core
             }
         }
 
+        // step U1214: whose is in so many days, and it has not been held yet
+        public bool In(int days, out int k, out bool kid)
+        {
+            var at = Today.AddDays(days); if (Whole(at) > kept) foreach (var e in day) if (e.Value == at.Month * 100 + at.Day) { k = e.Key / 2; kid = e.Key % 2 == 1; return true; } k = -1; kid = false; return false;
+        }
+
         // month * 100 + day; 0: none yet
         public int Of(int k, bool kid) => day.TryGetValue(Key(k, kid), out int d) ? d : 0;
         // whose party is still to be held: today's, or one of the last days', the oldest first

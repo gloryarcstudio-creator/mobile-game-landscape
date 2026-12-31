@@ -26,7 +26,7 @@ namespace TerraMir
         // confetti (cfs): position, speed, spin and time left; six colours, drawn one colour at a time
         const int CF_N = 56;
         static readonly int[] CF_COL = { 0xf25c54, 0xf7b32b, 0x4fb0c6, 0x7cc16b, 0xb388eb, 0xffffff };
-        struct Bit { public float X, Y, Z, VX, VY, VZ, R, RS, T; }
+        struct Bit { public float X, Y, Z, VX, VY, VZ, R, RS, T, S; }
         readonly Bit[] cfs = new Bit[CF_N];
         Mesh paper; Material[] paperMats;
         readonly Matrix4x4[] paperM = new Matrix4x4[CF_N];
@@ -82,7 +82,7 @@ namespace TerraMir
             petal.RecalculateBounds();
             petalMats = new Material[Petals.Cols.Length];
             for (int q = 0; q < Petals.Cols.Length; q++) { petalMats[q] = new Material(unlit) { enableInstancing = true }; petalMats[q].SetVector(ColorId, Lin(Petals.Cols[q])); }
-            Folk.PartyBegan += Burst;
+            Folk.PartyBegan += Burst; Folk.PaperFlies += Strew;
         }
 
         // step U729: a petal has the shape of one, a little hollow, seen from both sides
@@ -125,7 +125,7 @@ namespace TerraMir
             }
         }
 
-        void OnDestroy() { faces?.Destroy(); if (View != null && View.Folk != null) View.Folk.PartyBegan -= Burst; }
+        void OnDestroy() { faces?.Destroy(); if (View != null && View.Folk != null) { View.Folk.PartyBegan -= Burst; View.Folk.PaperFlies -= Strew; } }
 
         // hwArrive(): the burst over the house
         void Burst(Building b)
@@ -144,6 +144,15 @@ namespace TerraMir
             }
         }
 
+        // step U1213: over a table, where the player stands close by: small pieces that do not fly out of the picture
+        void Strew(double x, double y, double z)
+        {
+            for (int q = 0; q < CF_N; q++)
+            {
+                float a = Random.value * 6.283f, r = .10f + Random.value * .45f, sp = .05f + Random.value * .40f;
+                cfs[q] = new Bit { X = (float)x + Mathf.Sin(a) * r, Y = (float)y + Random.value * .15f, Z = (float)z + Mathf.Cos(a) * r, VX = Mathf.Sin(a) * sp, VZ = Mathf.Cos(a) * sp, VY = .5f + Random.value * .9f, R = Random.value * 6, RS = (Random.value - .5f) * 12, T = 3.2f + Random.value * 1.2f, S = .45f };
+            }
+        }
         // updateHouse89: the paper falls slower and slower, stops on the ground and shrinks away at the end
         void DrawConfetti(float dt)
         {
@@ -160,7 +169,7 @@ namespace TerraMir
                     float gy = (float)land.StandY(p.X, p.Z) + .02f;
                     if (p.Y < gy) { p.Y = gy; p.VX = p.VZ = 0; p.RS = 0; }
                     if (p.T <= 0) continue;
-                    var at = LandView.ToWorld(p.X, p.Y, p.Z); paperM[n++] = Matrix4x4.TRS(at, Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Max(Mathf.Min(1, p.T * 2) * Near(at), .001f));
+                    var at = LandView.ToWorld(p.X, p.Y, p.Z); paperM[n++] = Matrix4x4.TRS(at, Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Max(Mathf.Min(1, p.T * 2) * (p.S > 0 ? p.S : Near(at)), .001f));
                 }
                 if (n > 0) Draws.Instanced(paper, 0, paperMats[col], paperM, n, null, ShadowCastingMode.Off, false);
             }

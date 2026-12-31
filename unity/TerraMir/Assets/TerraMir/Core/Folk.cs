@@ -523,7 +523,7 @@ namespace TerraMir.Core
         // with fewer than two there is no party
         public Func<Building, bool> Welcomes;        // a scene takes the housewarming over (step U1209, Core/Housewarming; null: as on the page)
         public void Party(Building b) { HwCount++; PartyBegan?.Invoke(b); }      // paper flies over the house
-        public void Cheer(Building b) => PartyBegan?.Invoke(b);      // the same over another feast (step U1213)
+        public event Action<double, double, double> PaperFlies; public void Cheer(double x, double y, double z) => PaperFlies?.Invoke(x, y, z);      // the same over a table, low and in small pieces: at a place of the drawn map (step U1213)
         public int HwStart(Building b, bool plain = false)
         {
             if (!plain && Welcomes != null && Welcomes(b)) return 0;

@@ -11,18 +11,19 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed, Letter, Peek }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed, Letter, Peek, Party }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
         // step U860: what the line shows: a building, "@" a sign, "&" an old place, "@wonder" a monument, as on the next-step card
-        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Letter ? Neighbours.LIST[K].Pic : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
+        public string Picture => Now == What.Party ? "bunting" : Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Letter ? Neighbours.LIST[K].Pic : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
         static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Peek, What.Deed, What.Letter, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
+        public Func<string> Party;              // step U1214: a housewarming or a birthday goes on now: what the line says; null: none
         public Func<int> Keep = () => 0;        // coins the next expedition will ask for: they are not offered to be spent
         public Groundwork Ground; public Notebook Book; public Wishes Wishes; public Journal Journal; public Peeks Peeks;
         readonly Construction town; int turn = TURNS.Length - 1; double till, clock; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
@@ -41,7 +42,7 @@ namespace TerraMir.Core
         public void Update(double t, string key)
         {
             clock = t; var before = Now; int k = K; Now = What.None; Line = Kind = ""; K = -1; At = null;
-            if (Bare(key) || !Waits(town, key) || Earned() || Next()) return;
+            if (Bare(key) || !Waits(town, key) || Party?.Invoke() is string feast && Say(What.Party, feast) || Earned() || Next()) return;
             if (Array.IndexOf(TURNS, before) >= 0 && t < till && Turn(before, k)) return;
             for (int n = 1; n <= TURNS.Length; n++)
             {

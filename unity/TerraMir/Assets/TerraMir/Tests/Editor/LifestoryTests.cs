@@ -73,5 +73,12 @@ namespace TerraMir.Tests
             var by = new Stroll { Open = (x, y, z, ux, uy, uz, far) => x > .3 && ux < 0 ? .1 : far, Ground = (x, z) => 0 }; Assert.IsTrue(Album.Likeness(by, 0, 0, 0, .49, .3, out var p)); Assert.Less(p.X, .3); Assert.Greater(p.Y, .3); Assert.Greater(p.Z, .5, "before the face"); Assert.That(p.Angle, Is.InRange(14.0, 40.0));
             by = new Stroll { Open = (x, y, z, ux, uy, uz, far) => .2, Ground = (x, z) => 0 }; Assert.IsFalse(Album.Likeness(by, 0, 0, 0, .49, 0, out p), "walls all round");
         }
+
+        // step U1214
+        [Test]
+        public void AFeastOnTheirDay()
+        {
+            lives.Feasted(2, false); Assert.AreEqual(Lifestory.FEASTED, lives.Days(2, false)[0].Text); lives.Greeted(2, false); var d = lives.Days(2, false); Assert.AreEqual(Lifestory.GREETED, d[0].Text); Assert.AreEqual(1, d.FindAll(n => Lifestory.Feast(n.Text)).Count); lives.Greeted(2, false); lives.Greeted(3, false); Assert.AreEqual(0, lives.Days(3, false).FindAll(n => Lifestory.Feast(n.Text)).Count);
+        }
     }
 }
