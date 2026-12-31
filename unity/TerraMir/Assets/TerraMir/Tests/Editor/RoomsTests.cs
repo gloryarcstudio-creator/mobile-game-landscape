@@ -69,7 +69,7 @@ namespace TerraMir.Tests
                         foreach (var q in life.List) if (q != o && q.Settled && o.Settled) Assert.Greater(TerraMath.JsHypot(o.U - q.U, o.W - q.W), .05, model + ": " + o.Does + " and " + q.Does);
                     }
                 }
-                Assert.Less(step, .06, model + ": nobody leaps"); foreach (string s in new[] { "пьёт чай", "беседует за чаем", "готовит у печи", "смотрит в окно", "отдыхает на кровати", "играет на коврике" }) Assert.Contains(s, did.ToList(), model);
+                Assert.Less(step, .06, model + ": nobody leaps"); foreach (string s in new[] { "пьёт чай", "беседует за чаем", "готовит у печи", "смотрит в окно", "отдыхает на кровати", life.Cat != null && life.Cat.Rug ? "гладит кошку" : "играет на коврике" }) Assert.Contains(s, did.ToList(), model);
             }
         }
 
@@ -79,6 +79,49 @@ namespace TerraMir.Tests
             var life = Home("bld_house_v0", 3, 0, out var here); var f = here[1]; for (int n = 0; n < 60; n++) life.Update(1 / 30.0, here.Contains); here.Remove(f); double u = 0, w = 0; int took = 0;
             while (life.Of(f) is HouseLife.One o && took++ < 900) { u = o.U; w = o.W; life.Update(1 / 30.0, here.Contains); } Assert.Less(took, 30 * 9, "within a few seconds"); Assert.AreEqual(life.P.Door, u, .05); Assert.Greater(w, life.P.B - .15); Assert.AreEqual(2, life.List.Count);
             life.Enter((Folk.Person)f, null, 1, false); here.Add(f); Assert.AreEqual(life.P.Door, life.Of(f).U, 1e-9, "and comes in by it"); for (int n = 0; n < 300; n++) life.Update(1 / 30.0, here.Contains); Assert.IsTrue(life.Of(f).Settled); StringAssert.Contains(Folk.Name(1), life.Words());
+        }
+
+        // step U1188
+        [Test]
+        public void InTheEveningTheChildrenGoToSleepAndInTheMorningTheyGetUp()
+        {
+            for (int seed = 1; seed <= 12; seed++) foreach (string model in new[] { "bld_house_v0", "bld_house_forest_v0", "bld_house_snow_small_v0" })
+            {
+                var life = new HouseLife(Rooms.Sample(model), seed); var here = new List<object>(); for (int k = 0; k < 2; k++) { var f = new Folk.Person(); here.Add(f); life.Enter(f, null, k, true); } var kid = new Kids.Kid(); here.Add(kid); life.Enter(null, kid, 3, true); string at = model + " " + seed; var o = life.Of(kid);
+                life.Night = true; for (int n = 0; n < 30 * 60; n++) life.Update(1 / 30.0, here.Contains); Assert.AreEqual(Figure.Stance.Lie, o.Stance, at); Assert.IsTrue(o.Settled, at); Assert.AreEqual("спит в кровати", o.Does, at); Assert.AreEqual(1, o.Tilt, 1e-9, at); Assert.AreEqual(1, life.Under("bed"), 1e-9); Assert.AreEqual(0, life.Under("stove"), 1e-9);
+                double u = o.U, w = o.W; for (int n = 0; n < 30 * 120; n++) { life.Update(1 / 30.0, here.Contains); Assert.IsTrue(o.Settled && o.U == u && o.W == w, at + ": it sleeps on"); foreach (var f in life.List) Assert.AreNotEqual("отдыхает на кровати", f.Does, at + ": nobody sits down on it"); } Assert.LessOrEqual(Math.Abs(u), life.P.A); Assert.LessOrEqual(Math.Abs(w), life.P.B);
+                life.Night = false; for (int n = 0; n < 60; n++) life.Update(1 / 30.0, here.Contains); Assert.AreNotEqual(Figure.Stance.Lie, o.Stance, at + ": it is up"); Assert.AreEqual(0, o.Tilt, 1e-9); Assert.AreEqual(0, life.Under("bed"), 1e-9);
+            }
+        }
+
+        [Test]
+        public void MostHousesHaveACatThatWakesWhenItIsStroked()
+        {
+            int cats = 0, rugs = 0; var names = new HashSet<string>(); var p = Rooms.Sample("bld_house_v0"); for (int seed = 0; seed < 300; seed++)
+            {
+                var life = new HouseLife(p, 1187 + seed * 31); var c = life.Cat; if (c == null) continue; cats++; if (c.Rug) rugs++; names.Add(c.Name); double r = .105 * HouseLife.CATSIZE; Assert.LessOrEqual(Math.Abs(c.U) + (c.Rug ? 0 : r), p.A + .005); Assert.LessOrEqual(Math.Abs(c.W) + r, p.B); Assert.That(c.Coat, Is.InRange(0, Cats.N - 1));
+                Assert.AreEqual(c.Rug, life.Spots.Exists(s => s.Place == "stove"), "where the cat lies nobody else does"); Assert.IsTrue(life.Spots.Exists(s => s.Place == "rug"));
+            }
+            Assert.That(cats, Is.InRange(220, 280)); Assert.That(rugs, Is.InRange(60, 140)); Assert.Greater(names.Count, 5);
+            var home = new HouseLife(p, 1187 + 31); for (int s = 1; home.Cat == null; s++) home = new HouseLife(p, s); var cat = home.Cat; for (int n = 0; n < 60; n++) home.Update(1 / 30.0, q => true); Assert.Less(cat.Awake, .05); StringAssert.Contains("спит", home.Words()); home.Stroke();
+            for (int n = 0; n < 60; n++) home.Update(1 / 30.0, q => true); Assert.Greater(cat.Awake, .9); Assert.AreEqual("мурлычет", cat.Does); for (int n = 0; n < 30 * 6; n++) home.Update(1 / 30.0, q => true); Assert.Less(cat.Awake, .1, "and falls asleep again");
+        }
+
+        [Test]
+        public void TheHouseIsHeard()
+        {
+            var life = Home("bld_house_v0", 3, 0, out var here); int tones = 0, rustles = 0, cries = 0; double loud = 0; var h = new Homely { Tone = (f, d, v, t, to, w) => { tones++; loud = Math.Max(loud, v); }, Rustle = (f, to, d, v, q) => { rustles++; loud = Math.Max(loud, v); }, Say = (v, high, l) => { Assert.IsTrue(Throats.Has(v)); cries++; } };
+            h.Update(.1, null); Assert.AreEqual(0, tones + rustles); for (int n = 0; n < 30 * 90; n++) { if (n % 900 == 0) life.Stroke(); life.Update(1 / 30.0, here.Contains); h.Update(1 / 30.0, life); } Assert.That(h.Crackles, Is.InRange(120, 500)); Assert.Greater(h.Spoons, 3); Assert.Greater(tones, 5); Assert.Less(loud, .03); Assert.AreEqual(life.Cat != null, cries > 5);
+        }
+
+        [Test]
+        public void TheBlanketLiesOverTheChildAndOnItsBed()
+        {
+            foreach (string model in MODELS) foreach (bool bed in new[] { true, false })
+            {
+                var p = Rooms.Sample(model); if (p.Small && !bed) continue; Herds.Roomcover(Fresh(out var pos, out var nor, out var col, out var tri), p, bed); Assert.Less(tri.Count / 3, 2500); double top = -1; for (int k = 0; k < pos.Count; k += 3) { top = Math.Max(top, pos[k + 1]); Assert.LessOrEqual(Math.Abs(pos[k]), p.A, model); Assert.LessOrEqual(Math.Abs(pos[k + 2]), p.B + .002, model); }
+                Assert.That(top, Is.InRange(.10, .16), model);
+            }
         }
 
         [Test]

@@ -30,7 +30,7 @@ namespace TerraMir.Core
             // tiles with a flower on each
             for (int k = 0; k < 6; k++) { double x = -.125 + .050 * k; var c = At(x, .322, .0012); f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(Plus(c, C(s * .0225, e * .0225, 0), 1), C(0, 0, 1), k % 2 == 0 ? Lit(LAGOON, 1.5) : CHINA); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2); for (int q = 0; q < 4; q++) { double a = Math.PI / 4 + Math.PI * q / 2; Dab(m, Plus(c, C(Math.Cos(a) * .0085, Math.Sin(a) * .0085, .0008), 1), C(0, 0, 1), .0062, k % 2 == 0 ? CHINA : ROOMROSE); } Dab(m, Plus(c, C(0, 0, .0014), 1), C(0, 0, 1), .0042, GILDING); }
             // above: a folded rug and a pillow, a pot on the plate
-            Pleasures.Cushion(m, u - p.X * .070, .3835, z - .010, .058, .042, ROOMROSE, seed + 5); Beam(m, C(u - p.X * .040, .3850, z + .055), C(.095, .0035, .045), Lit(LAGOON, 1.5), seed + 6, 1, .6);
+            Pleasures.Cushion(m, u - p.X * Rooms.NAPE, .3835, -p.B + Rooms.STOVETOP, .038, .054, ROOMROSE, seed + 5); Beam(m, C(u + p.X * .020, .3850, -p.B + Rooms.STOVETOP), C(.100, .0035, .062), Lit(LAGOON, 1.5), seed + 6, 1, .6);
             Turn(m, new[,] { { 0, 0 }, { .0190, 0 }, { .0260, .0080 }, { .0280, .0220 }, { .0250, .0320 }, { .0270, .0340 }, { .0270, .0370 }, { .0235, .0370 }, { .0225, .0330 }, { 0, .0320 } }, 16, (k, w) => k > 7 ? C(.560, .260, .060) : Lit(WROUGHT, k is 5 or 6 ? 1.8 : 1.2), At(p.X * .066, FOOT, .034));
         }
         static void Disc3(Sculpt m, double[] at, double r, double[] c) { int f = m.Count; m.Corner(at, C(0, 0, 1), Lit(c, .8)); for (int k = 0; k < 10; k++) { double w = 2 * Math.PI * k / 10; m.Corner(C(at[0] + r * Math.Cos(w), at[1] + r * Math.Sin(w), at[2]), C(0, 0, 1), c); } for (int k = 0; k < 10; k++) m.Face(f, f + 1 + k, f + 1 + (k + 1) % 10); }
@@ -42,9 +42,27 @@ namespace TerraMir.Core
             foreach (int e in new[] { -1, 1 }) foreach (int s in new[] { -1, 1 }) { double high = e == e0 ? .230 : .175; Turn(m, new[,] { { .0100, 0 }, { .0120, .020 }, { .0120, SEAT }, { .0080, SEAT + .012 }, { .0120, SEAT + .030 }, { .0090, high - .022 }, { .0130, high - .010 }, { .0080, high }, { 0, high + .002 } }, 10, (k, w) => Lit(OAKEN, 1.2 + .1 * Math.Sin(w * 2)), C(x + e * hl, 0, z + s * W)); }
             foreach (int s in new[] { -1, 1 }) Beam(m, C(x, SEAT - .022, z + s * W), C(hl - .008, .020, .0070), Lit(OAKEN, 1.2), seed + s, 2); foreach (int e in new[] { -1, 1 }) for (int k = 0; k < (e == e0 ? 4 : 2); k++) Beam(m, C(x + e * hl, SEAT + .010 + .034 * k, z), C(.0060, .0140, W - .010), Lit(HONEYWOOD, 1 + .12 * (k % 2)), seed + 4 + k + e, 2);
             Beam(m, C(x, SEAT - .004, z), C(hl - .008, .022, W - .008), SHEETED, seed + 9, 1, .5); foreach (int s in new[] { -1, 1 }) Pleasures.Cushion(m, x + e0 * (hl - .058), SEAT + .018, z + s * .046, .040, .044, SHEETED, seed + s);
-            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; const int NU = 24, NV = 16; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115);
-            Sail(m, NU, NV, (s, t) => { double l = .003 + (W + .045) * 2 * t, over = Math.Max(0, l - 2 * W - .004), v = Math.Min(l, 2 * W + .004); double puff = .0050 * Math.Abs(Math.Sin(s * NU / 3 * Math.PI) * Math.Sin(t * NV / 2 * Math.PI)); return C(from + (to - from) * s, SEAT + .0215 + puff * (over > 0 ? 0 : 1) - over * .97 - .012 * Math.Pow(Math.Max(0, 1 - v / .02), 2), z - W + v + (over > 0 ? puff + .004 + .003 * Math.Sin(s * 30) : 0)); },
+            Roomquilt(m, p, 0);
+        }
+        // the quilt of patches on the bed; over: how high it lies over a child who sleeps there
+        static void Roomquilt(Sculpt m, Rooms.Plan p, double over1)
+        {
+            double hl = Rooms.BedHalf(p), x = Rooms.BedU(p), z = -p.B + Rooms.BEDWIDE + .004, e0 = -p.X; const double W = Rooms.BEDWIDE, SEAT = Rooms.BED;
+            double[][] dyes = { ROOMROSE, SHEETED, Lit(LAGOON, 1.6), ROOMOCHRE, C(.300, .450, .180), PETALROSE }; const int NU = 24, NV = 16; double from = x - e0 * (hl - .012), to = x + e0 * (hl - .115), feet = Math.Abs(from - (x + e0 * (hl - .058 - HouseLife.LYING))) / Math.Abs(to - from);
+            Sail(m, NU, NV, (s, t) =>
+                {
+                    double l = .003 + (W + .045) * 2 * t, over = Math.Max(0, l - 2 * W - .004), v = Math.Min(l, 2 * W + .004), puff = .0050 * Math.Abs(Math.Sin(s * NU / 3 * Math.PI) * Math.Sin(t * NV / 2 * Math.PI));
+                    double high = over1 * Ease(feet - .20, feet + .06, s) * (1 + .24 * Math.Exp(-Math.Pow((s - .54) / .2, 2))) * Math.Pow(Math.Max(0, 1 - Math.Pow((v - W) / .092, 2)), .7);
+                    return C(from + (to - from) * s, SEAT + .0215 + high + puff * (over > 0 ? 0 : 1) - over * .97 - .012 * Math.Pow(Math.Max(0, 1 - v / .02), 2), z - W + v + (over > 0 ? puff + .004 + .003 * Math.Sin(s * 30) : 0));
+                },
                 (s, t) => .0016, (s, t, up) => { int a = Math.Min(NU / 3 - 1, (int)(s * NU / 3)), b = Math.Min(NV / 2 - 1, (int)(t * NV / 2)); double du = Math.Abs(s * NU / 3 - Math.Round(s * NU / 3)), dv = Math.Abs(t * NV / 2 - Math.Round(t * NV / 2)); return Lit(dyes[(a * 2 + b * 3 + (a * b) % 2) % dyes.Length], du < .1 || dv < .1 ? .82 : 1); });
+        }
+        // step U1188: what lies over a child asleep, about the height of the bed or of the top of the stove; a child under it makes it as high as it is, so it is drawn flatter until they lie still
+        public static void Roomcover(Sculpt m, Rooms.Plan p, bool bed)
+        {
+            int from = m.Count; if (bed) { Roomquilt(m, p, .102); for (int k = from; k < m.Count; k++) m.Pos[k * 3 + 1] -= Rooms.BED + .0215; return; }
+            double u = p.X * (p.A - Rooms.STOVE - .002), z = -p.B + Rooms.STOVETOP, foot = u + p.X * .150, chest = u - p.X * (Rooms.NAPE - .062); double[] knit = Lit(LAGOON, 1.5);
+            Sail(m, 24, 16, (s, t) => { double v = (t * 2 - 1) * .072, high = .118 * Ease(-.02, .10, s) * (1 + .24 * Math.Exp(-Math.Pow((s - .54) / .2, 2))) * Math.Pow(Math.Max(0, 1 - Math.Pow(v / .072, 2)), .7); return C(foot + (chest - foot) * s, .0035 + high + .0012 * Math.Sin(s * 24 + v * 60), z + v); }, (s, t) => .0014, (s, t, up) => { double w = Math.Abs(s - .84); return w < .05 ? SHEETED : w < .09 ? ROOMOCHRE : knit; });
         }
 
         // a painted chest at the side wall near the front, a cloth on it and a jug of meadow flowers
@@ -74,7 +92,7 @@ namespace TerraMir.Core
     public static partial class Rooms
     {
         // where things stand in the room's frame, for the furniture and for whoever uses it
-        public const double BEDWIDE = .098, BED = .110;      // half the bed's width; how high one lies
+        public const double BEDWIDE = .098, BED = .110, NAPE = .112, STOVETOP = .198;      // half the bed's width; how high one lies
         internal static double BedHalf(Plan p) => Math.Min(.215, (2 * p.A - 2 * STOVE - .05) / 2);
         internal static double BedU(Plan p) => -p.X * (p.A - BedHalf(p) - .014);
         internal static double TableU(Plan p) => -p.X * (p.A - .400);

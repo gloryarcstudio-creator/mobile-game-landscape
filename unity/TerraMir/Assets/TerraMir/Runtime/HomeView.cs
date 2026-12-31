@@ -24,12 +24,12 @@ namespace TerraMir
             if (sites == null) sites = View.GetComponent<SiteView>(); if (sites == null) return; var b = sites.Opened;
             if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(sites.RoomOf(b), 1187 + b.I * 31 + b.J); Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
             if (homeOf == null) return; if (!sites.Within(homeOf, out var room, out _)) { homeOf = null; home = View.AtHome = null; return; }
-            if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Update(dt, who => Dwells(who, homeOf)); }
-            if (home.List.Count == 0) return; int n = 0;
+            if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Update(dt, who => Dwells(who, homeOf)); }
+            sites.Asleep(homeOf, home); if (home.List.Count == 0) return; int n = 0;
             grown ??= new Figures(SaveGame.MANY, false); small ??= new Figures(Kids.KID_N, true);
             foreach (var o in home.List)
             {
-                if (n >= homeBlobs.Length) break; var at = room * Matrix4x4.TRS(LandView.ToWorld(o.U, o.Lift, o.W), Quaternion.AngleAxis(-(float)o.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one); var by = o.Child ? small : grown;
+                if (n >= homeBlobs.Length) break; var at = room * Matrix4x4.TRS(LandView.ToWorld(o.U, o.Lift, o.W), Quaternion.AngleAxis(-(float)o.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o.Tilt * 83, Vector3.right), Vector3.one); var by = o.Child ? small : grown;
                 by[o.K].Update(dt, o.U * (o.Child ? 1.7 : 1), o.W * (o.Child ? 1.7 : 1), o.Stance == Figure.Stance.Ground ? 0 : o.Lift, o.Beat, o.Stance, o.Hands); by.Hold(o.K, null, null, dt);
                 if (o.Child) by.Add(o.K, at * Matrix4x4.Scale(Vector3.one * .6f), at * Matrix4x4.Translate(new Vector3(0, -.05f, 0)) * Matrix4x4.Scale(Vector3.one * .76f), o.H.Col); else by.Add(o.K, at, at, o.F.Col);
                 if (o.Lift < .02) homeBlobs[n++] = o.Child ? at * Matrix4x4.Scale(Vector3.one * .6f) : at;

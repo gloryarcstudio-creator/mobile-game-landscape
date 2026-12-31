@@ -85,7 +85,7 @@ namespace TerraMir
         };
 
         // step U846: the work and the things near the view (Core/Bustle)
-        Bustle bustle; Footfalls feet; SmallTalk talk; CameraRig rig; FolkView people;
+        Homely homely; float within; Bustle bustle; Footfalls feet; SmallTalk talk; CameraRig rig; FolkView people;
         void Around()
         {
             if (bustle == null)
@@ -101,6 +101,8 @@ namespace TerraMir
             {
                 talk = new SmallTalk(() => View.Folk.People) { Say = (voice, high, loud, after) => { var w = throats; if (w != null && on) w.Say(voice, high, loud, 0, after); }, Speaks = k => people.Manners.Speaks(k), With = k => people.Manners.With(k), CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = feet.CamDist };
             }
+            // step U1188: within a house one hears the house, and the valley only from outside
+            within = Mathf.MoveTowards(within, View.AtHome != null ? 1 : 0, Time.deltaTime * 1.2f); if (within > .5f && View.AtHome != null && on) { homely ??= new Homely { Tone = Play, Rustle = Hiss, Say = (voice, high, loud) => throats?.Say(voice, high, loud) }; homely.Update(Mathf.Min(Time.deltaTime, .1f), View.AtHome); }
             if (on) { talk?.Update(Time.time); bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
         }
 
@@ -199,7 +201,7 @@ namespace TerraMir
             Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); if (wild == null) { synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; } else synth.Wind = synth.Rain = synth.Sea = 0; synth.Music = musicOn ? .8f : 0;
             if (band != null)
             {
-                float nature = Core.Sound.Share(Step(Part.Nature)), effects = Core.Sound.Share(Step(Part.Effects)); band.Level = Core.Sound.Share(Step(Part.Music)) * (Time.time - tuneAt < 4 ? 1 - tuneK : 1); wild.Level = throats.Level = nature; bells.Level = SIGNS * effects; synth.Gain = LOUDER * effects;
+                float nature = Core.Sound.Share(Step(Part.Nature)), effects = Core.Sound.Share(Step(Part.Effects)); band.Level = Core.Sound.Share(Step(Part.Music)) * (Time.time - tuneAt < 4 ? 1 - tuneK : 1); wild.Level = nature * (1 - .55f * within); throats.Level = nature; bells.Level = SIGNS * effects; synth.Gain = LOUDER * effects;
             }
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
             if (Time.unscaledTime > heardAt + 2) { heardAt = Time.unscaledTime; if (source != null && !source.isPlaying) source.Play(); }      // step U925: headphones pulled out, or a call, may have stopped it

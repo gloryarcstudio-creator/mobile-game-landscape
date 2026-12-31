@@ -22,7 +22,7 @@ namespace TerraMir
         sealed class Inside
         {
             public Building B; public Rooms.Plan P; public Matrix4x4 At; public Vector3 Mid, U, W; public float Top, Roof; public readonly float[] High = new float[4]; public bool Open = true;
-            public Material House, Painted, Things; public readonly Material[] Wall = new Material[4]; public Mesh Floor, In, Post, Shell, Bare; public Hands.Job Job; public List<Sheet> Made; public int[] Rest;      // Shell: the house as it is drawn; Bare: the same without the posts of its porch, Rest: its triangles
+            public Material House, Painted, Things; public readonly Material[] Wall = new Material[4]; public Mesh Floor, In, Post, Shell, Bare, Quilt, Blanket; public Hands.Job Job; public List<Sheet> Made; public int[] Rest;      // Shell: the house as it is drawn; Bare: the same without the posts of its porch, Rest: its triangles
             public readonly Mesh[] Side = new Mesh[4], Cap = new Mesh[4];
         }
         readonly List<Inside> open = new List<Inside>(); static readonly int CutAt = Shader.PropertyToID("_CutAt"), CutWay = Shader.PropertyToID("_CutWay"), CutHalf = Shader.PropertyToID("_CutHalf"), CutHigh = Shader.PropertyToID("_CutHigh"), CutRoof = Shader.PropertyToID("_CutRoof");
@@ -43,6 +43,7 @@ namespace TerraMir
             {
                 Sheet Make(string name, System.Action<Sculpt> draw) { var s = Shaping(); draw(Into(s)); var sheet = new Sheet { name = name }; Leaf(sheet, Shaped(s)); return sheet; }
                 var made = new List<Sheet> { Make("Room floor", m => Herds.Roomfloor(m, p)), Make("Room things", m => Herds.Roomthings(m, p)), Make("Room post", m => Herds.Roompost(m, p)) }; for (int k = 0; k < 4; k++) { int side = k; made.Add(Make("Room wall", m => Herds.Roomwall(m, p, side))); made.Add(Make("Room cap", m => Herds.Roomcap(m, p, side))); }
+                made.Add(Make("Room quilt", m => Herds.Roomcover(m, p, true))); if (!p.Small) made.Add(Make("Room blanket", m => Herds.Roomcover(m, p, false))); if (catDrafts == null) { var cat = new Draft[CATS.Length]; for (int k = 0; k < cat.Length; k++) cat[k] = BuildingView.Own(CATS[k], dim); catDrafts = cat; }
                 Kindle(made[1], dim, new List<Quayside.Light>()); Kindle(made[1], dim, new List<Quayside.Light>(), Herds.ROOMFIRE); one.Made = made; if (corners == null) return;
                 var xyz = new float[corners.Length * 3]; for (int k = 0; k < corners.Length; k++) { xyz[k * 3] = corners[k].x; xyz[k * 3 + 1] = corners[k].y; xyz[k * 3 + 2] = -corners[k].z; } var post = Rooms.Posts(xyz, faces, p, OUT); var rest = new List<int>(); for (int t = 0; t < post.Length; t++) if (!post[t]) { rest.Add(faces[t * 3]); rest.Add(faces[t * 3 + 1]); rest.Add(faces[t * 3 + 2]); } if (rest.Count < faces.Length) one.Rest = rest.ToArray();
             });
@@ -52,7 +53,7 @@ namespace TerraMir
         bool Furnished(Inside o)
         {
             if (o.Floor != null) return true; if (o.Job == null || Forge.Beside && !o.Job.Done) return false; bool well = Hands.Need(o.Job) && o.Made != null; o.Job = null; if (!well) return false; var made = o.Made; o.Made = null;
-            o.Floor = made[0].Build(); o.In = made[1].Build(); o.Post = made[2].Build(); for (int k = 0; k < 4; k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
+            o.Floor = made[0].Build(); o.In = made[1].Build(); o.Post = made[2].Build(); for (int k = 0; k < 4; k++) { o.Side[k] = made[3 + 2 * k].Build(); o.Cap[k] = made[4 + 2 * k].Build(); } o.Quilt = made[11].Build(); if (made.Count > 12) o.Blanket = made[12].Build(); if (catMesh == null && catDrafts != null) { catMesh = new Mesh[CATS.Length]; for (int k = 0; k < CATS.Length; k++) catMesh[k] = catDrafts[k].Build(); } if (o.Rest != null && o.Shell != null) { o.Bare = Copy(o.Shell, o.Shell.colors); o.Bare.triangles = o.Rest; o.Rest = null; } return true;
         }
         void Shut(Inside o)
         {
@@ -83,6 +84,18 @@ namespace TerraMir
         }
         // the room of a house whose roof is off or on its way: from its own frame to the world
         public bool Within(Building b, out Matrix4x4 at, out Rooms.Plan p) { var o = InsideOf(b); at = o != null ? o.At : Matrix4x4.identity; p = o?.P; return o != null; }
+        // step U1188: the cat in its ring, whose head rises when it is stroked, and the blankets over the children who sleep; under: how far a child lies under that of the bed and that of the stove
+        static readonly string[] CATS = { "own_cat_curl", "own_cat_doze", "own_cat_wake" }; volatile Draft[] catDrafts; Mesh[] catMesh; Material catCoat;
+        public void Asleep(Building b, HouseLife home)
+        {
+            var o = InsideOf(b); if (o == null || o.Quilt == null) return; float air = 1 + .022f * Mathf.Sin(Time.time * 1.7f);
+            void Over(Mesh m, double u, double y, double w, double under) { if (m != null && under > .01) Draws.One(m, o.At * Matrix4x4.TRS(LandView.ToWorld(u, y + .0008, w), Quaternion.identity, new Vector3(1, (float)under * air, 1)), o.Things, 0, null, 0, null, ShadowCastingMode.On, true); }
+            Over(o.Quilt, 0, Rooms.BED + .0215, 0, home.Under("bed")); Over(o.Blanket, 0, .3885, 0, home.Under("stove"));
+            var c = home.Cat; if (c == null || catMesh == null) return; if (catCoat == null) { var s = Shader.Find("TerraMir/SmoothTint"); catCoat = new Material(s != null ? s : mat.shader) { name = "Cat in a house" }; } int coat = Cats.COL[c.Coat]; Color fur = new Color((coat >> 16 & 255) / 255f, (coat >> 8 & 255) / 255f, (coat & 255) / 255f).linear; catCoat.SetVector("_Color", new Vector4(fur.r, fur.g, fur.b, 1));
+            var at = o.At * Matrix4x4.TRS(LandView.ToWorld(c.U, c.Lift, c.W), Quaternion.AngleAxis(-(float)c.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)HouseLife.CATSIZE); float up = Mathf.SmoothStep(0, 1, (float)c.Awake), breath = 1 + .025f * Mathf.Sin((float)c.Breath);
+            Draws.One(catMesh[0], at * Matrix4x4.Scale(new Vector3(1, breath, 1)), catCoat, 0, null, 0, null, ShadowCastingMode.On, true); var nape = Herds.CATNAPE;
+            Draws.One(catMesh[up > .3f ? 2 : 1], at * Matrix4x4.TRS(LandView.ToWorld(nape[0], nape[1] + .012 * up, nape[2]), Quaternion.AngleAxis(-(float)(Herds.CATLAID + (.5 + c.Look) * up) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-Mathf.Lerp((float)Herds.CATDOWN, -.36f, up) * Mathf.Rad2Deg, Vector3.right), Vector3.one), catCoat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
         // the point a look into the house goes to, a little over the middle of its floor, and which way the front looks; in the world's coordinates as Core has them
         public void RoomAt(Building b, double[] p)
         {

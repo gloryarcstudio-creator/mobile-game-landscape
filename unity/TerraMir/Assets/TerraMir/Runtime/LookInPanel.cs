@@ -33,7 +33,19 @@ namespace TerraMir
         {
             var home = View.AtHome; if (home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
             foreach (var o in home.List) { var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(o.U, o.Lift + (o.Child ? .16 : .26), o.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; who = o; } }
-            if (who == null) return; who.Greets = 2.4; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Greet(who.K, who.Child);
+            if (home.Cat != null) { var c = home.Cat; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(c.U, c.Lift + .05, c.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { home.Stroke(); SoundView.Now?.Voice("Purr"); return; } }
+            if (who == null) { if (HouseUnder(screen) is Building other && other != lookedIn) { SoundView.Now?.Sounds.Tap(); LookIn(other); } return; } who.Greets = 2.4; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Greet(who.K, who.Child);
+        }
+
+        // the nearest house under the finger that can be looked into
+        Building HouseUnder(Vector2 screen)
+        {
+            Building best = null; float near = 1e9f; foreach (var b in View.Sites.List)
+            {
+                if (!sites.CanLook(b) || View.Lands.Hidden(View.Land.Idx(b.I, b.J)) || TerraMath.JsHypot(b.I - lookedIn.I, b.J - lookedIn.J) > 30) continue; double x = b.I + 1 + TerraMath.Wdx(b.I + 1, b.J + 1), z = b.J + 1 + TerraMath.Wdz(b.I + 1, b.J + 1); var mid = LandView.ToWorld(x, View.Land.StandY(b.I + 1, b.J + 1) + .55, z);
+                var p = cam.WorldToScreenPoint(mid); var side = cam.WorldToScreenPoint(mid + cam.transform.right * .72f); if (p.z <= 0 || p.z >= near) continue; float r = Mathf.Abs(side.x - p.x); if ((p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y) < r * r) { near = p.z; best = b; }
+            }
+            return best;
         }
 
         void DrawLook(float u, float left, float right, float top, float bottom)
