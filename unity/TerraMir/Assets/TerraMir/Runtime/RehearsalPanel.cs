@@ -110,7 +110,7 @@ namespace TerraMir
             if (Open("nhall") is Building gathering) { yield return T("look-in-concert", () => LookIn(gathering), 500); yield return T("look-in-stage", () => { LookIn(gathering); Showcase(0); }, 500); }      // step U1194
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
-            yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
+            yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6); yield return T("my-photographs", () => { OpenJournal(); chronOpen = true; OpenSnaps(); }, 30);
             if (View.Folk.People.Count > 0) yield return T("photograph-sunset", () => { BeginStroll(View.Folk.People[0], null); OpenSnap(); EveningView.Hold = SunPath.SUNSET; }, 400);      // step U904
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
             foreach (var s in View.Scenes) if (s is Ploughing field) yield return T("look-field", () => ToField(field), 60);      // step U900: the furrows and the rye

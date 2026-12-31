@@ -22,6 +22,7 @@ namespace TerraMir
         // true: something was closed
         bool Back()
         {
+            if (snapsOpen && (View.Photo && !snapOpen || journalOpen && chronOpen)) { if (snapsBig != null) { snapsBig = null; snapsSure = false; } else ShutSnaps(); return true; }      // step U1219
             if (View.Photo) { if (snapOpen) DropPrint(); else SetPhoto(false); return true; }
             if (landing > 0) { EndLanding(); return true; }      // step U1203
             if (shoreK > 0) { EndShore(); return true; }      // step U1205

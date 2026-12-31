@@ -68,6 +68,12 @@ namespace TerraMir
                 using (var at = files.Call<UnityEngine.AndroidJavaObject>("insert", shelf, about)) using (var to = files.Call<UnityEngine.AndroidJavaObject>("openOutputStream", at)) { to.Call("write", (sbyte[])(Array)jpg); to.Call("close"); return at.Call<string>("toString"); }
             }
         }
+        // step U1219: whether the gallery still has it: the player may have deleted it there
+        public static bool There(string place)
+        {
+            try { using (var uris = new UnityEngine.AndroidJavaClass("android.net.Uri")) using (var at = uris.CallStatic<UnityEngine.AndroidJavaObject>("parse", place)) using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) using (var files = game.Call<UnityEngine.AndroidJavaObject>("getContentResolver")) using (var from = files.Call<UnityEngine.AndroidJavaObject>("openInputStream", at)) { if (from == null) return false; from.Call("close"); return true; } }
+            catch (Exception) { return false; }
+        }
         public static bool Send(string place, string title)
         {
             try
@@ -101,7 +107,7 @@ namespace TerraMir
         }
 #else
         public static bool Feels; public static Action<Sound.Feel> Pushed; public static void Push(Sound.Feel f) => Pushed?.Invoke(f);      // the stand counts them
-        public static bool Keeps, Gallery = true; public static bool Send(string place, string title) => true;
+        public static bool Keeps, Gallery = true; public static bool There(string place) => true; public static bool Send(string place, string title) => true;
         public static string Keep(byte[] jpg, string name) { string folder = System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, "photos"); System.IO.Directory.CreateDirectory(folder); string to = System.IO.Path.Combine(folder, name); System.IO.File.WriteAllBytes(to, jpg); return to; }
         public static bool Shares; public static bool Share(string title, string text) => false;
         public static bool Tells;                              // the headless stand sets it to see the sheet and what would be planned

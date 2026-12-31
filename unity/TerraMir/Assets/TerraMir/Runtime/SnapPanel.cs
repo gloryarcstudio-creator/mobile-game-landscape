@@ -16,7 +16,7 @@ namespace TerraMir
         // step U922: while a photograph is chosen nothing lies on it: what happens in the valley is not told, what concerns the player is told afterwards, and a hint stands beside the frame
         bool Still => View.Photo && View.Land.ArtRevision >= 455; float snapRoom;
         void SnapBar(bool on) { snapBar = on; snapHid = !on; photoIdle = 0; }
-        void LeaveSnap() { snapBar = snapHid = snapOpen = snapWhole = false; SnapView.Now?.Leave(); }
+        void LeaveSnap() { ShutSnaps(); snapBar = snapHid = snapOpen = snapWhole = false; SnapView.Now?.Leave(); }
         void HearSnap(SnapView snap)
         {
             if (snapHeard) return; snapHeard = true;
@@ -27,7 +27,7 @@ namespace TerraMir
         void DrawSnap(float u, float left, float right, float top, float bottom)
         {
             var snap = SnapView.Now; if (snap == null) return; HearSnap(snap);
-            if (snapOpen && snap.Print != null) { DrawPrint(snap, u, left, right, top, bottom); return; }
+            if (snapOpen && snap.Print != null) { DrawPrint(snap, u, left, right, top, bottom); return; } if (snapsOpen) { DrawSnaps(u, left, right, top, bottom); return; }      // step U1219
             float sw = Screen.width, sh = Screen.height; var kind = SnapKind; var q = Postcard.Window(kind, sw, sh, 9 * u, left + 152 * u); var window = new Rect((float)q.X, (float)q.Y, (float)q.W, (float)q.H); bool paint = Event.current.type == EventType.Repaint;
             if (kind == Postcard.Of.Card) snap.Lay(Town, View.Folk.People.Count, DateTime.Now);
             var whole = window; if (kind == Postcard.Of.Card) { float k = window.width / Postcard.SEEN; whole = new Rect(window.x - Postcard.LEFT * k, window.y - Postcard.TOP * k, Postcard.WIDE * k, Postcard.HIGH * k); }
@@ -44,7 +44,7 @@ namespace TerraMir
 
             double light = EveningView.Hold >= 0 ? EveningView.Hold : EveningView.Eve; int hour = light < .2 ? 0 : light < .7 ? 1 : 2;      // step U904: a day, a sunset or a night
             for (int k = 0; k < 3; k++) if (Key(new Rect(right - (142 - 49 * k) * u, top, 44 * u, 38 * u), HOURS[k], "", k == hour, true, false, HOUR[k])) EveningView.Hold = k == 0 ? 0 : k == 1 ? SunPath.SUNSET : 1;
-            if (Key(new Rect(right - 44 * u, bottom - 38 * u, 44 * u, 38 * u), "eye", "", false, true, false, "Без кнопок")) { SnapBar(false); Toast("Кнопки спрятаны. Короткое нажатие вернёт их", false, 3); }
+            if (Key(new Rect(right - 44 * u, bottom - 38 * u, 44 * u, 38 * u), "eye", "", false, true, false, "Без кнопок")) { SnapBar(false); Toast("Кнопки спрятаны. Короткое нажатие вернёт их", false, 3); } LastSnap(new Rect(right - 100 * u, bottom - 46 * u, 46 * u, 46 * u), u);
             float s = 44 * u, big = 78 * u, mid = (top + bottom) / 2; rotL = new Rect(right - s, mid - big / 2 - s - 10 * u, s, s); rotR = new Rect(right - s, mid + big / 2 + 10 * u, s, s); Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻"); if (Rig.Walk == null) LeanKey(new Rect(right - s, rotR.yMax + 10 * u, s, s));
             var round = new Rect(right - big, mid - big / 2, big, big); drawn.Add(round); if (GUI.Button(round, new GUIContent("", "Снять"), GUIStyle.none) && snap.Take(kind, window.height, Town, View.Folk.People.Count, DateTime.Now)) { snapFlash = Time.unscaledTime; SoundView.Now?.Sounds.Shutter(); toastMsg = null; }
             if (paint) Glyph(round, "shutter", false, 1, snap.Busy ? .90f : 1);
@@ -62,15 +62,15 @@ namespace TerraMir
             if (snapWhole) { GUI.DrawTexture(at, snap.Print); if (GUI.Button(all, GUIContent.none, GUIStyle.none)) snapWhole = false; return; }
             In(Slot.Sheet, "print", 0, 0, RISE * u); if (GUI.Button(at, GUIContent.none, GUIStyle.none)) snapWhole = true; Print(at, snap.Print, edge);
             float x = right - column + 14 * u, wide = column - 14 * u, row = 48 * u, y = (top + bottom) / 2 - (Phone.Keeps ? 2 : 1.5f) * row;
-            if (Key(new Rect(x, y, wide, 42 * u), "keep", snapKept ? "Сохранено ✓" : "Сохранить", !snapKept, !snapKept)) { if (Phone.Gallery) Keep(snap); else { snapWhole = true; Toast("Сделайте снимок экрана кнопками телефона", false, 4); } } y += row;
+            if (Key(new Rect(x, y, wide, 42 * u), "keep", snapKept ? "Сохранено ✓" : "Сохранить", !snapKept, !snapKept)) Keep(snap); y += row;
             if (Phone.Keeps) { if (Key(new Rect(x, y, wide, 42 * u), "letter", "Отправить")) { if ((snapKept || Keep(snap)) && !Phone.Send(snapPlace, "Снимок долины")) Toast("Не получилось открыть список приложений", true, 3); } y += row; }
             if (Key(new Rect(x, y, wide, 42 * u), "camera", "Ещё снимок")) DropPrint(); y += row; if (Key(new Rect(x, y, wide, 42 * u), "home", "Закрыть")) SetPhoto(false);
         }
 
         bool Keep(SnapView snap)
         {
-            string place = ""; try { place = Phone.Keep(snap.Print.EncodeToJPG(92), Postcard.File(DateTime.Now)); } catch (Exception e) { Debug.LogWarning("TerraMir: the photograph: " + e.Message); }
-            snapKept = place != ""; snapPlace = place; Toast(snapKept ? Phone.Keeps ? "Снимок сохранён в галерее, в альбоме «Синий пролив»" : "Снимок сохранён: " + place : "Не получилось сохранить снимок. Проверьте, есть ли место в телефоне", !snapKept, 4); return snapKept;
+            string place = ""; var now = DateTime.Now; if (Phone.Gallery) try { place = Phone.Keep(snap.Print.EncodeToJPG(92), Postcard.File(now)); } catch (Exception e) { Debug.LogWarning("TerraMir: the photograph: " + e.Message); }
+            bool own = Snapshots.Keep(snap.Print, snap.Kind, now, place); snapKept = place != "" || own; snapPlace = place; Toast(snapKept ? place == "" ? "Снимок сохранён в «Моих снимках»" : own ? "Снимок сохранён в галерее телефона и в «Моих снимках»" : "Снимок сохранён в галерее, в альбоме «Синий пролив»" : "Не получилось сохранить снимок. Проверьте, есть ли место в телефоне", !snapKept, 4); return snapKept;
         }
     }
 }

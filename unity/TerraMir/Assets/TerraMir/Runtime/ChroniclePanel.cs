@@ -37,8 +37,9 @@ namespace TerraMir
             if (naming) Naming(ch, x, y, w, u);
             else
             {
-                string t = ch.Town != "" ? "Переименовать" : "Дать имя"; float tw = W(t), half = (w - tw - 2 * gap) / 2; int own = 0; foreach (var e in ch.List) if (Chronicle.Own(e)) own++;
-                for (int k = 0; k < 2; k++) if (GUI.Button(new Rect(x + k * (half + gap), y, half, 38 * u), k == 0 ? "История " + own : "Впервые в долине " + (ch.List.Count - own), histFirsts == (k == 1) ? tabOn : tabStyle) && histFirsts != (k == 1)) { histFirsts = k == 1; jScroll = Vector2.zero; }
+                string t = ch.Town != "" ? "Переименовать" : "Дать имя"; float tw = W(t), half = (w - tw - 3 * gap) / 3; int own = 0; foreach (var e in ch.List) if (Chronicle.Own(e)) own++;
+                for (int k = 0; k < 2; k++) if (GUI.Button(new Rect(x + k * (half + gap), y, half, 38 * u), k == 0 ? "История " + own : "Впервые " + (ch.List.Count - own), histFirsts == (k == 1) ? tabOn : tabStyle) && histFirsts != (k == 1)) { histFirsts = k == 1; jScroll = Vector2.zero; }
+                if (GUI.Button(new Rect(x + 2 * (half + gap), y, half, 38 * u), "Мои снимки " + Snapshots.All.Count, tabStyle)) { OpenSnaps(); return; }      // step U1219
                 if (GUI.Button(new Rect(x + w - tw, y, tw, 38 * u), t, btn)) { naming = true; nameIn = ch.Town; }
             }
             view = new Rect(x, y + 46 * u, w, view.height - 46 * u); float wide = Inner(view, histFirsts ? histHigh : jHigh, u), words = wide - 134 * u; string key = ch.Version + "/" + ch.List.Count + "/" + histFirsts + "/" + wide + "/" + u;
@@ -60,7 +61,7 @@ namespace TerraMir
             jHigh = at; GUI.EndScrollView();
         }
 
-        void ShutHistory() { chronOpen = naming = false; histBig = null; if (AlbumView.Now != null) AlbumView.Now.Forget(); }
+        void ShutHistory() { ShutSnaps(); chronOpen = naming = false; histBig = null; if (AlbumView.Now != null) AlbumView.Now.Forget(); }
 
         // step U1211: an event with its photograph (Core/Townalbum): a print beside the words, a touch on it shows it large. True: the sheet is left
         const float PRINT = 104;
