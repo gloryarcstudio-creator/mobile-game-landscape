@@ -13,6 +13,7 @@ namespace TerraMir
 
         void LookIn(Building b)
         {
+            if (b != null && b.T == Teahouse.KIND) { SeeTea(b); return; }      // step U1228
             if (sites == null || sites.RoomOf(b) == null) { Toast("В этот дом не заглянуть", false, 2.5f); return; } bool first = Rig.Walk == null; HushStroll(); View.Housewarming?.Inside(b); sites.OpenUp(b); /* step U1199: only now, or leaving the last house closed the next one too */ walker = null; walkerKid = null; beast = null; Draws.Mate = null; lookedIn = b; homeSaysNext = 0; if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null);
             var at = new Company { Room = RoomFar(b), Size = 1, Hides = sites.Hides(b), Barred = sites.Before(b), Tower = SiteView.High(b) }; if (at.Tower) at.Aside = 0; if (SiteView.Long(b) && Screen.height > Screen.width) at.Aside = .2; showcase = -1; if (SiteView.Gazes(b)) Skyglass.Begin(); Rig.WalkWith(p => { if (!sites.CaseAt(b, showcase, p)) sites.RoomAt(b, p); p[1] -= Stylelift(); at.Turn = p[3]; at.Room = RoomFar(b); }, sites.Round(b), at); if (b.T == "museum" && PlayerPrefs.GetInt(CASED, 0) < 2) { PlayerPrefs.SetInt(CASED, PlayerPrefs.GetInt(CASED, 0) + 1); Toast(CASE_HINT, false, 5); }
             else if (b.T == "hall" && PlayerPrefs.GetInt(SIGHTED, 0) < 2) { PlayerPrefs.SetInt(SIGHTED, PlayerPrefs.GetInt(SIGHTED, 0) + 1); Toast(SIGHT_HINT, false, 5); }

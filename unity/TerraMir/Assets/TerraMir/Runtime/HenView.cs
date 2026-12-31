@@ -3487,6 +3487,17 @@ namespace TerraMir
             if (sceneMesh.TryGetValue(name, out mesh)) return mesh != null; if (name.StartsWith("own_", System.StringComparison.Ordinal) && View.Land.ArtRevision >= 455) mesh = BuildingView.Later(name, QualitySettings.activeColorSpace == ColorSpace.Gamma);
             sceneMesh[name] = mesh; return mesh != null;
         }
+        // what rises from the samovar and from the fresh cups
+        void Steaming(Tealife tea)
+        {
+            float now = Time.time; for (int n = 0; n < tea.NSteam; n++)
+            {
+                var s = tea.Steams[n]; bool big = n == 0 && s[3] >= 1; int of = big ? 6 : 3; float high = big ? .15f : .075f; for (int k = 0; k < of; k++)
+                {
+                    float t = Mathf.Repeat(now * (big ? .42f : .34f) + (float)k / of + n * .37f, 1), sway = Mathf.Sin(now * 1.1f + k * 2.1f + n) * .012f * t; Draws.Puffs.Soft(s[0] + sway, s[1] + high * t, s[2] + sway * .6, (big ? .012f : .006f) + (big ? .022f : .013f) * t, t, new Color(.96f, .97f, 1), (big ? .34f : .30f) * (float)s[3] * Mathf.Min(1, t * 6), 700 + n * 8 + k);
+                }
+            }
+        }
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -3494,6 +3505,7 @@ namespace TerraMir
                 scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (scene is Ploughing field && field.Tilled) (fields ??= new FieldView()).Draw(View, field, mat);   // step U900
                 if (scene is Gathering feast && feast.Board is double[] board) View.Land.Around.Tell(null, board[0], board[1], board[2], 0, 1, 0, Gathering.BOARDWIDE, thing: true);      // step U1213: walkers go round the table
                 if (scene is BirthdayFeast party && Draws.Flames != null) foreach (var q in party.Flames) Draws.Flames.Burn(LandView.ToWorld(q[0], q[1], q[2]), .020f * (float)q[3], .030f * (float)q[3], true);      // step U1213
+                if (scene is Tealife tea && Draws.Puffs != null) Steaming(tea);      // step U1228
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !Found(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms

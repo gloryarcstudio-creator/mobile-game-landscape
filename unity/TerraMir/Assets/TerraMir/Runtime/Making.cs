@@ -68,6 +68,7 @@ namespace TerraMir
         {
             var m = k.S; string name = k.Name;
             if (Cottages.Is(name)) { Reglaze(m, name); k.Walls = Corners(m); k.Glass = Panes(m); Restock(m, name); Veil(m); } else { Restock(m, name); Veil(m); if (Backs.Is(name)) Reglaze(m, name); }
+            if (name.StartsWith("bld_" + Teahouse.KIND, System.StringComparison.Ordinal)) Lampions(k);      // step U1228
         }
         void Finish(Making k)
         {
@@ -75,8 +76,15 @@ namespace TerraMir
             var bushes = field == null ? Plant(m) : null; var joined = Fit(m, out k.Panes); var wall = Turn(m, gamma);
             Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway);   // step U729: their barrels, pots and posts are round too
             if (m.name.EndsWith(Customs.NAME, System.StringComparison.Ordinal)) { k.Office = new List<Quayside.Light>(); Kindle(m, gamma, k.Office, Herds.GLOWS); Kindle(m, gamma, k.Office); }      // step U1077: the harbour office's windows and its lantern
-            int lamp = Quayside.Lamp(type); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) k.Lamps = lit; }
+            Lit(k, type);
         }
+        // step U1228: the little lamps of the tea house shine on the map as well (SiteView.Lanterns)
+        static void Lampions(Making k)
+        {
+            var c = k.S.colors; var v = k.S.vertices; var tri = k.S.triangles; var at = new List<double>(); var kind = new List<int>(); for (int t = 0; t + 2 < tri.Length; t += 3) { var q = c[tri[t]]; if (q.a > .01f || !Teahouse.Lit(q.r, q.g, q.b)) continue; for (int e = 0; e < 3; e++) { var p = v[tri[t + e]]; at.Add(p.x); at.Add(p.y); at.Add(-p.z); } kind.Add(Quayside.LANTERN); }
+            var lit = Quayside.Find(at, kind); var mid = lit.FindAll(l => l.Y > .5); mid.Sort((a, b) => System.Math.Abs(a.X + .29).CompareTo(System.Math.Abs(b.X + .29))); lit.RemoveAll(l => l.Y > .5 ? l != mid[0] : l.Z > 0); if (lit.Count > 0) k.Lamps = lit;      // one of the cord and that of the table at the back: with all six it was as bright as day
+        }
+        void Lit(Making k, string type) { int lamp = Quayside.Lamp(type); if (lamp == 0) return; var lit = new List<Quayside.Light>(); Kindle(k.S, gamma, lit, lamp); if (lit.Count > 0) k.Lamps = lit; }
         // step U784 (Core/Haven): the pier as it grows, and as the menus show it
         Sheet Pier(string name) { var b = Shaping(); var d = name == "bld_pier" ? DockMesh.HavenModel(Into(b)) : DockMesh.HavenPicture(Into(b)); var m = Tri(d.Pos, d.Col, name, gamma); Leaf(m, Shaped(b)); return m; }
     }

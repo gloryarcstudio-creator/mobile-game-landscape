@@ -12,7 +12,8 @@ namespace TerraMir
         readonly Dictionary<Mesh, Rooms.Plan> rooms = new Dictionary<Mesh, Rooms.Plan>();
         public static bool Long(Building b) => b.T == "school" || b.T == "inn" || b.T == "nhall" || b.T == "stable";      // a room twice as long as those of the houses
         public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school" || b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || Crafts(b) || High(b)) && b.Done && !b.Ruin && Called(b) != null;
-        public string RoomKind(Building b) => CanLook(b) && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)) ? Peeks.Kind(b, HutWindows.Is(Called(b))) : null;      // step U1199 (Core/Peeks)
+        public bool Pours(Building b) => clads && b != null && b.T == Teahouse.KIND && b.Done && !b.Ruin && View.Tealife != null;      // step U1228 (Runtime/TeaPanel)
+        public string RoomKind(Building b) => (CanLook(b) || Pours(b)) && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)) ? Peeks.Kind(b, b.T == "house" && HutWindows.Is(Called(b))) : null;      // step U1199 (Core/Peeks)
         // step U1193: the hall is drawn by BuildingView with a model of its own; looked into, that takes the material and the mesh of the house that is cut
         const string HALL = "bld_hall"; string Called(Building b) => b.T == "hall" ? hall != null ? HALL : null : NameOf(b); BuildingView stood;
         bool Whole(string called, out Mesh m) { if (called != HALL) return begun ? Ready(called, out m) : Model(called, out m); m = hall; if (!Raw.Contains(hall)) return true; var k = Ask(HALL, hall); if (begun && Forge.Beside && !k.Job.Done) return false; Land(k); return true; }

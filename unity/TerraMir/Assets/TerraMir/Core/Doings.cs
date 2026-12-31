@@ -40,6 +40,7 @@ namespace TerraMir.Core
         public static readonly Dictionary<string, string[]> SCENE = new Dictionary<string, string[]>
         {
             { "Housewarming", new[] { "праздновать новоселье", "празднует новоселье" } }, { "BirthdayFeast", new[] { "праздновать день рождения", "празднует день рождения" } }, { "Landfall", new[] { "встречать лодку", "встречает новосёлов" } }, { "MushroomString", new[] { "нанизывать грибы", "нанизывает грибы на нитку, чтобы высушить" } }, { "TreeHammock", new[] { "вешать гамак", "отдыхает в гамаке между деревьями" } },
+            { "Tealife", new[] { "посидеть в чайной", "сидит в чайной" } },
             { "Smithcall", new[] { "украсить дом кованой обновкой", "несёт в дом обновку от кузнеца" } },
             { "Ploughing", new[] { "пахать землю", "пашет землю на лошади" } }, { "Reaping", new[] { "жать рожь", "убирает спелую рожь" } }, { "Brushwood", new[] { "собирать хворост", "собирает хворост на опушке" } }, { "Sower", new[] { "сеять зерно", "сеет зерно по бороздам" } }, { "Whitewash", new[] { "белить деревья", "белит стволы деревьев известью" } }, { "BoatTarring", new[] { "смолить лодку", "смолит лодку на берегу" } }, { "PotatoDigging", new[] { "копать картошку", "копает картошку у дома" } }, { "BedDigging", new[] { "вскопать грядку", "вскапывает грядку у дома" } }, { "SheepShearing", new[] { "стричь овцу", "стрижёт овцу" } }, { "WattleFence", new[] { "плести плетень", "плетёт плетень у дома" } }, { "TwoManSaw", new[] { "пилить дрова", "пилит дрова двуручной пилой" } }, { "ChimneySweep", new[] { "чистить трубу", "чистит печную трубу. Встретить трубочиста — к удаче" } }, { "WoodSplitter", new[] { "колоть дрова", "колет дрова колуном" } }, { "BedWatering", new[] { "поливать грядки", "поливает грядки из лейки" } }, { "TightRope", new[] { "натягивать канат", "ходит по натянутому канату" } },
             { "Scythe", new[] { "косить траву", "косит траву и правит косу" } }, { "FishSoup", new[] { "варить уху", "варит уху на берегу" } }, { "TreeReader", new[] { "читать под деревом", "читает под деревом" } },
@@ -83,6 +84,7 @@ namespace TerraMir.Core
                 case Landfall l: return l.Says(f);
                 case Housewarming h: return h.Says(f);
                 case Smithcall s: return s.Says(f);
+                case Tealife t: return t.Says(f);
                 case BirthdayFeast b: return b.Says(f);
                 case Juggler j when j.F == f: return walks ? "идёт жонглировать" : "жонглирует тремя мячиками";
                 case MarketBuyers m when !walks && m.StallOf(f) >= 0: return STALL[Math.Min(m.StallOf(f), STALL.Length - 1)];

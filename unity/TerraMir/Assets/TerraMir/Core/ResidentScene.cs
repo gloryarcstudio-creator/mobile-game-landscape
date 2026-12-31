@@ -130,6 +130,18 @@ namespace TerraMir.Core
             return new[] { dx / l, dz / l };
         }
 
+        // step U1227: the cell by a building from which one gets straight to a point beside it (from its origin): as high as it, not through the house nor another one; a flower bed is only better than nothing. −1: none
+        protected int Spot(Building b, double x, double z)
+        {
+            int best = -1, high = land.Heights[land.Idx(b.I, b.J)]; double least = 1e9; for (int dj = -2; dj < 4; dj++) for (int di = -2; di < 4; di++)
+            {
+                int i = b.I + di, j = b.J + dj; if (!land.Inb(i, j) || di >= 0 && di < 2 && dj >= 0 && dj < 2) continue; int c = land.Idx(i, j), o = land.Obj[c]; if (land.Bld[c] != 0 || o != 0 && o < 10 || land.Heights[c] != high || lands.Hidden(c) || Held(c) || sites.WaterAt(c) || !folk.Walkable(c)) continue;
+                double cx = di - .5, cz = dj - .5, l = Hyp(cx - x, cz - z), cost = l + (o != 0 ? 1.5 : 0); if (cost >= least) continue; bool open = true;
+                for (double t = 0; open && t < 1; t += .1 / Math.Max(.1, l)) { double u = cx + (x - cx) * t, w = cz + (z - cz) * t; int q = land.Idx(b.I + 1 + (int)Math.Floor(u), b.J + 1 + (int)Math.Floor(w)); bool own = u >= -1 && u < 1 && w >= -1 && w < 1; open = own ? Math.Max(Math.Abs(u), Math.Abs(w)) > .70 : land.Bld[q] == 0 && land.Heights[q] == high; }
+                if (open) { least = cost; best = c; }
+            }
+            return best;
+        }
         // plCell: open dry ground
         protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
             && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (!Grassy || land.Green(c)) && !land.Drowned(c);

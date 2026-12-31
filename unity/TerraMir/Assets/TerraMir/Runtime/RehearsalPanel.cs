@@ -120,6 +120,14 @@ namespace TerraMir
                 double near = 1e9; foreach (var b in View.Sites.List) { double d = System.Math.Sqrt((b.I - 14) * (b.I - 14) + (b.J - 14) * (b.J - 14)); for (int j = -2; j < 6; j++) for (int i = -3; i < 5; i++) if (View.Land.Inb(b.I + i, b.J + j) && View.Land.Obj[View.Land.Idx(b.I + i, b.J + j)] is > 0 and < 10) d += 4; if (d < near && smith.Wants(b, Ironfits.VANE, smith.Smithy) && smith.Leads(b, Ironfits.VANE, out _) != null) { near = d; gift = b; } }
                 if (gift != null) { bool sent = false; yield return new Trial { Name = "smith-errand", Do = () => { Shut(); EveningView.Hold = 0; }, Frames = 2400, Blind = true, Until = () => { if (!sent) sent = smith.Start(gift, Ironfits.VANE); return smith.St == "fix"; } }; yield return T("smith-on-roof", () => { Debug.Log("rehearsal: the smith at " + gift.I + "," + gift.J + ": " + smith.St + " " + smith.Why); Before(gift, 6); }, 12); yield return T("smithed", () => { gift.Iron = 7; Before(gift, 6); }, 90); EveningView.Hold = -1; Rig.yaw = CameraRig.YAW; }
             }
+            // step U1228: tea is served; the place is built when there is none
+            Building teas = View.Sites.List.Find(b => b.T == Teahouse.KIND && b.Done && !b.Ruin); if (teas == null && View.Tealife != null) { View.Stock.Wood += 50; if (View.Sites.SuggestSpot(Teahouse.KIND, out int ti, out int tj)) teas = View.Sites.Place(ti, tj, Teahouse.KIND); if (teas != null) { teas.Prog = 1; View.Sites.Finish(teas); } }
+            if (teas != null && View.Tealife != null)
+            {
+                yield return new Trial { Name = "tea-comes", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; SeeTea(teas); Debug.Log("rehearsal: the tea house at " + teas.I + "," + teas.J + " " + View.Tealife.Why); }, Frames = 3600, Blind = true, Until = () => View.Tealife.Actors.Exists(a => a.St == "tea" && a.T > 2) };
+                yield return new Trial { Name = "tea-house", Do = () => { if (!View.Tealife.On) Debug.LogError("rehearsal: the tea house stays shut: " + View.Tealife.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "tea-table", Do = () => TeaStep(0), Frames = 300, Shot = true }; yield return new Trial { Name = "tea-urn", Do = () => TeaStep(URN), Frames = 300, Shot = true };
+                yield return T("tea-evening", () => { EveningView.Hold = 1; SeeTea(teas); }, 500); EveningView.Hold = -1;
+            }
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6); yield return T("my-photographs", () => { OpenJournal(); chronOpen = true; OpenSnaps(); }, 30);

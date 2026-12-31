@@ -91,7 +91,7 @@ namespace TerraMir.Core
         internal static bool Tea(Sculpt m, Sculpt.Part q)
         {
             double x = q.Mid(0), z = q.Mid(2);
-            if (q.Faces == 36 && Math.Abs(q.Half(0) - .1215) < .004 && q.Half(1) < .02) { Table(m, x, q.Hi[1], z, x * 7 + z * 11); return true; }
+            if (q.Faces == 36 && Math.Abs(q.Half(0) - .1215) < .004 && q.Half(1) < .02) { Table(m, x, q.Hi[1], z, -Math.PI / 2 + .25 * Math.Sin(x * 7 + z * 11)); return true; }
             if ((q.Faces == 24 && Math.Abs(q.Half(1) - .09) < .004 || q.Faces == 48) && q.Half(0) < .03 && Math.Abs(q.Lo[1] - .11) < .01)      // one leg and a parasol's pole are one part at the second level: it stays
             {
                 double y = q.Lo[1] - .012; Ornaments.Lathe(m, x, z, new[] { .066, y, .068, y + .010, .050, y + .020, .024, y + .036, .019, y + .060, .026, y + .085, .019, y + .110, .021, y + .165, .040, y + .188 }, WOOD, 16, .14); return q.Faces == 24;
@@ -105,12 +105,11 @@ namespace TerraMir.Core
         }
         static void Table(Sculpt m, double x, double top, double z, double s)
         {
-            Ornaments.Lathe(m, x, z, new[] { .060, top - .030, .116, top - .026, .124, top - .018, .124, top - .008, .119, top - .001 }, PALE, 28, .12, .05); Ornaments.Disc(m, C(x, top, z), .120, C(PALE[0] * 1.12, PALE[1] * 1.12, PALE[2] * 1.12), PALE, 28);
-            // a round cloth, a pot, two cups on saucers
-            Ornaments.Disc(m, C(x, top + .0022, z), .082, CHINA, C(.80, .76, .68), 24); Ornaments.Hoop(m, C(x, top + .0030, z), .066, .073, RED, 24); double y = top + .003, w0 = s, px = x, pz = z; x += Math.Cos(s) * .047; z += Math.Sin(s) * .047;      // beside the middle: a parasol may stand there
+            Ornaments.Lathe(m, x, z, new[] { .060, top - .030, .116, top - .026, .124, top - .018, .124, top - .008, .119, top - .001 }, PALE, 24, .12, .05); Ornaments.Disc(m, C(x, top, z), .120, C(PALE[0] * 1.12, PALE[1] * 1.12, PALE[2] * 1.12), PALE, 24);
+            // a round cloth, at the back a pot and a lantern; the cups are brought to those who have come (step U1228, Core/Tealife)
+            Ornaments.Disc(m, C(x, top + .0022, z), .082, CHINA, C(.80, .76, .68), 20); Ornaments.Hoop(m, C(x, top + .0030, z), .066, .073, RED, 20); double y = top + .003, w0 = s; Herds.Tablelamp(m, x - .056, y, z - .046); x += Math.Cos(s) * .054 + .014; z += Math.Sin(s) * .054;      // beside the middle: a parasol may stand there
             Ornaments.Lathe(m, x, z, new[] { .012, y, .020, y + .003, .028, y + .014, .029, y + .024, .022, y + .036, .013, y + .041 }, BLUE, 16, .35); Ornaments.Lathe(m, x, z, new[] { .015, y + .040, .012, y + .045, .004, y + .048, .0055, y + .053, .003, y + .057, 0, y + .058 }, CHINA, 12, .2);
             double c0 = Math.Cos(w0 + 1.4), s0 = Math.Sin(w0 + 1.4); m.Stick(new[] { C(x + c0 * .024, y + .016, z + s0 * .024), C(x + c0 * .038, y + .024, z + s0 * .038), C(x + c0 * .047, y + .037, z + s0 * .047) }, new[] { .0065, .0048, .0034 }, BLUE, t => 1.05, 7); m.Stick(new[] { C(x - c0 * .020, y + .035, z - s0 * .020), C(x - c0 * .040, y + .033, z - s0 * .040), C(x - c0 * .041, y + .019, z - s0 * .041), C(x - c0 * .026, y + .013, z - s0 * .026) }, new[] { .0032, .0036, .0036, .0030 }, BLUE, t => 1, 5);
-            foreach (int e in new[] { -1, 1 }) { double w = w0 + Math.PI + e * .95, cx = px + Math.Cos(w) * .076, cz = pz + Math.Sin(w) * .076; Ornaments.Lathe(m, cx, cz, new[] { .008, y, .021, y + .003, .022, y + .0045, .010, y + .004 }, CHINA, 14); Ornaments.Lathe(m, cx, cz, new[] { .007, y + .003, .011, y + .010, .0145, y + .021, .0130, y + .021, .0110, y + .016 }, e > 0 ? CHINA : BRASS, 14, .15); Ornaments.Disc(m, C(cx, y + .0165, cz), .0115, TEA, TEA, 12); }
         }
     }
 }

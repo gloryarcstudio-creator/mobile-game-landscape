@@ -401,9 +401,9 @@ namespace TerraMir.Core
         public void DeliverBayFish(Building pier)
         {
             if (Sites == null || pier == null) return;
-            foreach (var f in People)
+            for (int late = land.ArtRevision >= 455 && SceneHolds != null ? 0 : 1; late < 2; late++) foreach (var f in People)      // step U1228: rather one who is in no scene: the keeper of the tea house was called away from her guests
             {
-                if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw || f.Rest) continue;
+                if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw || f.Rest || late == 0 && SceneHolds(f)) continue;
                 var path = Search(CellOf(f), c => Sites.InRing(c, pier), land.Idx(pier.I, pier.J), RING);
                 if (path == null) continue;
                 f.JobKind = "bayCargo"; Go(f, path, "bayCargo");

@@ -39,7 +39,8 @@ namespace TerraMir.Core
         public static bool Alone(string name) => !name.Contains(" и ") && !name.Contains(" с ");      // «Кошка и бабочка»: from beside the butterfly nothing is seen of the cat
         public bool Tower;      // step U1195: what is looked into is a tower that is cut open: from the front, and not from above
         public double Swing => Tower ? .80 : 0;      // so far to both sides of its front the camera may go; 0: all round
-        public double Pitch => Tower ? .24 : Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
+        public double Tilt = .24;      // step U1228: how steeply one looks at what is seen from the front
+        public double Pitch => Tower ? Tilt : Room > 0 ? .72 : High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
         public double Lowest => Tower ? .04 : Room > 0 ? .42 : High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
 
         public double Aside = Stroll.ASIDE;      // how far beside the face; step U1190: a long room on an upright screen is looked at almost along
