@@ -9,7 +9,7 @@ namespace TerraMir
         bool styleOpen, styleNew; float styleLift; Building styleOf; int[][] styleRows; int patternSize; Core.Rooms.Plan stylePlan; static readonly System.Random styleLuck = new System.Random();
         void ShutStyle() { styleOpen = false; styleOf = null; stylePlan = null; if (styleNew) { styleNew = false; View.SaveNow(); } }
         // the room moves up in the picture to make room for the panel: so much lower the camera looks
-        double Stylelift() { styleLift = Mathf.MoveTowards(styleLift, styleOpen ? 1 : 0, Time.unscaledDeltaTime * 2.5f); return .17 * Mathf.SmoothStep(0, 1, styleLift); }
+        double Stylelift() { styleLift = Mathf.MoveTowards(styleLift, styleOpen ? 1 : orderOpen ? .45f : 0, Time.unscaledDeltaTime * 2.5f); return .17 * Mathf.SmoothStep(0, 1, styleLift); }
         // true: the picture is done for now, because a button changed what is shown
         bool StyleKeys(Building b, float u, float left, float most, float bottom, float right, float w, float s)
         {

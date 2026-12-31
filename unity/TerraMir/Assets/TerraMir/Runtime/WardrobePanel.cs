@@ -64,14 +64,14 @@ namespace TerraMir
         GUIStyle dressMiddle; GUIStyle DressMiddle() { if (dressMiddle == null || dressMiddle.fontSize != aimName.fontSize) dressMiddle = new GUIStyle(aimName) { alignment = TextAnchor.MiddleCenter }; return dressMiddle; }
 
         // a row of colours, the present one with a ring round it: which was touched, −1: none. A colour that is not among them (they were born with it) stands first
-        int Swatches(Rect r, int[] all, int now, float u)
+        int Swatches(Rect r, int[] all, int now, float u, bool chosen = true)
         {
             int n = all.Length, hit = -1; bool own = System.Array.IndexOf(all, now) < 0; if (own) n++; float step = Mathf.Min(r.width / n, 46 * u), size = Mathf.Min(step - 5 * u, r.height - 4 * u); var was = GUI.color;
             for (int k = 0; k < n; k++)
             {
                 int c = own ? k == 0 ? now : all[k - 1] : all[k]; var cell = new Rect(r.x + step * k, r.y, step, r.height); drawn.Add(cell); if (GUI.Button(cell, GUIContent.none, GUIStyle.none)) hit = c; if (Event.current.type != EventType.Repaint) continue;
                 void Disc(float d, int rgb) { GUI.color = new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, was.a); GUI.DrawTexture(new Rect(cell.center.x - d / 2, cell.center.y - d / 2, d, d), Swatch()); }
-                if (c == now) { Disc(size, 0x1f6f75); Disc(size - 6 * u, 0xfbf3e0); Disc(size - 11 * u, c); } else { Disc(size - 5 * u, 0xa58c66); Disc(size - 8 * u, c); }
+                if (chosen && c == now) { Disc(size, 0x1f6f75); Disc(size - 6 * u, 0xfbf3e0); Disc(size - 11 * u, c); } else { Disc(size - 5 * u, 0xa58c66); Disc(size - 8 * u, c); }
             }
             GUI.color = was; return hit;
         }

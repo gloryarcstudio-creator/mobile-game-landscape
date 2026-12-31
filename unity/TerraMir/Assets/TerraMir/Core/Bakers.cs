@@ -72,7 +72,7 @@ namespace TerraMir.Core
             if (place == "knead")
             {
                 c.Kneaded += dt; o.Does = c.Now == Batch.Shape ? c.T > KNEADS * .62 ? "лепит каравай" : "месит тесто" : "замешивает новое тесто"; if (c.Now != Batch.Shape) return; c.T += dt; if (c.T < KNEADS) return; c.T = 0;
-                var b = new Bread { Shape = c.Made++ % 2, U = Rooms.DOUGHAT[0], Y = Rooms.KNEADTOP + .004, W = Rooms.DOUGHAT[1] }; Lay(b, Lies.Board, c.N, .8); c.Loaves.Add(b); if (++c.N < Rooms.BATCH) return; c.Now = Batch.Load; c.N = 0; c.T = -1;
+                var b = new Bread { Shape = Ordered > 0 ? Ordered - 1 : c.Made++ % 2, U = Rooms.DOUGHAT[0], Y = Rooms.KNEADTOP + .004, W = Rooms.DOUGHAT[1] }; Lay(b, Lies.Board, c.N, .8); c.Loaves.Add(b); if (++c.N < Rooms.BATCH) return; c.Now = Batch.Load; c.N = 0; c.T = -1;
             }
             else if (place == "oven")
             {

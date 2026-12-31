@@ -50,7 +50,7 @@ namespace TerraMir.Core
                 case Scene.Playing: if (s.T >= s.Lasts) To(Scene.Bowing); break;
                 case Scene.Bowing: if (s.T >= CLAPS) To(Scene.Closing); break;
                 default:
-                    s.Curtain = Math.Max(0, s.Curtain - dt / DRAWS); if (s.Curtain > 0) break; To(Scene.Making); s.Act = (s.Act + 1) % 3; Cast(); foreach (var o in List.ToArray()) if (!o.Leaves && (Acts(o) || o == Band || o.At != null && o.At.Place.StartsWith("act") || rnd.NextDouble() < .4)) Choose(o); break;
+                    s.Curtain = Math.Max(0, s.Curtain - dt / DRAWS); if (s.Curtain > 0) break; To(Scene.Making); Nextact(); break;
             }
         }
         // the player touches the stage: they clap at once

@@ -17,6 +17,8 @@ namespace TerraMir.Core
 
         // the colours there are of a part, in the order of its digits (1, 2, …)
         public static int[] Colours(Part part) => part == Part.Walls ? WALLS : part == Part.Panels ? PANELS : part == Part.Curtains ? CURTAINS : part == Part.Chairs ? Herds.STAINS : part == Part.Runner ? RUGS : new int[0];
+        // the digit that counts in this room: the house's own, else what the joiner and the weaver were asked for (step U1224, Core/Orders)
+        public static int Of(Rooms.Plan p, Part part) { int n = Get(p.Taste, part); return n > 0 || !p.Lived ? n : Get(p.Common, part); }
         public static int Choices(Part part) => part == Part.Pattern ? PATTERNS.Length - 1 : Colours(part).Length;
         public static int Get(int taste, Part part) { int n = taste >> 3 * (int)part & 7; return n > Choices(part) ? 0 : n; }
         public static int With(int taste, Part part, int pick) { int at = 3 * (int)part; return taste & ~(7 << at) | (pick < 0 || pick > Choices(part) ? 0 : pick) << at; }
@@ -27,7 +29,7 @@ namespace TerraMir.Core
         }
         // the colour a part has in this room now, 0xRRGGBB, and the one it has by itself
         public static int Now(Rooms.Plan p, Part part) { int n = Get(p.Taste, part); return n > 0 ? Colours(part)[n - 1] : Own(p, part); }
-        public static int Own(Rooms.Plan p, Part part) => p.Round ? Evening.Hex(part == Part.Walls ? Herds.Owncane() : part == Part.Panels ? Herds.Ownsling() : part == Part.Curtains ? Herds.Owncushion() : Herds.Ownmat()) : part == Part.Walls ? Evening.Hex(p.Logs ? Herds.Logtone() : p.Lime) : part == Part.Panels ? Evening.Hex(Herds.Ownpanel(p)) : part == Part.Curtains ? Evening.Hex(Herds.Owncurtain(p)) : part == Part.Chairs ? Herds.STAINS[p.Seed % Herds.STAINS.Length] : part == Part.Runner ? RUGS[p.Seed % RUGS.Length] : 0;
+        public static int Own(Rooms.Plan p, Part part) => p.Round ? Evening.Hex(part == Part.Walls ? Herds.Owncane() : part == Part.Panels ? Herds.Ownsling() : part == Part.Curtains ? Herds.Owncushion() : Herds.Ownmat()) : part == Part.Walls ? Evening.Hex(p.Logs ? Herds.Logtone() : p.Lime) : part == Part.Panels ? Evening.Hex(Herds.Ownpanel(p)) : part == Part.Curtains ? Evening.Hex(Herds.Owncurtain(p)) : (part == Part.Chairs || part == Part.Runner) && Get(p.Common, part) is int asked && asked > 0 ? Colours(part)[asked - 1] : part == Part.Chairs ? Herds.STAINS[p.Seed % Herds.STAINS.Length] : part == Part.Runner ? RUGS[p.Seed % RUGS.Length] : 0;
         // the row of colours for a part: its own first, then the others that are not the same
         public static int[] Row(Rooms.Plan p, Part part) { var row = new List<int> { Own(p, part) }; foreach (int c in Colours(part)) if (!Alike(c, row[0]) || c == Now(p, part)) if (!row.Contains(c)) row.Add(c); return row.ToArray(); }
         // two colours nobody tells apart on a small disc
@@ -48,7 +50,7 @@ namespace TerraMir.Core
     {
         internal static double[] Logtone() => Lit(HONEYWOOD, .80); internal static double[] Ownpanel(Rooms.Plan p) => Roompaint(p.Seed); internal static double[] Owncurtain(Rooms.Plan p) => p.Seed % 2 == 0 ? ROOMROSE : C(.780, .480, .110);
         static double[] Liked(Rooms.Plan p, Homestyle.Part part, double[] own) { int n = Homestyle.Goes(p) ? Homestyle.Get(p.Taste, part) : 0; return n > 0 ? Evening.Lin(Homestyle.Colours(part)[n - 1]) : own; }
-        static int Likedrug(Rooms.Plan p, int more) { int n = p.Lived ? Homestyle.Get(p.Taste, Homestyle.Part.Runner) : 0; return ((n > 0 ? n - 1 : p.Seed) + more) % RUGS.Length; }
+        static int Likedrug(Rooms.Plan p, int more) { int n = p.Lived ? Homestyle.Of(p, Homestyle.Part.Runner) : 0; return ((n > 0 ? n - 1 : p.Seed) + more) % RUGS.Length; }
 
         // the pattern over the plaster, between the rail and the band: spots, small flowers or stripes, a little darker than the wall or in the colour of the boards; flat pieces of their own, as the band is
         static void Wallpattern(Sculpt m, Rooms.Plan p, int side, double low, double high, double half, double[] wall, double[] dye, Func<double, double, double> shade)

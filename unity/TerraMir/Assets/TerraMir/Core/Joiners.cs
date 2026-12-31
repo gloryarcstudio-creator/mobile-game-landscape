@@ -116,7 +116,7 @@ namespace TerraMir.Core
             else if (c.Now == Joinsteps.Paint) { if (!c.Painted) { Coats(o, dt); return; } if (Freeslot(c.Chairs, Rests.Shelf, Rooms.SHOWN) >= 0 && !Atshow(o)) { c.Now = Joinsteps.Lift; c.T = c.Was = 0; } else { o.Does = "любуется новым стулом"; c.T += dt; if (c.T > 3) { Benchwards(); Choose(o); } } }
             else if (c.Now == Joinsteps.Lift)
             {
-                o.Does = "поднимает готовый стул"; c.T += dt; if (Past(.25) && c.Painted) { var r = new Woven { Dye = c.Stain, U = Rooms.STANDAT[0], Y = Rooms.STANDY, W = Rooms.STANDAT[1], Rot = Stroll.Wrap(c.Round) }; Lay(r, Rests.Arms, 0, .8); c.Chairs.Add(r); c.Built = -1; c.Coat = 0; c.Round = 0; c.Stain = (c.Stain + 1) % Herds.STAINS.Length; } if (c.T < 1.15) return; if (c.On(Rests.Arms) == 0) { Benchwards(); Choose(o); return; } c.Now = Joinsteps.Set; c.T = c.Was = 0; Choose(o);
+                o.Does = "поднимает готовый стул"; c.T += dt; if (Past(.25) && c.Painted) { var r = new Woven { Dye = c.Stain, U = Rooms.STANDAT[0], Y = Rooms.STANDY, W = Rooms.STANDAT[1], Rot = Stroll.Wrap(c.Round) }; Lay(r, Rests.Arms, 0, .8); c.Chairs.Add(r); c.Built = -1; c.Coat = 0; c.Round = 0; c.Stain = Ordered > 0 ? Ordered - 1 : (c.Stain + 1) % Herds.STAINS.Length; } if (c.T < 1.15) return; if (c.On(Rests.Arms) == 0) { Benchwards(); Choose(o); return; } c.Now = Joinsteps.Set; c.T = c.Was = 0; Choose(o);
             }
         }
         // the seat and the back lie ready on the bench: is the stand free, is there a chair to be taken away or painted, are there legs?

@@ -87,7 +87,7 @@ namespace TerraMir.Core
                 }
                 else if (c.Now == Webs.Wind)
                 {
-                    o.Does = "заправляет новую нить"; c.T += dt; if (Past(.15)) { var b = c.Balls.Find(q => q.At == Rests.Basket); c.Next = b?.Dye ?? (c.Dye + 1) % Herds.RUGS.Length; if (b != null) Lay(b, Rests.Loom, 0, .7); } var used = c.Balls.Find(q => q.At == Rests.Loom); if (used != null && c.T > .95) used.Size = Math.Max(0, 1 - (c.T - .95) / 1.6);
+                    o.Does = "заправляет новую нить"; c.T += dt; if (Past(.15)) { var b = c.Balls.Find(q => q.At == Rests.Basket); c.Next = Threaded(b, (c.Dye + 1) % Herds.RUGS.Length); if (b != null) Lay(b, Rests.Loom, 0, .7); } var used = c.Balls.Find(q => q.At == Rests.Loom); if (used != null && c.T > .95) used.Size = Math.Max(0, 1 - (c.T - .95) / 1.6);
                     if (c.T < 2.7) return; if (used != null) c.Balls.Remove(used); c.Dye = c.Next; c.Now = Webs.Weave; c.T = c.Was = 0; c.Rows = c.Goal = 0;
                 }
             }
@@ -105,7 +105,7 @@ namespace TerraMir.Core
         void Winding(One o, double dt)
         {
             var c = Web; if (c.Renews > 0) { c.Renews -= dt; o.Does = "надевает новый моток"; c.Skein = Math.Min(1, c.Skein + dt * .55); return; } if (c.Held == null) { c.Held = new Woven { Dye = c.SkeinDye, At = Rests.Hand, Size = .2 }; c.Wound = 0; }
-            if (c.Wound >= 1) { int slot = Freeslot(c.Balls, Rests.Basket, Rooms.BASKETS); if (slot < 0) { o.Does = "держит готовый клубок"; return; } Lay(c.Held, Rests.Basket, slot, .7); c.Balls.Add(c.Held); c.Held = null; if (c.Skein < .22) { c.SkeinDye = (c.SkeinDye + 1) % Herds.RUGS.Length; c.Skein = .02; c.Renews = 2.0; } return; }
+            if (c.Wound >= 1) { int slot = Freeslot(c.Balls, Rests.Basket, Rooms.BASKETS); if (slot < 0) { o.Does = "держит готовый клубок"; return; } Lay(c.Held, Rests.Basket, slot, .7); c.Balls.Add(c.Held); c.Held = null; if (c.Skein < .22) { c.SkeinDye = Ordered > 0 ? Ordered - 1 : (c.SkeinDye + 1) % Herds.RUGS.Length; c.Skein = .02; c.Renews = 2.0; } return; }
             o.Does = "сматывает клубок"; c.Winds = true; c.Turns += dt; c.Wound = Math.Min(1, c.Wound + dt / BALLTIME); c.Skein = Math.Max(.1, c.Skein - dt / BALLTIME * .30); c.Held.Size = Math.Pow(.10 + .90 * c.Wound, 1 / 3.0);
         }
 

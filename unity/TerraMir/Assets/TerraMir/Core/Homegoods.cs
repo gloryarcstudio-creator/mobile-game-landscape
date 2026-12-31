@@ -12,7 +12,7 @@ namespace TerraMir.Core
         // the same room with what has come to it
         public static Plan Furnished(Plan p, Construction town, Building b)
         {
-            if (p != null && p.Round) { var hut = p.With(p.Furn, p.Cloth, p.Gifts); hut.Taste = b.Taste; return hut; } if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } var q = p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts); q.Taste = b.Taste; return q;
+            if (p != null && p.Round) { var hut = p.With(p.Furn, p.Cloth, p.Gifts); hut.Taste = b.Taste; return hut; } if (p != null && p.Class) { var hall = p.With(0, 0); hall.Taste = b.Taste; return hall; } if (p == null || !p.Lived) return p; int n = 0, nth = -1; foreach (var o in town.List) if (o.T == "house" && o.Done) { if (o == b) nth = n; n++; } var q = p.With(Share((int)town.Stock.Furn, n, nth), Share((int)town.Stock.Cloth, n, nth), b.Gifts); q.Taste = b.Taste; q.Common = Orders.Fashion(town); return q;
         }
         // step U1210: what the neighbours gave at the housewarming and is seen in this room, in words; "": nothing
         static readonly string[] GIVEN = { "хлеб-соль", "цветы", "котёнка", "лоскутное одеяло" };
@@ -32,7 +32,7 @@ namespace TerraMir.Core
         public const double TEACHAIR = 1.25;
         static void Teachairs(Sculpt m, Rooms.Plan p)
         {
-            double u = Rooms.TableU(p), w = Rooms.TableW(p); foreach (int s in new[] { -1, 1 }) { int liked = Homestyle.Get(p.Taste, Homestyle.Part.Chairs), stain = liked > 0 ? liked - 1 : (p.Seed + (s < 0 ? 0 : 1 + p.Seed / 4 % 3)) % STAINS.Length; Ornaments.Put(m, q => Paintedchair(q, stain), C(u + s * .3200, 0, w), TEACHAIR, -s * Math.PI / 2); }
+            double u = Rooms.TableU(p), w = Rooms.TableW(p); foreach (int s in new[] { -1, 1 }) { int liked = Homestyle.Of(p, Homestyle.Part.Chairs), stain = liked > 0 ? liked - 1 : (p.Seed + (s < 0 ? 0 : 1 + p.Seed / 4 % 3)) % STAINS.Length; Ornaments.Put(m, q => Paintedchair(q, stain), C(u + s * .3200, 0, w), TEACHAIR, -s * Math.PI / 2); }
         }
 
         // the chest painted anew: a wreath on its front, a border of dots, corners of another colour

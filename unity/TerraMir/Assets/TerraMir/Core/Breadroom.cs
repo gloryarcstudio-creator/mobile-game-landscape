@@ -32,12 +32,13 @@ namespace TerraMir.Core
     public static partial class Herds
     {
         static readonly double[] RAWDOUGH = { .860, .770, .580 }, GOLDCRUST = { .760, .440, .140 }, DARKCRUST = { .500, .220, .062 }, OVENBRICK = { .470, .185, .095 }, OVENWHITE = { .820, .760, .640 }, FLOORTILE = { .440, .215, .125 };
-        public const int LOAVESHAPES = 2, BAKES = 3;
+        public const int LOAVESHAPES = 3, BAKES = 3;
 
         // the bread: 0 a round loaf with a cross, 1 a long one with cuts along u; 0 as it goes into the oven, 1 half baked, 2 done
         public static void Breadloaf(Sculpt m, int shape, int baked)
         {
             double[] c = baked == 0 ? RAWDOUGH : baked == 1 ? GOLDCRUST : DARKCRUST, pale = baked == 0 ? Lit(RAWDOUGH, .80) : Mix(GOLDCRUST, RAWDOUGH, .55), low = Lit(c, baked == 0 ? .84 : .74); double up = baked == 0 ? .82 : 1;
+            if (shape == 2) { Knotbread(m, c, baked == 0 ? pale : CHINA, up, baked > 0); return; }      // step U1224
             if (shape == 0)
             {
                 Turn(m, new[,] { { 0, 0 }, { .0290, 0 }, { .0345, .0060 }, { .0350, .0130 * up }, { .0310, .0220 * up }, { .0220, .0290 * up }, { .0110, .0322 * up }, { 0, .0330 * up } }, 18, (k, w) => k < 2 ? low : Mix(c, pale, baked > 0 && k == 2 ? .40 : k > 5 ? .12 : 0), (k, w) => 1 + .018 * Math.Sin(w * 3 + k));
