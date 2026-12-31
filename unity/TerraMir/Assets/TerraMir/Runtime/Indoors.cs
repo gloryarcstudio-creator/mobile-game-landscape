@@ -190,7 +190,7 @@ namespace TerraMir
         readonly ResidentScene.Light roomLamp = new ResidentScene.Light { Far = 2.1, Power = .95 };
         public ResidentScene.Light RoomLamp()
         {
-            if (Opened == null || !(InsideOf(Opened) is Inside o) || o.Floor == null || !(Rooms.Lamp(o.P) is double[] at)) return null; var p = o.At.MultiplyPoint3x4(LandView.ToWorld(at[0] * (o.P.Tap ? .25 : .7), at[1] + (o.P.Tap ? .30 : .16), at[2] * .7)); roomLamp.X = p.x; roomLamp.Y = p.y; roomLamp.Z = -p.z; roomLamp.Far = o.P.Class ? 2.9 : o.P.Tap || o.P.Plays ? 3.6 : 2.1; roomLamp.Power = o.P.Tap || o.P.Plays ? 1.15 : .95; roomLamp.On = true; return roomLamp;
+            if (Opened == null || !(InsideOf(Opened) is Inside o) || o.Floor == null || !(Rooms.Lamp(o.P) is double[] at)) return null; var p = o.At.MultiplyPoint3x4(LandView.ToWorld(at[0] * (o.P.Tap ? .25 : .7), at[1] + (o.P.Tap ? .30 : .16), at[2] * .7)); roomLamp.X = p.x; roomLamp.Y = p.y; roomLamp.Z = -p.z; roomLamp.Far = o.P.Class ? 2.9 : o.P.Tap || o.P.Plays ? 3.6 : 2.1; roomLamp.Power = o.P.Tap || o.P.Plays ? 2.2 : 2.1; roomLamp.On = true; return roomLamp;
         }
         // the material a building is drawn with
         Material Skin(Building b, bool paint) { if (open.Count > 0 && InsideOf(b) is Inside o) return paint && o.Painted != null ? o.Painted : o.House; return paint ? art.Surface : mat; }

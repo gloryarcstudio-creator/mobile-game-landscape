@@ -56,6 +56,14 @@ namespace TerraMir.Tests
             Assert.AreEqual(-1, town.Campaign.Places.Next()); for (int k = 0; k < journal.DDone.Length; k++) journal.DDone[k] = true; journal.Version++; Assert.AreEqual(Onward.What.None, Look(), "everything is done, and there is no notebook here");
         }
 
+        // step U1201: a room that was never seen is among what the card offers, until it was
+        [Test]
+        public void ARoomToLookInto()
+        {
+            on.Peeks = new Peeks { Inside = b => b.T == "hall" ? "hall" : null }; int seen = 0; for (int n = 0; n < 60; n++) if (Look(Onward.STAY + 1) == Onward.What.Peek) { seen++; Assert.AreSame(town.Hall, on.At); Assert.AreEqual("Заглянуть в Дом управления", on.Line); Assert.AreEqual("hall", on.Picture); }
+            Assert.Greater(seen, 1); on.Peeks.Note("hall"); for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Peek, Look(Onward.STAY + 1));
+        }
+
         [Test]
         public void TheRowsAfterTheFeastCountTheSame()
         {

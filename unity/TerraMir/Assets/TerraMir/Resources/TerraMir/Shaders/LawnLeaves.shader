@@ -21,7 +21,7 @@ Shader "TerraMir/LawnLeaves"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            float up = IN.color.a;
+            float up = saturate(IN.color.a);
             float3 grass = IN.green * lerp(float3(.52, .62, .66), float3(2.0, 1.40, 1.55), up * sqrt(up)) * (.82 + .30 * IN.color.g) * lerp(.84, 1.12, step(.5, IN.color.b));      // step U1076: folded along its middle, one half in the light
             float3 c = lerp(grass, IN.color.rgb, IN.flower); float4 leaf = tex2D(_Fronds, IN.card.xy); float card = step(.5, IN.card.z);
             clip(leaf.a - .40 * card);
