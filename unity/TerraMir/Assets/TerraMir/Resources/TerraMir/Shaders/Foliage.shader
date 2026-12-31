@@ -95,7 +95,7 @@ Shader "TerraMir/Foliage"
         {
             if (_Whole <= 0 && _Crown.z <= 0) clip(IN.deep - _LeafLens);
             #ifndef UNITY_PASS_SHADOWCASTER
-            if (_LeafSight.w > 0) clip(Beside(IN.worldPos));      // step U941: the trunk too: one close before the lens hid the whole companion
+            if (_LeafSight.w > 0) clip(min(Aside(IN.worldPos), Roomy(IN.worldPos)) - Dots(IN.worldPos));      // step U941: the trunk too: one close before the lens hid the whole companion
             if (_Crown.z > 0 && IN.apart < 1.2) clip(smoothstep(1., 1.2, IN.apart) - Dots(IN.worldPos));
             if (_Whole > 0) { if (_LeafLens > 0) clip(smoothstep(-.25, .15, IN.deep) - Dots(IN.worldPos)); }
             // step U957: a crown whose near side is cut away there was a hollow shell with sticks in it: its far side goes as well, and one looks through

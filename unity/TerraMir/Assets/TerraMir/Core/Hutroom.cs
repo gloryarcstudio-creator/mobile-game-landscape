@@ -54,7 +54,7 @@ namespace TerraMir.Core
             void Reveal(double s0, double y0, double s1, double y1, double[] g, double light) { int f = q.Count; foreach (double d in new[] { 0, -.030 }) { q.Corner(Onwall(p, 3, s0, y0, d), g, CANEWALL, light); q.Corner(Onwall(p, 3, s1, y1, d), g, CANEWALL, light); } q.Face(f, f + 1, f + 2); q.Face(f + 1, f + 3, f + 2); }
             Reveal(h[0], h[2], h[1], h[2], C(0, 1, 0), 1.2); Reveal(h[0], h[3], h[1], h[3], C(0, -1, 0), .7); Reveal(h[0], h[2], h[0], h[3], C(1, 0, 0), .9); Reveal(h[1], h[2], h[1], h[3], C(-1, 0, 0), .9);
             foreach (int e in new[] { -1, 1 }) { Bamboo(q, Onwall(p, 3, e * (HutWindows.WIDE + .006), h[2] - .024, .014), Onwall(p, 3, e * (HutWindows.WIDE + .006), h[3] + .024, .014), .0085, seed * 4 + e); Bamboo(q, Onwall(p, 3, -HutWindows.WIDE - .026, (e < 0 ? h[2] : h[3]) + e * .006, .020), Onwall(p, 3, HutWindows.WIDE + .026, (e < 0 ? h[2] : h[3]) + e * .006, .020), .0085, seed * 4 + 7 + e); }
-            q.Stick(new[] { Onwall(p, 3, 0, h[2], -.018), Onwall(p, 3, 0, h[3], -.018) }, Even(2, .0042), CANEWALL, t => .8, 5);
+            q.Stick(new[] { Onwall(p, 3, 0, h[2], -.018), Onwall(p, 3, 0, h[3], -.018) }, Even(2, .0042), CANEWALL, t => .8, 5); Outlook(q, (a, b, d) => Onwall(p, 3, a, b, d), h, -.0270, Inward(3), p.Seed + seed * 7);      // step U1225
         }
         // what hangs on the walls, by the wall (0: the door, on: to the right)
         static void Huthangings(Sculpt q, Rooms.Plan p, int k, double[] dye)

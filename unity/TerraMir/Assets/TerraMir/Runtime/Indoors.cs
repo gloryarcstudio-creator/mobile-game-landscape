@@ -111,8 +111,11 @@ namespace TerraMir
         }
 
         // the walls that stand between the camera and the room go low
+        static readonly int RoomSight = Shader.PropertyToID("_RoomSight"), RoomSide = Shader.PropertyToID("_RoomSide"); bool roomy;      // step U1225
         void Cuts(float dt)
         {
+            float most = 0; Inside bare = null; foreach (var o in open) if (!o.P.Tower && o.U != Vector3.zero) { float free = 1 - Mathf.Clamp01((o.Roof - (float)Rooms.TALL) / Mathf.Max(.1f, o.Top - (float)Rooms.TALL)); if (free > most) { most = free; bare = o; } }
+            if (bare != null || roomy) { Shader.SetGlobalVector(RoomSide, bare == null ? Vector4.zero : new Vector4(bare.U.x, bare.U.z, most, 0)); if (bare != null) Shader.SetGlobalVector(RoomSight, new Vector4(bare.Mid.x, bare.Mid.z, (float)bare.P.Wide / 2, (float)bare.P.Deep / 2)); roomy = bare != null; }
             for (int q = open.Count - 1; q >= 0; q--)
             {
                 var o = open[q]; if (!View.Sites.List.Contains(o.B) || !o.B.Done) { if (Opened == o.B) Opened = null; Shut(o); continue; } if (!Furnished(o)) { if (!o.Open) Shut(o); continue; }
@@ -124,7 +127,7 @@ namespace TerraMir
                     if (o.Roof > tall + .001f) { o.High[k] = o.Roof; continue; }      // the cut comes down over all of it; then those before the camera go lower, and first they come up again before the roof does
                     var n = o.P.Round ? Mathf.Sin((float)Rooms.Facing(k)) * o.U + Mathf.Cos((float)Rooms.Facing(k)) * o.W : k == 0 ? o.U : k == 1 ? -o.U : k == 2 ? o.W : -o.W; float to = o.Open && Vector3.Dot(n, eye) > (o.High[k] < tall * .6f ? .10f : .24f) ? (float)o.P.Low(k) : tall; o.High[k] = Mathf.MoveTowards(o.High[k], to, dt * TURNS * (o.Open ? Mathf.Clamp(Mathf.Abs(o.High[k] - to) * 5 + .1f, .1f, 1) : 1.4f));
                 }
-                float up = Mathf.Clamp01((o.Roof - tall) / Mathf.Max(.1f, o.Top - tall)); var mid = new Vector4(o.Mid.x, o.Mid.y, o.Mid.z, 1); var way = new Vector4(o.U.x, o.U.z, o.W.x, o.W.z); var half = new Vector4((float)o.P.Wide / 2, (float)o.P.Deep / 2, (float)Rooms.THICK, Mathf.Lerp(OUT, o.Top, up));
+                float up = Mathf.Clamp01((o.Roof - tall) / Mathf.Max(.1f, o.Top - tall)); var mid = new Vector4(o.Mid.x, o.Mid.y, o.Mid.z, 1); var way = new Vector4(o.U.x, o.U.z, o.W.x, o.W.z); var half = new Vector4((float)o.P.Wide / 2, (float)o.P.Deep / 2, (float)(Rooms.THICK - Rooms.SKIN), Mathf.Lerp(OUT, o.Top, up));
                 foreach (var m in new[] { o.House, o.Painted }) if (m != null) { m.SetVector(CutAt, mid); m.SetVector(CutWay, way); m.SetVector(CutHalf, half); m.SetVector(CutHigh, new Vector4(o.High[0], o.High[1], o.High[2], o.High[3])); m.SetVector(CutRoof, new Vector4(o.Roof > tall + .02f ? o.Roof : -.02f, o.P.Logs ? .10f : .045f, Mathf.Lerp(.135f, o.Top, up), 0)); }
                 if (o.P.Round) { Encircle(o, mid, way, half); continue; } mid.w = 2; for (int k = 0; k < 4; k++) { o.Wall[k].SetVector(CutAt, mid); o.Wall[k].SetVector(CutHigh, new Vector4(o.High[k], 0, 0, 0)); }
                 // a post at each corner, as high as the higher of its walls: there the boards of the lower one end

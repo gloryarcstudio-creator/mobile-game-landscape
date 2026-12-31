@@ -78,20 +78,21 @@ namespace TerraMir.Core
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod
         static void Roomwindow(Sculpt m, Rooms.Plan p, int side, double[] h, double[] dye, int seed)
         {
-            double s = (h[0] + h[1]) / 2, y = (h[2] + h[3]) / 2, hs = (h[1] - h[0]) / 2, hy = (h[3] - h[2]) / 2; var along = side < 2 ? C(0, 0, 1) : C(1, 0, 0);
+            double s = (h[0] + h[1]) / 2, y = (h[2] + h[3]) / 2, hs = (h[1] - h[0]) / 2, hy = (h[3] - h[2]) / 2, pane = h.Length > 4 ? Math.Max(-.0190, Math.Min(-.0120, h[4] + .0025)) : -.0190, off = p.Logs ? .018 : .004; var along = side < 2 ? C(0, 0, 1) : C(1, 0, 0);
             void Reveal(double s0, double y0, double s1, double y1, double[] g, double light) { int f = m.Count; foreach (double d in new[] { 0, -Rooms.THICK }) { m.Corner(Onwall(p, side, s0, y0, d), g, STOVEWHITE, light); m.Corner(Onwall(p, side, s1, y1, d), g, STOVEWHITE, light); } m.Face(f, f + 1, f + 2); m.Face(f + 1, f + 3, f + 2); }
             Reveal(h[0], h[2], h[1], h[2], C(0, 1, 0), 1.1); Reveal(h[0], h[3], h[1], h[3], C(0, -1, 0), .7); Reveal(h[0], h[2], h[0], h[3], along, .9); Reveal(h[1], h[2], h[1], h[3], Lit(along, -1), .9);
             Planks.White(() =>
             {
                 foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, side, s + e * (hs + .008), y, .003, .0095, hy + .016, .0065, SHEETED, seed + 81 + e); Wallbeam(m, p, side, s, h[3] + .008, .004, hs + .022, .0095, .0075, SHEETED, seed + 83); Wallbeam(m, p, side, s, h[2] - .006, .014, hs + .028, .0060, .0200, SHEETED, seed + 84);
-                Wallbeam(m, p, side, s, y, -.030, .0045, hy, .0045, SHEETED, seed + 85, 1); Wallbeam(m, p, side, s, y + hy * .25, -.030, hs, .0045, .0045, SHEETED, seed + 86, 1);
-            }); if (p.Horses) return;
-            m.Stick(new[] { Onwall(p, side, h[0] - .040, h[3] + .030, .020), Onwall(p, side, h[1] + .040, h[3] + .030, .020) }, Even(2, .0032), GILDING, t => 1, 7); foreach (double e in new[] { h[0] - .042, h[1] + .042 }) Orb(m, Onwall(p, side, e, h[3] + .030, .020), .0062, .0062, .0062, t => GILDING, 9, 6);
+                Wallbeam(m, p, side, s, y, pane + .0055, .0045, hy, .0045, SHEETED, seed + 85, 1); Wallbeam(m, p, side, s, y + hy * .25, pane + .0055, hs, .0045, .0045, SHEETED, seed + 86, 1);
+            }); Outlook(m, (a, b, d) => Onwall(p, side, a, b, d), h, pane, Inward(side), seed + (int)Math.Round(s * 50)); if (p.Horses) return;      // step U1225
+            // (step U1225: before the logs, not in them)
+            m.Stick(new[] { Onwall(p, side, h[0] - .040, h[3] + .030, .020 + off), Onwall(p, side, h[1] + .040, h[3] + .030, .020 + off) }, Even(2, .0032), GILDING, t => 1, 7); foreach (double e in new[] { h[0] - .042, h[1] + .042 }) Orb(m, Onwall(p, side, e, h[3] + .030, .020 + off), .0062, .0062, .0062, t => GILDING, 9, 6);
             var cloth = Liked(p, Homestyle.Part.Curtains, Owncurtain(p)); foreach (int e in new[] { -1, 1 })
             {
                 // drawn aside: gathered by a band at half its height, fuller below
-                double outer = e < 0 ? h[0] - .034 : h[1] + .034, wide = hs * .72 + .034, top = h[3] + .028, low = h[2] - (p.Carves ? .008 : .040); Sail(m, 16, 10, (a, t) => { double pinch = 1 - .52 * Math.Exp(-Math.Pow((t - .62) / .20, 2)), sway = Math.Sin(a * 26 + e) * (.0035 + .0030 * t); return Onwall(p, side, outer - e * wide * pinch * a, top + (low - top) * t, .017 + sway); }, (a, t) => .0008, (a, t, up) => t is > .90 and < .955 ? SHEETED : Lit(cloth, .92 + .16 * Math.Cos(a * 26 + e)));
-                double w0 = wide * .48; Wallbeam(m, p, side, outer - e * w0 / 2, top + (low - top) * .62, .017, w0 / 2 + .003, .0050, .0090, GILDING, seed + 90, 1, .6);
+                double outer = e < 0 ? h[0] - .034 : h[1] + .034, wide = hs * .72 + .034, top = h[3] + .028, low = h[2] - (p.Carves ? .008 : .040); Sail(m, 16, 10, (a, t) => { double pinch = 1 - .52 * Math.Exp(-Math.Pow((t - .62) / .20, 2)), sway = Math.Sin(a * 26 + e) * (.0035 + .0030 * t); return Onwall(p, side, outer - e * wide * pinch * a, top + (low - top) * t, .017 + off + sway); }, (a, t) => .0008, (a, t, up) => t is > .90 and < .955 ? SHEETED : Lit(cloth, .92 + .16 * Math.Cos(a * 26 + e)));
+                double w0 = wide * .48; Wallbeam(m, p, side, outer - e * w0 / 2, top + (low - top) * .62, .017 + off, w0 / 2 + .003, .0050, .0090, GILDING, seed + 90, 1, .6);
             }
             if (side == 2 || side == 3) Flowerpot(m, Onwall(p, side, s + hs * .30, h[2], .010), .024, seed);
         }

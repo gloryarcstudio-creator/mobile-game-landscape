@@ -21,7 +21,7 @@ namespace TerraMir.Core
             public readonly List<double[]>[] Holes = { new List<double[]>(), new List<double[]>(), new List<double[]>(), new List<double[]>() };
         }
         // how high the walls are within, how thick, half the stove's width
-        public const double TALL = .64, THICK = .042, STOVE = .155, SMALL = .36;
+        public const double TALL = .64, THICK = .042, STOVE = .155, SMALL = .36, SKIN = .016;      // SKIN (step U1225): what the house's own model has so near behind the wall of a room, or stands out of it, is cut away as well
         static readonly double[][] LIMES = { new[] { .800, .735, .600 }, new[] { .690, .770, .740 }, new[] { .830, .640, .400 }, new[] { .800, .620, .560 } };
 
         public static Action<string> Hits;      // for the stand
@@ -44,7 +44,17 @@ namespace TerraMir.Core
             {
                 double c = Math.Cos(p.Turn), s = Math.Sin(p.Turn), u = g[0] * c - g[2] * s, w = g[0] * s + g[2] * c, nu = g[3] * c - g[4] * s, nw = g[3] * s + g[4] * c; int side = Math.Abs(nu) > Math.Abs(nw) ? nu > 0 ? 0 : 1 : nw > 0 ? 2 : 3; p.Windows.Add(new[] { side, side < 2 ? w : u, g[1] - p.Floor, g[5], g[6] });
             }
-            Lay(p); return p;
+            Lay(p);
+            // step U1225: a fifth number for a window: how far behind the wall's face (under 0) what the house's own model has there begins, its glass or its boards
+            for (int side = 0; side < 4; side++) for (int k = 0; k < p.Holes[side].Count; k++)
+            {
+                var q = p.Holes[side][k]; double near = -THICK, nu = side == 0 ? 1 : side == 1 ? -1 : 0, nw = side == 2 ? 1 : side == 3 ? -1 : 0; var n = h.At(nu, nw); foreach (double a in new[] { .25, .75 }) foreach (double y in new[] { .3, .8 })
+                {
+                    double s = q[0] + (q[1] - q[0]) * a, at = (side < 2 ? p.A : p.B) + SKIN; var o = h.At(p.Cu + (side < 2 ? nu * at : s), p.Cw + (side < 2 ? s : nw * at)); double d = SwallowNest.Ray(h.Walls, o[0], p.Floor + q[2] + (q[3] - q[2]) * y, o[1], n[0], 0, n[1], THICK - SKIN); if (d >= 0) near = Math.Max(near, -SKIN - d);
+                }
+                p.Holes[side][k] = new[] { q[0], q[1], q[2], q[3], near };
+            }
+            return p;
         }
 
         // what stands before the house and is higher than so much over the floor, the posts of its porch: for each triangle whether it belongs to such a piece. xyz: the corners in the model's own space

@@ -406,7 +406,7 @@ namespace TerraMir
                 }
             }
 
-            Tidy(); if (open.Count > 0) Cuts(dt);      // step U1187
+            Tidy(); if (open.Count > 0 || roomy) Cuts(dt);      // step U1187
 
             // placeBlades(): the sails of the working mill, 1.12 up and .62 to the front, turning (rotation.z = time × 1.1)
             if (mill != null && blades != null)

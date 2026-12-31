@@ -19,6 +19,13 @@ float Aside(float3 at)
     return kept * smoothstep(.30, .85, length(to));
 }
 float Beside(float3 at) { return Aside(at) - Dots(at); }
+// step U1225: no bough of a tree beside the house hangs into a room that is looked into (Indoors): the room's middle (x, z), half its width and depth; the way to its right wall (x, z), how far it is open
+float4 _RoomSight, _RoomSide;
+float Roomy(float3 at)
+{
+    float2 to = at.xz - _RoomSight.xy, off = abs(float2(dot(to, _RoomSide.xy), dot(to, float2(-_RoomSide.y, _RoomSide.x)))) - _RoomSight.zw;
+    return lerp(1, smoothstep(-.03, .05, max(off.x, off.y)), _RoomSide.z);
+}
 
 // step U1091: the post (Core/Posts) that the camera of a walk glides past: where it stands (x, z), how far round it all goes with it (its flag, its pot), how much of it is gone. Not the ground it stands on
 float4 _PostSight;
