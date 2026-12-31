@@ -240,6 +240,7 @@ namespace TerraMir
         Volcano volcano;                                      // step U972
         public Villagers Villagers { get; private set; }      // step U988: the people of the neighbouring villages; null in the world of the page's tests
         public Fairway Fairway { get; private set; }          // step U935; null in the world of the page's tests
+        public ShipLamps ShipLamps { get; private set; }      // step U1207: the evening lights of the two ships
         public StrollLantern Lantern { get; private set; }    // step U973: of an evening walk; null in the world of the page's tests
         public SmokingHill SmokingHill { get; private set; }   // step U289: the smoking hill of the warm land
         public CoralReef CoralReef { get; private set; }       // step U290: corals and reef fish in the atoll's lagoon
@@ -1172,6 +1173,7 @@ namespace TerraMir
             });
             if (Volcano.On(Land)) Scenes.Add(volcano = new Volcano(Land, Lands, Sites, Folk) { Breathes = () => SmokingHill != null && SmokingHill.Breath > 0, Brook = () => FieryBrook?.Pts });   // step U972
             // step U973: whoever is in a scene with a light of its own that is carried (the night watch) needs no lantern
+            if (Land.ArtRevision >= 455) Scenes.Add(ShipLamps = new ShipLamps(Land, Lands, Sites, Folk) { Voyages = () => Voyage, Trades = () => Ship, Stage = () => ShipView.Stage is Vector3 q ? new double[] { q.x, q.y, q.z } : null });      // step U1207
             if (Land.ArtRevision >= 455) Scenes.Add(Lantern = new StrollLantern(Land, Lands, Sites, Folk)
             {
                 Walks = () => Quiet, Engaged = f => Doings?.SceneOf?.Invoke(f) != null, Plays = h => h.St == "play" || h.St == "fest",

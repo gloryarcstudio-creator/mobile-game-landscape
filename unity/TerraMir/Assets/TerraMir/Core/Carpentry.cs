@@ -20,7 +20,7 @@ namespace TerraMir.Core
             "rs_bnd_lid", "rs_bnd_mallet", "rs_wt_mallet", "rs_brt_tub", "rs_pht_churn", "rs_pht_lid", "rs_pht_dash", "rs_mk_stool", "rs_pl_horse", "rs_rsw_bar", "rs_uha_seat", "rs_vdr_barrel", "rs_wn_bkt", "rs_kd_half", "rs_ws_paddle", "rs_thr_beater", "rs_thr_handle",
             "plt_raft", "own_crt_wheel", "own_crt_shaft",
         };
-        public static bool Is(string type) => THINGS.Contains(type) || Skiffs.Is(type) || TURNED.Contains(type);
+        public static bool Is(string type) => type == "ship" || type == "trade" || THINGS.Contains(type) || Skiffs.Is(type) || TURNED.Contains(type);
         public static IEnumerable<string> Things => THINGS.Concat(TURNED);
         public static bool Turned(string type) => TURNED.Contains(type);
 

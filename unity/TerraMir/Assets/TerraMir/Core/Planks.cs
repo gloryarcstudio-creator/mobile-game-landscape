@@ -55,6 +55,11 @@ namespace TerraMir.Core
             }
             Hear(m, from + n * sides, -wide[0] * .8, 0, seed); Hear(m, from + n * sides + 1, far + wide[n - 1] * .8, 0, seed);
         }
+        // step U1207: a round spar of two rings of so many corners, so long, so thick at its ends (Core/Vessels)
+        internal static void Spar(Sculpt m, int from, double length, int sides, double ra, double rb, double[] c)
+        {
+            if (heard == null || Math.Max(ra, rb) < .006 || !Wood(c, .44)) return; double seed = m.Pos[from * 3] * 31 + m.Pos[from * 3 + 1] * 17 + m.Pos[from * 3 + 2] * 53; for (int k = 0; k < 2; k++) for (int s = 0; s < sides; s++) Hear(m, from + k * sides + s, k * length, (k == 0 ? ra : rb) * 1.5 * Math.Cos(2 * Math.PI * s / sides), seed);
+        }
         // a plain box (Herds.Tooth), if it is painted, or a board (step U1145): doors had none of their fibres; a brick or a crumb is shorter
         const double BOARDLIKE = .05;
         internal static void Box(Sculpt m, int from, double[] o, double[] h, double[] c) { if (heard != null && (Painted(c) || Math.Max(h[0], Math.Max(h[1], h[2])) > BOARDLIKE && Wood(c))) Beam(m, from, o, h, c, o[0] * 7 + o[1] * 13 + o[2] * 29); }

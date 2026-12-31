@@ -57,7 +57,7 @@ namespace TerraMir
             }
             for (int n = 0; n < View.Scenes.Count; n++)
             {
-                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (!l.On || l.Power <= 0) continue; if (!l.Walks && l.Far > 0) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); if (!l.Flat) Mirror(8 * 1000000L + n * 1000 + k, l.X, l.Y, l.Z, l.Power, 0, 0, l.Own ? l.Colour : 0); }
+                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (!l.On || l.Power <= 0) continue; if (!l.Walks && l.Far > 0) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); if (!l.Flat) Mirror(8 * 1000000L + n * 1000 + k, l.X, l.Y, l.Z, l.Power, l.Nx, l.Nz, l.Own ? l.Colour : 0); }
             }
             if (garden == null) garden = View.GetComponent<HeadlandGarden>(); if (garden == null) return; garden.Lights(more); foreach (var (x, y, z, far, power) in more) Add(7, (long)(x * 4) * 2000 + (long)(z * 4), x, y, z, far, power);
         }

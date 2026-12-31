@@ -15,8 +15,8 @@ namespace TerraMir
         public LandView View;
 
         public static Vector3? Stage;      // step U1205: while a new land is shown the ship lies there: x, its turn, z
-        Mesh ship, trade, mark, merchant, wave, helm, helmAway, goods, lookout, mate;
-        Material mat; DecorView decor; double look = double.NaN;
+        Mesh ship, trade, mark, merchant, wave, helm, helmAway, goods, lookout, mate, lamp, shine, panes, tradePanes;
+        Material mat, lit; DecorView decor; double look = double.NaN;
 
         void Start()
         {
@@ -33,6 +33,7 @@ namespace TerraMir
             if (ship == null) { Debug.LogError("TerraMir: shipmesh.bytes lacks the ship"); enabled = false; return; }
             mat = new Material(smooth);
             if (View.Land.ArtRevision >= 455) { merchant = BuildingView.Later("shp_merchant", gamma); wave = BuildingView.Later("shp_wave", gamma); helm = BuildingView.Later("shp_helm", gamma); helmAway = BuildingView.Later("shp_helm2", gamma); lookout = BuildingView.Later("shp_lookout", gamma); mate = BuildingView.Later("shp_mate", gamma); goods = BuildingView.Later("shp_goods", gamma); }
+            if (View.ShipLamps != null) { lamp = BuildingView.Later("own_ship_lamp", gamma); shine = BuildingView.Later("own_ship_shine", gamma); panes = BuildingView.Later("own_ship_panes", gamma); tradePanes = BuildingView.Later("own_trade_panes", gamma); lit = new Material(Shader.Find("TerraMir/Unlit")); lit.SetVector("_Color", new Color(1, .84f, .50f).linear); }      // step U1207
         }
 
         void LateUpdate()
@@ -51,7 +52,7 @@ namespace TerraMir
                           * Quaternion.AngleAxis((float)(Voyage.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
                     var m = Matrix4x4.TRS(LandView.ToWorld(Stage != null ? Stage.Value.x : v.X, Voyage.Bob(t), Stage != null ? Stage.Value.z : v.Z), q, Vector3.one * (float)Voyage.SCALE);
                     Draws.One(ship, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    if (helmAway != null) { Aboard(helmAway, m, Vessels.Roof("ship"), 0, 1); foreach (var who in new[] { lookout, mate }) if (who != null && v.St != "back") Aboard(who, m, new[] { 0, Vessels.Deck("ship"), 0 }, 0, 1); }
+                    Lamps("ship", m, panes, View.ShipLamps?.OfVoyage); if (helmAway != null) { Aboard(helmAway, m, Vessels.Roof("ship"), 0, 1); foreach (var who in new[] { lookout, mate }) if (who != null && v.St != "back") Aboard(who, m, new[] { 0, Vessels.Deck("ship"), 0 }, 0, 1); }
                 }
             }
 
@@ -64,7 +65,7 @@ namespace TerraMir
             var qs = Quaternion.AngleAxis(-(float)(TradeShip.Roll(t) * Mathf.Rad2Deg), Vector3.right)
                    * Quaternion.AngleAxis(-(float)(s.Rot * Mathf.Rad2Deg), Vector3.up)
                    * Quaternion.AngleAxis((float)(TradeShip.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
-            var hull = Matrix4x4.TRS(LandView.ToWorld(px, TradeShip.Bob(t), pz), qs, Vector3.one * (float)TradeShip.SCALE); Draws.One(trade, hull, mat, 0, null, 0, null, ShadowCastingMode.On, true); if (merchant != null) Company(s, hull, dt, t);
+            var hull = Matrix4x4.TRS(LandView.ToWorld(px, TradeShip.Bob(t), pz), qs, Vector3.one * (float)TradeShip.SCALE); Draws.One(trade, hull, mat, 0, null, 0, null, ShadowCastingMode.On, true); if (merchant != null) Company(s, hull, dt, t); Lamps("trade", hull, tradePanes, View.ShipLamps?.OfTrade);
             if (s.St == "dock" && mark != null && !View.Photo && !View.Quiet && !View.Signs)
             {
                 var qm = Quaternion.AngleAxis(-(float)(t * .8 * Mathf.Rad2Deg), Vector3.up);
@@ -72,6 +73,12 @@ namespace TerraMir
             }
         }
 
+        // step U1207: the lantern at the stern; in the evening it shines, and so do the panes of the cabin
+        void Lamps(string type, Matrix4x4 hull, Mesh glass, ShipLamps.Hung light)
+        {
+            if (lamp == null || light == null) return; var at = Vessels.Stern(type); Aboard(lamp, hull, at, 0, 1); if (!light.Lit) return;
+            Draws.One(glass, hull, lit, 0, null, 0, null, ShadowCastingMode.Off, false); Draws.One(shine, hull * Matrix4x4.Translate(LandView.ToWorld(at[0], at[1], at[2])), lit, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
         // step U882: a model on a ship, at a place of its deck, turned about its foot
         void Aboard(Mesh what, Matrix4x4 hull, double[] at, double turn, float size, Material with = null) => Draws.One(what, hull * Matrix4x4.TRS(LandView.ToWorld(at[0], at[1], at[2]), Quaternion.AngleAxis(-(float)(turn * Mathf.Rad2Deg), Vector3.up), Vector3.one * size), with ?? mat, 0, null, 0, null, ShadowCastingMode.On, true);
         const float CUSTOMER = 26;
