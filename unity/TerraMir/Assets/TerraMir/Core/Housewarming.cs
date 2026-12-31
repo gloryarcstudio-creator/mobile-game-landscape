@@ -7,10 +7,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Housewarming : ResidentScene
+    public sealed class Housewarming : Gathering
     {
         public const int MOST = 4, LEAST = 2;                                                  // the guests
-        public const double MIDDLE = .09, POSTS = .88, STEP = .74, PACE = .72;                 // in the house's frame, u to its right, v to its front: the middle of its steps, where the posts are, where the host stands; how fast they go there
+        public const double POSTS = .88, STEP = .74;                 // in the house's frame, u to its right, v to its front: where the posts are, where the host stands
         public const double SETTLES = 2.2, WAITS = 25, PATIENCE = 45, LINGER = 45, CUTS = 2.5, CUTTING = 5.2, GIVING = 1.5, DANCING = 11, BOWS = 1.8;      // seconds
         const double TU = .70, TV = 1.06, HOLD = .205, AHEAD = .135, KITTY = .62;              // the table; how high and how far before them they hold a present; the kitten's size
         static readonly int[] TURN = { 0, 2, 1, 3 };                                            // whoever is found first brings the loaf, the next one the kitten
@@ -25,14 +25,13 @@ namespace TerraMir.Core
         // a tune for the ring: pitch, how long in beats
         static readonly double[] TUNE = { 587, 1, 740, 1, 880, 1, 740, 1, 784, 1, 659, 1, 587, 2, 587, 1, 740, 1, 880, 1, 988, 1, 880, 2, 740, 2, 988, 1, 880, 1, 784, 1, 740, 1, 659, 1, 784, 1, 740, 2, 659, 1, 587, 1, 554, 1, 659, 1, 587, 4 }; const double BEAT = .27;
 
-        public sealed class Actor { public Folk.Person F; public string St = "way"; public double T, U, V; public int K; public bool Host; }      // St: way (over the map), come (to its place), here, step, give, back, ring
         public sealed class Present { public int Kind; public Actor By; public string At = "hand"; public double X, Y, Z, Yaw, T; internal double fx, fy, fz, fyaw; }      // At: hand, move, down
-        public readonly List<Actor> Actors = new List<Actor>(); public readonly List<Present> Presents = new List<Present>(); public Actor Host;
-        public Building House { get; private set; } public string Message = ""; public int Count;
+        public readonly List<Present> Presents = new List<Present>(); public Actor Host;
+        public override string Title => "Новоселье"; public int Count;
         public Func<Folk.Person, Building> Home;                                                 // where somebody lives (Core/HomeWalks), null: nobody asks
         public readonly Part Posts, Ribbon, Bow, Blades, Table, Loaf, Bread, Flowers, Quilt, Hamper, Kitten;
         readonly List<(Building b, double from)> due = new List<(Building b, double from)>();
-        bool steps; double dir, clock, cx, cz, y0, deck, grown, turn, spin, r, purr = -1; int note; bool cut;
+        double grown, turn, spin, r, purr = -1; int note; bool cut;
 
         protected override string Hook => "housewarm";
         public Housewarming(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1209)
@@ -44,61 +43,25 @@ namespace TerraMir.Core
         public bool Welcome(Building b) { if (b.T != "house" || Construction.Stilt(b) || Side(b) < 0) return false; due.RemoveAll(q => q.b == b); due.Add((b, clock + SETTLES)); return true; }
         public bool Expects(Building b) => due.Exists(q => q.b == b) || St != "off" && House == b;
 
-        // the two cells before the steps (0), on the right (1) or on the left (2) of the house: free, level with it. a: the one to the left of somebody who comes out there, e: the one to the right
-        static void Yards(Building b, int side, out int ai, out int aj, out int ei, out int ej) { if (side == 0) { ai = b.I; ei = b.I + 1; aj = ej = b.J + 2; } else if (side == 1) { ai = ei = b.I + 2; aj = b.J + 1; ej = b.J; } else { ai = ei = b.I - 1; aj = b.J; ej = b.J + 1; } }
-        public int Side(Building b)
-        {
-            int high = land.Heights[land.Idx(b.I, b.J)]; bool Free(int i, int j) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] == high && folk.Walkable(c) && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c); }
-            int second = -1; for (int side = 0; side < 3; side++) { Yards(b, side, out int ai, out int aj, out int ei, out int ej); if (Free(ai, aj) && Free(ei, ej)) { if (Even(b, side)) return side; if (second < 0) second = side; } } return second;
-        }
-        // whether the ground does not fall away under the ring: a terrace is rounded at its edge
-        static readonly double[][] RIM = { new[] { -.36, 1.46 }, new[] { -.25, 1.75 }, new[] { .09, 1.88 }, new[] { .42, 1.75 }, new[] { .52, 1.46 } };
-        bool Even(Building b, int side) { double y = land.Heights[land.Idx(b.I, b.J)] * LandShape.STEP; foreach (var q in RIM) { double x = b.I + 1 + (side == 0 ? q[0] : side == 1 ? q[1] : -q[1]), z = b.J + 1 + (side == 0 ? q[1] : side == 1 ? -q[0] : q[0]); if (Math.Abs(land.StandY(x, z) - y) > .12) return false; } return true; }
-        Actor Of(Folk.Person f) { foreach (var a in Actors) if (a.F == f) return a; return null; }
-        public override bool Holds(Folk.Person f) => f != null && Of(f) != null;
-        public override bool Takes(int c) => St != "off" && (c == C || c == left); int left = -1;
-
         // ---- it begins
         bool Start(Building b)
         {
-            int side = Side(b); if (side < 0) return false; sites.Settle(); Yards(b, side, out int ai, out int aj, out int ei, out int ej); int a = land.Idx(ai, aj), e = land.Idx(ei, ej); var near = new List<(double d, Folk.Person f)>(); foreach (var f in folk.People) if (folk.SceneFree(f)) { double d = Hyp(f.X - (ai + ei + 1) / 2.0, f.Z - (aj + ej + 1) / 2.0); if (d < 26) near.Add((d - (Home?.Invoke(f) == b ? 100 : 0), f)); }
+            int side = Side(b); if (side < 0) return false; sites.Settle(); Yards(b.I, b.J, side, out int ai, out int aj, out int ei, out int ej); int a = land.Idx(ai, aj), e = land.Idx(ei, ej); var near = new List<(double d, Folk.Person f)>(); foreach (var f in folk.People) if (folk.SceneFree(f)) { double d = Hyp(f.X - (ai + ei + 1) / 2.0, f.Z - (aj + ej + 1) / 2.0); if (d < 26) near.Add((d - (Home?.Invoke(f) == b ? 100 : 0), f)); }
             near.Sort((p, q) => p.d != q.d ? p.d.CompareTo(q.d) : folk.People.IndexOf(p.f).CompareTo(folk.People.IndexOf(q.f))); var ways = new List<List<int>>(); Actors.Clear(); Presents.Clear(); int asked = 0, most = Math.Min(MOST, Math.Max(LEAST, folk.People.Count / 2));      // in a small settlement half of them go on with their work
             foreach (var (_, f) in near)
             {
                 if (Actors.Count > most || asked++ >= 14) break; int k = Actors.Count < 1 ? -1 : TURN[Actors.Count - 1], goal = k < 0 ? e : SPOT[k][0] < 0 ? a : e; var way = folk.PathTo(folk.CellOf(f), goal, 45); if (way == null || way.Count > 45 || way.Count > 0 && way[way.Count - 1] != goal) continue; Actors.Add(new Actor { F = f, K = k, Host = k < 0 }); ways.Add(way);
             }
             if (Actors.Count < LEAST + 1) { Actors.Clear(); return false; }
-            House = b; Host = Actors[0]; F = Host.F; C = e; left = a; X = (ai + ei + 1) / 2.0; Z = (aj + ej + 1) / 2.0; steps = side == 0; dir = side == 0 ? 0 : side == 1 ? Math.PI / 2 : -Math.PI / 2; dances = false; cx = b.I + 1 + TerraMath.Wdx(b.I + 1, b.J + 1); cz = b.J + 1 + TerraMath.Wdz(b.I + 1, b.J + 1); y0 = land.Heights[land.Idx(b.I, b.J)] * LandShape.STEP; Gy = y0; deck = b.Style == "palm" ? .190 : b.Style == "snow" || b.Style == "pass" ? .110 : .085;
+            House = b; Host = Actors[0]; F = Host.F; dances = false; Settle(b.I, b.J, side, land.Heights[land.Idx(b.I, b.J)], true, Deck(b));
             St = "go"; U = W = 0; Dur = 1; K++; grown = turn = spin = 0; purr = -1; note = 0; cut = false; Message = "";
             for (int k = 0; k < Actors.Count; k++) { var q = Actors[k]; if (!q.Host) Presents.Add(new Present { Kind = q.K, By = q }); if (ways[k].Count > 0) folk.Send(q.F, ways[k], Hook); else Come(q); } return true;
         }
-        void Come(Actor a) { var f = a.F; f.State = "idle"; f.Next = "idle"; f.Wait = 99; f.Hw = true; a.St = "come"; a.T = 0; double x = f.X + TerraMath.Wdx(f.X, f.Z) - cx, z = f.Z + TerraMath.Wdz(f.X, f.Z) - cz, co = Math.Cos(dir), si = Math.Sin(dir); a.U = x * co - z * si; a.V = x * si + z * co; }
         public override bool Arrive(Folk.Person f) { if (f.Next != Hook) return false; f.State = "idle"; f.Next = "idle"; f.Wait = 99; if (Of(f) is Actor a) Come(a); return true; }
-
-        // where one looks to see all of them: the point, and which way the house looks there
-        public void Middle(out double x, out double y, out double z, out double turn) { Out(MIDDLE + .06, 1.22, out x, out z); y = y0 + .42; turn = dir; }
-        public string Whose { get; private set; } = "";
-
-        // ---- on their feet before the house
-        // the steps are a slope from the ground to the boards
-        double Lift(double u, double v) => !steps || Math.Abs(u - MIDDLE) > .30 ? 0 : v < .72 ? deck : v > .97 ? 0 : (deck - .007) * Math.Min(1, (.97 - v) / .22);
-        // a point of the house's frame, turned to the side where they are, in the world
-        void Out(double u, double v, out double x, out double z) { double co = Math.Cos(dir), si = Math.Sin(dir); x = cx + u * co + v * si; z = cz - u * si + v * co; }
-        void Stand(Actor a, double hop = 0)
-        {
-            Out(a.U, a.V, out double wx, out double wz); double x = wx, z = wz; for (int k = 0; k < 4; k++) { double nx = wx - TerraMath.Wdx(x, z); z = wz - TerraMath.Wdz(x, z); x = nx; } var f = a.F; f.X = x; f.Z = z; f.Wait = 99; f.Set = false; f.DX = f.DZ = f.DY = 0; double lift = Lift(a.U, a.V); f.SitY = (lift > .001 ? y0 + lift - land.StandY(x, z) : 0) + hop;
-        }
-        void Turned(Actor a, double yaw, double dt, double quick = 8) => a.F.Rot += Wrap(yaw + dir - a.F.Rot) * Math.Min(1, dt * quick);
-        void Look(Actor a, double u, double v, double dt) { if (Hyp(u - a.U, v - a.V) > .02) Turned(a, Math.Atan2(u - a.U, v - a.V), dt); }
-        // a step towards a place: true when it is there
-        bool Go(Actor a, double u, double v, double dt, double pace = PACE)
-        {
-            double du = u - a.U, dv = v - a.V, d = Hyp(du, dv), s = pace * dt; if (d > .03) Turned(a, Math.Atan2(du, dv), dt, 10); if (d <= s || d < 1e-6) { a.U = u; a.V = v; return true; } a.U += du / d * s; a.V += dv / d * s; return false;
-        }
 
         public override void Update(double dt, double t)
         {
-            Hide(); clock += dt; if (St == "off") { Waits(); return; } U += dt; if (House == null || !House.Done || !sites.List.Contains(House)) { Over(); St = "off"; return; }
+            Hide(); Board = null; clock += dt; if (St == "off") { Waits(); return; } Clear(dt); U += dt; if (House == null || !House.Done || !sites.List.Contains(House)) { Over(); St = "off"; return; }
             if (St == "after") { grown = U < LINGER ? 1 : Math.Max(0, 1 - (U - LINGER) / .8); Kitty(dt); Shows(t); if (grown <= 0) { St = "off"; House = null; Presents.Clear(); C = left = -1; } return; }
             for (int k = Actors.Count - 1; k >= 0; k--)
             {
@@ -138,7 +101,6 @@ namespace TerraMir.Core
             foreach (var a in Actors) { if (a.Host) Turned(a, 0, dt); else Look(a, MIDDLE, STEP, dt); Stand(a, cut && U < CUTS + 2.2 ? Hop(a) : 0); }
             if (Due(CUTS - .28, dt)) Beep(2400, .05, .010, "square", 1500); if (Due(CUTS, dt)) { cut = true; Beep(3000, .06, .012, "square", 1700); folk.Party(House); double[] f = { 523, 659, 784, 1047 }; for (int k = 0; k < f.Length; k++) Beep(f[k], k == 3 ? .5 : .16, .020, "triangle", 0, .10 + k * .12); } if (U >= CUTTING) { Next("gifts", 1); }
         }
-        double Hop(Actor a) => Reduced ? 0 : Math.Abs(Math.Sin(clock * 6.5 + a.F.Ph)) * .06;
 
         // one after another they give what they have brought
         void Gives(double dt)
@@ -161,7 +123,6 @@ namespace TerraMir.Core
             // each takes the place in the ring that is nearest on the way round
             var order = new List<Actor>(guests); order.Sort((a, b) => Around(a).CompareTo(Around(b))); turn = Math.PI - .55; for (int k = 0; k < order.Count; k++) { order[k].St = "ring"; order[k].T = 0; order[k].K = 10 + k + 1; } Host.K = 10;
         }
-        const double RV = 1.46;                                                                 // the middle of the ring
         double Around(Actor a) { double w = Math.Atan2(a.U - MIDDLE, a.V - RV) - (Math.PI - .55); while (w < 0) w += 2 * Math.PI; return w; }
         double[] Place(Actor a) { double w = turn + 2 * Math.PI * (a.K - 10) / Actors.Count; return new[] { MIDDLE + r * Math.Sin(w), RV + r * Math.Cos(w) }; }
 
@@ -208,7 +169,7 @@ namespace TerraMir.Core
         {
             if (grown > 0)
             {
-                double g = Math.Max(.001, SStep(0, 1, grown)); foreach (int s in new[] { -1, 1 }) { Out(MIDDLE + s * Herds.HWSPAN / 2, POSTS, out double px, out double pz); Posts.Put(M4.T(px, y0, pz), M4.RY(dir + s * .6), M4.S(1, g, 1)); } Out(TU, TV, out double tx, out double tz); Table.Put(M4.T(tx, y0, tz), M4.RY(dir), M4.S(g, g, g));
+                double g = Math.Max(.001, SStep(0, 1, grown)); foreach (int s in new[] { -1, 1 }) { Out(MIDDLE + s * Herds.HWSPAN / 2, POSTS, out double px, out double pz); Posts.Put(M4.T(px, y0, pz), M4.RY(dir + s * .6), M4.S(1, g, 1)); } Out(TU, TV, out double tx, out double tz); Board = new[] { tx, y0, tz }; Table.Put(M4.T(tx, y0, tz), M4.RY(dir), M4.S(g, g, g));
                 double since = St == "cut" ? U - CUTS : cut ? 99 : -1, fall = since <= 0 ? 0 : 1.42 * (1 - Math.Exp(-since * 2.4) * Math.Cos(since * 5.2)), y = y0 + Herds.HWRIBBON * g, wind = Reduced ? 0 : Math.Sin(t * 1.9) * .05 * (since > 0 ? 1.6 : 1);
                 foreach (int s in new[] { -1, 1 }) { Out(MIDDLE + s * Herds.HWSPAN / 2, POSTS, out double x, out double z); Ribbon.Put(M4.T(x, y, z), M4.RY(dir + (s > 0 ? Math.PI : 0) + wind * s), M4.RZ(-fall), M4.S(g, g, g)); if (s < 0) Bow.Put(M4.T(x, y, z), M4.RY(dir + wind * s), M4.RZ(-fall), M4.T((Herds.HWSPAN / 2 - .004) * g, -.018 * g, .006), M4.RZ(fall * .8), M4.S(g, g, g)); }
             }
@@ -240,20 +201,14 @@ namespace TerraMir.Core
             right = left = null; var a = Of(f); if (a == null) return; Folk.Drawn(f, out double x, out double y, out double z);
             if (Dancing && U > .1 && U < DANCING - .1)      // hand in hand
             {
-                int n = Actors.Count; Actor By(int d) => Actors.Find(q => q.K == 10 + ((a.K - 10 + d) % n + n) % n); foreach (int d in new[] { 1, -1 }) { var o = By(d); if (o == null || o == a) continue; Folk.Drawn(o.F, out double ox, out double oy, out double oz); Reach(f, x, y, z, (x + ox) / 2, (y + oy) / 2 + .185, (z + oz) / 2, ref right, ref left, .38); } return;
+                int n = Actors.Count; Actor By(int d) => Actors.Find(q => q.K == 10 + ((a.K - 10 + d) % n + n) % n); foreach (int d in new[] { 1, -1 }) { var o = By(d); if (o == null || o == a) continue; Folk.Drawn(o.F, out double ox, out double oy, out double oz); Reach(a, x, y, z, (x + ox) / 2, (y + oy) / 2 + .185, (z + oz) / 2, ref right, ref left, .38); } return;
             }
             if (St == "cut" && a.Host && U > .7 && U < CUTS + .6) { double up = steps ? deck - .007 : 0; right = new Grips.At(.012, Herds.HWRIBBON + .062 - up, .066); left = new Grips.At(.090, Herds.HWRIBBON - .012 - up, .130); return; }
             foreach (var p in Presents)
             {
                 bool mine = p.At == "hand" && p.By == a || p.At == "host" && a.Host || p.At == "move" && (St == "gifts" ? p.By == a || p.Kind == 0 && a.Host : a.Host); if (!mine) continue; double s = Math.Sin(p.Yaw), c = Math.Cos(p.Yaw), gx = p.Kind == 0 ? .066 : p.Kind == 1 ? .044 : p.Kind == 2 ? .022 : .058, gy = p.Kind == 0 ? -.006 : p.Kind == 1 ? .040 : p.Kind == 2 ? Herds.HWHANDLE : -.004;
-                foreach (int e in new[] { -1, 1 }) Reach(f, x, y, z, p.X + c * gx * e, p.Y + gy, p.Z - s * gx * e, ref right, ref left, .235); return;
+                foreach (int e in new[] { -1, 1 }) Reach(a, x, y, z, p.X + c * gx * e, p.Y + gy, p.Z - s * gx * e, ref right, ref left, .235); return;
             }
-        }
-        // a hand to a point of the world, if it reaches so far
-        static void Reach(Folk.Person f, double x, double y, double z, double px, double py, double pz, ref Grips.At? right, ref Grips.At? left, double far)
-        {
-            double s = Math.Sin(f.Rot), c = Math.Cos(f.Rot), dx = px - x, dz = pz - z, u = dx * c - dz * s, w = dx * s + dz * c, v = py - y; double Off(int e) { double a = u - e * Grips.ARM_X, b = v - Grips.ARM_Y; return Math.Sqrt(a * a + b * b + w * w); }
-            bool l = left.HasValue ? false : right.HasValue || u > 0; if (Off(l ? 1 : -1) > far) return; if (l) left = new Grips.At(u, v, w); else right = new Grips.At(u, v, w);
         }
     }
 }

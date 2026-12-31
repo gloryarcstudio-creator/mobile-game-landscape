@@ -102,6 +102,7 @@ namespace TerraMir.Core
         public Suit[] wd;          // the names and clothes given to residents and children (step U854), set by LandView
         public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
         public int[] nbS, nbW, nbF; public long[] nbU;           // the letters of the neighbours (step U896): how each stands, which letter it is, how many were answered, until when
+        public Calendar bd;        // whose birthday is when (step U1213, Core/Birthdays), set by LandView
         public Life[] lv;          // what is remembered of the residents and children (step U1212, Core/Lifestory), set by LandView
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
     }

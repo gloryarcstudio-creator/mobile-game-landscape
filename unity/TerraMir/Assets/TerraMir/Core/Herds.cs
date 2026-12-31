@@ -161,6 +161,7 @@ namespace TerraMir.Core
             ["own_vlk_drop"] = Volcano.Glob,      // step U972
             ["own_stl_lamp"] = Lantern,      // step U973
             ["own_home_book"] = Homebook, ["own_home_leaf"] = Homeleaf, ["own_home_thread"] = Homethread,      // step U1208
+            ["own_bd_flags"] = Partyflags, ["own_bd_stand"] = Cakestand, ["own_bd_wedge"] = Cakewedge, ["own_bd_candle"] = Cakecandle, ["own_bd_balloons"] = Partyballoons, ["own_bd_parcel"] = Parcelbox, ["own_bd_box"] = Hatbox, ["own_bd_step"] = Footstool, ["own_bd_plate"] = Cakeplate, ["own_bd_spoon"] = Cakespoon,      // step U1213 (Core/BirthdayFeast)
             ["own_hw_post"] = HwPost, ["own_hw_ribbon"] = HwRibbon, ["own_hw_bow"] = HwBow, ["own_hw_blade"] = HwBlade, ["own_hw_table"] = HwTable, ["own_hw_loaf"] = HwLoaf, ["own_hw_bread"] = HwBread, ["own_hw_flowers"] = HwFlowers, ["own_hw_quilt"] = HwQuilt, ["own_hw_basket"] = HwBasket, ["own_hw_kitten"] = HwKitten,      // step U1209 (Core/Housewarming)
             ["own_ship_lamp"] = ShipLantern, ["own_ship_shine"] = ShipShine, ["own_ship_panes"] = m => Cabinpanes(m, "ship"), ["own_trade_panes"] = m => Cabinpanes(m, "trade"),      // step U1207
             ["own_trv_hat"] = TravelHat, ["own_trv_pack"] = TravelPack, ["own_trv_mug"] = TravelMug, ["own_trv_fiddle"] = TravelFiddle, ["own_trv_bow"] = TravelBow, ["own_acc_bel"] = AccordionBellows, ["own_acc_end"] = AccordionEnd,      // step U991 (Core/Strangers)

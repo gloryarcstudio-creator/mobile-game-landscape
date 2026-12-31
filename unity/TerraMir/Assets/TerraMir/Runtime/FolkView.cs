@@ -256,11 +256,12 @@ namespace TerraMir
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
                 if (inScene[k] is Landfall boat && boat.Holds(f)) { boat.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1202
                 var feast = inScene[k] as Housewarming; if (feast != null && !feast.Holds(f)) feast = null; if (feast != null) { feast.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1209
+                var party = inScene[k] as BirthdayFeast; if (party != null && !party.Holds(f)) party = null; if (party != null) { party.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1213
                 if (stance == Figure.Stance.Ride && inScene[k] is BikeRide bike) beat = bike.Crank;      // step U1093: the feet go with the pedals
                 if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
                 var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }
                 figures[k].Update(dt, f.X + (hand != null ? f.DX : 0), f.Z + (hand != null ? f.DZ : 0), f.SitY, beat, stance, hands); if (f.Swing) figures[k].Kick(Folk.Stretch(f)); else if (f.Edge) figures[k].Kick(Mathf.Sin(Time.time * 1.7f + (float)f.Ph) * .6f - .5f);      // step U1024; U1034: dangling over the water
-                Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (feast != null) feast.Grasp(f, out right, out left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
+                Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (feast != null) feast.Grasp(f, out right, out left); if (party != null) party.Grasp(f, out right, out left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
                 bool craft = f.Rest && !right.HasValue && !left.HasValue && Hands != null && Hands.Find(f, t, out right, out left);      // step U1027
                 string load = right.HasValue || left.HasValue || f.Rest ? null : Burdens.Of(f); if (load != null) Burdens.Hold(load, out right, out left);      // step U1025
                 if (View.Lantern != null && View.Lantern.Carries(f)) right = View.Lantern.Grip;      // step U973

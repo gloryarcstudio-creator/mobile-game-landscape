@@ -101,6 +101,7 @@ namespace TerraMir.Core
             public int Pk;                               // h.pk: the decoration kind it plays on (or PK_PUDDLE)
             public double Pn = double.NaN;               // h.pn: the jump it is at in the puddle
             public double Baked = double.NaN;            // h.kbv: how far it is with its potato (step U652)
+            public double Hop;                           // step U1213: how high it stands or hops where a party has it (St guest)
             public double Lc = -1;                       // h.lc: the last round of bubbles it blew
             public double KiteE = -1;                    // h.kite.e: how far its kite has climbed (-1: h.kite null; step U142)
             public int Cart = -1, Cone;                  // h.cart: the ice-cream cart it stands at; h.cone: its cone (1..3, the scoop's colour + 1)
@@ -314,6 +315,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_CHZ) h.Pt += 12;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
+            else if (h.Next == GUEST) { h.St = GUEST; h.Hop = 0; }      // step U1213 (Core/KidGuests)
             else if (h.Next == "in") h.St = "in";
             else { h.St = "home"; h.Tx = h.X; h.Tz = h.Z; h.Wait = 1 + R() * 3; }
         }
@@ -1407,7 +1409,7 @@ namespace TerraMir.Core
                 if ((h.Think -= dt) <= 0)
                 {
                     h.Think = .8 + R() * .6;
-                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in") && !(h.St == "play" && h.Pk == PK_SCHOOL && EveNow() < .7)) { h.Play = -1; if (!Go(h, Door(h), "in", h.Pk == PK_SCHOOL ? SchoolWay + 4 : 40)) h.St = "in"; }
+                    if (wantIn && h.St != "in" && !Asked(h) && !(h.St == "walk" && h.Next == "in") && !(h.St == "play" && h.Pk == PK_SCHOOL && EveNow() < .7)) { h.Play = -1; if (!Go(h, Door(h), "in", h.Pk == PK_SCHOOL ? SchoolWay + 4 : 40)) h.St = "in"; }
                     else if (!wantIn && h.St == "in" && h.Grow <= .01 && R() < .35)
                     {
                         var p = Land(CellAt(b.I + 1, b.J + 2.15), b) ? new double[] { b.I + 1, b.J + 2.15 } : Spot(b);
@@ -1528,6 +1530,7 @@ namespace TerraMir.Core
                     hop = Math.Abs(Math.Sin(t * 6.5 + h.Ph)) * .16;
                     if (!fest && (h.Wait -= dt) <= 0 && !Go(h, Near(h), "home", 40)) h.Ok = false;
                 }
+                else if (h.St == GUEST) { if (Invited != null && Invited(h)) hop = h.Hop; else if (!Go(h, Near(h), "home", 40)) { h.Ok = false; h.St = "home"; continue; } }      // step U1213
                 else if (h.St == "in")
                 {
                     double dx = b.I + 1 - h.X, dz = b.J + 2.02 - h.Z, d = Math.Sqrt(dx * dx + dz * dz);

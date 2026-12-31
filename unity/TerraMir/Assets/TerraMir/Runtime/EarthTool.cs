@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1212";
+        public const string Cycle = "U1213";
 
         public LandView View;
         public CameraRig Rig;
@@ -426,7 +426,7 @@ namespace TerraMir
             View.TreeHammock.Toast += (msg, secs) => Scene(msg, secs);   // step U553: the hammock between two trees
             View.BedWatering.Toast += (msg, secs) => Scene(msg, secs);   // step U554: watering a flower bed
             View.TightRope.Toast += (msg, secs) => Scene(msg, secs);   // step U555: the tightrope walker
-            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { if (scene is Landfall || scene is Housewarming) { Toast(msg, false, 4f); return; } SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
+            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { if (scene is Landfall || scene is Gathering) { Toast(msg, false, 4f); return; } SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Scene(msg, secs);   // step U441: the brood hen
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646

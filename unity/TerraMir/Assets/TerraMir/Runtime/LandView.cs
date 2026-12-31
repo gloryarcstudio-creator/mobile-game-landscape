@@ -57,6 +57,7 @@ namespace TerraMir
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
         public Housewarming Housewarming { get; private set; }   // step U1209
+        public BirthdayFeast Birthday { get; private set; } public Birthdays Birthdays { get; private set; } float bornAt;   // step U1213
         public Landfall Landfall { get; private set; }   // step U1202: the boat that brings the newcomers
         public readonly List<ResidentScene> Scenes = new List<ResidentScene>();   // step U556 and on: scenes with one resident, drawn alike
         public TightRope TightRope { get; private set; }           // step U555: a resident walks a rope between two trees
@@ -452,6 +453,7 @@ namespace TerraMir
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
+        IEnumerable<(int, bool)> Everybody() { for (int k = 0; k < Folk.People.Count; k++) if (!Folk.People[k].Away) yield return (k, false); foreach (var h in Kids.List) if (h.B != null) yield return (h.K, true); }      // step U1213
         public Away Welcome { get; private set; }         // step U710: what went on while the game was closed, null: nothing to tell
         public static string PendingToast;                // said by the next EarthTool, after «Начать мир заново»
 
@@ -1165,7 +1167,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
-            if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); Scenes.Add(Housewarming = new Housewarming(Land, Lands, Sites, Folk) { Home = Landfall.Home }); Folk.Welcomes = Housewarming.Welcome; }   // steps U1202, U1209
+            if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); Scenes.Add(Housewarming = new Housewarming(Land, Lands, Sites, Folk) { Home = Landfall.Home }); Folk.Welcomes = Housewarming.Welcome; Birthdays = new Birthdays(); Scenes.Add(Birthday = new BirthdayFeast(Land, Lands, Sites, Folk, Kids) { Home = Landfall.Home, Calendar = Birthdays }); }   // steps U1202, U1209, U1213
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);
             var othersSkip = Squirrels.Skip; Squirrels.Skip = SquirrelTag.Skip = c => othersSkip != null && othersSkip(c) || nestBox.Has(c); Woodpecker.Skip = nestBox.Has; Scenes.Add(nestBox);
@@ -1224,6 +1226,7 @@ namespace TerraMir
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
             bool HeldBy(Folk.Person f) { foreach (var s in Scenes) if (s.Holds(f)) return true; return false; }   // step U676: asked for every resident whenever a scene looks for one
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || HeldBy(f);
+            if (Birthday != null || Housewarming != null) Folk.Festive = c => Birthday != null && Birthday.Takes(c) || Housewarming != null && Housewarming.Takes(c);      // step U1213
             Walks = new HomeWalks(Land, Lands, Sites, Folk) { Rain = () => Weather.Cur == "rain" || Weather.Cur == "storm", Eve = () => EveningView.Eve };
             Meets = new Meetings(Folk) { Rain = Walks.Rain, Work = Walks.Work }; Folk.Meet = Meets.Stay; Folk.Strolls = f => Walks.Stroll(f) || Meets.Come(f);   // steps U677 and U694
             Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
@@ -1528,6 +1531,7 @@ namespace TerraMir
             Picked = null; PickedKid = null; Touch = null; PickedCell = -1;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes; Lives = Land.ArtRevision >= 455 ? new Lifestory(Sites, Folk, Kids, Doings, Wishes) { Home = f => Walks.Home(f) } : null;   // step U1212
+            if (Birthday != null) { Birthday.Lives = Lives; Doings.Party = Birthday; Birthday.Kept += Lives.Feasted; Birthday.Ready = () => Time.time > 20 && Folk.FestT <= 0 && (Housewarming == null || Housewarming.St == "off") && (Landfall == null || Landfall.St == "off"); }      // step U1213
             Sites.Moved = (was, now) => { Kids.Moved(was, now); Wishes.Moved(was, now); };      // step U847
             Openings = Land.ArtRevision >= 455 ? new Openings(Sites) { Say = m => Folk.Journal.Note(m, Openings.SHOWN, Openings.DELAY, true) } : null;   // step U839
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
@@ -1592,6 +1596,7 @@ namespace TerraMir
                 Chronicle?.Load(save);                            // step U643
                 Wishes.Load(save);                                // step U644
                 Lives?.Load(save.lv);                             // step U1212
+                Birthdays?.Load(save.bd);                         // step U1213
                 Walks.AtHome();                                   // step U677
                 clockSeen = Sites.NowSeconds(); long back = ClockBack.By(save.seen, clockSeen); ClockBack.Shift(Sites, Voyage, back); if (back > 0) PendingToast = ClockBack.SAID;   // step U860
                 if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
@@ -1791,6 +1796,7 @@ namespace TerraMir
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
             Lives?.Update(Time.deltaTime);               // step U1212
+            if (Birthdays != null && Folk != null && Time.unscaledTime >= bornAt) { bornAt = Time.unscaledTime + 2; Birthdays.Give(Everybody(), !Loaded); }      // step U1213
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
             if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
@@ -1873,6 +1879,7 @@ namespace TerraMir
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
             data.lv = Lives?.Save();                                       // step U1212
+            data.bd = Birthdays?.Save();                                   // step U1213
             return data;
         }
 

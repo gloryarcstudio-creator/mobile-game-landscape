@@ -39,9 +39,10 @@ namespace TerraMir
             if (photo == null && (inside || AlbumView.Now == null || lifeTries > 3) && folkView != null) { var face = f != null ? folkView.Face(lifeK) : folkView.Face(lifeKid); float fs = side * .62f; if (face != null) GUI.DrawTexture(new Rect(print.center.x - fs / 2, print.center.y - fs / 2, fs, fs), face); }
             GUI.Label(new Rect(view.x, print.yMax + 6 * u, side, sh), lifeSays, rowSub);
 
-            float x0 = print.xMax + 20 * u, w0 = view.xMax - x0, bh = 40 * u; var body = new Rect(x0, view.y, w0, view.height - bh - 10 * u); float wide = Inner(body, lifeHigh, u), y = 0; const float HEAD = 104; float at = HEAD * u, room = wide - at; var L = View.Lives; int goK = -1; Kids.Kid goH = null;
+            float x0 = print.xMax + 20 * u, w0 = view.xMax - x0, bh = 40 * u; var body = new Rect(x0, view.y, w0, view.height - bh - 10 * u); float wide = Inner(body, lifeHigh, u), y = 0; float at = Mathf.Max(104 * u, rowSub.CalcSize(new GUIContent("День рождения")).x + 16 * u), room = wide - at; var L = View.Lives; int goK = -1; Kids.Kid goH = null;
             Draw(body, ref lifeScroll, 0, lifeHigh); lifeScroll = GUI.BeginScrollView(body, lifeScroll, new Rect(0, 0, wide, lifeHigh));
             void Row(string head, string says) { if (says == "") return; GUI.Label(new Rect(0, y + 1 * u, at - 8 * u, 24 * u), head, rowSub); float h = rowText.CalcHeight(new GUIContent(says), room); GUI.Label(new Rect(at, y, room, h), says, rowText); y += h + 7 * u; }
+            void Born(int k, bool kid) { if (View.Birthdays != null) Row("День рождения", View.Birthdays.Line(k, kid)); }      // step U1213
             void Faces(string head, List<int> who, List<Kids.Kid> little)
             {
                 int n = (who?.Count ?? 0) + (little?.Count ?? 0); if (n == 0) return; float size = 46 * u, cell = 64 * u, x = at; if (head != "") GUI.Label(new Rect(0, y + 14 * u, at - 8 * u, 24 * u), head, rowSub);
@@ -55,13 +56,13 @@ namespace TerraMir
             }
             if (f != null)
             {
-                var home = View.Walks.Home(f); Row("Дом", home != null ? Construction.DisplayName(home) : "У ратуши"); Faces("", L.Household(home, lifeK), L.Children(home));
+                var home = View.Walks.Home(f); Born(lifeK, false); Row("Дом", home != null ? Construction.DisplayName(home) : "У ратуши"); Faces("", L.Household(home, lifeK), L.Children(home));
                 Row("Работа", f.Role != null ? Construction.DisplayName(f.Role) : "Помогает на стройках"); Faces("", L.Mates(lifeK), null);
                 Faces("Друзья", L.Friends(lifeK, false), null); Row("Чаще всего", Lifestory.Likes(L.Likes(lifeK, false)));
             }
             else
             {
-                Row("Дом", Construction.DisplayName(lifeKid.B)); Faces("", L.Household(lifeKid.B), L.Children(lifeKid.B, lifeKid)); var kids = L.Friends(lifeKid.K, true).ConvertAll(k => View.Kids.List.Find(q => q.K == k)); kids.RemoveAll(q => q == null); Faces("Друзья", null, kids); Row("Чаще всего", Lifestory.Likes(L.Likes(lifeKid.K, true)));
+                Born(lifeKid.K, true); Row("Дом", Construction.DisplayName(lifeKid.B)); Faces("", L.Household(lifeKid.B), L.Children(lifeKid.B, lifeKid)); var kids = L.Friends(lifeKid.K, true).ConvertAll(k => View.Kids.List.Find(q => q.K == k)); kids.RemoveAll(q => q == null); Faces("Друзья", null, kids); Row("Чаще всего", Lifestory.Likes(L.Likes(lifeKid.K, true)));
             }
             var days = L.Days(f != null ? lifeK : lifeKid.K, f == null); for (int q = 0; q < days.Count; q++)
             {

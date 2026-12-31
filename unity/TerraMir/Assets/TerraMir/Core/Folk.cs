@@ -171,6 +171,7 @@ namespace TerraMir.Core
         double slowT, growT, treeT;
         public const int START_FOLK = 5, FOOD_PER_FOLK = 3;
         public const double GROW_EVERY = 12;
+        public Func<int, bool> Festive;     // a party is held on that cell (step U1213, Core/Gathering): whoever is not of it keeps off it
         public Func<int, bool> EarthBusy;   // a cell in the unconfirmed earth change: no sapling there
         public event Action<Person> Arrived;
         public Func<Person, bool> Ferried;           // a boat brings the newcomer and tells of it (step U1202, Core/Landfall; null: it stands by the hall)
@@ -522,6 +523,7 @@ namespace TerraMir.Core
         // with fewer than two there is no party
         public Func<Building, bool> Welcomes;        // a scene takes the housewarming over (step U1209, Core/Housewarming; null: as on the page)
         public void Party(Building b) { HwCount++; PartyBegan?.Invoke(b); }      // paper flies over the house
+        public void Cheer(Building b) => PartyBegan?.Invoke(b);      // the same over another feast (step U1213)
         public int HwStart(Building b, bool plain = false)
         {
             if (!plain && Welcomes != null && Welcomes(b)) return 0;
@@ -1136,8 +1138,8 @@ namespace TerraMir.Core
         {
             int least = int.MaxValue; foreach (int c in opts) least = Math.Min(least, Full(c)); opts.RemoveAll(c => Full(c) > least);
         }
-        int Full(int c) => (land.Obj[c] >= 10 || land.Burns(c) || land.Thorny(c) || land.Scree != null && land.Obj[c] == Flora.T_BOULDER ? 3 : land.Obj[c] != 0 ? 1 : 0) + (land.Drowned(c) ? 2 : 0) + Standing(c);
-        public bool InFlowers(Person f) { int c = CellOf(f); return land.Planted(c) || land.Kerbs != null && land.Obj[c] >= 10; }      // step U917: on a bed of flowers of the campaign, or where the bonfire is; step U924: or in the middle of a table, a kennel, sunflowers
+        int Full(int c) => (land.Obj[c] >= 10 || land.Burns(c) || land.Thorny(c) || land.Scree != null && land.Obj[c] == Flora.T_BOULDER ? 3 : land.Obj[c] != 0 ? 1 : 0) + (land.Drowned(c) ? 2 : 0) + (Festive != null && Festive(c) ? 4 : 0) + Standing(c);
+        public bool InFlowers(Person f) { int c = CellOf(f); return land.Planted(c) || land.Kerbs != null && land.Obj[c] >= 10 || Festive != null && Festive(c); }      // step U917: on a bed of flowers of the campaign, or where the bonfire is; step U924: or in the middle of a table, a kennel, sunflowers
         // how many are on the cell, or on their way to it
         public int Standing(int c) { int n = 0; foreach (var f in People) if ((f.Path != null && f.Path.Count > 0 ? f.Path[f.Path.Count - 1] : CellOf(f)) == c) n++; return n; }
 

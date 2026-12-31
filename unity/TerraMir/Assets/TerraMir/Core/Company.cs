@@ -30,6 +30,7 @@ namespace TerraMir.Core
         public bool Snug;      // step U1178: the camera comes quite close to a grasshopper or a snail: from a step away it was a green dot in the grass
         public Func<double, double, double, double, double, double, double> Hides;      // and how much of it is hidden from an eye
         public Func<double, double, double, double, double, bool> Barred;      // step U1191: whether a trunk stands right before the lens there; null: nobody asks
+        public bool Closes;      // step U1213: the camera goes nearer and farther as its Size does (a party, Runtime/FeastPanel)
         public double Room;      // step U1187: over 0: a house without its roof, looked into from that far, over the walls
         public double Dist => Room > 0 ? Room : Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
         // step U1182: half the height of one that small flowers hide as well (Shaders/Lawn); 0: it stands above them, or flies, or swims

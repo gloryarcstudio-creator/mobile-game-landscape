@@ -8,6 +8,7 @@ namespace TerraMir.Core
     public sealed class Doings
     {
         readonly LandShape land; readonly Construction sites; readonly Folk folk; readonly Kids kids;
+        public BirthdayFeast Party;                      // the children are asked there too (step U1213; null: none)
         public Func<Folk.Person, object> SceneOf;       // the scene that has the resident (null: none)
 
         public Doings(LandShape land, Construction sites, Folk folk, Kids kids) { this.land = land; this.sites = sites; this.folk = folk; this.kids = kids; }
@@ -38,7 +39,7 @@ namespace TerraMir.Core
         // each scene: what they go to do (null: they do it on the way as well), what they do there
         public static readonly Dictionary<string, string[]> SCENE = new Dictionary<string, string[]>
         {
-            { "Housewarming", new[] { "праздновать новоселье", "празднует новоселье" } }, { "Landfall", new[] { "встречать лодку", "встречает новосёлов" } }, { "MushroomString", new[] { "нанизывать грибы", "нанизывает грибы на нитку, чтобы высушить" } }, { "TreeHammock", new[] { "вешать гамак", "отдыхает в гамаке между деревьями" } },
+            { "Housewarming", new[] { "праздновать новоселье", "празднует новоселье" } }, { "BirthdayFeast", new[] { "праздновать день рождения", "празднует день рождения" } }, { "Landfall", new[] { "встречать лодку", "встречает новосёлов" } }, { "MushroomString", new[] { "нанизывать грибы", "нанизывает грибы на нитку, чтобы высушить" } }, { "TreeHammock", new[] { "вешать гамак", "отдыхает в гамаке между деревьями" } },
             { "Ploughing", new[] { "пахать землю", "пашет землю на лошади" } }, { "Reaping", new[] { "жать рожь", "убирает спелую рожь" } }, { "Brushwood", new[] { "собирать хворост", "собирает хворост на опушке" } }, { "Sower", new[] { "сеять зерно", "сеет зерно по бороздам" } }, { "Whitewash", new[] { "белить деревья", "белит стволы деревьев известью" } }, { "BoatTarring", new[] { "смолить лодку", "смолит лодку на берегу" } }, { "PotatoDigging", new[] { "копать картошку", "копает картошку у дома" } }, { "BedDigging", new[] { "вскопать грядку", "вскапывает грядку у дома" } }, { "SheepShearing", new[] { "стричь овцу", "стрижёт овцу" } }, { "WattleFence", new[] { "плести плетень", "плетёт плетень у дома" } }, { "TwoManSaw", new[] { "пилить дрова", "пилит дрова двуручной пилой" } }, { "ChimneySweep", new[] { "чистить трубу", "чистит печную трубу. Встретить трубочиста — к удаче" } }, { "WoodSplitter", new[] { "колоть дрова", "колет дрова колуном" } }, { "BedWatering", new[] { "поливать грядки", "поливает грядки из лейки" } }, { "TightRope", new[] { "натягивать канат", "ходит по натянутому канату" } },
             { "Scythe", new[] { "косить траву", "косит траву и правит косу" } }, { "FishSoup", new[] { "варить уху", "варит уху на берегу" } }, { "TreeReader", new[] { "читать под деревом", "читает под деревом" } },
             { "Watermelon", new[] { "есть арбуз", "ест спелый арбуз" } }, { "HedgehogMilk", new[] { "угощать ёжика", "угощает ёжика молоком" } }, { "RugBeating", new[] { "выбивать половик", "выбивает половик" } },
@@ -80,6 +81,7 @@ namespace TerraMir.Core
                 case Photographer p when p.Band.IndexOf(f) == 0: return walks ? "идёт фотографировать соседей" : "фотографирует соседей";
                 case Landfall l: return l.Says(f);
                 case Housewarming h: return h.Says(f);
+                case BirthdayFeast b: return b.Says(f);
                 case Juggler j when j.F == f: return walks ? "идёт жонглировать" : "жонглирует тремя мячиками";
                 case MarketBuyers m when !walks && m.StallOf(f) >= 0: return STALL[Math.Min(m.StallOf(f), STALL.Length - 1)];
                 case HiveKeeper h when !walks: { double u = h.Been(f); return u < 3 ? "окуривает улей дымарём" : u < 10 ? "достаёт соты из улья" : "любуется сотами с мёдом"; }
@@ -166,6 +168,7 @@ namespace TerraMir.Core
             }
             if (h.St == "play" && h.Pk == Kids.PK_HUT) return kids.HUT.Exists(q => q.C == h.Play && q.G >= 1) ? "сидит в шалаше" : "строит шалаш";
             if (h.St == "play") return PLAY.TryGetValue(h.Pk, out string s) ? s : "играет";
+            if (Kids.Asked(h) && Party?.Says(h) is string party) return party;      // step U1213
             if (h.St == "fest")                              // festHall72: at the nearer of the two
             {
                 Building n = sites.Of70("nhall"), a = sites.Hall; double Far(Building b) => TerraMath.JsHypot(b.I + 1 - h.X, b.J + 1 - h.Z);

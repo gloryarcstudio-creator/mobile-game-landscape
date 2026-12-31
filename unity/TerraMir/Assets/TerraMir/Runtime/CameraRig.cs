@@ -127,7 +127,7 @@ namespace TerraMir
                     if (strolls && mp != stroll) { var d = mp - stroll; stroll = mp; Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } if (Input.mouseScrollDelta.y != 0) Walk.Zoom(Mathf.Exp(-Input.mouseScrollDelta.y * .12f));
                 }
             }
-            float dt = Mathf.Min(Time.deltaTime, .12f); if (Spin != 0) Walk.Turn(Spin * dt * 1.6f, 0); walkAt(feet); if (walkWith != null) { Walk.Lowest = walkWith.Lowest; Walk.Ahead = walkWith.High ? 0 : 1; Walk.Bower = walkWith.Perched; if (walkWith.Snug && walkWith.Dist > 1.12 * fitted) { Walk.Resize(fitted, walkWith.Dist); fitted = walkWith.Dist; } } Walk.Update(dt, feet[0], feet[1], feet[2], feet[3]); tx = (float)Walk.X; tz = (float)Walk.Z;
+            float dt = Mathf.Min(Time.deltaTime, .12f); if (Spin != 0) Walk.Turn(Spin * dt * 1.6f, 0); walkAt(feet); if (walkWith != null) { Walk.Lowest = walkWith.Lowest; Walk.Ahead = walkWith.High ? 0 : 1; Walk.Bower = walkWith.Perched; if (walkWith.Snug && walkWith.Dist > 1.12 * fitted || walkWith.Closes && System.Math.Abs(walkWith.Dist - fitted) > .015 * fitted) { Walk.Resize(fitted, walkWith.Dist); fitted = walkWith.Dist; } } Walk.Update(dt, feet[0], feet[1], feet[2], feet[3]); tx = (float)Walk.X; tz = (float)Walk.Z;
         }
 
         public LandView View;

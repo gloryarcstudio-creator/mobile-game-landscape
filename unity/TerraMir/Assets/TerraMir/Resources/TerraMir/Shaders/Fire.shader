@@ -30,7 +30,7 @@ Shader "TerraMir/Fire"
                 v2f o; v.vertex.xy *= REACH;
                 float own = length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22));
                 o.uv = float4((v.uv.x * 2 - 1) * REACH.x, v.uv.y * REACH.y, own, smoothstep(.30, .75, -UnityObjectToViewPos(float4(0, 0, 0, 1)).z));      // step U912: a flame right before the lens of a walk hides nothing
-                if (_LeafSight.w > 0) o.uv.w *= .12 + .88 * Aside(mul(unity_ObjectToWorld, float4(0, v.vertex.y * .5, 0, 1)).xyz);      // step U1097: nor does one between the camera and whoever it goes with
+                if (_LeafSight.w > 0 && own < 90) o.uv.w *= .12 + .88 * Aside(mul(unity_ObjectToWorld, float4(0, v.vertex.y * .5, 0, 1)).xyz);      // step U1097: nor does one between the camera and whoever it goes with
                 o.pos = UnityObjectToClipPos(v.vertex);
                 // the quad leans back with the camera; its depth is that of a flame standing upright, or a bank behind the fire would cut its top off
                 float high = length(float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21)), wide = length(float3(unity_ObjectToWorld._m00, unity_ObjectToWorld._m10, unity_ObjectToWorld._m20));

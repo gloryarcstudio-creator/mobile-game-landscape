@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public sealed partial class Chronicle
     {
         public const string EARLIER = "раньше", LANDING = "в день высадки";
-        static readonly string[] OWN = { "hw1", "kid1", "kid8", "wed1", "inn70", "school69", "dog1", "obs10", "obsAll" };
+        static readonly string[] OWN = { "hw1", "bd1", "kid1", "kid8", "wed1", "inn70", "school69", "dog1", "obs10", "obsAll" };
 
         public bool History => sites.Campaign.Active;
 
@@ -20,7 +20,7 @@ namespace TerraMir.Core
             for (int k = 0; k < IslandCampaign.Wonders.Length; k++) text["c:w" + k] = "Изучен памятник «" + IslandCampaign.Wonders[k].Name + "»";
             for (int k = 0; k < Mysteries.LIST.Length; k++) text["c:m" + k] = "Восстановлено древнее место «" + Mysteries.LIST[k].Name + "»";
             for (int k = 1; k < Voyage.LANDS.Length; k++) text["land" + k] = "Экспедиция открыла новую землю: " + Voyage.LANDS[k].Name;   // it sails from the pier, not from the shipyard
-            text[Townalbum.LANDING] = FIRST;
+            text[Townalbum.LANDING] = FIRST; text["bd1"] = "Соседи собрались на первый день рождения";
             text["c:f"] = "Жители всех островов собрались на Праздник архипелага";
             foreach (var d in Construction.Kinds) if (d.Key != "hall" && !text.ContainsKey("b:" + d.Key)) text["b:" + d.Key] = IslandCampaign.Venue(d.Key) != null ? "Открыто место досуга «" + d.Value.Name + "»" : "Построено здание «" + d.Value.Name + "»";
         }
@@ -50,7 +50,7 @@ namespace TerraMir.Core
         {
             string k = e.Key ?? ""; if (k.StartsWith("b:", StringComparison.Ordinal)) return k.Substring(2);
             if (k == Townalbum.LANDING) return "hall"; if (k.StartsWith("c:w", StringComparison.Ordinal)) return "statue"; if (k.StartsWith("c:m", StringComparison.Ordinal)) return "&" + k.Substring(3); if (k.StartsWith("c:", StringComparison.Ordinal)) return "bunting"; if (Land(e) > 0) return "@land" + Land(e); if (k.StartsWith("bay-", StringComparison.Ordinal)) return "boat";
-            switch (k) { case "inn70": return "inn"; case "school69": return "school"; case "wed1": return "bunting"; case "obs10": case "obsAll": return "telescope"; case "kid1": return "swing"; case "kid8": return "carousel"; }
+            switch (k) { case "inn70": return "inn"; case "school69": return "school"; case "wed1": case "bd1": return "bunting"; case "obs10": case "obsAll": return "telescope"; case "kid1": return "swing"; case "kid8": return "carousel"; }
             foreach (var (word, pic) in WORDS) if (e.Text.Contains(word)) return pic; return k == "" ? "hall" : "house";
         }
         static readonly (string, string)[] WORDS = { ("имя", "mailbox"), ("просьб", "mailbox"), ("улучшен до", "bayAttic"), ("жилой дом", "house"), ("поселении уже", "@people"), ("диковин", "statue"), ("Исследователи", "explorer"), ("С башни", "tower"), ("с садом", "garden"), ("проведено", "sundial"), ("дела посел", "sundial"), ("жителей", "@people"), ("мост", "jetty"), ("пруд", "shadoof"), ("корабл", "boat"), ("коллекци", "museum"), ("площадк", "swing"), ("карусель", "carousel"), ("улей", "beehive"), ("целей", "fountain"), ("остров", "boat"), ("земл", "boat") };

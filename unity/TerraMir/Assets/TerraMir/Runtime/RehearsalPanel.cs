@@ -77,7 +77,14 @@ namespace TerraMir
             if (View.Housewarming is Housewarming feast && View.Sites.List.Find(b => b.T == "house" && b.Done && !b.Ruin && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)) && feast.Side(b) >= 0) is Building fresh)
             {
                 yield return new Trial { Name = "feast", Do = () => { Shut(); Rig.Cut(); int n = 0, side = feast.Side(fresh); foreach (var f in View.Folk.People) if (n < 6 && View.Folk.SceneFree(f)) { n++; f.X = fresh.I + (side == 0 ? 1.1 : side == 1 ? 2.5 : -.5); f.Z = fresh.J + (side == 0 ? 2.5 : 1.1); } feast.Welcome(fresh); Debug.Log("rehearsal: a feast at " + fresh.I + "," + fresh.J + " with " + n); }, Frames = 900, Blind = true, Until = () => feast.St == "cut" && feast.U > .4 };
-                yield return new Trial { Name = "feast-ribbon", Do = () => ShowFeast(), Frames = 25, Shot = true }; yield return new Trial { Name = "feast-gifts", Do = () => { }, Frames = 1200, Blind = true, Until = () => !feastOn || feast.Dancing && feast.U > 2 }; yield return new Trial { Name = "feast-ring", Do = () => { }, Frames = 3, Shot = true };
+                yield return new Trial { Name = "feast-ribbon", Do = () => ShowFeast(feast), Frames = 25, Shot = true }; yield return new Trial { Name = "feast-gifts", Do = () => { }, Frames = 1200, Blind = true, Until = () => !feastOn || feast.Dancing && feast.U > 2 }; yield return new Trial { Name = "feast-ring", Do = () => { }, Frames = 3, Shot = true };
+            }
+            // step U1213: a birthday of the first resident who has the time, their neighbours close by
+            if (View.Birthday is BirthdayFeast party && View.Folk.People.Count > 5)
+            {
+                yield return new Trial { Name = "birthday", Do = () => { Shut(); Rig.Cut(); for (int k = 0; k < View.Folk.People.Count; k++) if (party.Begin(k, false)) break; foreach (var a in party.Actors) if (a.H == null) { a.F.X = party.X; a.F.Z = party.Z; } Debug.Log("rehearsal: a birthday at " + party.X + "," + party.Z + " with " + party.Actors.Count); }, Frames = 1500, Blind = true, Until = () => party.St == "off" || party.Dancing && party.U > .5 };
+                yield return new Trial { Name = "birthday-song", Do = () => ShowFeast(party), Frames = 60, Shot = true }; yield return new Trial { Name = "birthday-candles", Do = () => { }, Frames = 1500, Blind = true, Until = () => !feastOn || party.St == "cake" && party.U > BirthdayFeast.BLOWS - .8 }; yield return new Trial { Name = "birthday-breath", Do = () => { }, Frames = 3, Shot = true };
+                yield return new Trial { Name = "birthday-share", Do = () => { }, Frames = 900, Blind = true, Until = () => !feastOn || party.St == "slices" && party.U > 5 }; yield return new Trial { Name = "birthday-cake", Do = () => { }, Frames = 3, Shot = true };
             }
             if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
             {

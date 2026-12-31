@@ -38,7 +38,7 @@ namespace TerraMir
             if (Old != null) for (int k = 0; k < Mysteries.LIST.Length; k++) if (msg == OldNews(k)) { int p = k; return () => ToPlace(p); }   // step U841
             if (View.Openings != null && msg == View.Openings.Message) return () => OpenMenu(View.Openings.Told[0]);
             if (View.Landfall != null && msg == View.Landfall.Message) return () => { selB = null; Rig.FlyTo((float)View.Landfall.X, (float)View.Landfall.Z, 13, true); };      // step U1202
-            if (View.Housewarming != null && msg == View.Housewarming.Message) return () => { selB = null; if (!ShowFeast()) Rig.FlyTo((float)View.Housewarming.X, (float)View.Housewarming.Z, 9, true); };      // step U1209
+            foreach (var feast in new Gathering[] { View.Housewarming, View.Birthday }) if (feast != null && msg == feast.Message) return () => { selB = null; if (!ShowFeast(feast)) Rig.FlyTo((float)feast.X, (float)feast.Z, 9, true); };      // steps U1209, U1213
             if (msg == "Пришёл новый житель" && View.Folk.People.Count > 0) { var f = View.Folk.People[View.Folk.People.Count - 1]; return () => { selB = null; View.Picked = f; Rig.FlyTo((float)f.X, (float)f.Z, Mathf.Min(Rig.dist, 14), true); }; }
             return null;
         }

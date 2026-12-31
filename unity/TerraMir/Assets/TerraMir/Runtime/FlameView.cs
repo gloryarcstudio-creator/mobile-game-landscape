@@ -44,10 +44,12 @@ namespace TerraMir
         }
 
         // step U794: a fire that has no mesh of its own, such as the one on the fort's great tower: its foot, how wide and how high it is
-        public void Burn(Vector3 foot, float wide, float high)
+        // looked: it is what the player looks at (the candles of a birthday cake, step U1213): it does not go out before the lens as other flames do
+        public void Burn(Vector3 foot, float wide, float high, bool looked = false)
         {
-            if (n >= MOST || high < .01f) return; Aim(); if (Camera.main == null) return; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, high, 1 + (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19)));
+            if (n >= MOST || high < .01f) return; Aim(); if (Camera.main == null) return; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, high, (looked ? LOOKED : 1) + (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19)));
         }
+        const float LOOKED = 101;      // Shaders/Fire asks for more than 90
         // step U1028: a fire over a heap of logs, so wide and high: the logs and the stones that lie before its middle hide its foot, a smaller flame burns this side of it
         public void Heap(Vector3 foot, float wide, float high)
         {
