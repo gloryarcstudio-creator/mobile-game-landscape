@@ -61,6 +61,19 @@ namespace TerraMir.Tests
             var hall = rig.sites.Hall; Gather(hall.I + 1.1, hall.J + 2.5, 7); Assert.IsTrue(feast.Begin(0, false)); Assert.IsNull(feast.House); var land = rig.land; int c = land.Idx((int)Math.Floor(feast.X), (int)Math.Floor(feast.Z)); Assert.AreEqual(0, land.Bld[c]); Assert.IsTrue(feast.Takes(c)); while (feast.St != "cake" && t < 160) Frame(); Assert.AreEqual("cake", feast.St);
         }
 
+        // step U1216: a bush before the table or a stone on the lawn: another one is found
+        [Test]
+        public void TheLawnIsClearAndNothingHidesTheTable()
+        {
+            var land = rig.land; var hall = rig.sites.Hall; Gather(hall.I + 1.1, hall.J + 2.5, 7); (int I, int J) Where()
+            {
+                feast = new BirthdayFeast(rig.land, rig.lands, rig.sites, folk, null) { Home = f => null }; rig.Wire(feast, 7); foreach (var f in folk.People) { f.State = "idle"; f.Next = "idle"; f.Path = null; f.Hw = false; } Assert.IsTrue(feast.Begin(0, false)); return ((int)Math.Round(feast.X) - 1, (int)Math.Floor(feast.Z));
+            }
+            var first = Where(); int bush = land.Idx(first.I, first.J + 1), was = land.Obj[bush]; Assert.AreEqual(0, was); land.Obj[bush] = Flora.T_BUSH; var second = Where(); Assert.AreNotEqual(first, second); land.Obj[bush] = 0; Assert.AreEqual(first, Where());
+            var stones = new Scree(land); stones.Add("boulder", new[] { -.5f, 0, -.5f, .5f, 0, -.5f, .5f, 0, .5f, -.5f, 0, .5f, 0, .6f, 0 }, new[] { 0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0 }); double x = first.I + 1.09, z = first.J + .75;
+            stones.Lay(0, new[] { new Scree.Stone { Kind = "boulder", X = x + TerraMath.Wdx(x, z), Y = land.StandY(x, z), Z = z + TerraMath.Wdz(x, z), Size = 1 } }); land.Scree = stones; Assert.Greater(stones.Up(x, z), .2); Assert.AreNotEqual(first, Where());
+        }
+
         // whoever is not of it does not stand among them
         [Test]
         public void TheOthersKeepOff()

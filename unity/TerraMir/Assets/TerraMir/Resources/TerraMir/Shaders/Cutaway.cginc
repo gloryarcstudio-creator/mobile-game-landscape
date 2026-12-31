@@ -14,6 +14,8 @@ float Cutaway(float3 at)
 {
     float3 to = at - _CutAt.xyz; if (_CutAt.w > 1.5 && _CutAt.w < 2.5) return _CutHigh.x - to.y;
     // step U1195: a tower with two rooms one over the other (Core/Lightroom): a plane goes through it, before that so much stays of the wall
+    // step U1216: _CutHalf.y: only so far from its middle (the great windmill has a store beside it); 0: everywhere
+    if (_CutAt.w > 4.5 && _CutHalf.y > .01 && length(to.xz) > _CutHalf.y) return 1e4 - to.y;
     if (_CutAt.w > 4.5) return (dot(to.xz, _CutWay.zw) > _CutHalf.x ? _CutHigh.x : 1e4) - to.y;
     if (_CutAt.w > 2.5)
     {

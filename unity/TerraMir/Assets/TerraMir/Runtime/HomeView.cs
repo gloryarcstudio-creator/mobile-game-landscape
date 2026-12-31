@@ -104,7 +104,7 @@ namespace TerraMir
             if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(Rooms.Furnished(sites.RoomOf(b), View.Sites, b), 1187 + b.I * 31 + b.J, EveningView.Eve > .5) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; Gather(b, true); }
             if (View.School != null) View.School.Held = b != null && b.T == "school";      // the lesson lasts while one looks in
             if (homeOf == null) return; if (!sites.Within(homeOf, out var room, out _)) { homeOf = null; home = View.AtHome = null; return; }
-            if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Update(dt, who => Dwells(who, homeOf)); }
+            if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Clock = Time.time; home.Update(dt, who => Dwells(who, homeOf)); }
             sites.Asleep(homeOf, home); if (home.List.Count == 0) return; int n = 0;
             grown ??= new Figures(SaveGame.MANY, false); small ??= new Figures(Kids.KID_N, true);
             foreach (var o in home.List)

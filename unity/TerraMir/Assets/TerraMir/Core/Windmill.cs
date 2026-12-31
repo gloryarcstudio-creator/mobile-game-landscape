@@ -21,6 +21,7 @@ namespace TerraMir.Core
         public double Spin;               // wmSpin: the sails' turn
         public Wind Wind = new Wind();
         public Func<string, bool> ChronOnce;
+        public double Faces = double.NaN; // step U1216: while the mill is looked into the cap turns so that the sails are seen behind it (Runtime/MillSection); NaN: into the wind
         double creak;                     // wmCreak
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
 
@@ -40,12 +41,12 @@ namespace TerraMir.Core
         {
             var b = Seen();
             if (b == null) return null;
-            double want = Wind.A + Math.PI;
+            double want = double.IsNaN(Faces) ? Wind.A + Math.PI : Faces;
             if (double.IsNaN(Yaw)) Yaw = want;
             double da = want - Yaw;
             while (da > Math.PI) da -= 6.283;
             while (da < -Math.PI) da += 6.283;
-            Yaw += da * Math.Min(1, dt * .25);
+            Yaw += da * Math.Min(1, dt * (double.IsNaN(Faces) ? .25 : 1.1));
             Spin += (.3 + 1.7 * Wind.S) * (1 + .12 * Math.Max(0, land.Heights[land.Idx(b.I, b.J)] - 2)) * dt;
             if (Wind.S > .75) ChronOnce?.Invoke("windmill69");
             if (Tone != null && (creak -= dt) <= 0) { creak = 7 + Voice.Luck() * 9; if (Wind.S > .3 && this.By(b.I + 1 + CAP_X, b.J + 1 + CAP_Z, 12, 45)) this.Beep(95, .35, .006, "sawtooth", 80); }

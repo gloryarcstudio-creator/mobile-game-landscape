@@ -104,6 +104,7 @@ namespace TerraMir
             if (Open("bakery") is Building bakes) { yield return T("look-in-bakery", () => LookIn(bakes), 600); yield return T("look-in-oven", () => { LookIn(bakes); Showcase(0); }, 400); }      // step U1196
             if (Open("carpenter") is Building joins) { yield return T("look-in-joiner", () => LookIn(joins), 600); yield return T("look-in-lathe", () => { LookIn(joins); Showcase(1); }, 400); }      // step U1198
             if (Open("weaver") is Building weaves) { yield return T("look-in-weaver", () => LookIn(weaves), 600); yield return T("look-in-loom", () => { LookIn(weaves); Showcase(0); }, 400); }      // step U1197
+            if (Open("windmill") is Building grist) { yield return T("look-in-mill", () => LookIn(grist), 700); yield return T("look-in-wheels", () => { LookIn(grist); Showcase(0); }, 400); yield return T("look-in-millstones", () => { LookIn(grist); Showcase(1); }, 400); }      // step U1216
             if (Open("light") is Building beacon) { yield return T("look-in-tower", () => LookIn(beacon), 400); yield return T("look-in-lens", () => { LookIn(beacon); Showcase(0); }, 400); }      // step U1195
             if (Open("nhall") is Building gathering) { yield return T("look-in-concert", () => LookIn(gathering), 500); yield return T("look-in-stage", () => { LookIn(gathering); Showcase(0); }, 500); }      // step U1194
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");

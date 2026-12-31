@@ -31,16 +31,26 @@ namespace TerraMir.Core
         }
         // whether the ground does not fall away under the ring: a terrace is rounded at its edge
         static readonly double[][] RIM = { new[] { -.36, 1.46 }, new[] { -.25, 1.75 }, new[] { .09, 1.88 }, new[] { .42, 1.75 }, new[] { .52, 1.46 } };
-        bool Even(int i, int j, int side, int high) { double y = high * LandShape.STEP; foreach (var q in RIM) { double x = i + 1 + (side == 0 ? q[0] : side == 1 ? q[1] : -q[1]), z = j + 1 + (side == 0 ? q[1] : side == 1 ? -q[0] : q[0]); if (Math.Abs(land.StandY(x, z) - y) > .12) return false; } return true; }
+        bool Even(int i, int j, int side, int high) { double y = high * LandShape.STEP; foreach (var q in RIM) { double x = i + 1 + (side == 0 ? q[0] : side == 1 ? q[1] : -q[1]), z = j + 1 + (side == 0 ? q[1] : side == 1 ? -q[0] : q[0]); if (Math.Abs(land.StandY(x, z) - y) > .12 || Stone(x, z)) return false; } return true; }
+        // step U1216: a large stone of the shore or of the garden lies there, or leans into it
+        bool Stone(double x, double z) => land.Scree != null && land.Scree.Up(x, z) > .04;
         // where there is no house with a yard: the nearest two free level cells; i, j: as if a house stood behind them
         // a lawn right under a bank swallows the posts: rather one some steps further off
         const double FURTHER = 5;
         bool Upright(int i, int j, int high) { foreach (int s in new[] { -1, 1 }) if (Math.Abs(land.StandY(i + 1 + MIDDLE + s * .5, j + 2.02) - high * LandShape.STEP) > .07) return false; return true; }
+        // step U1216: how much rather one goes further than to this lawn: a bank at the posts, a stone among them or before them, something that stands right behind the table or hides it from the front
+        double Spoilt(int i, int j, int high)
+        {
+            double o = Upright(i, j, high) ? 0 : FURTHER; for (int side = 0; side < 2; side++) { if (!Bare(i + side, j + 3, high)) o += HIDDEN; if (!Bare(i + side, j + 1, high)) o += CLOSE; int e = side == 0 ? i - 1 : i + 2; if (!Bare(e, j + 2, high) || land.Heights[land.Idx(e, j + 2)] != high) o += 1; }
+            foreach (var q in ABOUT) if (Stone(i + 1 + q[0], j + 1 + q[1])) return o + FURTHER; return o;
+        }
+        const double HIDDEN = 2, CLOSE = 1.5; static readonly double[][] ABOUT = { new[] { MIDDLE - .5, 1.02 }, new[] { MIDDLE + .5, 1.02 }, new[] { MIDDLE - .35, 2.2 }, new[] { MIDDLE, 2.35 }, new[] { MIDDLE + .35, 2.2 } };
+        bool Bare(int i, int j, int high) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] <= high && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && !Held(c); }
         protected bool Clearing(double x, double z, int far, out int i, out int j)
         {
             i = j = -1; double best = double.PositiveInfinity; int ci = (int)Math.Floor(x), cj = (int)Math.Floor(z); for (int di = -far; di <= far; di++) for (int dj = -far; dj <= far; dj++)
             {
-                int a = ci + di, b = cj + dj; double d = Hyp(di + .5, dj); if (d >= best || !land.Inb(a, b)) continue; int high = land.Heights[land.Idx(a, b)]; if (high < 2 || !Room(a, b - 2, 0, high) || !Even(a, b - 2, 0, high) || land.Path[land.Idx(a, b)] != 0) continue; if (!Upright(a, b - 2, high) && (d += FURTHER) >= best) continue; best = d; i = a; j = b - 2;
+                int a = ci + di, b = cj + dj; double d = Hyp(di + .5, dj); if (d >= best || !land.Inb(a, b)) continue; int high = land.Heights[land.Idx(a, b)]; if (high < 2 || !Room(a, b - 2, 0, high) || !Even(a, b - 2, 0, high) || land.Path[land.Idx(a, b)] != 0) continue; if ((d += Spoilt(a, b - 2, high)) >= best) continue; best = d; i = a; j = b - 2;
             }
             return i >= 0;
         }
