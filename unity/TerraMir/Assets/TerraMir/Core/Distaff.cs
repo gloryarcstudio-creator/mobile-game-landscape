@@ -32,7 +32,7 @@ namespace TerraMir.Core
         });
 
         // ---- the spinning wheel: whoever spins sits at z -.32 and leads the thread from the wool to the bobbin
-        internal static void SpinnerTrim(Sculpt m, bool shown)
+        internal static void SpinnerTrim(Sculpt m, bool shown, bool wool = true)
         {
             const double X = WHEEL_X; Posed(m, C(0, 0, -.3200), C(0, 1, 0), null, q => Threelegged(q, .1320, LAGOON));
             Beam(m, C(X, .1500, 0), C(.0360, .0130, .2120), HONEYWOOD, 511, 3, .4); foreach (int s in new[] { -1, 1 }) Treen(m, C(X + s * .0560, 0, .2200), C(X + s * .0220, .1420, .1650), .0120, HONEYWOOD); Treen(m, C(X, 0, -.2350), C(X, .1420, -.1700), .0120, HONEYWOOD);
@@ -49,7 +49,7 @@ namespace TerraMir.Core
             Orb(m, C(.1000, .4680, -.0600), .0370, .0560, .0370, y => CARDED, 10, 6); for (int k = 0; k < 17; k++) { double y = 1 - 2 * (k + .5) / 17, r = Math.Sqrt(1 - y * y), w = k * 2.39996, own = Sculpt.Dice(k, 523); Orb(m, C(.1000 + .0330 * r * Math.Cos(w), .4680 + .0500 * y, -.0600 + .0330 * r * Math.Sin(w)), .0200 + .0050 * own, .0180 + .0040 * own, .0200 + .0050 * own, v => Lit(CARDED, .94 + .12 * own), 9, 5); }
             Posed(m, C(.1000, 0, -.0600), C(0, 1, 0), null, q => Turn(q, new[,] { { .0400, .4590 }, { .0525, .4590 }, { .0535, .4660 }, { .0525, .4730 }, { .0400, .4730 } }, 20, (k, w) => Lit(LAGOON, k == 2 ? 1.25 : 1)));
             m.Stick(Bowed2(C(.0930, .4660, -.1150), .0110), Even(9, .0026), LAGOON, t => 1.2, 4);
-            Woolbasket(m, -.2400, .0600, 1, 521); Clew(m, C(-.1500, .0230, .1500), .0230, LAGOON, 531); m.Stick(new[] { C(-.1560, .0440, .1420), C(-.1750, .0200, .1150), C(-.1700, .0030, .0900), C(-.1400, .0020, .0800), C(-.1250, .0020, .1050) }, Even(5, .0014), LAGOON, t => 1.1, 4);
+            if (wool) { Woolbasket(m, -.2400, .0600, 1, 521); Clew(m, C(-.1500, .0230, .1500), .0230, LAGOON, 531); m.Stick(new[] { C(-.1560, .0440, .1420), C(-.1750, .0200, .1150), C(-.1700, .0030, .0900), C(-.1400, .0020, .0800), C(-.1250, .0020, .1050) }, Even(5, .0014), LAGOON, t => 1.1, 4); }
             if (!shown) return; Posed(m, C(X, WHEEL_Y, WHEEL_Z), C(0, 1, 0), C(0, 0, 1), Spinwheel); int from = m.Count; Posed(m, C(BOBBIN_X, BOBBIN_Y, BOBBIN_Z), C(0, 1, 0), C(0, 0, 1), Spinyarn); for (int k = from * 3; k < m.Col.Count; k += 3) for (int i = 0; i < 3; i++) m.Col[k + i] *= CARDED[i];
         }
         // the wheel round its own middle, its axle along x
@@ -64,7 +64,7 @@ namespace TerraMir.Core
         internal static void Spinthread(Sculpt m) => m.Stick(new[] { C(0, 0, -.5), C(0, 0, .5) }, Even(2, .0013), CARDED, t => 1, 4);
 
         // ---- the loom: the weaver on the bench at z .26, the warp rising from the beam at z .12 to the one at z -.36 (Weaving.LoomY)
-        internal static void LoomTrim(Sculpt m, bool shown)
+        internal static void LoomTrim(Sculpt m, bool shown, bool wool = true)
         {
             double Y(double z) => Weaving.LoomY(z); foreach (int s in new[] { -1, 1 })
             {
@@ -88,7 +88,7 @@ namespace TerraMir.Core
             }
             // the bench with a runner, the basket of yarn
             Beam(m, C(0, .1480, .2600), C(.2000, .0110, .0580), HONEYWOOD, 585, 3); foreach (int s in new[] { -1, 1 }) Beam(m, C(s * .1620, .0690, .2600), C(.0110, .0690, .0440), HONEYWOOD, 587 + s); Beam(m, C(0, .0560, .2600), C(.1560, .0130, .0080), HONEYWOOD, 589); foreach (int s in new[] { -1, 1 }) Plate(m, 2, 4, (u, t) => C(s * .0880 * u, .1602, .2600 + (2 * t - 1) * .0595), (u, t) => .0014, (u, t, up) => t < .2 || t > .8 ? WASHED : LAGOON);
-            Woolbasket(m, -.3850, .3000, .92, 591); if (!shown) return;
+            if (wool) Woolbasket(m, -.3850, .3000, .92, 591); if (!shown) return;
             for (int k = 0; k < 8; k++) { double z = Weaving.RowZ(k, 0); int from = m.Count; Posed(m, C(0, Y(z) + .0060, z), C(0, Math.Cos(.284), Math.Sin(.284)), C(0, -Math.Sin(.284), Math.Cos(.284)), Loomstrip); var c = Evening.Lin(RUGS[0][k / 2 % 3]); for (int q = from * 3; q < m.Col.Count; q += 3) for (int i = 0; i < 3; i++) m.Col[q + i] *= c[i]; }
             Posed(m, C(0, Y(-.1000), -.1000), C(0, 1, 0), C(0, 0, 1), Loombeater); Posed(m, C(.1800, .4420, .1200), C(0, 1, 0), C(0, 0, 1), Loomshuttle); Posed(m, C(.4100, .0350, -.0400), C(0, 1, 0), C(0, 0, 1), q => Loomroll(q, 1));
         }

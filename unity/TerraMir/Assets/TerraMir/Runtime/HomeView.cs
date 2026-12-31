@@ -12,7 +12,7 @@ namespace TerraMir
         // has nothing to do and is nowhere else: at home, then
         bool Idle(Folk.Person f, int k) => (f.State == "idle" || f.State == "walk" && f.Next == "idle" && f.Stroll == null) && !f.Rest && !f.Swim && !f.Ham && !f.Load && f.CarryR == null && f.JobKind == null && !(f.Cheer && Folk.FestT > 0) && !(f.Hw && Folk.HwT > 0) && !f.Wd && (View.Doings?.SceneOf == null || View.Doings.SceneOf(f) == null);
         static bool Idle(Kids.Kid h) => ResidentCard.Inside(h) || h.St == "home";
-        bool Dwells(object who, Building b) => b.T == "bakery" ? who is Folk.Person baker ? baker.Role == b || Idle(baker, 0) : who is Kids.Kid small && small.Ok && (Idle(small) || TerraMath.JsHypot(small.X - b.I - 1, small.Z - b.J - 1) > SIGHT) : b.T == "inn" ? who is Inn.Guest at ? at.St == "in" && !at.Lv && View.Inn != null && View.Inn.List.Contains(at) : who is Folk.Person e && Idle(e, 0) : b.T == "museum" || b.T == "hall" || b.T == "nhall" || SiteView.High(b) ? who is Folk.Person g ? Idle(g, 0) : who is Kids.Kid c && c.Ok && (Idle(c) || TerraMath.JsHypot(c.X - b.I - 1, c.Z - b.J - 1) > SIGHT) : b.T == "school" ? who is Folk.Person t ? Idle(t, 0) : who is Kids.Kid s && Learns(s, b) : who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
+        bool Dwells(object who, Building b) => SiteView.Crafts(b) ? who is Folk.Person baker ? baker.Role == b || Idle(baker, 0) : who is Kids.Kid small && small.Ok && (Idle(small) || TerraMath.JsHypot(small.X - b.I - 1, small.Z - b.J - 1) > SIGHT) : b.T == "inn" ? who is Inn.Guest at ? at.St == "in" && !at.Lv && View.Inn != null && View.Inn.List.Contains(at) : who is Folk.Person e && Idle(e, 0) : b.T == "museum" || b.T == "hall" || b.T == "nhall" || SiteView.High(b) ? who is Folk.Person g ? Idle(g, 0) : who is Kids.Kid c && c.Ok && (Idle(c) || TerraMath.JsHypot(c.X - b.I - 1, c.Z - b.J - 1) > SIGHT) : b.T == "school" ? who is Folk.Person t ? Idle(t, 0) : who is Kids.Kid s && Learns(s, b) : who is Folk.Person f ? Idle(f, 0) : who is Kids.Kid h && h.Ok && h.B == b && Idle(h);
 
         // step U1190: at the lesson in the school: the children who have gone in to it, and by day all those who are not somewhere near where one could see them outside; a grown-up who has nothing to do teaches
         const double SIGHT = 11; bool Learns(Kids.Kid h, Building b) => h.Ok && EveningView.Eve < .45 && (h.St == "play" && h.Pk == Kids.PK_SCHOOL && h.SchIn || Idle(h) || TerraMath.JsHypot(h.X - b.I - 1, h.Z - b.J - 1) > SIGHT);
@@ -74,7 +74,7 @@ namespace TerraMir
         }
         public bool AnyHome(Building b)
         {
-            if (b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || b.T == "bakery" || SiteView.High(b)) return true;
+            if (b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || SiteView.Crafts(b) || SiteView.High(b)) return true;
             if (b.T == "school") { foreach (var h in View.Kids.List) if (Learns(h, b)) return true; return false; }
             foreach (int k in View.Sites.HomeFolk(b)) if (Idle(Folk.People[k], k)) return true; foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h)) return true; return false;
         }
@@ -117,7 +117,7 @@ namespace TerraMir
         // those of the house who are at home and not in the room yet
         void Gather(Building b, bool already)
         {
-            if (b.T == "school") { Assemble(already); return; } if (b.T == "museum") { Guests(already); return; } if (b.T == "inn") { Diners(already); return; } if (b.T == "hall") { Callers(already); return; } if (b.T == "nhall") { Spectators(already); return; } if (SiteView.High(b)) { Watchmen(already); return; } if (b.T == "bakery") { Crew(already); return; }
+            if (b.T == "school") { Assemble(already); return; } if (b.T == "museum") { Guests(already); return; } if (b.T == "inn") { Diners(already); return; } if (b.T == "hall") { Callers(already); return; } if (b.T == "nhall") { Spectators(already); return; } if (SiteView.High(b)) { Watchmen(already); return; } if (SiteView.Crafts(b)) { Crew(already); return; }
             foreach (int k in View.Sites.HomeFolk(b)) { var f = Folk.People[k]; if (home.Of(f) == null && Idle(f, k)) home.Enter(f, null, k, already); }
             foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h) && home.Of(h) == null) home.Enter(null, h, h.K, already);
         }

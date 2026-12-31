@@ -66,5 +66,20 @@ namespace TerraMir.Tests
             var land = Land(1, (I, J)); double was = land.SampleY(I + .5, J + .15); land.Pads.Look(); Assert.Less(land.SampleY(I + .5, J + .15), was - .05); land.Obj[land.Idx(I, J)] = 0; land.ObjVersion++; Assert.IsTrue(land.Pads.Look()); Assert.AreEqual(was, land.SampleY(I + .5, J + .15));
             foreach (int by in new[] { 32, 33, Flora.T_TREE }) { land.Obj[land.Idx(I, J)] = (byte)by; land.ObjVersion++; Assert.IsFalse(land.Pads.Look(), "a jetty, a boat and a tree take the ground as it is"); }
         }
+
+        // step U1197: where one looks into a room the bank does not come through its floor; afterwards all is as before
+        [Test]
+        public void TheBankIsDugAwayUnderARoomThatIsLookedInto()
+        {
+            var land = Land(2); double flat = land.CurY[land.Idx(I, J)]; var spots = new System.Collections.Generic.List<(double x, double z, double y)>(); for (double x = I - 2; x < I + 3; x += .07) for (double z = J - 2; z < J + 3; z += .07) spots.Add((x, z, land.SampleY(x, z)));
+            foreach (double turn in new[] { 0, .6 })
+            {
+                var room = new Pads.Cellar { X = I + .5, Z = J + .4, Cos = Math.Cos(turn), Sin = Math.Sin(turn), A = .55, B = .42, Y = flat + .10 }; Assert.IsTrue(land.Pads.Dig(room)); CollectionAssert.Contains(land.Pads.Changed, land.Idx(I, J)); Assert.IsFalse(land.Pads.Dig(room), "once"); int within = 0, dug = 0;
+                foreach (var (x, z, y) in spots) { double now = land.SampleY(x, z); if (room.Holds(x, z, 0)) { within++; if (now < y - 1e-6) dug++; Assert.LessOrEqual(now, room.Y - Pads.UNDER + 1e-9); } if (!room.Holds(x, z, Pads.WIDER + .01)) Assert.AreEqual(y, now, 1e-9, "only under the room"); Assert.LessOrEqual(now, y + 1e-9); }
+                Assert.Greater(within, 100); Assert.Greater(dug, 10); Assert.IsTrue(land.Pads.Fill(room)); Assert.IsFalse(land.Pads.Fill(room)); foreach (var (x, z, y) in spots) Assert.AreEqual(y, land.SampleY(x, z), 1e-9);
+                Assert.IsTrue(room.Keeps(room.X + .2, room.Y, room.Z)); Assert.IsFalse(room.Keeps(room.X + .2, room.Y + 1.2, room.Z), "a bird over the house"); Assert.IsFalse(room.Keeps(room.X + .9, room.Y, room.Z));
+            }
+            Assert.IsFalse(land.Pads.Dig(new Pads.Cellar { X = I + .5, Z = J + 2.4, A = .5, B = .4, Y = flat + .10 }), "level ground stays as it is");
+        }
     }
 }

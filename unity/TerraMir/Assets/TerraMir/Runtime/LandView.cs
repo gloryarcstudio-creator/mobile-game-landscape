@@ -1763,6 +1763,9 @@ namespace TerraMir
             if (by > 0) { ClockBack.Shift(Sites, Voyage, by); FindFirstObjectByType<EarthTool>()?.Toast(ClockBack.SAID, false, 6f); SaveSoon(); }
         }
 
+        // step U1197: the bank that comes into a room that is looked into is dug away, and comes back
+        public void Dig(Pads.Cellar room, bool open) { if (Surface == null || Land.Pads == null || room == null) return; if (open ? Land.Pads.Dig(room) : Land.Pads.Fill(room)) foreach (int c in Land.Pads.Changed) Surface.Activate(c); }
+
         void Update()
         {
             WatchClock();

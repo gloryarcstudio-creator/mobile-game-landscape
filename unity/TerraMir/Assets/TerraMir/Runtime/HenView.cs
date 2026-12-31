@@ -1791,7 +1791,8 @@ namespace TerraMir
 
         readonly Mesh[] kinMesh = new Mesh[2]; readonly Matrix4x4[][] kinM = { new Matrix4x4[Hens.N], new Matrix4x4[Hens.N] }; readonly int[] kinN = new int[2];   // step U805: brown and laced hens
         SheepShearing shearing; YardRoom room;   // step U775: the farm's animals stand beside each other
-        void Update()
+        void Update() { Draws.Wild = true; try { Beasts(); } finally { Draws.Wild = false; } }
+        void Beasts()
         {
             var hens = View.Hens;
             if (hens == null) return;

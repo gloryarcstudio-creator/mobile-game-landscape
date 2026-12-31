@@ -33,7 +33,7 @@ namespace TerraMir
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); foreach (var t in both.Values) if (t != null) Object.Destroy(t); both.Clear(); sheets.Clear(); Distant.Forget(); Gaits.Forget(); Carpets.Clear(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) { Around = null; opened.Clear(); } foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); foreach (var t in both.Values) if (t != null) Object.Destroy(t); both.Clear(); sheets.Clear(); Distant.Forget(); Gaits.Forget(); Carpets.Clear(); }
 
         // step U864: what is remembered of meshes that are gone (grass made anew, painted walls, pictures) is let go once a minute, and their coarse copies with it (PaceView)
         static readonly List<Mesh> gone = new List<Mesh>();
@@ -154,8 +154,13 @@ namespace TerraMir
             }
             left = 0;
         }
+        // step U1197: beasts walk through the page's houses, and nobody saw it. Where one looks into a room, none of them is drawn that would be in it
+        public static bool Wild; static readonly List<Pads.Cellar> opened = new List<Pads.Cellar>();
+        public static void Open(Pads.Cellar room, bool on) { if (room == null) return; opened.Remove(room); if (on) opened.Add(room); }
+        static bool Indoors(in Matrix4x4 m) { if (Wild) foreach (var r in opened) if (r.Keeps(m.m03, m.m13, -m.m23)) return true; return false; }
         static bool Seen(in Matrix4x4 m, in Vector3 mid, float round, bool shadow)
         {
+            if (Wild && opened.Count > 0 && Indoors(m)) return false;
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22, big = Mathf.Max(a, Mathf.Max(b, c)); if (big < 1e-8f) return false;
             double x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, large = round * Mathf.Sqrt(big);
             if (two && lens.Sees(x, y, z, large, shadow)) return urgent = true; return eye.Sees(x, y, z, large, shadow);
@@ -334,6 +339,7 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
+            if (Wild && opened.Count > 0 && cam == null && Indoors(at)) return;
             if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; var stone = Of(mesh, mat);
             if (!all && mesh != null)
             {
