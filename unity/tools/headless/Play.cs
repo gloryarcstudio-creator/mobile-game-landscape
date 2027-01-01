@@ -302,6 +302,12 @@ static class Play
         foreach (var p in places) try { p.Value((x, y, z) => { placed.TryGetValue(p.Key, out int n); placed[p.Key] = n + 1; if (double.IsNaN(x + y + z) || x < -40 || x > V.Land.W + 60 || y < -5 || y > 120 || z < -60 || z > V.Land.H + 60) if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " at " + x + ", " + y + ", " + z); }); } catch (Exception e) { if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " throws " + e.Message); }
     }
     // why the scenes that never ran do not: how often Ok() holds, and what Start(true) says now (why: the scene's Why, when it has one)
+        // step U1268: where somebody's finger goes who mows a meadow: to and fro over what still stands, and with the rake from the hay that lies farthest off to the stack
+        static void Mowfinger(Mowing p, double at, out double u, out double v)
+        {
+            if (p.St == "mow") { double a = 1e9; u = 0; v = 1.5; foreach (var t in p.All) if (t.St == Mowing.Is.Up) { double d = Math.Sqrt((t.U - p.HeadU) * (t.U - p.HeadU) + (t.V - p.HeadV) * (t.V - p.HeadV)); if (d < a) { a = d; u = t.U; v = t.V; } } double w = .30 * Math.Sin(at * 6.5), s = Math.Sin(p.Yaw), c = Math.Cos(p.Yaw); u += w * c; v -= w * s; return; }
+            double far = -1; u = p.StackU; v = p.StackV; bool held = p.All.Exists(t => t.St == Mowing.Is.Held); if (held && at % 2.4 > .9) return; foreach (var t in p.All) if (t.St == Mowing.Is.Lies) { double d = Math.Sqrt((t.U - p.StackU) * (t.U - p.StackU) + (t.V - p.StackV) * (t.V - p.StackV)) - .5 * Math.Sqrt((t.U - p.HeadU) * (t.U - p.HeadU) + (t.V - p.HeadV) * (t.V - p.HeadV)); if (d > far) { far = d; u = t.U; v = t.V; } }
+        }
     static readonly Dictionary<string, int[]> okd = new Dictionary<string, int[]>(); static readonly BindingFlags ALL = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     static double fN, fFree, fIdle, fRole, lawns, yards; static int oN; static readonly Dictionary<string, int> states = new Dictionary<string, int>();
     // the ring cells of the finished houses near the view: what rules them out
@@ -733,6 +739,13 @@ static class Play
                 }
                 if (stage > 1) { h.Bake(); double till = q.Length > 3 ? Num(q[3]) : 1; for (float t = 0; t < 40 && h.St == Bakehour.Stage.Oven && h.Now.Baked < till; t += dt) Step(dt); } if (stage > 2) { h.Take(); for (float t = 0; t < 6 && h.St == Bakehour.Stage.Oven; t += dt) Step(dt); }
                 for (float t = 0; t < (q.Length > 2 ? Num(q[2]) : 1.5f); t += dt) Step(dt); Console.WriteLine("bake: " + h.St + " " + h.Headline + ": " + h.Tells() + " " + h.Saved); return;
+            }
+            if (word == "#mow" || word.StartsWith("#mow:"))      // step U1268: mowing a meadow; #mow[:BEAST[,STAGE[,SECONDS[,SHARE]]]]: who lives there (0 lark, 1 hedgehog, 2 hare, 3 frog, 4 mouse; -1 anybody), STAGE mow, dry, rake, done; SHARE: so much is mown or raked already; then SECONDS go by with the finger on the grass
+            {
+                var all = UnityEngine.Object.FindFirstObjectByType<LandView>(); var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var q = word.Length > 5 ? word.Substring(5).Split(',').Select(t => t.Trim()).ToArray() : new string[0]; int beast = q.Length > 0 ? int.Parse(q[0]) : -1; if (beast >= 0) { var book = new Mowbook(); for (int k = 0; k < Mowing.BEASTS; k++) if (k != beast) book.Met[k] = 1; UnityEngine.PlayerPrefs.SetString(EarthTool.MOWN, book.Saved); }
+                typeof(EarthTool).GetMethod("PlayMowing", ALL, null, Type.EmptyTypes, null).Invoke(tool, null); var life = all.Mowlife; if (!life.On) { Console.WriteLine("mow: no lawn"); return; } string to = q.Length > 1 ? q[1] : "mow"; double share = q.Length > 3 ? Num(q[3]) : 0; var p = life.Play; Console.WriteLine($"mow: {life.CellI},{life.CellJ} deep {life.Deep}, {p.All.Count} tufts, {Mowing.WHO[p.Beast]} at {p.BeastU:F2},{p.BeastV:F2}");
+                double at = 0; int n = 0; void Finger(double by) { at += by; Mowfinger(p, at, out double fu, out double fv); p.Lead(fu, fv); } for (; n < 9000 && p.St != to && !(p.St == "done"); n++) { Finger(.03); life.Update(.03, at); } for (; n < 9000 && p.St == to && (to == "rake" ? p.Heaped : p.Mown) < share && to is "mow" or "rake" && p.St == to; n++) { Finger(.03); life.Update(.03, at); }
+                for (float t = 0; t < (q.Length > 2 ? Num(q[2]) : 1); t += dt) { if (p.St is "mow" or "rake") Finger(dt); Step(dt); } Console.WriteLine($"mow: {p.St} after {at:F0} s, mown {p.Mown:F2}, heaped {p.Heaped:F2}, found {p.Found}: {p.Tells()}"); if (life.Actors.Count > 0) { life.Grasp(life.Actors[0].F, out var hr, out var hl); string Of(Grips.At? g) => g is Grips.At q1 ? $"{q1.X:F3} {q1.Y:F3} {q1.Z:F3}" : "-"; Console.WriteLine($"mow: hands {Of(hr)} | {Of(hl)}; walks {p.Walks:F2}, yaw {p.Yaw:F2}"); } return;
             }
             if (word == "#jamgift" || word.StartsWith("#jamgift:"))      // step U1267: a jar of what #jam:K,done has cooked goes to a household; #jamgift[:SECONDS[,AGE[,NTH]]] as with #treat; "list" instead of SECONDS: only who can be given it
             {

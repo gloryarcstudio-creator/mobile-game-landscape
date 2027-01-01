@@ -22,6 +22,7 @@ namespace TerraMir.Core
             public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d) { if (N < M.Length) M4.Into(Next(), a, b, c, d); }
             public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d, in M4.Turn e) { if (N < M.Length) M4.Into(Next(), a, b, c, d, e); }
             public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d, in M4.Turn e, in M4.Turn f) { if (N < M.Length) M4.Into(Next(), a, b, c, d, e, f); }
+            public double[] Next2(double[] colour) { if (N < M.Length) Tint[N] = colour; return Next(); }      // step U1268: such a matrix of its own, in this colour
             public Part In(double[] colour) { if (N < M.Length) Tint[N] = colour; return this; }      // the colour of the next one
             public double[] Clear;                     // a picture in its own colours over all that is there, each one so clear, 0..1 (step U582; null: none)
             public void Show(double[] m, double a) { if (N < M.Length) { Clear[N] = a; M[N++] = m; } }
