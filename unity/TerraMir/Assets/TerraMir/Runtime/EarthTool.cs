@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1253";
+        public const string Cycle = "U1254";
 
         public LandView View;
         public CameraRig Rig;
@@ -89,13 +89,13 @@ namespace TerraMir
             cam = Rig.GetComponent<Camera>(); if (Phone.Tells) Phone.Clear();   // step U720
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
-            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
+            View.Folk.Toast += (msg, bad) => Told(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); if (sites != null) { View.Peeks.Inside = sites.RoomKind; View.Peeks.Home = b => { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); return folkView != null && folkView.AnyHome(b); }; } View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Told(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             var ovation = View.GetComponent<OvationView>(); if (ovation != null) ovation.Waits = () => welcomeOpen || helloOpen || stageOpen || finaleOpen || Reading || Rig.Flying || Rig.Walk != null;   // step U1088
-            View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
-            View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
-            View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
+            View.Folk.Bay.Toast += (msg, bad) => Told(msg, bad, bad ? 2.6f : 3.2f);
+            View.Folk.Journal.Toast += msg => Told(msg, false, 5.2f);
+            View.Discovery.Toast += msg => Told(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
             View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
             View.Stairs.Toast += (msg, bad) => Toast(msg, bad);
             View.Decor.Toast += (msg, bad) => Toast(msg, bad, msg == "Убрано, ресурсы вернулись" ? 1.4f : bad ? 2.6f : 2.3f);
@@ -123,8 +123,8 @@ namespace TerraMir
             View.RingToss.Toast += (msg, secs) => Scene(msg, secs);    // step U78: a ring on a peg
             View.RainBarrel.Toast += (msg, secs) => Scene(msg, secs);  // step U81: watering from the rain barrel
             View.Rainbow.Toast += (msg, secs) => Scene(msg, secs);     // step U82: the rainbow
-            View.Voyage.Toast += (msg, bad, secs) => Toast(msg, bad, secs);   // step U87: the shipyard's voyages
-            View.Ship.Toast += (msg, bad) => Toast(msg, bad, 5.6f);           // step U91: the trade ship at the pier
+            View.Voyage.Toast += (msg, bad, secs) => { if (yard is Aboardview) Toast(msg, bad, secs); else Told(msg, bad, secs); };   // step U87: the shipyard's voyages
+            View.Ship.Toast += (msg, bad) => Told(msg, bad, 5.6f);           // step U91: the trade ship at the pier
             View.Stable.Toast += (msg, secs) => Scene(msg, secs);      // step U94: the horse rolls
             View.Storks.Toast += (msg, secs) => Scene(msg, secs);      // step U158: the storks come to the nest
             View.Fox.Toast += (msg, secs) => Scene(msg, secs);         // step U163: the fox mousing and catching a mouse
@@ -426,21 +426,21 @@ namespace TerraMir
             View.TreeHammock.Toast += (msg, secs) => Scene(msg, secs);   // step U553: the hammock between two trees
             View.BedWatering.Toast += (msg, secs) => Scene(msg, secs);   // step U554: watering a flower bed
             View.TightRope.Toast += (msg, secs) => Scene(msg, secs);   // step U555: the tightrope walker
-            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { if (scene is Landfall || scene is Gathering) { Toast(msg, false, 4f); return; } SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
+            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { if (scene is Landfall || scene is Gathering) { if (scene is Squarelife square && square.Watched) Toast(msg, false, 4f); else Told(msg, false, 4f); return; } SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Scene(msg, secs);   // step U441: the brood hen
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
-            View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
+            View.Wishes.Toast += (msg, secs) => Told(msg, false, secs);      // step U644: the residents' wishes
             View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
-                View.Notebook.Toast += (msg, secs) => { Scene(msg, secs); albumMsg = msg; };
+                View.Notebook.Toast += (msg, secs) => { if (!Engaged) Scene(msg, secs); else if (Outlooks) Toast(msg, false, secs); else Told(msg, false, secs); albumMsg = msg; };
                 View.Notebook.Quiet = () => Time.unscaledTime >= toastUntil && later.Count == 0;
             }
             View.Anthills.Toast += (msg, secs) => Scene(msg, secs);   // step U442: the anthills
             OldPlaces();   // step U841
             View.Voyage.Nears = k => ShowShore(k); View.Voyage.FlyTo = (x, z) => { if (shoreK > 0) return; if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
-            View.Folk.Journal.GoalReached += msg => { if (View.Land.ArtRevision >= 455 || Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
+            View.Folk.Journal.GoalReached += msg => { if (View.Land.ArtRevision >= 455 || Time.unscaledTime >= toastUntil) Told(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
@@ -456,13 +456,13 @@ namespace TerraMir
             fullCheck = Time.unscaledTime + 1f;
             var campaign = View.Sites.Campaign; if (!campaign.Active) return;
             int full = campaign.FullVenues(View.Sites.NowSeconds());
-            if (fullSeen >= 0 && full > fullSeen && !campaignOpen) Toast(IslandCampaign.FullNote(full), false, 4.2f);
+            if (fullSeen >= 0 && full > fullSeen && !campaignOpen) Told(IslandCampaign.FullNote(full), false, 4.2f);
             fullSeen = full;
             bool bankFull = View.Sites.ReadySeals(View.Sites.NowSeconds()) >= 2;   // step U489: the port bank holds two seals and stops
-            if (bankFull && bankSeen == 0 && !campaignOpen) Toast("Портовый банк полон: заберите марки, чтобы он продолжил работу", false, 4.2f);
+            if (bankFull && bankSeen == 0 && !campaignOpen) Told("Портовый банк полон: заберите марки, чтобы он продолжил работу", false, 4.2f);
             bankSeen = bankFull ? 1 : 0;
             int boosted = View.Sites.OutputBoosted ? 1 : 0;   // step U519: say when the double-output hour runs out
-            if (boosted == 0 && boostSeen == 1) Toast("Двойная добыча закончилась. Продлить можно в листе «Монеты»", false, 4.2f);
+            if (boosted == 0 && boostSeen == 1) Told("Двойная добыча закончилась. Продлить можно в листе «Монеты»", false, 4.2f);
             boostSeen = boosted;
         }
 
@@ -493,15 +493,22 @@ namespace TerraMir
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
-            var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Seconds = seconds, At = Time.unscaledTime };
-            if (stageOpen || helloOpen || remindOpen || Shown) { news.Add(item); return; }   // step U713
-            if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
+            var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Self = town, Seconds = seconds, At = Time.unscaledTime };
+            if (!pressing && Engaged && (town || scene)) { if (!welcomeOpen || !msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U1254
+            if (!pressing && Engaged && shown.Self && Time.unscaledTime < toastUntil) { if (Time.unscaledTime < toastFrom + News.LEAST) news.Add(shown); Say(item); return; }      // what the game says does not wait for the news that was on the screen when it began
+            if ((stageOpen || helloOpen || remindOpen) && Rig.Walk == null || Shown) { news.Add(item); return; }   // step U713; a sheet that waits for the end of a walk holds nothing back
+            if (welcomeOpen && !welcomeSays && Rig.Walk == null) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             if (!pressing && !bad && Still) { if (!scene) news.Add(item); return; }   // step U922
             if (!pressing && (Later || scene && news.OwnWaits)) { news.Add(item); return; }   // step U718
             Say(item);
         }
-        void Say(News.Item item)
+        // step U1254: what the settlement tells by itself (a building is ready, a letter, a wish) waits while the player is in a game or looks into a place, and comes afterwards
+        bool town; void Told(string msg, bool bad, float seconds = 2.3f) { bool was = town; town = true; try { Toast(msg, bad, seconds); } finally { town = was; } }
+        bool Engaged => View.Land.ArtRevision >= 455 && Rig.Walk != null && (yard != null || lookedIn != null || scope != null || Bakes || afar != null);
+        bool Outlooks => scope != null || afar != null || yard is Cruiseview || yard is Skyview || yard is Castview || yard is Aboardview || yard is Campview || yard is Teaview;      // from there the valley is looked at: an animal seen is told at once
+        News.Item shown; void Say(News.Item item)
         {
+            shown = item;
             string msg = item.Text; bool bad = item.Bad; toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + item.Seconds; toastTells = pressing || !item.Scene; Hear(msg, bad);
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
@@ -938,12 +945,12 @@ namespace TerraMir
                 var q = later[k];
                 if (now < q.At) { k++; continue; }
                 later.RemoveAt(k);
-                if (q.Queued) findQ.Enqueue(new KeyValuePair<string, float>(q.Msg, q.Secs)); else Toast(q.Msg, false, q.Secs);
+                if (q.Queued) findQ.Enqueue(new KeyValuePair<string, float>(q.Msg, q.Secs)); else Told(q.Msg, false, q.Secs);
             }
             if (findQ.Count > 0 && now >= findFree)
             {
                 var f = findQ.Dequeue();
-                Toast(f.Key, false, f.Value); findFree = now + f.Value + .25f;
+                Told(f.Key, false, f.Value); findFree = now + f.Value + .25f;
             }
         }
 
@@ -952,7 +959,7 @@ namespace TerraMir
             ScopeStep(); BakeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
             HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
-            if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
+            if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Told(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
 

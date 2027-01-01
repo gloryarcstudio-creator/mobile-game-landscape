@@ -24,7 +24,7 @@ namespace TerraMir
         // while the buttons are hidden and nobody touches the map, the camera slowly goes round
         void PhotoTurn()
         {
-            if (finaleAt > 0 && Time.unscaledTime >= finaleAt && !Placing && !fingerDown && Works.Op == null && brOp == null && stOp == null && !stageOpen && !welcomeOpen && !helloOpen && !remindOpen) { finaleAt = -1; OpenFinale(true); }
+            if (finaleAt > 0 && Time.unscaledTime >= finaleAt && Rig.Walk == null && !Placing && !fingerDown && Works.Op == null && brOp == null && stOp == null && !stageOpen && !welcomeOpen && !helloOpen && !remindOpen) { finaleAt = -1; OpenFinale(true); }
             FinaleTurn(); if (!View.Photo || snapBar) return;
             if (Input.touchCount > 0 || Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.mouseScrollDelta.y != 0) photoIdle = 0;
             else if ((photoIdle += Mathf.Min(Time.unscaledDeltaTime, .1f)) > 2.5f) Rig.yaw += Mathf.Min(Time.deltaTime, .1f) * .035f;

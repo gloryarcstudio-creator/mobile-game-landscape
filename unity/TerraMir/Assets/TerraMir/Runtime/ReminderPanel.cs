@@ -23,7 +23,7 @@ namespace TerraMir
         void RemindTurn()
         {
             if (Remind != 0 || !Phone.Tells || Time.unscaledTime < remindNext) return; remindNext = Time.unscaledTime + 4;
-            if (Placing || fingerDown || earthMode || clearMode || buildMode || Works.Op != null || brOp != null || stOp != null || View.Photo || stageNew != 0 || stageOpen || helloOpen || welcomeOpen || Reading || shopOpen || stocksOpen || settingsOpen) return;
+            if (Rig.Walk != null || Placing || fingerDown || earthMode || clearMode || buildMode || Works.Op != null || brOp != null || stOp != null || View.Photo || stageNew != 0 || stageOpen || helloOpen || welcomeOpen || Reading || shopOpen || stocksOpen || settingsOpen) return;
             var trip = View.Voyage; if (Reminders.Worth(View.Sites, trip.Exploring ? trip.Goal : 0, trip.Due, View.Sites.NowSeconds())) { remindOpen = true; SoundView.Now?.Sounds.Hello(); }
         }
 

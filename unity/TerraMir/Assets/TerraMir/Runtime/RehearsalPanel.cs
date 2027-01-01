@@ -10,6 +10,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
+        const string HELDNEWS = "Проверка: эта новость ждала, пока игра закончится";
         public struct Trial { public string Name; public Action Do; public int Frames; public bool Shot, Blind; public Func<bool> Until; }      // Frames: how long it is looked at; Shot: a picture is taken; Blind: only time passes, nothing is drawn; Until: it may end before Frames
 
         // step U912: on a walk, where its companion is in the picture and how much of them is there
@@ -141,9 +142,10 @@ namespace TerraMir
             if (ringed != null && View.Rings != null)
             {
                 Ringlife game = null; void Point(int post) { if (game != null && game.Aims) game.Aim(Ringyard.POSTS[post][0], Ringyard.POSTS[post][1]); } yield return new Trial { Name = "rings", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; PlayRings(ringed); game = System.Array.Find(View.Rings, l => l.Watched); if (game == null || !game.Both) Debug.LogError("rehearsal: nobody throws rings: " + game?.Why); }, Frames = 150, Shot = true };
-                yield return new Trial { Name = "rings-aim", Do = () => { if (game != null && game.Both && !game.Aims) Debug.LogError("rehearsal: the player cannot aim: " + game.Show); Point(0); }, Frames = 30, Shot = true }; yield return new Trial { Name = "rings-flight", Do = () => { Point(0); game?.Fire(); }, Frames = 60, Shot = true }; yield return new Trial { Name = "rings-on-post", Do = () => { }, Frames = 60, Shot = true };
+                yield return new Trial { Name = "rings-aim", Do = () => { if (game != null && game.Both && !game.Aims) Debug.LogError("rehearsal: the player cannot aim: " + game.Show); Point(0); }, Frames = 30, Shot = true }; yield return new Trial { Name = "news-held", Do = () => { Told(HELDNEWS, false, 2); if (toastMsg == HELDNEWS) Debug.LogError("rehearsal: the settlement's news came into the game"); }, Frames = 10 }; yield return new Trial { Name = "rings-flight", Do = () => { Point(0); game?.Fire(); }, Frames = 60, Shot = true }; yield return new Trial { Name = "rings-on-post", Do = () => { }, Frames = 60, Shot = true };
                 yield return new Trial { Name = "rings-played", Do = () => { }, Frames = 5400, Blind = true, Until = () => { if (game != null && game.Aims && game.AimT > .3) { Point(game.Match.Thrown / 2 % 3); game.Fire(); } return game == null || game.Show == "over"; } }; yield return new Trial { Name = "rings-over", Do = () => { if (game != null && game.Both && View.Ringed.Played == 0) Debug.LogError("rehearsal: the game was not counted"); }, Frames = 60, Shot = true };
                 yield return new Trial { Name = "rings-lookers", Do = () => YardStep(Ringview.LOOKERS), Frames = 240, Shot = true }; yield return new Trial { Name = "rings-yard", Do = () => YardStep(-1), Frames = 240, Shot = true }; yield return T("rings-evening", () => { EveningView.Hold = 1; PlayRings(ringed); }, 300); EveningView.Hold = -1;
+                yield return new Trial { Name = "news-comes", Do = () => { if (toastMsg == HELDNEWS) Debug.LogError("rehearsal: the settlement's news did not wait"); Shut(); }, Frames = 2400, Blind = true, Until = () => toastMsg == HELDNEWS }; yield return new Trial { Name = "news-told", Do = () => { if (toastMsg != HELDNEWS) Debug.LogError("rehearsal: the settlement's news was lost"); }, Frames = 20, Shot = true };
             }
             // step U1251: dinner in the festive grove; the grove is built when there is none
             Building grove = View.Sites.List.Find(b => b.T == Grovetable.KIND && b.Done && !b.Ruin); if (grove == null && View.Dinners != null && View.Sites.SuggestSpot("house", (i, j) => View.Dinners[0].Reached(i, j) ? 0 : 20, out int gi, out int gj)) { grove = new Building { T = Grovetable.KIND, I = gi, J = gj, Prog = 1, Lvl = 1 }; View.Sites.List.Add(grove); View.Sites.IndexBuildings(); View.Sites.Finish(grove); }

@@ -16,6 +16,7 @@ namespace TerraMir
         public override double[] Seen(int k) => k < 0 ? new[] { .0, .32, .05 } : k == GAME ? new[] { .02, .33, .02 } : new[] { .0, .30, -.58 };
         public override float Wide(int k, bool upright) => k < 0 ? upright ? 1.05f : .86f : k == GAME ? upright ? .80f : .60f : upright ? .74f : .50f;
         public override bool Stays(int k) => k == GAME;
+        public override double[] Opens(int k) => k < 0 ? null : new[] { -.66, .61, .33, -.08, .78 };      // step U1254: the awning is parted and hangs at the posts on both sides: the neighbour who throws is seen
         public override string Says(int k) { string s = Life.Tells(k == LOOKERS ? 1 : 0); return k != LOOKERS && Life.Mine && Life.Show == "over" && book.Best > 0 ? s + ". Лучший счёт: " + book.Best : s; }
         public override string Name(int k) => k == LOOKERS ? Names[1] : Life.Score();
         public override IEnumerable<Folk.Person> People(int k) { if (k != LOOKERS) for (int q = 1; q >= 0; q--) if (Life.Thrower(q) is Gathering.Actor t && t.H == null) yield return t.F; if (k != GAME) foreach (var a in Life.Actors) if (a.H == null && a.K >= Ringyard.THROWERS && a.St != "way") yield return a.F; }

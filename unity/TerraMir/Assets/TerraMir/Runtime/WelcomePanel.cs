@@ -23,8 +23,8 @@ namespace TerraMir
         bool Reading => View.Land.ArtRevision >= 455 && (View.Photo || campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen);
         void SayHeld()
         {
-            if (!news.Any || welcomeOpen || stageOpen || helloOpen || remindOpen || Shown || Reading) return; if (Time.unscaledTime < toastUntil && (toastTells || !news.OwnWaits || Time.unscaledTime < toastFrom + News.LEAST)) return;
-            if (news.Next(Time.unscaledTime, out var item)) Say(item);
+            bool away = Engaged; if (!news.Any || (welcomeOpen || stageOpen || helloOpen || remindOpen) && Rig.Walk == null || Shown || Reading) return; if (Time.unscaledTime < toastUntil && (toastTells || !news.OwnWaits || Time.unscaledTime < toastFrom + News.LEAST)) return;
+            if (news.Next(Time.unscaledTime, out var item, away)) Say(item);
         }
 
         void DrawWelcome(float u, float left, float right, float top, float bottom) { welcomeSays = true; WelcomeRows(u, left, right, top, bottom); welcomeSays = false; }
