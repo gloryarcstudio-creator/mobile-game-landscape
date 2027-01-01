@@ -33,8 +33,8 @@ try new
 saves=$(sed -n 's/.*saves in //p' "$out/new.said" | head -1)
 if [ -n "$saves" ]; then
   # left two hours ago with an expedition and three boats under way: the game opens with «С возвращением!»
-  rm -f "$saves"/terramir-u449-save.json*; python3 "$here/later.py" "$here/middle.json" 2 > "$saves/terramir-u449-save.json"; try middle stall
-  rm -f "$saves"/terramir-u449-save.json*; sed "s/\"seen\":[0-9.]*/\"seen\":$(date +%s)/" "$here/finished.json" > "$saves/terramir-u449-save.json"; try finished boat
+  rm -f "$saves"/terramir-u449-save.json*; python3 "$here/later.py" "$here/middle.json" 2 > "$saves/terramir-u449-save.json"; try middle undersail
+  rm -f "$saves"/terramir-u449-save.json*; sed "s/\"seen\":[0-9.]*/\"seen\":$(date +%s)/" "$here/finished.json" > "$saves/terramir-u449-save.json"; try finished ship
 else echo "::error title=Проверка игры::Неизвестно, где игра хранит сохранение"; bad=1; fi
 rm -rf "$out/home"
 exit $bad
