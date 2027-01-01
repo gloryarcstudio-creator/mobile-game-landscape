@@ -62,6 +62,18 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U1267: a jar of jam with small pancakes
+        [Test]
+        public void JamComesWithPancakes()
+        {
+            for (int kind = 0; kind < Jamming.KINDS; kind++) { string kept = Treatloaf.OfJam(kind, 7000); var t = Treatloaf.Read(kept); Assert.IsTrue(t.Sweet); Assert.AreEqual(kind, t.Jam); Assert.AreEqual(7000, t.Since); Assert.IsNull(t.Bread); Assert.AreEqual(Treatloaf.SWEETS[kind], t.Title); Assert.AreEqual(kept, Treatloaf.OfJam(t.Jam, t.Since)); } Assert.IsFalse(Treatloaf.Read(Treatloaf.Of(Bread(), 1)).Sweet); Assert.AreEqual(Bread().Name, Treatloaf.Read(Treatloaf.Of(Bread(), 1)).Title);
+            Assert.IsNull(Treatloaf.OfJam(-1, 1)); Assert.IsNull(Treatloaf.OfJam(Jamming.KINDS, 1)); foreach (string junk in new[] { "jam:@5", "jam:x@5", "jam:9@5", "jam:-1@5", "jam:1", "jam:1@", "jam:1@-4" }) Assert.IsNull(Treatloaf.Read(junk), junk);
+            var jam = Treatloaf.Read("jam:2@1000"); Assert.AreEqual("1 оладья", jam.Bits(1)); Assert.AreEqual("4 оладьи", jam.Bits(4)); Assert.AreEqual("8 оладий", jam.Bits(8)); var told = new HashSet<string>(); for (long now = 1000; now < 90000; now += 20) told.Add(jam.Told(now)); Assert.AreEqual(Treatloaf.PIECES + 1, told.Count); Assert.IsTrue(told.Contains("Угощение от вас. Осталась 1 оладья")); foreach (string s in told) Assert.IsFalse(s.Contains("кус") || s.Contains("разрежут"), s); for (int k = -5; k < 9; k++) Assert.Greater(Treatloaf.Thanks(k).Length, 8);
+            int was = int.MaxValue; for (int gone = 0; gone <= Treatloaf.PIECES; gone++) { var pos = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Herds.Jtplate(new Sculpt(pos, new List<double>(), col, tri), gone % Jamming.KINDS, gone); int over = 0; double top = 0; for (int k = 0; k < pos.Count; k += 3) { bool jar = pos[k] > .026 && pos[k + 2] < .030; if (!jar && pos[k + 1] > .0095) over++; if (!jar) top = Math.Max(top, pos[k + 1]); Assert.That(pos[k], Is.InRange(-.090, .078), "it stays between the cups"); Assert.Less(Math.Abs(pos[k + 2]), .064); } Assert.LessOrEqual(over, was, gone + " gone"); was = over; if (gone == Treatloaf.PIECES) Assert.Less(top, .0095, "crumbs"); Assert.IsTrue(col.TrueForAll(v => v >= 0 && v < 1.6)); }
+            var life = new HouseLife(Rooms.Sample("bld_house_v0"), 5, false); var here = new List<object>(); for (int k = 0; k < 3; k++) { var f = new Folk.Person(); here.Add(f); life.Enter(f, null, k, true); } void Goes(double seconds, Action each = null) { for (double s = 0; s < seconds; s += DT) { life.Update(DT, here.Contains); each?.Invoke(); } } Goes(20); life.Serve(jam, 0, true); Goes(14); var said = new HashSet<string>(); life.List.ForEach(o => { if (o.Settled) said.Add(o.Does); }); Assert.IsTrue(said.Any(s => s.Contains("варенье") || s.Contains("оладью")), string.Join(", ", said)); life.Serve(jam, 2, true); said.Clear(); Goes(20, () => { foreach (var o in life.List) if (life.Eats(o)) said.Add(o.Does); }); Assert.IsTrue(said.Contains("ест оладьи с вашим вареньем"), string.Join(", ", said));
+            var b = new Building { T = "house", Loaf = Treatloaf.OfJam(0, Construction.Clock() - 20) }; Assert.AreEqual("На столе оладьи с вашим вареньем, осталось 7", BuildingCard.Adorned(b));
+        }
+
         [Test]
         public void TheHouseRemembersIt()
         {

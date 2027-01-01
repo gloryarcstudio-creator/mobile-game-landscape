@@ -6,14 +6,30 @@ using UnityEngine.Rendering;
 
 namespace TerraMir
 {
+    // the clear glass of a jar: its far side, then the near one
+    sealed class Jarglass
+    {
+        Mesh near, far; Material clear; bool none;
+        public void Draw(Matrix4x4 at)
+        {
+            if (none) return; if (clear == null) { var jar = Shader.Find("TerraMir/Jar"); near = jar == null ? null : Blown(false); far = near == null ? null : Blown(true); if (far == null) { none = true; return; } clear = new Material(jar) { hideFlags = HideFlags.HideAndDontSave }; } clear.renderQueue = 3060; Draws.One(far, at, clear, 0, null, 0, null, ShadowCastingMode.Off, false); Draws.One(near, at, clear, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+        static Mesh Blown(bool inner)
+        {
+            var p = new List<double>(); var q = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape("own_jm_glass", p, q, c, t); if (p.Count == 0) return null; float s = inner ? -1 : 1; var pos = new List<Vector3>(); var nor = new List<Vector3>(); for (int k = 0; k < p.Count; k += 3) { pos.Add(new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2])); nor.Add(new Vector3((float)q[k], (float)q[k + 1], -(float)q[k + 2]) * s); }
+            if (!inner) for (int k = 0; k < t.Count; k += 3) { int a = t[k + 1]; t[k + 1] = t[k + 2]; t[k + 2] = a; } var m = new Mesh { name = inner ? "Jar within" : "Jar", hideFlags = HideFlags.HideAndDontSave }; m.SetVertices(pos); m.SetNormals(nor); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
+        }
+        public void Destroy() { foreach (var o in new Object[] { near, far, clear }) if (o != null) Object.Destroy(o); near = far = null; clear = null; }
+    }
+
     sealed class JamView
     {
-        readonly float[] at = new float[Jamsurface.CORNERS * 3], normal = new float[Jamsurface.CORNERS * 3], place = new float[Jamsurface.CORNERS * 2]; readonly Vector3[] v = new Vector3[Jamsurface.CORNERS], n = new Vector3[Jamsurface.CORNERS]; readonly Vector2[] w = new Vector2[Jamsurface.CORNERS]; Mesh sheet, glass, far; Material jam, clear; Texture2D picture; int has = -1;
+        readonly float[] at = new float[Jamsurface.CORNERS * 3], normal = new float[Jamsurface.CORNERS * 3], place = new float[Jamsurface.CORNERS * 2]; readonly Vector3[] v = new Vector3[Jamsurface.CORNERS], n = new Vector3[Jamsurface.CORNERS]; readonly Vector2[] w = new Vector2[Jamsurface.CORNERS]; readonly Jarglass jars = new Jarglass(); Mesh sheet; Material jam; Texture2D picture; int has = -1;
 
         public void Draw(Jamlife life)
         {
             if (!life.On) { has = -1; return; } var p = life.Play; var home = Boatcloth.ThreeM(life.Home); const float WIDE = (float)Herds.JAMPAN; float top = (float)(Herds.JAMFLOOR + .012 + .050 * p.Level);
-            if (jam == null) { var glaze = Shader.Find("TerraMir/Glaze"); if (glaze == null) return; jam = new Material(glaze) { hideFlags = HideFlags.HideAndDontSave }; sheet = new Mesh { name = "Jam in the pan", hideFlags = HideFlags.HideAndDontSave }; sheet.MarkDynamic(); var jar = Shader.Find("TerraMir/Jar"); if (jar != null) clear = new Material(jar) { hideFlags = HideFlags.HideAndDontSave }; }
+            if (jam == null) { var glaze = Shader.Find("TerraMir/Glaze"); if (glaze == null) return; jam = new Material(glaze) { hideFlags = HideFlags.HideAndDontSave }; sheet = new Mesh { name = "Jam in the pan", hideFlags = HideFlags.HideAndDontSave }; sheet.MarkDynamic(); }
             if (p.St != "pour" && p.St != "sugar" || p.Level > .12)
             {
                 int now = p.Kind * 10000 + (int)(p.Juice * 12) * 100 + (int)(p.Done * 24); if (now != has) { has = now; var px = Jamsurface.Paint(p.Jam, p.Juice, p.Done, Jamsurface.SIDE); if (picture == null) picture = new Texture2D(Jamsurface.SIDE, Jamsurface.SIDE, TextureFormat.RGBA32, true) { name = "Jam", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; var c = new Color32[px.Length / 4]; for (int k = 0; k < c.Length; k++) c[k] = new Color32(px[k * 4], px[k * 4 + 1], px[k * 4 + 2], px[k * 4 + 3]); picture.SetPixels32(c); picture.Apply(true, false); jam.SetTexture("_MainTex", picture); }
@@ -24,16 +40,7 @@ namespace TerraMir
             Glass(home); if (Draws.Flames != null) { float hot = (float)life.Fire, t = Time.time; for (int k = 0; k < 7; k++) { float a = k * 1.0472f + .25f, r = k == 0 ? 0 : .098f, flick = life.Reduced ? 1 : 1 + .16f * Mathf.Sin(t * (6.1f + k) + k * 2.1f); Draws.Flames.Burn(home.MultiplyPoint3x4(LandView.ToWorld(r * Mathf.Cos(a), .034, Jamlife.PANV + r * Mathf.Sin(a))), .088f * (.7f + .3f * hot), .105f * (.5f + .5f * hot) * flick, true); } }
             float fumes = (float)life.Steam; if (fumes > .02f && Draws.Puffs != null) for (int k = 0; k < 9; k++) { float t = Mathf.Repeat(Time.time * .30f + k / 9f, 1), a = k * 2.4f, r = WIDE * .62f * Mathf.Sqrt((k + .5f) / 9), sway = Mathf.Sin(Time.time * .9f + k * 1.7f) * .022f * t; var q = home.MultiplyPoint3x4(LandView.ToWorld(r * Mathf.Cos(a) + sway, top + .01f + .24f * t, Jamlife.PANV + r * Mathf.Sin(a) * .8f - .03f * t)); Draws.Puffs.Soft(q.x, q.y, -q.z, .016f + .045f * t, t, new Color(.97f, .96f, .95f), .17f * fumes * Mathf.Min(1, t * 5) * (1 - t), 1400 + k); }
         }
-        // the far side of the glass, then the near one
-        void Glass(Matrix4x4 home)
-        {
-            if (clear == null) return; if (glass == null) { glass = Blown(false); far = Blown(true); if (glass == null) { clear = null; return; } } for (int side = 0; side < 2; side++) for (int k = 0; k < Jamming.JARS; k++) { clear.renderQueue = 3060; Draws.One(side == 0 ? far : glass, home * Matrix4x4.Translate(LandView.ToWorld(Jamlife.JARU[k], Herds.JAMBOARD, Jamlife.JARV)), clear, 0, null, 0, null, ShadowCastingMode.Off, false); }
-        }
-        static Mesh Blown(bool inner)
-        {
-            var p = new List<double>(); var q = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape("own_jm_glass", p, q, c, t); if (p.Count == 0) return null; float s = inner ? -1 : 1; var pos = new List<Vector3>(); var nor = new List<Vector3>(); for (int k = 0; k < p.Count; k += 3) { pos.Add(new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2])); nor.Add(new Vector3((float)q[k], (float)q[k + 1], -(float)q[k + 2]) * s); }
-            if (!inner) for (int k = 0; k < t.Count; k += 3) { int a = t[k + 1]; t[k + 1] = t[k + 2]; t[k + 2] = a; } var m = new Mesh { name = inner ? "Jar within" : "Jar", hideFlags = HideFlags.HideAndDontSave }; m.SetVertices(pos); m.SetNormals(nor); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
-        }
-        public void Destroy() { foreach (var o in new Object[] { sheet, glass, far, jam, clear, picture }) if (o != null) Object.Destroy(o); }
+        void Glass(Matrix4x4 home) { for (int k = 0; k < Jamming.JARS; k++) jars.Draw(home * Matrix4x4.Translate(LandView.ToWorld(Jamlife.JARU[k], Herds.JAMBOARD, Jamlife.JARV))); }
+        public void Destroy() { jars.Destroy(); foreach (var o in new Object[] { sheet, jam, picture }) if (o != null) Object.Destroy(o); }
     }
 }

@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Treatloaf
+    public sealed partial class Treatloaf
     {
         public const int PIECES = 8; public const double LASTS = 86400, GATHER = 150;      // the board stays for a day; so long after it was brought all of them keep to the table
         static readonly double[] CUT = { 7, 30, 75, 2 * 3600, 4 * 3600, 6.5 * 3600, 9 * 3600, 12 * 3600 };      // when each piece goes: the first of them while one looks on
@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static string Of(Ownbread b, long now) => b == null ? null : b.Saved + "@" + now.ToString(CultureInfo.InvariantCulture);
         public static Treatloaf Read(string s)
         {
-            if (string.IsNullOrEmpty(s)) return null; int at = s.IndexOf('@'); if (at <= 0 || !long.TryParse(s.Substring(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out long since) || !(Ownbread.Read(s.Substring(0, at)) is Ownbread b)) return null; return new Treatloaf { Bread = b, Since = since };
+            if (string.IsNullOrEmpty(s)) return null; int at = s.IndexOf('@'); if (at <= 0 || !long.TryParse(s.Substring(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out long since)) return null; if (s.StartsWith(JAM, StringComparison.Ordinal)) return int.TryParse(s.Substring(JAM.Length, at - JAM.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int jam) && jam < Jamming.KINDS ? new Treatloaf { Jam = jam, Since = since } : null; /* step U1267 */ if (!(Ownbread.Read(s.Substring(0, at)) is Ownbread b)) return null; return new Treatloaf { Bread = b, Since = since };
         }
         public int Gone(long now) { double t = now - Since; int n = 0; while (n < PIECES && t >= CUT[n]) n++; return n; }
         public bool Over(long now) => now - Since > LASTS; public bool Fresh(long now) => now - Since < GATHER;
@@ -25,7 +25,7 @@ namespace TerraMir.Core
         public static readonly string[] WHOM = { "каравай", "пирог", "калач" };      // whom they eat, and how it is called
         public string Which => WHOM[(int)Bread.Kind];
         public static string Left(int pieces) => pieces == 1 ? "1 кусок" : pieces < 5 ? pieces + " куска" : pieces + " кусков";
-        public string Told(long now) { int left = PIECES - Gone(now); return left == PIECES ? "Ещё тёплый, сейчас разрежут" : left > 0 ? "Угощение от вас. Осталось " + Left(left) : "Съели до последней крошки!"; }
+        public string Told(long now) { int left = PIECES - Gone(now); return left == PIECES ? Sweet ? "Открыли вашу баночку, сейчас попробуют" : "Ещё тёплый, сейчас разрежут" : left > 0 ? "Угощение от вас. " + (Sweet && left == 1 ? "Осталась " : "Осталось ") + Bits(left) : Sweet ? "Съели до последней ложечки!" : "Съели до последней крошки!"; }
         static readonly string[] THANKS = { "Как пахнет! Садитесь с нами к столу", "Какая красота, резать жалко", "Ещё тёплый! Вот спасибо", "Такого хлеба мы ещё не ели" }, PALE = { "Мягкий, как облако! Спасибо", "Нежный какой! Спасибо" }, DARK = { "С хрустящей корочкой, как мы любим", "Корочку чур мне! Спасибо" };
         public static string Thanks(Ownbread b, int which) { which = Math.Abs(which); var of = b.Done == 3 ? DARK : b.Done == 0 ? PALE : b.Done == 2 ? THANKS : null; return of == null ? which % 2 == 0 ? PALE[1] : THANKS[which / 2 % THANKS.Length] : of[which % of.Length]; }
     }
@@ -56,7 +56,7 @@ namespace TerraMir.Core
         bool Nibbles(One o, double t, out Grips.At right, out Grips.At left) { double w = t * .8 + List.IndexOf(o) * 1.9, up = Math.Max(0, Math.Sin(w)) * .5 + .5 * Math.Max(0, Math.Sin(w + .3)), y = .222 + (Handwork.MOUTH_Y - .242) * up, z = .124 - .006 * up; right = new Grips.At(-.019, y, z); left = new Grips.At(.019, y, z); return true; }
         void Relish(One o)
         {
-            if (Treat == null || Eaten >= Treatloaf.PIECES || !o.Settled || o.At == null || o.At.Place != "tea" && o.At.Place != TREATED || Reads(o) || Knits(o)) return; if (Eats(o)) { o.Does = ((List.IndexOf(o) + Eaten) % 2 == 0 ? "ест ваш " : "хвалит ваш ") + Treat.Which; if (o.Greets <= 0) o.Hands = Figure.Hands.Hold; } else o.Does = o.At.Place == "tea" ? "любуется вашим " + (Treat.Bread.Kind == Ownbread.Base.Pie ? "пирогом" : Treat.Bread.Kind == Ownbread.Base.Loaf ? "караваем" : "калачом") : "ждёт первый кусочек";
+            if (Treat == null || Eaten >= Treatloaf.PIECES || !o.Settled || o.At == null || o.At.Place != "tea" && o.At.Place != TREATED || Reads(o) || Knits(o)) return; if (Eats(o)) { bool eats = (List.IndexOf(o) + Eaten) % 2 == 0; o.Does = Treat.Sweet ? eats ? "ест оладьи с вашим вареньем" : "хвалит ваше варенье" : (eats ? "ест ваш " : "хвалит ваш ") + Treat.Which; if (o.Greets <= 0) o.Hands = Figure.Hands.Hold; } else if (Treat.Sweet) o.Does = o.At.Place == "tea" ? "открывает ваше варенье" : "ждёт первую оладью"; else o.Does = o.At.Place == "tea" ? "любуется вашим " + (Treat.Bread.Kind == Ownbread.Base.Pie ? "пирогом" : Treat.Bread.Kind == Ownbread.Base.Loaf ? "караваем" : "калачом") : "ждёт первый кусочек";
         }
     }
 
