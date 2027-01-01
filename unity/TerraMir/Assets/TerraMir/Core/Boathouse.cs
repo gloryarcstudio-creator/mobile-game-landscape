@@ -29,7 +29,7 @@ namespace TerraMir.Core
         internal static bool Slipway(Sculpt m, Sculpt.Part q)
         {
             double x = q.Mid(0), y = q.Mid(1), z = q.Mid(2); bool At(double a, double b, double c, double e = .03) => Math.Abs(x - a) < e && Math.Abs(y - b) < e && Math.Abs(z - c) < e;
-            if (q.Faces == 80 && Math.Abs(x) < .01 && q.Half(2) < .05) { if (z < 1.2) { Skiffs.OnTheSlip(m); Shavings(m, C(.660, .0600, .900)); } return true; }
+            if (q.Faces == 80 && Math.Abs(x) < .01 && q.Half(2) < .05) { if (z < 1.2) Shavings(m, C(-.720, .0600, -.030)); return true; }
             if (q.Faces == 12 && (At(0, .44, .48) || At(0, .63, .48) || At(0, .47, -.12) || At(0, .60, .52) || At(0, .66, 1.3) || At(-.32, .20, .30))) return true;
             if (q.Faces == 32 && y < .2 && z > 1.6) { Garrison.Cask(m, x, .060, z, q.Half(0), q.Half(1) * 2 + .02, x * 7); return true; }
             // step U998: the three logs in their bark, none quite as long as the next, with the stubs of branches and two chocks that hold them

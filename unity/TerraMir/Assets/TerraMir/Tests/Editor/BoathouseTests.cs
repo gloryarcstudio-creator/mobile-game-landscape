@@ -71,17 +71,19 @@ namespace TerraMir.Tests
 
         const int HALL = 204;      // step U1053: triangles of the hall and of the crane
 
-        // it lies on the keel blocks between the rails (told by its brown wood from the painted gate behind it and from the red tiles over the gate), does not come into the wall behind, and is lower than the crane's load
-        [Test]
-        public void TheShipLiesOnItsSlip()
+        // it lies on the keel blocks between the rails, does not come into the wall behind, and is lower than the crane's load; since step U1260 it is drawn by the scene (Core/Shipwrights), the yard's own model has none
+        static List<double[]> Ship(int step) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape(new Shipbook { Step = step }.Model, p, n, c, t); var at = new List<double[]>(); for (int k = 0; k < p.Count; k += 3) at.Add(new[] { p[k], p[k + 1], p[k + 2] }); return at; }
+
+        [TestCase(0), TestCase(Shipbook.BEGUN), TestCase(Shipbook.ALL)]
+        public void TheShipLiesOnItsSlip(int step)
         {
-            var ship = new List<double[]>(); for (int k = 0; k < Yard.Count; k++) { double x = Yard.P[k * 3], y = Yard.P[k * 3 + 1], z = Yard.P[k * 3 + 2]; if (Math.Abs(x) < .46 && y > .20 && y < 1.1 && z > -.4 && z < 1.8 && Yard.C[k * 3 + 2] < .45 * Yard.C[k * 3] && Yard.C[k * 3 + 1] > .3 * Yard.C[k * 3]) ship.Add(new[] { x, y, z }); } Assert.Greater(ship.Count, 3500);
-            Assert.AreEqual(.225, ship.Min(p => p[1]), .02); Assert.Less(ship.Max(p => p[1]), .95); Assert.Greater(ship.Min(p => p[2]), -.30, "before the doors"); Assert.Less(ship.Max(p => p[2]), 1.80); Assert.AreEqual(ship.Max(p => p[0]), -ship.Min(p => p[0]), .03, "as wide to the left as to the right");
+            var ship = Ship(step); Assert.AreEqual(.225, ship.Min(p => p[1]), .02); Assert.Less(ship.Max(p => p[1]), .95); Assert.Greater(ship.Min(p => p[2]), -.30, "before the doors"); Assert.Less(ship.Max(p => p[2]), 1.80); Assert.AreEqual(ship.Max(p => p[0]), -ship.Min(p => p[0]), .03, "as wide to the left as to the right");
+            int yards = 0; for (int k = 0; k < Yard.Count; k++) { double x = Yard.P[k * 3], y = Yard.P[k * 3 + 1], z = Yard.P[k * 3 + 2]; if (Math.Abs(x) < .46 && y > .30 && y < 1.0 && z > 0 && z < 1.8) yards++; } Assert.AreEqual(0, yards, "nothing of the yard stands where the ship is");
         }
 
-        // the lower planks have come farther than the upper ones, none to the end
+        // at first the lower planks have come farther than the upper ones, none of these stands yet
         [Test]
-        public void TheShipIsHalfPlanked() { var e = Skiffs.SHIP_ENDS; Assert.IsTrue(e.All(v => v > .2 && v < .97)); Assert.Greater(e.Take(3).Average(), e.Skip(e.Length - 3).Average() + .4); }
+        public void TheShipIsHalfPlanked() { int n = Shipbook.Of(Shipbook.BEGUN, Shipbook.PLANK); var many = new int[Skiffs.STRAKES]; for (int k = 0; k < n; k++) many[Shipbook.Order[k] / Skiffs.LENGTHS]++; Assert.AreEqual(Skiffs.LENGTHS, many[0]); Assert.AreEqual(0, many[Skiffs.STRAKES - 1]); for (int k = 1; k < many.Length; k++) Assert.LessOrEqual(many[k], many[k - 1]); }
 
         [Test]
         public void TheManorHasWindowsWithBars()

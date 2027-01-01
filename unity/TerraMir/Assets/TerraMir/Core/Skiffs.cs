@@ -74,27 +74,8 @@ namespace TerraMir.Core
             var keel = new List<double[]>(); for (int k = 0; k <= 12; k++) { double t = .02 + .96 * k / 12; keel.Add(C(0, HIRED.Keel(t) - .006, HIRED.Z(t, 0))); } var wide = new double[13]; for (int k = 0; k < 13; k++) wide[k] = .0095; m.Stick(keel, wide, PALE, t => 1, 6);
         }
 
-        // step U993: the ship on the shipyard's slip, half built: keel, stem and ribs stand, the planks have come so far, the lower ones farther; a deck behind, beams where the next boards go
-        public static readonly double[] SHIP_ENDS = { .93, .885, .90, .80, .76, .64, .60, .45, .40, .30 };       // how far each strake has come, from the lowest
+        // step U993: the ship on the shipyard's slip; its pieces: Core/Shipware
         static readonly Form SHIP = new Form { Stern = -.150, Bow = 1.560, Half = .400, Low = .262, High = .660, Rise = .150, Flat = .74 };
-        internal static void OnTheSlip(Sculpt m)
-        {
-            int n = SHIP_ENDS.Length; double[] fresh = C(.62, .400, .185); foreach (int side in new[] { -1, 1 }) for (int k = 0; k < n; k++)
-            {
-                double a = k / (double)n, b = (k + 1.0) / n, end = SHIP_ENDS[side < 0 ? k : Math.Max(0, k - (k & 1))], tone = .84 + .28 * Sculpt.Dice(k, 10401 + side); var c = Mixed(OAK, fresh, .25 + .55 * Sculpt.Dice(k, 10403 + side)); foreach (int way in new[] { 1, -1 })
-                    Patch(m, 12, 2, (u, v) => { v = Seam(v); var p = SHIP.Skin(u * end, a + (b - a) * v, side); double o = way > 0 ? .0095 * (1 - v) + .0045 : -.0045; p[0] += side * o; p[1] -= way > 0 ? o * .4 : 0; return p; }, C(side * way, -.15 * way, .05), (u, v) => c, (u, v) => way < 0 ? tone * .72 : tone * (v < .1 ? .46 : 1.02));
-                // the end of a plank
-                double[] p0 = SHIP.Skin(end, a, side), p1 = SHIP.Skin(end, b, side); m.Stick(new[] { p0, SHIP.Skin(end, (a + b) / 2, side), p1 }, new[] { .0070, .0080, .0070 }, PALE, t => 1.35, 4);
-            }
-            for (int k = 0; k < 14; k++) foreach (int side in new[] { -1, 1 }) { double t = .035 + .905 * k / 13; var rib = new double[8][]; var wide = new double[8]; for (int i = 0; i < 8; i++) { double s = .02 + 1.03 * i / 7; rib[i] = SHIP.Skin(t, Math.Min(1, s), side, .016); if (s > 1) rib[i][1] += .035; wide[i] = .0165 - .004 * i / 7; } m.Stick(rib, wide, PALE, x => .92 + .20 * x, 5); }
-            // the keel, the stem that goes up from it, the board behind
-            var line = new double[13][]; var thick = new double[13]; for (int k = 0; k < 13; k++) { double t = k / 12.0; line[k] = C(0, SHIP.Keel(t) - .014, SHIP.Z(t, 0)); thick[k] = .0300; } m.Stick(line, thick, OAK, t => 1.1, 6); m.Stick(new[] { C(0, SHIP.Keel(1) - .020, SHIP.Z(1, 0) - .02), SHIP.Skin(1, .35, 0), SHIP.Skin(1, .7, 0), Up(SHIP.Skin(1, 1, 0), .075) }, new[] { .0300, .0300, .0280, .0240 }, OAK, t => 1.25, 6);
-            Stern(m, SHIP, OAK); Deck(m, SHIP, 0, .285, .055, 9, fresh); for (int k = 0; k < 5; k++) { double t = .36 + .125 * k; var l = SHIP.Skin(t, .86, -1, .020); var r = SHIP.Skin(t, .86, 1, .020); m.Stick(new[] { l, C(0, l[1] + .012, l[2]), r }, new[] { .0130, .0145, .0130 }, PALE, x => 1.05, 5); }
-            // two long laths that hold the ribs together until the planks come
-            foreach (int side in new[] { -1, 1 }) { var lath = new double[8][]; var w = new double[8]; for (int k = 0; k < 8; k++) { double t = .28 + .70 * k / 7; lath[k] = SHIP.Skin(t, .80, side, -.012); w[k] = .0085; } m.Stick(lath, w, fresh, t => 1.1, 4); }
-            // props from the ground, with a wedge under each
-            foreach (int side in new[] { -1, 1 }) foreach (double t in new[] { .16, .46, .72 }) { var top = SHIP.Skin(t, .62, side, -.012); var foot = C(top[0] + side * (.250 + .04 * Sculpt.Dice(t, 7)), .068, top[2] + .02); m.Stick(new[] { foot, top }, new[] { .0195, .0155 }, OAK, x => 1.0 + .15 * x, 6); Slab(m, C(foot[0] - .045, .060, foot[2] - .030), C(foot[0] + .045, .082, foot[2] + .030), PALE); }
-        }
         static double[] Mixed(double[] a, double[] b, double t) => C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 
         // long and low, covered fore and aft

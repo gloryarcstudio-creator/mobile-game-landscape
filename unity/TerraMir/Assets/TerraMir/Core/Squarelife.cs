@@ -32,7 +32,8 @@ namespace TerraMir.Core
         protected bool Fine => Wet < .3; public bool On => St == "on"; public double Yard => y0; protected bool Open => C >= 0;
         public override bool Takes(int c) => On && c >= 0 && Array.IndexOf(gates, c) >= 0;
 
-        void Settle(Building b) { House = b; var o = Evening.Origin(land, b.I, b.J); cx = o[0]; y0 = o[1]; cz = o[2]; dir = Aslant; X = b.I + 1; Z = b.J + 1; Gy = y0; C = -1; for (int k = 0; k < gates.Length; k++) { gates[k] = Spot(b, Ins[k][0], Ins[k][1], 1); if (C < 0) C = gates[k]; } }
+        void Settle(Building b) { House = b; var o = Evening.Origin(land, b.I, b.J); cx = o[0]; y0 = o[1]; cz = o[2]; dir = Aslant; X = b.I + 1; Z = b.J + 1; Gy = y0; C = -1; for (int k = 0; k < gates.Length; k++) { gates[k] = Gate(b, Ins[k]); if (C < 0) C = gates[k]; } }
+        protected virtual int Gate(Building b, double[] at) => Spot(b, at[0], at[1], 1);      // step U1260: the cell from which one steps up there, −1: none
         public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Ins) if (Spot(b, g[0], g[1], 1) >= 0) return true; return false; }
 
         // somebody begins: the free one who lives nearest. now: the player waits for it, all of them are there at once

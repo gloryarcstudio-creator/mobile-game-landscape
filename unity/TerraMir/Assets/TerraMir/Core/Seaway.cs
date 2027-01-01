@@ -89,6 +89,13 @@ namespace TerraMir.Core
             var prev = new int[land.N]; var cost = From(start, null, prev); least = NONE; int r = (int)within + 1; for (int j = (int)z1 - r; j <= (int)z1 + r; j++) for (int i = (int)x1 - r; i <= (int)x1 + r; i++) { if (!land.Inb(i, j)) continue; int c = j * w + i; double d = Hyp(i + .5 - x1, j + .5 - z1); if (Near[c] >= OFF && dear[c] == 0 && cost[c] < NONE && d <= within && d < least - 1e-9) { least = d; end = c; } } if (end < 0) return null;
             var way = new List<int>(); for (int c = end; c >= 0; c = prev[c]) way.Add(c); way.Reverse(); if (way.Count < 2) return null; return Midway(way);
         }
+        // step U1260: the best way from here to where the map ends; null: there is none
+        public List<double[]> Away(double x0, double z0)
+        {
+            int start = -1, end = -1; double least = NONE; for (int j = (int)z0 - 3; j <= (int)z0 + 3; j++) for (int i = (int)x0 - 3; i <= (int)x0 + 3; i++) if (land.Inb(i, j) && Near[j * w + i] > 0 && dear[j * w + i] < NONE) { double d = Hyp(i + .5 - x0, j + .5 - z0); if (d < least) { least = d; start = j * w + i; } } if (start < 0) return null;
+            var prev = new int[land.N]; var cost = From(start, null, prev); least = NONE; for (int c = 0; c < land.N; c++) { int i = c % w, j = c / w; if (i > 1 && j > 1 && i < w - 2 && j < h - 2 || Near[c] < OFF || cost[c] >= NONE || cost[c] < 6) continue; if (cost[c] < least) { least = cost[c]; end = c; } } if (end < 0) return null;
+            var way = new List<int>(); for (int c = end; c >= 0; c = prev[c]) way.Add(c); way.Reverse(); return way.Count < 3 ? null : Midway(way);
+        }
         // how many sharp bends a line has, where a boat must come round faster than it can
         public static double Bends(List<double[]> line)
         {

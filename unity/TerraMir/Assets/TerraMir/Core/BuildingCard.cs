@@ -73,7 +73,7 @@ namespace TerraMir.Core
             }
             else if (b.T == "teahouse") { c.Line = b.Lvl >= 2 ? "Летняя терраса открыта, уют +5" : "Уют +2"; c.Note = b.Lvl >= 2 ? "" : "Летняя терраса даст ещё 3 уюта. Марки дают портовый банк и памятники"; if (b.Lvl == 1) { c.Add(Do.Terrace, st.Seals > 0 ? "Открыть террасу · 1 марка" : "Терраса · нет марок", st.Seals > 0, st.Seals > 0); c.Said("Открыть террасу", "seal", "1", st.Seals < 1); } }
             else if (d.Max > 0 && !(b.T == "explorer" && town.Lands.FoundC)) Workplace(c, b, town);
-            if (look && b.T != "house") c.Add(Do.Peek, b.T == Cruise.KIND ? "Прокатиться" : b.T == Shorecast.KIND ? "Порыбачить" : b.T == Marketstall.KIND ? "За прилавок" : "Заглянуть", true);      // step U1192: the school, the cabinet of finds and the inn: until now one came there only from another house
+            if (look && b.T != "house") c.Add(Do.Peek, b.T == Cruise.KIND ? "Прокатиться" : b.T == Shorecast.KIND ? "Порыбачить" : b.T == Marketstall.KIND ? "За прилавок" : b.T == Shipwrights.KIND ? "На стапель" : "Заглянуть", true);      // step U1192: the school, the cabinet of finds and the inn: until now one came there only from another house
             if (boat) c.Add(Do.Boat, "Ваша лодка", true); if (fly) c.Add(Do.Fly, "Полететь на шаре", true); if (b.T == "museum") c.Add(Do.Finds, "Коллекции", true, true); if (b.T == "market") c.Add(Do.Trade, "Торговать", true, true); if (sail) c.Add(Do.Voyage, "Снарядить плавание", true, true); if (away) c.Add(Do.Aboard, "На борт корабля", true, true);
             if (b.T == "pier")
             {

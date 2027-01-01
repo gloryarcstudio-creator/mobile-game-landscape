@@ -760,6 +760,7 @@ namespace TerraMir
             }
             else if (Is("bld_mill")) Put(blades, 0, 1.12, .62, Quaternion.AngleAxis(20, Vector3.forward));
             else if (Is("bld_school")) { Put(Part("sch_crown"), 1.62, 1, .45, Quaternion.identity); Put(Part("sch_bell"), .66, .955, .55, Quaternion.identity); }
+            else if (Is("bld_shipyard")) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape("own_sy_show", p, n, c, t); Put(BuildingView.Made("own_sy_show", p, n, c, t, QualitySettings.activeColorSpace == ColorSpace.Gamma), 0, 0, 0, Quaternion.identity); }      // step U1260
             return entire[coat] = L.Count > 1 ? DecorView.Join(L) : coat;
         }
 
