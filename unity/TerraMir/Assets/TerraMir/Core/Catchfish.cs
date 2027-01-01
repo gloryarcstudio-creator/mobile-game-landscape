@@ -1,0 +1,131 @@
+// Step U1232: what is caught from the boat (Core/Angling): thirteen kinds of fish of a warm strait and an old boot. All face +z like the other fish (Core/Fishes has the tools: a hide of rows from the tail to the snout, fins
+// as thin sails with rays); each is some two hands long, larger than life, for it is held up to the camera.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static partial class Herds
+    {
+        // a fish's body: how long from the root of the tail to the snout, half as high and wide as this; steep: how blunt its forehead is
+        static Hide Trueborn(double L, double H, double W, double steep = 0, double belly = 1)
+        {
+            double[,] q = { { 0, .17, .17, .16 }, { .12, .23, .23, .27 }, { .29, .58, .60, .62 }, { .46, .88, .92, .90 }, { .62, 1, 1, 1 }, { .76, .94, .90, .98 }, { .87, .72, .65, .80 }, { .95, .43, .37, .52 }, { 1, .17, .15, .20 } }; var r = new double[9, 5]; for (int k = 0; k < 9; k++) { double t = q[k, 0], s = steep * Ease(.55, .9, t) * (1 - .55 * Ease(.93, 1, t)); r[k, 0] = (t - .5) * L; r[k, 1] = 0; r[k, 2] = q[k, 3] * W; r[k, 3] = (q[k, 1] + s) * H; r[k, 4] = q[k, 2] * H * (1 + (belly - 1) * Ease(.2, .5, t)); } return new Hide(r);
+        }
+        // a fin along its back (side 1) or its belly (−1) from row f to row b: so high, shaped by high01(0 front … 1 back), leaning to the tail
+        static void Ridge(Sculpt m, Hide h, double f, double b, int side, double high, Func<double, double> shape, double lean, Func<double, double, double[]> paint, int rays, double thick = .0034)
+        {
+            const int N = 6; var low = new double[N + 1][]; var top = new double[N + 1][]; for (int k = 0; k <= N; k++) { double t = k / (double)N, u = f + (b - f) * t; var p = h.At(u, side * Math.PI / 2); double up = high * shape(t); low[k] = C(0, p[1] - side * .0026, p[2]); top[k] = C(0, p[1] + side * up, p[2] - lean * up - .1 * high * t); } Fin(m, low, top, thick, paint, rays);
+        }
+        static double Sail01(double t) => Math.Pow(Math.Sin(Math.PI * Math.Min(1, .22 + .78 * t)), .6) * (1 - .35 * t) + .12;      // high in front, low behind
+        static double Even01(double t) => .72 + .28 * Math.Sin(Math.PI * t);
+        // small fins in a row between the last fin and the tail, as fast swimmers have them
+        static void Finlets(Sculpt m, Hide h, double f, double b, int n, double size, double[] c) { for (int k = 0; k < n; k++) foreach (int s in new[] { -1, 1 }) { var p = h.At(f + (b - f) * k / (n - 1.0), s * Math.PI / 2); m.Stick(new[] { C(0, p[1] - s * .001, p[2] + size * .3), C(0, p[1] + s * size * .5, p[2] - size * .3), C(0, p[1] + s * size * .62, p[2] - size) }, new[] { size * .22, size * .20, size * .04 }, c, t => 1, 5); } }
+        static void Gills(Sculpt m, Hide h, double u, double[] c) => Lined(m, h, u, .95, u - .12, -.95, 0, .0020, c, 9, .0006);
+        static void Mouth(Sculpt m, Hide h, double deep, double w, double[] c) => Lined(m, h, h.N - 1.06, w + .10, h.N - 1 - deep, w - .10, 0, .0022, c, 7, .0006);
+        static void Eyed(Sculpt m, Hide h, double u, double w, double r, double[] ring) { var p = h.At(u, w); Gem(m, p[0] - r * .15, p[1], p[2], r, ring); }
+
+        internal static readonly string[] CAUGHT = { "mullet", "scad", "mackerel", "redmullet", "bream", "wrasse", "rockfish", "flounder", "garfish", "croaker", "gurnard", "bonito", "dorado", "boot" };
+        internal static void Landed(Sculpt m, int k)
+        {
+            switch (k)
+            {
+                case 0: Mullet(m); break; case 1: Scad(m); break; case 2: Mackerel455(m); break; case 3: Redmullet(m); break; case 4: Seabream(m); break; case 5: Wrasse(m); break; case 6: Rockfish(m); break; case 7: Flounder(m); break; case 8: Garfish(m); break; case 9: Croaker(m); break; case 10: Gurnard(m); break; case 11: Bonito(m); break; case 12: Goldmackerel(m); break; default: Oldboot(m); break;
+            }
+        }
+        // the angler's things, all along z: a piece of the cane (a unit long, the next one is so much thinner), the grip with its reel, a piece of the line, the float
+        internal static void Cane1(Sculpt m) { double thin = Math.Pow(.24, 1.0 / 6), r = .0092; m.Stick(new[] { C(0, 0, 0), C(0, 0, .05), C(0, 0, .5), C(0, 0, 1) }, new[] { r, r * .985, r * (1 + thin) / 2, r * thin }, C(.62, .40, .13), t => .92 + .14 * t, 8); m.Stick(new[] { C(0, 0, .012), C(0, 0, .030), C(0, 0, .060), C(0, 0, .078) }, new[] { r * 1.02, r * 1.30, r * 1.30, r * 1.02 }, C(.36, .19, .055), t => 1, 8); m.Stick(new[] { C(0, -r * .9, .52), C(0, -r * 1.9, .545), C(0, -r * 1.9, .575), C(0, -r * .9, .60) }, new[] { r * .16, r * .2, r * .2, r * .16 }, TINNED, t => 1.1, 5); }
+        internal static void Canegrip(Sculpt m)
+        {
+            m.Stick(new[] { C(0, 0, -.012), C(0, 0, -.008), C(0, 0, .002), C(0, 0, .006) }, new[] { .0080, .0128, .0128, .0100 }, C(.022, .290, .310), t => 1, 12); m.Stick(new[] { C(0, 0, .004), C(0, 0, .010), C(0, 0, .070), C(0, 0, .138), C(0, 0, .144) }, new[] { .0112, .0132, .0122, .0126, .0104 }, C(.60, .38, .20), t => .94 + .12 * (((int)(t * 12)) & 1), 12); foreach (double z in new[] { .146, .186 }) m.Stick(new[] { C(0, 0, z), C(0, 0, z + .006) }, Even(2, .0118), TINNED, t => 1, 12);
+            m.Stick(new[] { C(0, -.010, .150), C(0, -.022, .166), C(0, -.010, .184) }, Even(3, .0034), TINNED, t => .9, 7); foreach (double x in new[] { -.0080, .0080 }) m.Stick(new[] { C(x - .0012, -.0330, .166), C(x + .0012, -.0330, .166) }, Even(2, .0190), TINNED, t => 1, 18); m.Stick(new[] { C(-.0080, -.0330, .166), C(.0080, -.0330, .166) }, Even(2, .0140), WASHED, t => .95, 16); m.Stick(new[] { C(.0090, -.0330, .166), C(.0150, -.0330, .166), C(.0160, -.0330, .168), C(.0160, -.0200, .176) }, Even(4, .0020), TINNED, t => .9, 6); Orb(m, C(.0200, -.0195, .176), .0060, .0042, .0042, y => CORALINK, 9, 6);
+        }
+        internal static void Spraydrop(Sculpt m) => Orb(m, C(0, 0, 0), .0100, .0125, .0100, y => C(.62, .80, .88), 8, 6);
+        internal static void Twine1(Sculpt m) => m.Stick(new[] { C(0, 0, 0), C(0, 0, 1) }, Even(2, .0015), WASHED, t => 1.1, 4);
+        static void Mullet(Sculpt m)
+        {
+            double[] back = C(.085, .115, .140), side = C(.54, .60, .63), pale = C(.88, .89, .87), line = C(.23, .29, .33); var h = Trueborn(.205, .0315, .0250, .06); h.Draw(m, 20, 3, Shaded(back, side, pale)); foreach (double w in new[] { .86, .60, .34, .08, -.18 }) Lined(m, h, 6.0, w, .7, w * .8, 0, .0026, line, 14, .0004);
+            var fin = Flat2(C(.30, .35, .38), C(.55, .60, .62)); Caudal(m, 0, -.100, .0062, .034, .034, .052, .42, .0040, fin, 9); Ridge(m, h, 5.0, 4.2, 1, .026, Sail01, .7, fin, 5); Ridge(m, h, 2.6, 1.7, 1, .022, Sail01, .6, fin, 6); Ridge(m, h, 2.6, 1.6, -1, .021, Sail01, .6, fin, 6); Fans(m, .0225, .002, .044, .0050, .036, .010, .012, .0024, fin, 6, .004); Fans(m, .0090, -.0285, .020, .0036, .024, .006, .006, .0022, fin, 5, .006); Eyed(m, h, 6.75, .28, .0056, C(.80, .74, .42)); Gills(m, h, 5.9, line); Mouth(m, h, .55, -.30, line);
+        }
+        static void Scad(Sculpt m)
+        {
+            double[] back = C(.045, .155, .165), side = C(.62, .68, .62), pale = C(.90, .91, .87), gold = C(.80, .64, .22), dark = C(.030, .040, .045); var h = Trueborn(.195, .0340, .0215); h.Draw(m, 20, 3, Shaded(back, side, pale, -.55, -.05, .20, .62)); Lined(m, h, 5.7, .34, 3.6, .10, 0, .0030, gold, 8, .0006); Lined(m, h, 3.6, .10, .3, 0, 0, .0046, gold, 10, .0008); Oval(m, h, 5.72, .42, .0044, 1.1, dark, .0009); Oval(m, h, 5.72, Math.PI - .42, .0044, 1.1, dark, .0009);
+            var fin = Flat2(C(.42, .46, .34), C(.74, .68, .36)); Caudal(m, 0, -.095, .0056, .044, .044, .062, .74, .0040, fin, 9); Ridge(m, h, 5.1, 4.2, 1, .027, Sail01, .7, fin, 6); Ridge(m, h, 3.9, 1.0, 1, .024, t => 1 - .72 * t, .7, fin, 13); Ridge(m, h, 3.5, 1.0, -1, .021, t => 1 - .70 * t, .7, fin, 11); Fans(m, .0200, -.004, .042, .0044, .050, .008, .014, .0024, fin, 6, .010); Fans(m, .0080, -.0310, .030, .0032, .020, .005, .005, .0022, fin, 4, .006); Eyed(m, h, 6.55, .26, .0074, C(.84, .82, .70)); Gills(m, h, 5.75, C(.20, .28, .28)); Mouth(m, h, .85, -.34, C(.20, .24, .24));
+        }
+        static void Mackerel455(Sculpt m)
+        {
+            double[] back = C(.010, .150, .215), side = C(.64, .72, .74), pale = C(.92, .93, .90), ink = C(.006, .024, .048); var h = Trueborn(.215, .0330, .0255); h.Draw(m, 22, 4, Shaded(back, side, pale, -.55, -.10, .10, .42)); for (int k = 0; k < 17; k++) { double u = .55 + k * .345; Lined(m, h, u + .12, 1.50, u - .06, .92, .05, .0036, ink, 7, .0007); Lined(m, h, u - .06, .92, u + .13, .42, -.06, .0032, ink, 6, .0007); }
+            var fin = Flat2(C(.10, .20, .25), C(.34, .44, .48)); Caudal(m, 0, -.105, .0050, .046, .046, .056, .70, .0040, fin, 9); Ridge(m, h, 5.1, 3.9, 1, .027, Sail01, .8, fin, 7); Ridge(m, h, 2.6, 1.8, 1, .017, Sail01, .8, fin, 5); Ridge(m, h, 2.6, 1.8, -1, .016, Sail01, .8, fin, 5); Finlets(m, h, 1.6, .3, 5, .0085, C(.12, .24, .30)); Fans(m, .0230, .004, .050, .0040, .030, .007, .010, .0022, fin, 5, .002); Fans(m, .0080, -.0300, .036, .0030, .020, .005, .005, .0020, fin, 4, .006); Eyed(m, h, 6.72, .24, .0056, C(.86, .84, .66)); Gills(m, h, 5.85, C(.24, .34, .38)); Mouth(m, h, .85, -.30, C(.12, .18, .20));
+        }
+        static void Redmullet(Sculpt m)
+        {
+            double[] back = C(.56, .085, .060), side = C(.86, .34, .22), pale = C(.96, .78, .68), gold = C(.93, .66, .10), wine = C(.40, .04, .04); var h = Trueborn(.170, .0300, .0230, .16, .90); h.Draw(m, 20, 3, Shaded(back, side, pale)); foreach (double w in new[] { .50, .18, -.14 }) Lined(m, h, 5.6, w, .6, w * .7, 0, .0034, gold, 14, .0006); Tiles(m, h, .5, 5.6, .55, Math.PI - .55, 8, 13, (u, w) => Mix(back, side, .35), (u, w) => Mix(back, side, .35), 1.4, .010, 1701);
+            var fin = Flat2(C(.90, .52, .16), C(.97, .80, .44)); Caudal(m, 0, -.083, .0056, .034, .034, .048, .52, .0040, fin, 9); Ridge(m, h, 5.2, 4.1, 1, .031, Sail01, .7, (s, t) => t > .30 && t < .48 ? wine : fin(s, t), 7); Ridge(m, h, 3.0, 1.9, 1, .021, Sail01, .6, fin, 6); Ridge(m, h, 2.8, 1.8, -1, .019, Sail01, .6, fin, 6); Fans(m, .0205, -.004, .036, .0044, .036, .010, .012, .0024, fin, 6, .005); Fans(m, .0090, -.0265, .026, .0034, .028, .006, .007, .0022, fin, 5, .007); Eyed(m, h, 6.55, .50, .0062, C(.95, .62, .30)); Gills(m, h, 5.75, wine); Mouth(m, h, .50, -.42, wine);
+            foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0040 * s, -.0115, .0730), C(.0070 * s, -.0215, .0690), C(.0100 * s, -.0300, .0590), C(.0110 * s, -.0350, .0470) }, new[] { .0017, .0014, .0011, .0005 }, C(.97, .82, .66), t => 1, 5);
+        }
+        static void Seabream(Sculpt m)
+        {
+            double[] back = C(.20, .225, .245), side = C(.70, .735, .725), pale = C(.92, .92, .89), dark = C(.050, .055, .062), gold = C(.90, .68, .16); var h = Trueborn(.165, .0560, .0220, .12); h.Draw(m, 22, 4, (u, w) => { var c = Shaded(back, side, pale, -.75, -.30, .25, .85)(u, w); return Mix(c, dark, .92 * Ease(.55, .75, u) * (1 - Ease(1.20, 1.45, u))); }); Tiles(m, h, 1.6, 5.4, -.95, .95, 11, 13, (u, w) => C(.80, .83, .82), (u, w) => C(.62, .66, .66), 1.4, .010, 1702); Tiles(m, h, 1.6, 5.4, Math.PI - .95, Math.PI + .95, 11, 13, (u, w) => C(.80, .83, .82), (u, w) => C(.62, .66, .66), 1.4, .010, 1703); Lined(m, h, 6.95, .95, 6.55, 1.45, 0, .0060, gold, 6, .0009);
+            var fin = Flat2(C(.34, .37, .40), C(.56, .58, .58)); Caudal(m, 0, -.080, .0090, .046, .046, .054, .52, .0040, (s, t) => t > .84 ? dark : fin(s, t), 9); Ridge(m, h, 5.5, 1.4, 1, .024, t => Math.Max(.35, Math.Pow(Math.Sin(Math.PI * Math.Min(1, .16 + .84 * t)), .5)), .6, fin, 17); Ridge(m, h, 3.1, 1.3, -1, .019, Sail01, .6, fin, 9); Fans(m, .0205, -.012, .032, .0050, .054, .008, .016, .0024, fin, 6, .012); Fans(m, .0080, -.0540, .024, .0036, .028, .006, .005, .0022, Flat2(dark, C(.34, .36, .38)), 5, .008); Eyed(m, h, 6.42, .36, .0078, C(.92, .80, .40)); Gills(m, h, 5.65, C(.34, .38, .40)); Mouth(m, h, .60, -.40, C(.36, .30, .28));
+        }
+        static void Wrasse(Sculpt m)
+        {
+            double[] back = C(.020, .165, .060), side = C(.10, .40, .115), pale = C(.62, .76, .36), aqua = C(.06, .56, .58), rust = C(.72, .20, .050); var h = Trueborn(.175, .0420, .0225, .04); var In = Shaded(back, side, pale, -.85, -.35, .10, .70); h.Draw(m, 20, 3, In); Tiles(m, h, .6, 5.5, 0, 2 * Math.PI, 13, 13, (u, w) => Mix(In(u, w), aqua, .55), (u, w) => Mix(In(u, w), rust, .60), 1.45, .012, 1704);
+            foreach (var q in new[] { (6.9, .20, 5.75, .55), (6.9, -.10, 5.7, .06), (6.8, -.45, 5.8, -.45) }) Lined(m, h, q.Item1, q.Item2, q.Item3, q.Item4, .06, .0036, aqua, 8, .0008); Oval(m, h, .62, .10, .0046, 1, C(.016, .030, .022), .0010); Oval(m, h, .62, Math.PI - .10, .0046, 1, C(.016, .030, .022), .0010);
+            Func<double, double, double[]> fin = (s, t) => t > .80 ? aqua : Mix(C(.16, .46, .16), rust, .30 + .55 * t); Caudal(m, 0, -.085, .0095, .030, .030, .044, -.10, .0042, fin, 9); Ridge(m, h, 5.5, 1.2, 1, .023, Even01, .5, fin, 18); Ridge(m, h, 3.1, 1.2, -1, .020, Even01, .5, fin, 10); Fans(m, .0205, -.006, .036, .0060, .036, .014, .015, .0024, Flat2(C(.80, .56, .12), C(.95, .80, .34)), 7, .004); Fans(m, .0080, -.0400, .024, .0036, .026, .006, .005, .0022, fin, 5, .008); Eyed(m, h, 6.50, .42, .0056, C(.90, .52, .10)); Orb(m, C(0, .0012, .0868), .0062, .0040, .0052, y => C(.78, .74, .42), 10, 6); Orb(m, C(0, -.0052, .0850), .0058, .0036, .0048, y => C(.72, .68, .38), 10, 6);
+        }
+        static void Rockfish(Sculpt m)
+        {
+            double[] back = C(.46, .045, .022), side = C(.80, .150, .060), pale = C(.96, .62, .46), dark = C(.24, .022, .016); var h = Trueborn(.170, .0470, .0270, .02); h.Draw(m, 20, 3, (u, w) => { var c = Shaded(back, side, pale)(u, w); return Mix(c, dark, .55 * Math.Pow(Math.Max(0, Math.Sin(u * 2.7 + .6)), 3) * Ease(-.15, .5, Math.Sin(w))); }); Tiles(m, h, .7, 5.3, 0, 2 * Math.PI, 13, 12, (u, w) => Mix(side, pale, Math.Sin(w) < -.3 ? .8 : .28), (u, w) => Mix(side, back, Math.Sin(w) < -.3 ? 0 : .5), 1.4, .010, 1705);
+            Func<double, double, double[]> fin = (s, t) => Mix(side, C(.97, .58, .34), t * .8); Caudal(m, 0, -.082, .0095, .034, .034, .044, .10, .0044, fin, 9); Ridge(m, h, 5.5, 3.1, 1, .032, t => .62 + .38 * Math.Sin(Math.PI * Math.Min(1, t * 1.15)), .55, fin, 12, .0044); Ridge(m, h, 3.0, 1.4, 1, .029, Even01, .6, fin, 8); Ridge(m, h, 2.9, 1.5, -1, .026, Sail01, .6, fin, 7, .0044); for (int k = 0; k < 9; k++) { var p = h.At(5.4 - k * .27, Math.PI / 2); double up = .032 * (.62 + .38 * Math.Sin(Math.PI * Math.Min(1, k / 8.0 * 1.15))) * 1.12; m.Stick(new[] { C(0, p[1], p[2]), C(0, p[1] + up, p[2] - .55 * up) }, new[] { .0024, .0006 }, C(.94, .52, .32), t => 1, 5); }
+            Fans(m, .0240, -.010, .034, .0070, .044, .020, .020, .0028, fin, 8, .004); Fans(m, .0100, -.0440, .024, .0044, .032, .008, .006, .0026, fin, 5, .008); Eyed(m, h, 6.38, .55, .0095, C(.95, .74, .24)); Gills(m, h, 5.55, dark); Mouth(m, h, 1.05, -.28, dark);
+        }
+        // both its eyes are on one side; that one is brown like the sand, the other is white
+        static void Flounder(Sculpt m)
+        {
+            double[] sand = C(.40, .275, .150), dark = C(.200, .125, .066), white = C(.90, .87, .80), spot = C(.86, .34, .07); var h = Trueborn(.180, .0600, .0120, .10); h.Draw(m, 22, 4, (u, w) => { double c = Math.Cos(w); var top = Mix(sand, dark, .55 * Math.Pow(.5 + .5 * Math.Sin(u * 3.1 + 2 * Math.Sin(w * 2)), 2)); return Mix(white, top, Ease(-.16, .02, c)); }); for (int k = 0; k < 15; k++) { double u = .9 + 4.7 * ((k * .7549 + .1) % 1), w = -1.05 + 2.1 * ((k * .5698 + .2) % 1); Oval(m, h, u, w, .0034 + .0012 * Sculpt.Dice(k, 1706), 1, spot, .0009); }
+            Func<double, double, double[]> fin = (s, t) => Sculpt.Dice(Math.Round(s * 16), Math.Round(t * 3)) > .74 ? spot : Mix(sand, dark, .3 + .3 * t); Caudal(m, 0, -.086, .0100, .034, .034, .046, -.16, .0044, fin, 9); Ridge(m, h, 7.1, .6, 1, .024, t => .22 + .78 * Math.Sin(Math.PI * Math.Min(1, Math.Max(0, .08 + .84 * t))), .45, fin, 26); Ridge(m, h, 5.6, .6, -1, .024, t => .22 + .78 * Math.Sin(Math.PI * Math.Min(1, Math.Max(0, .10 + .82 * t))), .45, fin, 22);
+            Fin(m, new[] { C(.0105, .004, .030), C(.0105, -.006, .030) }, new[] { C(.020, .010, -.006), C(.022, .000, -.012), C(.020, -.010, -.004) }, .0026, fin, 6); foreach (double w in new[] { .75, .06 }) { var p = h.At(6.55 + .15 * w, w); Orb(m, p, .0058, .0062, .0066, y => dark, 10, 7); Orb(m, C(p[0] + .0036, p[1], p[2]), .0040, .0048, .0048, y => C(.90, .74, .30), 10, 6); Orb(m, C(p[0] + .0058, p[1], p[2]), .0026, .0032, .0032, y => C(.012, .010, .010), 9, 6); }
+            Streak(m, h, 5.6, .10, .7, .04, .10, .0022, dark, 14, .0009); Streak(m, h, 5.75, 1.0, 5.55, -1.0, .10, .0024, dark, 9, .0009); Streak(m, h, 7.90, -.25, 7.05, -.55, 0, .0026, dark, 6, .0010);
+        }
+        static void Garfish(Sculpt m)
+        {
+            double[] back = C(.020, .185, .140), side = C(.60, .72, .70), pale = C(.92, .94, .90), bone = C(.12, .30, .22); var h = new Hide(new[,] { { -.130, 0, .0030, .0046, .0046 }, { -.105, 0, .0052, .0068, .0066 }, { -.060, 0, .0088, .0112, .0108 }, { .000, 0, .0104, .0128, .0126 }, { .050, 0, .0100, .0122, .0124 }, { .082, 0, .0080, .0098, .0104 }, { .100, -.001, .0050, .0056, .0062 }, { .125, -.002, .0026, .0026, .0030 }, { .160, -.002, .0010, .0010, .0012 } }); h.Draw(m, 16, 3, Shaded(back, side, pale, -.55, -.10, .15, .50)); Lined(m, h, 5.2, .34, .6, .28, 0, .0020, C(.04, .30, .34), 12, .0005);
+            m.Stick(new[] { C(0, -.0056, .098), C(0, -.0066, .126), C(0, -.0056, .152) }, new[] { .0030, .0018, .0006 }, bone, t => 1, 6); var fin = Flat2(C(.18, .34, .28), C(.50, .62, .54)); Caudal(m, 0, -.129, .0038, .022, .026, .032, .60, .0034, fin, 7); Ridge(m, h, 2.3, .8, 1, .017, t => 1 - .62 * t, .9, fin, 8); Ridge(m, h, 2.4, .8, -1, .017, t => 1 - .62 * t, .9, fin, 8); Fans(m, .0090, .002, .064, .0026, .022, .006, .007, .0020, fin, 5); Fans(m, .0050, -.0110, -.022, .0020, .014, .004, .003, .0018, fin, 4, .003); Eyed(m, h, 5.55, .22, .0046, C(.90, .86, .58)); Gills(m, h, 4.9, C(.20, .36, .32));
+        }
+        static void Croaker(Sculpt m)
+        {
+            double[] back = C(.075, .052, .034), side = C(.36, .245, .110), pale = C(.74, .60, .36), dark = C(.030, .022, .016), yolk = C(.92, .62, .08); var h = Trueborn(.190, .0480, .0270, .22, .86); h.Draw(m, 20, 3, Shaded(back, side, pale, -.95, -.55, .0, .75)); Tiles(m, h, .7, 5.5, -.7, Math.PI + .7, 11, 13, (u, w) => Mix(side, C(.62, .46, .20), .55), (u, w) => Mix(side, back, .55), 1.4, .010, 1707); Lined(m, h, 5.5, .50, .4, .06, .08, .0024, dark, 14, .0009);
+            var fin = Flat2(dark, C(.24, .170, .085)); Caudal(m, 0, -.092, .0090, .032, .032, .042, -.14, .0044, fin, 9); Ridge(m, h, 5.4, 3.7, 1, .033, Sail01, .6, fin, 9, .0042); Ridge(m, h, 3.6, .9, 1, .025, Even01, .5, fin, 14); Ridge(m, h, 2.6, 1.6, -1, .026, Sail01, .6, Flat2(yolk, C(.96, .80, .34)), 6); Fans(m, .0240, -.010, .036, .0050, .038, .010, .014, .0024, fin, 6, .006); Fans(m, .0100, -.0390, .032, .0044, .036, .008, .006, .0026, Flat2(yolk, C(.96, .82, .40)), 5, .010); Eyed(m, h, 6.55, .42, .0062, C(.88, .70, .24)); Gills(m, h, 5.65, dark); Mouth(m, h, .75, -.52, dark);
+        }
+        // its fans are wings: it glides over the sea floor and walks on the three fingers before them
+        static void Gurnard(Sculpt m)
+        {
+            double[] back = C(.52, .050, .030), side = C(.80, .20, .11), pale = C(.96, .80, .70), dark = C(.26, .030, .022), blue = C(.030, .16, .62), leaf = C(.05, .46, .30); var h = Trueborn(.190, .0350, .0290, .20, .84); h.Draw(m, 20, 3, Shaded(back, side, pale, -.62, -.30, .0, .55)); foreach (double w in new[] { .30 }) Lined(m, h, 5.4, w, .4, w * .4, 0, .0034, C(.94, .56, .40), 14, .0008); for (int k = 0; k < 8; k++) foreach (int s in new[] { -1, 1 }) { double u = 6.6 - .22 * k; var p = h.At(u, Math.PI / 2 - s * .55); m.Stick(new[] { p, Plus(p, h.Out(u, Math.PI / 2 - s * .55), .0034) }, new[] { .0016, .0005 }, pale, t => 1, 4); }
+            var fin = Flat2(side, C(.96, .56, .40)); Caudal(m, 0, -.093, .0070, .034, .034, .044, .16, .0042, fin, 9); Ridge(m, h, 5.3, 4.2, 1, .037, Sail01, .7, fin, 7, .0042); Ridge(m, h, 3.8, 1.1, 1, .020, Even01, .6, fin, 14); Ridge(m, h, 3.6, 1.1, -1, .018, Even01, .6, fin, 13);
+            Fans(m, .0270, -.004, .042, .0100, .100, .036, .076, .0032, (s, t) => { double edge = Math.Abs(t - .90); if (t > .82) return Mix(C(.10, .52, .90), blue, .2); bool dot = Math.Pow((s * 6 % 1) - .5, 2) + Math.Pow((t * 4 % 1) - .5, 2) < .07; return dot && t > .3 ? C(.42, .82, .94) : Mix(leaf, blue, Ease(.1, .7, t)); }, 12, .004); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 3; k++) m.Stick(new[] { C(.0170 * s, -.0180, .0520 - .004 * k), C((.0290 + .004 * k) * s, -.0300, .0540 - .011 * k), C((.0330 + .006 * k) * s, -.0420, .0500 - .015 * k) }, new[] { .0022, .0018, .0010 }, C(.95, .58, .42), t => 1, 5);
+            Eyed(m, h, 6.35, .72, .0066, C(.94, .72, .26)); Gills(m, h, 5.55, dark); Mouth(m, h, .85, -.50, dark);
+        }
+        static void Bonito(Sculpt m)
+        {
+            double[] back = C(.016, .070, .165), side = C(.62, .69, .74), pale = C(.91, .92, .90), ink = C(.012, .030, .070); var h = Trueborn(.235, .0460, .0360, .02); h.Draw(m, 24, 4, Shaded(back, side, pale, -.55, -.10, .24, .62)); for (int k = 0; k < 9; k++) { double u = 5.3 - k * .55; Lined(m, h, u + .55, .24, u - .95, 1.05, 0, .0040, ink, 12, .0008); }
+            var fin = Flat2(C(.05, .09, .15), C(.18, .24, .31)); Caudal(m, 0, -.114, .0056, .066, .066, .058, .72, .0056, fin, 9); Ridge(m, h, 5.4, 2.7, 1, .030, t => 1 - .74 * Math.Pow(t, .7), .7, fin, 15); Ridge(m, h, 2.5, 1.8, 1, .023, Sail01, 1.1, fin, 5); Ridge(m, h, 2.4, 1.7, -1, .022, Sail01, 1.1, fin, 5); Finlets(m, h, 1.6, .3, 7, .0098, C(.07, .12, .20)); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(.0040 * s, 0, -.092), C(.0090 * s, 0, -.107), C(.0030 * s, 0, -.120) }, new[] { .0018, .0024, .0010 }, back, t => 1, 5);
+            Fans(m, .0335, .002, .056, .0054, .040, .008, .012, .0028, fin, 5, .004); Fans(m, .0120, -.0420, .040, .0036, .026, .006, .006, .0024, fin, 4, .006); Eyed(m, h, 6.80, .20, .0064, C(.84, .84, .74)); Gills(m, h, 5.85, C(.26, .32, .38)); Mouth(m, h, .95, -.32, C(.10, .14, .20));
+        }
+        static void Goldmackerel(Sculpt m)
+        {
+            double[] back = C(.010, .30, .26), side = C(.86, .60, .040), pale = C(.96, .84, .34), blue = C(.020, .26, .62), dot = C(.040, .46, .72); var h = Trueborn(.250, .0500, .0240, .42, .84); h.Draw(m, 24, 4, (u, w) => { double s = Math.Sin(w); return Mix(Mix(pale, side, Ease(-.7, -.25, s)), back, Ease(.10, .62, s) * (1 - .25 * Ease(6.2, 7.4, u))); }); for (int k = 0; k < 34; k++) { double u = .8 + 5.6 * ((k * .7549) % 1), w = -.75 + 1.55 * ((k * .5698 + .1) % 1); foreach (double q in new[] { w, Math.PI - w }) Oval(m, h, u, q, .0018 + .0016 * Sculpt.Dice(k, 1708), 1, w < -.15 ? Mix(dot, side, .35) : dot, .0010); }
+            Func<double, double, double[]> sail = (s, t) => Mix(blue, C(.05, .52, .62), t), gold = Flat2(C(.80, .60, .06), C(.95, .80, .20)); Caudal(m, 0, -.122, .0060, .062, .062, .076, .74, .0052, gold, 9); Ridge(m, h, 6.7, .7, 1, .036, t => .55 + .45 * Math.Sin(Math.PI * Math.Min(1, .25 + .55 * t)) - .30 * t, .5, sail, 30); Ridge(m, h, 3.8, .7, -1, .022, t => 1 - .45 * t, .6, gold, 17); Fans(m, .0220, -.012, .064, .0050, .046, .010, .018, .0026, sail, 6, .008); Fans(m, .0090, -.0390, .058, .0036, .036, .006, .006, .0024, sail, 5, .010);
+            Eyed(m, h, 6.70, -.02, .0062, C(.92, .80, .30)); Gills(m, h, 5.75, C(.36, .34, .05)); Mouth(m, h, .85, -.52, C(.30, .26, .06));
+        }
+        // it happens to every angler
+        static void Oldboot(Sculpt m)
+        {
+            double[] hide = C(.22, .110, .048), worn = C(.40, .24, .125), sole = C(.050, .036, .026), weed = C(.035, .17, .050), brass = C(.62, .44, .14); var foot = new Hide(new[,] { { -.070, .004, .0180, .0240, .0200 }, { -.058, .004, .0280, .0330, .0240 }, { -.028, .003, .0300, .0360, .0250 }, { .008, .000, .0290, .0330, .0230 }, { .040, -.004, .0320, .0270, .0190 }, { .068, -.007, .0320, .0220, .0160 }, { .086, -.010, .0230, .0150, .0130 }, { .094, -.012, .0090, .0060, .0060 } }); foot.Draw(m, 20, 3, (u, w) => Mix(hide, worn, u > 4.2 ? .55 * Ease(4.2, 6, u) : Sculpt.Dice(Math.Round(u * 2), Math.Round(w * 3)) * .28));
+            var way = new[] { C(0, .012, -.036), C(0, .044, -.038), C(0, .078, -.042), C(0, .100, -.046) }; m.Stick(way, new[] { .0290, .0265, .0270, .0300 }, hide, t => .92 + .2 * t, 16); m.Stick(new[] { C(0, .096, -.045), C(0, .1035, -.047) }, new[] { .0325, .0325 }, worn, t => 1, 16); m.Stick(new[] { C(0, .1030, -.047), C(0, .1042, -.047) }, new[] { .0250, .0245 }, C(.020, .014, .010), t => 1, 16);
+            var line = new double[29][]; for (int k = 0; k <= 28; k++) { double a = 2 * Math.PI * k / 28, s = Math.Sin(a); line[k] = C(.0300 * Math.Cos(a) * (1 + .06 * s), -.0235, .012 + .080 * s); } m.Stick(line, Even(29, .0050), sole, t => 1, 6); Tooth(m, C(0, -.0235, .012), .0270, .0044, .0700, sole); Tooth(m, C(0, -.0320, -.048), .0240, .0072, .0190, sole);
+            for (int k = 0; k < 5; k++) { double t = k / 4.0, y = .034 + .046 * (1 - t), z = -.004 + .026 * t - .010 * (1 - t); foreach (int s in new[] { -1, 1 }) Orb(m, C(.0105 * s, y - .006 * t, z + .002), .0028, .0028, .0028, q => brass, 8, 5); if (k < 4) m.Stick(new[] { C(-.0105, y - .006 * t, z + .003), C(.0105, y - .015, z + .009) }, Even(2, .0016), C(.62, .54, .40), q => 1, 5); }
+            m.Stick(new[] { C(.0105, .076, -.012), C(.026, .070, .002), C(.032, .048, .012), C(.036, .026, .010) }, new[] { .0016, .0016, .0016, .0008 }, C(.62, .54, .40), t => 1, 5); m.Stick(new[] { C(-.020, .100, -.030), C(-.034, .086, -.020), C(-.036, .058, -.016), C(-.040, .030, -.022), C(-.036, .008, -.018) }, new[] { .0040, .0056, .0062, .0048, .0010 }, weed, t => .8 + .5 * t, 6); m.Stick(new[] { C(-.010, .106, -.050), C(-.030, .098, -.056), C(-.034, .070, -.058), C(-.032, .048, -.054) }, new[] { .0032, .0050, .0046, .0010 }, weed, t => 1 - .3 * t, 6);
+        }
+    }
+}

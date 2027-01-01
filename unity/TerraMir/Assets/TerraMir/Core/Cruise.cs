@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Cruise : ResidentScene
+    public sealed partial class Cruise : ResidentScene
     {
         public const string KIND = "boats"; public const int SEATS = 3;
         public const double SPEED = 1.10, GAZES = .62, MOST = 190, WITHIN = 7.5, APART = 7, AHEAD = 1.8, AFTER = 4, AROUND = 45;      // cells a second, and so much of it before a sight; what a trip may cost (Seaway); how far off something is still told of; so far apart at least; so long before the nearest point it begins, and after it it ends; from how far the guests are called
@@ -23,7 +23,7 @@ namespace TerraMir.Core
         protected override string Hook => "cruise";
         public Cruise(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1231)
         {
-            Hull = NewPart("own_ferry_hull", 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.6; Glow.Walks = true; Pool = NewLight(0xffb850, true); X = Z = -1e3;
+            Hull = NewPart("own_ferry_hull", 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.6; Glow.Walks = true; Pool = NewLight(0xffb850, true); X = Z = -1e3; Tackle();
         }
         public override bool Holds(Folk.Person f) => f != null && Guests.Contains(f);
         public override bool Takes(int c) => false;
@@ -74,7 +74,7 @@ namespace TerraMir.Core
         public const string HOMELY = "А это наш дом! С воды он кажется совсем игрушечным.";
         // who is met on the water and over it, by the notebook of sightings: they are told of between the places
         public static readonly HashSet<string> LIFE = new HashSet<string> { "dolph", "whale", "kln369", "lrb373", "mnt376", "wsh387", "jelly234", "pel275", "gull", "cormorant199", "puffin267", "alb375", "bto406", "kas367", "gsl358", "swan85", "duckling", "goldeneye264", "rgt338", "sail97", "raft233", "vrt468", "grn512", "tern277", "osp283", "heron", "otter118", "loon272", "grebe205", "mooseswim237", "dtp310", "flamingo", "dgn431", "eid362", "whb340", "swim", "boats" };
-        public bool Idle => On && !Over && Now == null && since > 1.5 && !Sights.Exists(p => !p.Told && p.S - AHEAD - S < 5);      // there is time for somebody else
+        public bool Idle => On && !Over && Fishing == Bout.None && Now == null && since > 1.5 && !Sights.Exists(p => !p.Told && p.S - AHEAD - S < 5);      // there is time for somebody else
         public static bool Tells(string type) => TALES.ContainsKey(type); public static string Tale(string type) => TALES[type].says; public static string Shores(int k) => SHORES[k];
 
         List<Sight> Places(Building station)
@@ -131,14 +131,15 @@ namespace TerraMir.Core
 
         public override void Update(double dt, double t)
         {
-            Hide(); Glow.On = Pool.On = false; if (St == "off") return; Guests.RemoveAll(f => !folk.People.Contains(f)); if (!sites.List.Contains(Quay) || !Quay.Done) { End(); return; } U += dt; since += dt; Sails(dt, t); Seats(dt, t); Shows(t);
+            Hide(); Glow.On = Pool.On = false; if (St == "off") return; Guests.RemoveAll(f => !folk.People.Contains(f)); if (!sites.List.Contains(Quay) || !Quay.Done) { End(); return; } U += dt; since += dt; Sails(dt, t); Angles(dt, t); Seats(dt, t); Shows(t); Rigs(t); Spray(dt);
         }
         void Sails(double dt, double t)
         {
             foreach (var p in Sights) if (!p.Told && S >= p.S - AHEAD) { p.Told = true; Now = p; Seen++; since = 0; } if (Now != null && S > Now.S + AFTER) { Now = null; since = 0; } double pace = Halts || Over ? 0 : SPEED * (Now != null ? GAZES : 1) * Math.Min(1, .35 + (Long - S) / 3);
             lets -= dt; bool way = lets > 0 || Before == null; if (!way) { way = true; for (double d = 1.2; way && d < 2.8; d += .5) { var q = Drawn(Point(S + d)); if (Before(q[0], q[1])) way = false; } } Waits = !way && !Halts; if (Waits) { pace = 0; if ((held += dt) > PATIENCE) { held = 0; lets = LETS; } } else held = Math.Max(0, held - dt);
             var to = Course(S); double turn = Wrap(Math.Atan2(to[0], to[1]) - Yaw); pace *= Math.Max(.12, Math.Cos(Math.Min(1.45, Math.Abs(turn)))); V += (pace - V) * Math.Min(1, dt * (pace < V ? 1.6 : .7)); S = Math.Min(Long, S + V * dt); Yaw = Wrap(Yaw + turn * Math.Min(1, dt * (.5 + 1.6 * V))); if (S >= Long - .02 && St == "sail") { St = "home"; Now = null; }
-            double wind = WindA() - Yaw, rel = Math.Atan2(Math.Sin(wind), Math.Cos(wind)), off = Math.PI - Math.Abs(rel), side = rel >= 0 ? 1 : -1; bool slack = Halts || Over; double boom = slack ? -side * (.95 + .16 * Math.Sin(t * 2.1)) : -side * (.25 + off * .30), heel = slack ? 0 : -side * Math.Sin(Math.Min(off, Math.PI - .3)) * (.030 + Wind * .070); Boom += (boom - Boom) * Math.Min(1, dt * 1.2); Heel += (heel - Heel) * Math.Min(1, dt * 1.2);
+            double wind = WindA() - Yaw, rel = Math.Atan2(Math.Sin(wind), Math.Cos(wind)), off = Math.PI - Math.Abs(rel), side = rel >= 0 ? 1 : -1; bool slack = Halts || Over; double boom = Fishing != Bout.None ? edge * (1.0 + .05 * Math.Sin(t * 1.7)) : slack ? -side * (.95 + .16 * Math.Sin(t * 2.1)) : -side * (.25 + off * .30), heel = slack ? 0 : -side * Math.Sin(Math.Min(off, Math.PI - .3)) * (.030 + Wind * .070); Boom += (boom - Boom) * Math.Min(1, dt * (Fishing != Bout.None ? 2.4 : 1.2));      // the sail goes to the other side of whoever fishes
+            Heel += (heel - Heel) * Math.Min(1, dt * 1.2);
             if ((laps -= dt) <= 0) { laps = 1.9 + Rand() * 1.3; Hiss(420 + 160 * Rand(), 260, .8, .004 + .005 * Math.Min(1, V), 1.1); }      // the water along the planks
             Place(t); if (V > .15 && (rip -= dt) <= 0) { rip = .42; Ripple?.Invoke(Bx - Math.Sin(Yaw) * .7, Bz - Math.Cos(Yaw) * .7); }
         }
@@ -149,13 +150,13 @@ namespace TerraMir.Core
         {
             for (int k = 0; k < Guests.Count; k++)
             {
-                var f = Guests[k]; var s = SEAT[k]; var p = At(M, s[0], s[1], s[2]); double look = Now != null ? Math.Max(-1.15, Math.Min(1.15, Wrap(Bearing(Now) - Yaw))) * (k == Now.Who ? 1 : .7) : .16 * Math.Sin(t * .31 + k * 2.2), was = dt > 0 ? Wrap(f.Rot - Yaw) : 0;
+                var f = Guests[k]; if (f == Angler && Fishing != Bout.None) { Stands(f, dt); continue; } var s = SEAT[k]; var p = f == stood && (sits -= dt) > 0 ? Standing(s, Ease01(sits / .6)) : At(M, s[0], s[1], s[2]); double look = Fishing != Bout.None ? Math.Max(-1.25, Math.Min(1.25, Wrap(Facing - Yaw))) : Now != null ? Math.Max(-1.15, Math.Min(1.15, Wrap(Bearing(Now) - Yaw))) * (k == Now.Who ? 1 : .7) : .16 * Math.Sin(t * .31 + k * 2.2), was = dt > 0 ? Wrap(f.Rot - Yaw) : 0;
                 f.State = "idle"; f.Next = "idle"; f.Wait = 99; f.Set = true; f.SetX = f.SetZ = 0; f.DX = f.DZ = f.DY = 0; f.X = p[0]; f.Z = p[2]; f.SitY = p[1] - land.StandY(f.X, f.Z); f.Y = p[1]; f.Rot = Yaw + was + (look - was) * Math.Min(1, dt * 2.6); f.RotX = 0; f.RotZ = Heel;
             }
         }
         public Folk.Person Teller => Now != null && Now.Who >= 0 && Now.Who < Guests.Count ? Guests[Now.Who] : null;
-        public string Says(Folk.Person f) => !Guests.Contains(f) ? null : f == Teller ? "рассказывает, что видно с воды" : "катается под парусом";
-        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) { stance = Figure.Stance.Sit; hands = f == Teller ? since < 1.4 ? Figure.Hands.Wave : Figure.Hands.Talk : Figure.Hands.Knees; }
+        public string Says(Folk.Person f) => !Guests.Contains(f) ? null : f == Angler && Fishing != Bout.None ? "ловит рыбу с лодки" : f == Teller ? "рассказывает, что видно с воды" : "катается под парусом";
+        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) { if (Angled(f, ref stance, ref hands)) return; stance = Figure.Stance.Sit; hands = f == Teller ? since < 1.4 ? Figure.Hands.Wave : Figure.Hands.Talk : Figure.Hands.Knees; }
 
         void Shows(double t)
         {
@@ -164,7 +165,7 @@ namespace TerraMir.Core
         }
 
         // everybody is ashore again, before the station
-        public void End() { if (St == "off") return; Free(Quay); St = "off"; Quay = null; Now = null; Line = null; Sights.Clear(); Hide(); Glow.On = Pool.On = false; X = Z = -1e3; C = -1; }
+        public void End() { if (St == "off") return; Stow(); Free(Quay); St = "off"; Quay = null; Now = null; Line = null; Sights.Clear(); Hide(); Glow.On = Pool.On = false; X = Z = -1e3; C = -1; }
         void Free(Building b)
         {
             int c = -1; if (b != null) { double r = Rowing.Rot0(b); c = Spot(b, -1.4 * Math.Sin(r), -1.4 * Math.Cos(r)); if (c < 0) c = Spot(b, 1.4 * Math.Cos(r), -1.4 * Math.Sin(r)); } int n = 0; foreach (var f in Guests)

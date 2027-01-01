@@ -563,6 +563,13 @@ static class Play
                 string until = q.Length > 3 ? q[3] : "off"; float all = 0; for (; begun && all < 300 && call.St != "off" && !(call.St == until && call.U >= (q.Length > 4 ? Num(q[4]) : 0)); all += dt) { string was = call.St; Step(dt); if (call.St != was) Console.WriteLine($"smith {all:0.0} s: {was} -> {call.St}"); }
                 if (call.F != null) { call.Grasp(out var gr, out var gl); Folk.Drawn(call.F, out double x, out double y, out double z); Console.WriteLine($"smith {call.St} {call.U:0.00} along {call.Along:0.00} at {x:0.00},{y:0.00},{z:0.00} right {gr?.X:0.00},{gr?.Y:0.00},{gr?.Z:0.00} left {gl?.X:0.00},{gl?.Y:0.00},{gl?.Z:0.00} «{call.Says(call.F)}»"); } return;
             }
+            // #fish:K[,STAGE[,SECONDS]] (after #sail): fish K bites next; lets time go until that stage (Wait, Bite, Show, Miss …), then for so long
+            if (word.StartsWith("#fish"))
+            {
+                var trip = UnityEngine.Object.FindFirstObjectByType<LandView>().Cruise; var q = word.Length > 6 ? word.Substring(6).Split(',') : new string[0]; if (q.Length > 0) trip.Lure(int.Parse(q[0])); var aim = q.Length > 1 ? Enum.Parse<Cruise.Bout>(q[1]) : Cruise.Bout.Show; if (trip.Fishing == Cruise.Bout.None) Console.WriteLine("fish: begins " + trip.Angle()); else if (trip.Fishing != Cruise.Bout.Wait) trip.Again();
+                for (float t = 0; t < 40 && trip.Fishing != aim && trip.Fishing != Cruise.Bout.None; t += dt) { Step(dt); if (trip.Fishing == Cruise.Bout.Bite && aim != Cruise.Bout.Bite && aim != Cruise.Bout.Miss && trip.Bouts > .2) trip.Strike(); } for (float t = 0; t < (q.Length > 2 ? Num(q[2]) : 1); t += dt) Step(dt);
+                Console.WriteLine("fish: " + trip.Fishing + " " + trip.Headline() + ": " + trip.Tells() + " log " + trip.Log.Saved + $" yaw {trip.Yaw:0.00} boom {trip.Boom:0.00} casts {trip.Facing:0.00} seen from {trip.Eye:0.00} wanted {trip.Watches(double.NaN):0.00} angler {trip.Angler?.Rot:0.00}"); return;
+            }
             if (word.StartsWith("#sail"))      // step U1231: the trip under sail: #sail:CELLS[,SECONDS]
             {
                 var trip = UnityEngine.Object.FindFirstObjectByType<LandView>().Cruise; var q = word.Length > 6 ? word.Substring(6).Split(',').Select(Num).ToArray() : new double[0]; if (trip.Line == null) { Console.WriteLine("sail: no boat"); return; }

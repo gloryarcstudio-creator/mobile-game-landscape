@@ -34,14 +34,14 @@ namespace TerraMir
         }
         // what the camera looks at: all of it or a part
         void YardGoal(out double x, out double y, out double z, out double wide) { var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); var at = yard.Seen(yard.Sight); x = o[0] + at[0]; y = o[1] + at[1]; z = o[2] + at[2]; wide = yard.Wide(yard.Sight, Screen.height > Screen.width); }
-        void LeaveYard() { if (yard == null) return; CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
+        void LeaveYard() { if (yard == null) return; EndAngling(); CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
         void EndYard() { var b = yard.At; LeaveYard(); Rig.WalkEnd(); selB = b; }
         void YardStep(int k) { if (k == yard.Sight) return; yard.Sight = k; yardAims = 1.3; Tells(0); SoundView.Now?.Sounds.Tap(); }
 
         float Offscreen(Vector2 screen, double x, double y, double z) { var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z)); return p.z <= 0 ? 1e9f : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); }
         void TapYard(Vector2 screen)
         {
-            if (afar != null) return; if (yard is Campview && yard.Sight == Campview.BOARD && TapBoard(screen)) return; float best = 34 * U * 34 * U; Folk.Person who = null;
+            if (afar != null) return; if (yard is Cruiseview && View.Cruise.Fishing == Cruise.Bout.Bite) { View.Cruise.Strike(); return; } if (yard is Campview && yard.Sight == Campview.BOARD && TapBoard(screen)) return; float best = 34 * U * 34 * U; Folk.Person who = null;
             foreach (var f in yard.People(-1)) { Folk.Drawn(f, out double x, out double y, out double z); float d = Offscreen(screen, x, View.Land.StandY(f.X, f.Z) + f.SitY + .30, z); if (d < best) { best = d; who = f; } } if (who != null) { AnswerView.Now?.Greet(View.Folk.People.IndexOf(who), false); SoundView.Now?.Sounds.Tap(); return; }
             if (yard is Cruiseview) return; var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); int set = -1; best = 60 * U * 60 * U; for (int k = 0; k < yard.Names.Length; k++) { var s = yard.Seen(k); float d = Offscreen(screen, o[0] + s[0], o[1] + s[1], o[2] + s[2]); if (d < best) { best = d; set = k; } } if (yard is Campview && set == Campview.TUBE && yard.Sight == Campview.TUBE) { OpenAfar(); return; } YardStep(set == yard.Sight ? -1 : set);
         }

@@ -9,7 +9,8 @@ namespace TerraMir.Core
     {
         public const double NEAR = 12;                       // from farther away nobody sees the difference
         const string THESE =
-            "aet_body aet_wing agm_body agm_head albatross amf_fish apl_fish apl_wing arm_ball arm_body atr_body atr_leg_f atr_leg_h atr_tail badger bao_bat bao_tree bao_wing bat bbn_body bbn_head bcl_body bear beaver beaver_branch bgv_body bittern_body "
+            "own_fsh_1 own_fsh_2 own_fsh_3 own_fsh_5 own_fsh_6 own_fsh_8 "      // step U1232
+            + "aet_body aet_wing agm_body agm_head albatross amf_fish apl_fish apl_wing arm_ball arm_body atr_body atr_leg_f atr_leg_h atr_tail badger bao_bat bao_tree bao_wing bat bbn_body bbn_head bcl_body bear beaver beaver_branch bgv_body bittern_body "
             + "bittern_neck bk_frame blackbird boar_sow brc_fish brc_sardine brd_tail brv_body bustard bustard_puff capybara capybara_bird chm_body chm_branch chm_fly chs_grouper chs_wrasse cht_mantle clf_tail cmp_nest coot cormorant cormorant_fish "
             + "cow_tail cpl_body cpl_canopy cpl_fish cpl_head crow csp_bell csr_body cuckoo cygnet deer der_head dkb_body dkb_jackal dkd_head dmn_eagle dog dog_tail dragonfly_wings drg_body drg_stick drm_body duck duckling egr_body eid_drake eid_duck "
             + "eid_duckling ele_ear fbt_body fbt_wing_l fbt_wing_r ff_body fgu_body fil_body fil_head flying_fish flying_fish_fin fox frb_body frb_fish frg_female frg_male frt_fish ftn_body ftn_chick ftn_fish gal_body gby_goby gel_seg ggl_body "
