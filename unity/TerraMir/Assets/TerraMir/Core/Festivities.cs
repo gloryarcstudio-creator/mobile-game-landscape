@@ -189,7 +189,7 @@ namespace TerraMir.Core
         }
 
         // a vat of staves and hoops with dye in it; in the middle one a paddle, on the rim of the others a cloth that drips
-        static void Vat(Sculpt m, double x, double low, double z, double r, double high, double[] dye, int which)
+        internal static void Vat(Sculpt m, double x, double low, double z, double r, double high, double[] dye, int which)
         {
             const int N = 18; double h = high + .030 - low; double[] Side(double u) => C(r * (.88 + .10 * u + .045 * Math.Sin(Math.PI * u)), low + h * u);
             for (int k = 0; k < N; k++)

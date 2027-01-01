@@ -3516,6 +3516,7 @@ namespace TerraMir
                 if (scene is Cruise trip && trip.On) View.Land.Around.Tell(null, trip.Bx, LandShape.WATER, trip.Bz, System.Math.Sin(trip.Yaw), System.Math.Cos(trip.Yaw), .55, .55, thing: true);      // step U1232: ducks swam through the boat
                 if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
                 if (scene is Skyride sky && sky.On && Draws.Flames != null) Draws.Flames.Burn(LandView.ToWorld(sky.Flame[0], sky.Flame[1], sky.Flame[2]), (float)sky.Flame[3], (float)sky.Flame[4], true);      // step U1240
+                if (scene is Vatlife vats) View.Vatcloths?.Draw(View, vats, Camera.main);      // step U1252
                 if (scene is Kiteflight kite && kite.On) (EarthTool.Sailpaper ??= new Kitepaper()).Draw(kite);      // step U1239
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {

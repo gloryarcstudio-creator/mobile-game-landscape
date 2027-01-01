@@ -59,6 +59,7 @@ namespace TerraMir
         public Tealife Tealife { get; private set; }   // step U1228
         public Fablelife[] Fables { get; private set; }            // step U1249: the two troupes that go round the storytellers' courts; null on the page
         public Core.Fables.Heard Heard { get; private set; }
+        public Vatlife[] Vats { get; private set; } internal Vatcloths Vatcloths { get; private set; }      // step U1252: the weavers' fairs; the scarves drawn
         public Grovelife[] Dinners { get; private set; } public Hostbook Hosting { get; private set; }      // step U1251: the dinners in the festive groves; the player as their host
         public Ringlife[] Rings { get; private set; } public Ringbook Ringed { get; private set; }      // step U1250: those who throw rings in the yards for it; the player's own games
         // something under way on the water near a point: the trip's boat lets it pass (step U1231)
@@ -76,7 +77,7 @@ namespace TerraMir
         public Housewarming Housewarming { get; private set; }   // step U1209
         public BirthdayFeast Birthday { get; private set; } public Birthdays Birthdays { get; private set; } float bornAt;   // step U1213
         // step U1215: the party that has asked a child, null: none
-        public Gathering FeastOf(Kids.Kid h) => Birthday != null && Birthday.Has(h) ? Birthday : Housewarming != null && Housewarming.Has(h) ? (Gathering)Housewarming : (Gathering)Square(h); Squarelife Square(Kids.Kid h) { if (Fables != null) foreach (var l in Fables) if (l.Has(h)) return l; if (Rings != null) foreach (var l in Rings) if (l.Has(h)) return l; if (Dinners != null) foreach (var l in Dinners) if (l.Has(h)) return l; return null; }
+        public Gathering FeastOf(Kids.Kid h) => Birthday != null && Birthday.Has(h) ? Birthday : Housewarming != null && Housewarming.Has(h) ? (Gathering)Housewarming : (Gathering)Square(h); Squarelife Square(Kids.Kid h) { if (Fables != null) foreach (var l in Fables) if (l.Has(h)) return l; if (Rings != null) foreach (var l in Rings) if (l.Has(h)) return l; if (Dinners != null) foreach (var l in Dinners) if (l.Has(h)) return l; if (Vats != null) foreach (var l in Vats) if (l.Has(h)) return l; return null; }
         // step U1214: the party that goes on now and can still be looked at, null: none
         public Gathering FeastNow => Birthday != null && Birthday.St != "off" && Birthday.St != "after" && Birthday.St != "bow" ? Birthday : Housewarming != null && Housewarming.St != "off" && Housewarming.St != "after" && Housewarming.St != "bow" ? (Gathering)Housewarming : null;
         public Landfall Landfall { get; private set; }   // step U1202: the boat that brings the newcomers
@@ -106,7 +107,7 @@ namespace TerraMir
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
         public Skyride Skyride { get; private set; }      // step U1240: the flight in the balloon
-        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake, Amusements.Do.Harp, Amusements.Do.Tale, Amusements.Do.Rings, Amusements.Do.Dinner };      // in the order of Freetime.What
+        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake, Amusements.Do.Harp, Amusements.Do.Tale, Amusements.Do.Rings, Amusements.Do.Dinner, Amusements.Do.Scarf };      // in the order of Freetime.What
         int Freecount(Freetime.What w)
         {
             switch (w)
@@ -119,6 +120,7 @@ namespace TerraMir
                 case Freetime.What.Tale: return Heard != null ? Heard.Count : 0;
                 case Freetime.What.Rings: return Ringed != null ? Ringed.Best : 0;
                 case Freetime.What.Dinner: return Hosting != null ? Hosting.Best : 0;
+                case Freetime.What.Scarf: return Vats != null ? Vats[0].Book.Kinds : 0;
                 case Freetime.What.Clay: return Pottery != null ? Pottery.Ever : 0;
                 case Freetime.What.Stars: return new Eyepiece(PlayerPrefs.GetInt(EarthTool.HEAVENS, 0)).Count;
                 case Freetime.What.Horses: return Stablemates.Hearts(0) + Stablemates.Hearts(1) + Stablemates.Hearts(2);
@@ -575,7 +577,7 @@ namespace TerraMir
 
         void OnDestroy()
         {
-            Potware?.Destroy();
+            Potware?.Destroy(); Vatcloths?.Destroy();
             if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap); if (inlandMap != null) Destroy(inlandMap);
             if (seaMap != null) Destroy(seaMap);
             if (waterMat != null) Destroy(waterMat);
@@ -648,7 +650,7 @@ namespace TerraMir
         public System.Func<int, int, double> Covered(double yaw, double pitch, string kind = null)
         {
             var s = Sites.Campaign.Active ? SightNow() : null; pitch = System.Math.Max(.6, pitch); System.Func<int, int, double> seen = null; if (s != null) seen = (i, j) => s.Covered(i, j, yaw, pitch);
-            System.Func<int, int, bool> way = null; if (s != null && kind == Wayboard.KIND && Camplife != null) way = Camplife.Reached; if (s != null && kind == Teahouse.KIND && Tealife != null) way = Tealife.Reached; if (s != null && kind == Fableyard.KIND && Fables != null) way = Fables[0].Reached; if (s != null && kind == Ringyard.KIND && Rings != null) way = Rings[0].Reached; if (s != null && kind == Grovetable.KIND && Dinners != null) way = Dinners[0].Reached; if (way == null) return seen; return (i, j) => seen(i, j) + (way(i, j) ? 0 : 3);
+            System.Func<int, int, bool> way = null; if (s != null && kind == Wayboard.KIND && Camplife != null) way = Camplife.Reached; if (s != null && kind == Teahouse.KIND && Tealife != null) way = Tealife.Reached; if (s != null && kind == Fableyard.KIND && Fables != null) way = Fables[0].Reached; if (s != null && kind == Ringyard.KIND && Rings != null) way = Rings[0].Reached; if (s != null && kind == Grovetable.KIND && Dinners != null) way = Dinners[0].Reached; if (s != null && kind == Vatyard.KIND && Vats != null) way = Vats[0].Reached; if (way == null) return seen; return (i, j) => seen(i, j) + (way(i, j) ? 0 : 3);
         }
         System.Func<int, double> Tallness()
         {
@@ -1231,6 +1233,7 @@ namespace TerraMir
             if (Land.ArtRevision >= 455) { Heard = Core.Fables.Heard.From(PlayerPrefs.GetString(EarthTool.FABLES, "")); Fables = new[] { new Fablelife(Land, Lands, Sites, Folk, Kids, 0), new Fablelife(Land, Lands, Sites, Folk, Kids, 1) }; Fables[0].Mate = Fables[1]; Fables[1].Mate = Fables[0]; Scenes.AddRange(Fables); }      // step U1249
             if (Land.ArtRevision >= 455) { Ringed = Ringbook.From(PlayerPrefs.GetString(EarthTool.RINGS, "")); Rings = new[] { new Ringlife(Land, Lands, Sites, Folk, Kids, 0), new Ringlife(Land, Lands, Sites, Folk, Kids, 1) }; Rings[0].Mate = Rings[1]; Rings[1].Mate = Rings[0]; Scenes.AddRange(Rings); }      // step U1250
             if (Land.ArtRevision >= 455) { Hosting = Hostbook.From(PlayerPrefs.GetString(EarthTool.DINNERS, "")); Dinners = new[] { new Grovelife(Land, Lands, Sites, Folk, Kids, 0), new Grovelife(Land, Lands, Sites, Folk, Kids, 1) }; Dinners[0].Mate = Dinners[1]; Dinners[1].Mate = Dinners[0]; Scenes.AddRange(Dinners); }      // step U1251
+            if (Land.ArtRevision >= 455) { Vats = new[] { new Vatlife(Land, Lands, Sites, Folk, Kids, 0), new Vatlife(Land, Lands, Sites, Folk, Kids, 1) }; Vats[0].Mate = Vats[1]; Vats[1].Mate = Vats[0]; Vats[0].Book = Vats[1].Book = Dyebook.From(PlayerPrefs.GetString(EarthTool.SCARVES, "")); Vatcloths = new Vatcloths(); Scenes.AddRange(Vats); }      // step U1252
             if (Land.ArtRevision >= 455) Scenes.Add(Camplife = new Camplife(Land, Lands, Sites, Folk) { Trip = () => Voyage != null && Voyage.Exploring ? (Voyage.Goal, Voyage.Over) : (0, 0) });   // step U1229
             if (Land.ArtRevision >= 455) Scenes.Add(new Smithcall(Land, Lands, Sites, Folk) { Own = own, Fits = b => houses()?.Fits(b) });   // step U1227
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
@@ -1300,7 +1303,7 @@ namespace TerraMir
             bool HeldBy(Folk.Person f) { foreach (var s in Scenes) if (s.Holds(f)) return true; return false; }   // step U676: asked for every resident whenever a scene looks for one
             Folk.Yields = () => { foreach (var s in Scenes) if (s is Squarelife q && q.Yield() is Folk.Person f) return f; return null; };      // step U1250
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || HeldBy(f);
-            if (Birthday != null || Housewarming != null) Folk.Festive = c => Fables != null && (Fables[0].Takes(c) || Fables[1].Takes(c)) || Rings != null && (Rings[0].Takes(c) || Rings[1].Takes(c)) || Dinners != null && (Dinners[0].Takes(c) || Dinners[1].Takes(c)) || Birthday != null && Birthday.Takes(c) || Housewarming != null && Housewarming.Takes(c);      // step U1213
+            if (Birthday != null || Housewarming != null) Folk.Festive = c => Fables != null && (Fables[0].Takes(c) || Fables[1].Takes(c)) || Rings != null && (Rings[0].Takes(c) || Rings[1].Takes(c)) || Dinners != null && (Dinners[0].Takes(c) || Dinners[1].Takes(c)) || Vats != null && (Vats[0].Takes(c) || Vats[1].Takes(c)) || Birthday != null && Birthday.Takes(c) || Housewarming != null && Housewarming.Takes(c);      // step U1213
             Walks = new HomeWalks(Land, Lands, Sites, Folk) { Rain = () => Weather.Cur == "rain" || Weather.Cur == "storm", Eve = () => EveningView.Eve };
             Meets = new Meetings(Folk) { Rain = Walks.Rain, Work = Walks.Work }; Folk.Meet = Meets.Stay; Folk.Strolls = f => Walks.Stroll(f) || Meets.Come(f);   // steps U677 and U694
             Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
@@ -1631,11 +1634,11 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
-            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, Heard = () => Heard != null ? Heard.Count : 0, Hits = () => Ringed != null ? Ringed.Best : 0, Row = () => Hosting != null ? Hosting.Best : 0, News = () => EarthTool.Lognews(Voyage), Beds = Bedcalls, Lawn = () => Songlawn != null && !(Weather.IsRain && Weather.K > .3), Kites = () => Kite != null && !(Weather.IsRain && Weather.K > .3) && Kite.Whom() != null }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
+            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, Heard = () => Heard != null ? Heard.Count : 0, Hits = () => Ringed != null ? Ringed.Best : 0, Row = () => Hosting != null ? Hosting.Best : 0, Dyed = () => Vats != null ? Vats[0].Book.Kinds : 0, News = () => EarthTool.Lognews(Voyage), Beds = Bedcalls, Lawn = () => Songlawn != null && !(Weather.IsRain && Weather.K > .3), Kites = () => Kite != null && !(Weather.IsRain && Weather.K > .3) && Kite.Whom() != null }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             if (Land.ArtRevision >= 455 && Sites.Campaign.Active) Freetime = new Freetime(Sites, PlayerPrefs.GetInt(EarthTool.FREETIME, 0))      // step U1241
             {
                 Count = Freecount, Most = w => w == Freetime.What.Fly ? Skylog.LANDS : w == Freetime.What.Fish ? Catch.Of : w == Freetime.What.Kite ? Kitebook.TRICKS.Length : w == Freetime.What.Stars ? Eyepiece.KINDS : w == Freetime.What.Horses ? 3 * Barnfriends.HEARTS : w == Freetime.What.Rooms ? Peeks.ROOMS : w == Freetime.What.Harp ? Guslitune.ALL.Length : w == Freetime.What.Tale ? Core.Fables.ALL.Length : w == Freetime.What.Rings ? Ringbook.MOST : 0,
-                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log || w == Freetime.What.Bake || w == Freetime.What.Harp || w == Freetime.What.Tale || w == Freetime.What.Rings || w == Freetime.What.Dinner ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
+                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log || w == Freetime.What.Bake || w == Freetime.What.Harp || w == Freetime.What.Tale || w == Freetime.What.Rings || w == Freetime.What.Dinner || w == Freetime.What.Scarf ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
                 Beds = () => { if (Beds == null) return (-1, 0); int call = Beds.Calls(out int c); return c < 0 ? (-1, 0) : call > 0 ? (call, 0) : Beds.At(c) is Ownbed.Bed own ? (3, Beds.Left(own)) : (0, 0); }
             };
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
