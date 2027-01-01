@@ -42,8 +42,10 @@ Shader "TerraMir/SmoothTint"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            o.Albedo = peltLight(IN.color.rgb * UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb, IN.hide, IN.away, IN.color.a);
+            float4 tint = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
+            o.Albedo = peltLight(IN.color.rgb * tint.rgb, IN.hide, IN.away, IN.color.a);
             o.Alpha = 1;
+            o.Emission = IN.color.rgb * tint.rgb * float3(1.15, .84, .46) * (max(0, tint.a - 1) * (.84 - .34 * IN.away.y));      // step U1240: an alpha over 1: a fire behind the cloth of the balloon
             o.Gloss = _Cull > 1 ? 1 : IN.face;      // step U1181: the other side of a feather has its own light
         }
         ENDCG

@@ -264,6 +264,7 @@ namespace TerraMir
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
                 if (inScene[k] is Cruise trip && trip.Holds(f)) { trip.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1231
+                if (inScene[k] is Skyride sky && sky.Holds(f)) { sky.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1240
                 if (inScene[k] is Shorecast shore && shore.Holds(f)) { shore.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1233
                 if (inScene[k] is Landfall boat && boat.Holds(f)) { boat.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1202
                 var feast = inScene[k] as Housewarming; if (feast != null && !feast.Holds(f)) feast = null; if (feast != null) { feast.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1209

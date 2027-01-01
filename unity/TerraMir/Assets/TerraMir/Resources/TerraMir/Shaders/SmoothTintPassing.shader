@@ -86,7 +86,9 @@ Shader "TerraMir/SmoothTintPassing"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            o.Albedo = peltLight(IN.color.rgb * UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb, IN.hide, IN.away, IN.color.a);
+            float4 tint = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
+            o.Albedo = peltLight(IN.color.rgb * tint.rgb, IN.hide, IN.away, IN.color.a);
+            o.Emission = IN.color.rgb * tint.rgb * float3(1.15, .84, .46) * (max(0, tint.a - 1) * (.84 - .34 * IN.away.y));      // step U1240, as in SmoothTint
             o.Alpha = Kept(IN.worldPos);
             o.Gloss = _Cull > 1 ? 1 : IN.face;      // step U1181: the other side of a feather has its own light
         }

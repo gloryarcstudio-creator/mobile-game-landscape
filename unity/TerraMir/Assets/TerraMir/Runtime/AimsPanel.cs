@@ -51,7 +51,7 @@ namespace TerraMir
         {
             if (what == Amusements.Do.Clay) { int c = PotterWheel(); if (c >= 0) SitAtWheel(c); return; }
             if (what == Amusements.Do.Kite) { FlyKite(null); return; } if (what == Amusements.Do.Bed) { if (View.Beds == null) return; View.Beds.Calls(out int bed); if (bed >= 0) { View.PickedCell = bed; TendBed(bed); } return; }
-            if (what == Amusements.Do.Log) { GoAboard(View.Plays.Tried(what)); return; } if (at == null) return; if (what == Amusements.Do.Sail) SetOff(at); else if (what == Amusements.Do.Fish) CastOff(at); else { SeeYard(at); if (yard == null) return; YardStep(Campview.TUBE); OpenAfar(); }
+            if (what == Amusements.Do.Log) { GoAboard(View.Plays.Tried(what)); return; } if (at == null) return; if (what == Amusements.Do.Sail) SetOff(at); else if (what == Amusements.Do.Fly) Ascend(at); else if (what == Amusements.Do.Fish) CastOff(at); else { SeeYard(at); if (yard == null) return; YardStep(Campview.TUBE); OpenAfar(); }
         }
 
         // step U853: the next-step card after the feast leads to a goal, an old place, a deed or the notebook
