@@ -108,7 +108,7 @@ namespace TerraMir
         public void WalkEnd(Vector4 to) { WalkEnd(); blendFor = 2.4f; arch = 1.5f; yaw = to.w; tx = to.x; tz = to.y; dist = to.z; Apply(); }
         public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; Above(); dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
         // step U1230: through a spyglass (Runtime/LongviewPanel): the place that is looked at, from how far, how steeply, which way, and the angle of the lens
-        public float[] Glass;
+        public float[] Glass; public float Lensing;      // step U1239: with Glass: what is nearer than about a half of this goes out of the picture; 0: as from above
         public System.Action<Vector2> Scope; public bool Pressed => strolls;      // step U1218: while the player looks through the telescope the finger turns it and not the camera
         void Strolls()
         {
@@ -169,7 +169,7 @@ namespace TerraMir
             if (Glass != null)
             {
                 var g = Glass; tx = g[0]; tz = g[2]; dist = 14; float cy = Mathf.Cos(g[4]), sy = Mathf.Sin(g[4]); transform.position = LandView.ToWorld(g[0] - g[3] * cy * Mathf.Sin(g[5]), g[1] + g[3] * sy, g[2] - g[3] * cy * Mathf.Cos(g[5])); transform.LookAt(LandView.ToWorld(g[0], g[1], g[2]));
-                cam.fieldOfView = g[6]; cam.nearClipPlane = g[3] - g[7]; cam.farClipPlane = WALK_FAR + g[3]; Beside(0); IslandQuality.Reach(14, .5f, 32 * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height)); return;
+                cam.fieldOfView = g[6]; cam.nearClipPlane = g[3] - g[7]; cam.farClipPlane = WALK_FAR + g[3]; Beside(Walk != null ? Lensing : 0); IslandQuality.Reach(14, .5f, 32 * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height)); return;
             }
             if (Walk != null)
             {

@@ -1530,7 +1530,7 @@ namespace TerraMir.Core
                     hop = Math.Abs(Math.Sin(t * 6.5 + h.Ph)) * .16;
                     if (!fest && (h.Wait -= dt) <= 0 && !Go(h, Near(h), "home", 40)) h.Ok = false;
                 }
-                else if (h.St == GUEST) { if (Invited != null && Invited(h)) hop = h.Hop; else if (!Go(h, Near(h), "home", 40)) { h.Ok = false; h.St = "home"; continue; } }      // step U1213
+                else if (h.St == GUEST) { if (Invited != null && Invited(h) || Flown != null && Flown(h)) hop = h.Hop; else if (!Go(h, Near(h), "home", 40)) { h.Ok = false; h.St = "home"; continue; } }      // step U1213
                 else if (h.St == "in")
                 {
                     double dx = b.I + 1 - h.X, dz = b.J + 2.02 - h.Z, d = Math.Sqrt(dx * dx + dz * dz);

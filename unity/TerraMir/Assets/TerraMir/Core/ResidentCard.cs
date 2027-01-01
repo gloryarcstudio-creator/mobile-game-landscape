@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public sealed class ResidentCard
     {
-        public enum Do { Follow, Home, Work, Wish, Employ, Dismiss, About, Stroll }
+        public enum Do { Follow, Home, Work, Wish, Employ, Dismiss, About, Stroll, Kite }
         public struct Act { public Do What; public string Text; public bool First; public Building At; }
         public const int JOBS = 2;                     // so many workplaces are offered
         public const string ABOUT = "Подробнее";       // step U1212: their own page (Core/Lifestory), where «Имя и наряд» of step U854 is too
@@ -36,11 +36,12 @@ namespace TerraMir.Core
         public static bool Inside(Kids.Kid h) => h.St == "in" && h.Grow < .5;     // gone into the house for the rain or the night
         public static string Job(Building b) => WORK.TryGetValue(b.T, out string to) ? to : "На работу: " + Low(Construction.DisplayName(b));
         // a child: what it plays at and where it lives
-        public static ResidentCard Of(Kids.Kid h, string now, bool with)
+        // kite: the player's kite can be flown now (step U1239)
+        public static ResidentCard Of(Kids.Kid h, string now, bool with, bool kite = false)
         {
             bool inside = Inside(h);
             var c = new ResidentCard { Name = Doings.NameOf(h), Line = inside ? "Дома" : Upper(now), Home = h.B, Note = h.B != null ? "Живёт: " + Low(Construction.DisplayName(h.B)) + "." : "" };
-            if (with || !inside) c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (!with && !inside) c.Add(Do.Stroll, STROLL); if (h.B != null) c.Add(Do.Home, "Где живёт", false, h.B); c.Add(Do.About, ABOUT); return c;
+            if (with || !inside) c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (!with && !inside) c.Add(Do.Stroll, STROLL); if (kite) c.Add(Do.Kite, "Запустить змея"); if (h.B != null) c.Add(Do.Home, "Где живёт", false, h.B); c.Add(Do.About, ABOUT); return c;
         }
 
         // the workplaces with a place free whose good there is least of; of several of a kind the nearest

@@ -3509,6 +3509,7 @@ namespace TerraMir
                 if (scene is Tealife tea && Draws.Puffs != null) Steaming(tea);      // step U1228
                 if (scene is Cruise trip && trip.On) View.Land.Around.Tell(null, trip.Bx, LandShape.WATER, trip.Bz, System.Math.Sin(trip.Yaw), System.Math.Cos(trip.Yaw), .55, .55, thing: true);      // step U1232: ducks swam through the boat
                 if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
+                if (scene is Kiteflight kite && kite.On) (EarthTool.Sailpaper ??= new Kitepaper()).Draw(kite);      // step U1239
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !Found(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms

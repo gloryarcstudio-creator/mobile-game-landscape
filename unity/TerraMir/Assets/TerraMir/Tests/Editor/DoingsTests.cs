@@ -10,7 +10,7 @@ namespace TerraMir.Tests
 {
     public class DoingsTests
     {
-        static readonly string[] NOBODY = { "AppleTrees", "Bedlamp", "Butterflies", "CabbageTub", "Dandelions", "Fairway", "FallingStars", "FarmGeese", "Fireflies", "JamPot", "Moles", "PondMist", "PondPike", "PotatoFire", "Potlamp", "PumpkinPatch", "RainPuddles", "RopeSwings", "School", "ShipLamps", "SkiRack", "StrollLantern", "SwallowNest", "Villagers", "Volcano", "WaterStars", "WindDecor" };   // no resident of their own
+        static readonly string[] NOBODY = { "AppleTrees", "Bedlamp", "Butterflies", "CabbageTub", "Dandelions", "Fairway", "FallingStars", "FarmGeese", "Fireflies", "JamPot", "Kiteflight", "Moles", "PondMist", "PondPike", "PotatoFire", "Potlamp", "PumpkinPatch", "RainPuddles", "RopeSwings", "School", "ShipLamps", "SkiRack", "StrollLantern", "SwallowNest", "Villagers", "Volcano", "WaterStars", "WindDecor" };   // no resident of their own
         static readonly string[] STAGED = { "Laundry", "FarmMilking", "HatChase", "YokeCarrier" };   // told by their stages
 
         [Test]

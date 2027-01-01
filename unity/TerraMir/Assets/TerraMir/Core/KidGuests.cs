@@ -8,6 +8,7 @@ namespace TerraMir.Core
     {
         public const string GUEST = "guest";                                                    // Kid.St there, Kid.Next on the way
         public Func<Kid, bool> Invited;                                                         // whether the party still has it; null: there is none
+        public Func<Kid, bool> Flown;                                                            // step U1239: the one with the player's kite and those who look on (Core/Kiteflight)
         public static bool Asked(Kid h) => h.St == GUEST || h.St == "walk" && h.Next == GUEST;
         // it is out of doors and neither at a lesson nor on its way
         public bool Idle(Kid h) => h.Ok && h.B != null && h.Grow > .9 && (h.St == "home" || h.St == "play" && h.Pk != PK_SCHOOL);

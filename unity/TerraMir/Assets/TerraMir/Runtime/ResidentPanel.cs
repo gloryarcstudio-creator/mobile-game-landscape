@@ -18,7 +18,7 @@ namespace TerraMir
             if (rcard == null || rcardOf != who || Event.current.type == EventType.Layout && Time.unscaledTime >= rcardNext)
             {
                 rcardOf = who; rcardNext = Time.unscaledTime + .4f;
-                rcard = f != null ? ResidentCard.Of(k, f, View.Sites, View.Doings.Now(f), View.Walks.Home(f), with, View.Wishes != null ? View.Wishes.Now : null) : ResidentCard.Of(h, View.Doings.Kid(h), with);
+                rcard = f != null ? ResidentCard.Of(k, f, View.Sites, View.Doings.Now(f), View.Walks.Home(f), with, View.Wishes != null ? View.Wishes.Now : null) : ResidentCard.Of(h, View.Doings.Kid(h), with, View.Kite != null && KiteDry && View.Kite.Can(h));
             }
             var c = rcard; faceActs.Clear(); foreach (var a in c.Acts) faceActs.Add((a.Text, a.First)); In(Slot.Card, who, 0, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, folkView == null ? null : f != null ? folkView.Face(k) : folkView.Face(h), "", c.Name, c.Line, c.Note); Out();
             if (hit == SHUT) { View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); } else if (hit >= 0) { rcardNext = 0; Do(c.Acts[hit], f, k, h); }
@@ -56,6 +56,7 @@ namespace TerraMir
                 case ResidentCard.Do.Home: case ResidentCard.Do.Work: View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); selB = a.At; Rig.FlyTo(a.At.I + 1, a.At.J + 1, Mathf.Min(Rig.dist, 22)); break;
                 case ResidentCard.Do.Wish: ShowWish(); break;
                 case ResidentCard.Do.Employ: Employ(k, a.At); break;
+                case ResidentCard.Do.Kite: FlyKite(h); break;      // step U1239
                 case ResidentCard.Do.About: OpenLife(k, h); break;      // step U1212
                 case ResidentCard.Do.Dismiss: if (View.Folk.Dismiss(f)) View.SaveNow(); break;
             }
