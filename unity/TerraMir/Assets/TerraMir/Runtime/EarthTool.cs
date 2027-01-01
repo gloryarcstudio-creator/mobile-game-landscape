@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1241";
+        public const string Cycle = "U1242";
 
         public LandView View;
         public CameraRig Rig;
@@ -949,7 +949,7 @@ namespace TerraMir
 
         void Update()
         {
-            ScopeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
+            ScopeStep(); BakeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
             HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }

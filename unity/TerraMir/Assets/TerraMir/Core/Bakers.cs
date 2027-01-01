@@ -13,20 +13,30 @@ namespace TerraMir.Core
         public enum Batch { Shape, Load, Bake, Unload, Carry, Put, Back }
         public sealed class Bakework
         {
-            public Batch Now = Batch.Shape; public double T, Kneaded, Slide, Peel, Carried; public int N, Sold, Out; public readonly List<Bread> Loaves = new List<Bread>(); internal One By, At; internal double Was; internal int Made;      // T: how long the step takes already, N: how many loaves of the board are done with; Slide: how far the peel is in the oven; Peel, Carried: how far the peel and the board are in somebody's hands; Out: loaves that came out of the oven, Sold: loaves that went away
+            public Batch Now = Batch.Shape; public double T, Kneaded, Slide, Peel, Carried; public int N, Sold, Out, Guest; public bool Shoves; public readonly List<Bread> Loaves = new List<Bread>(); internal One By, At; internal double Was; internal int Made;      // T: how long the step takes already, N: how many loaves of the board are done with; Slide: how far the peel is in the oven; Peel, Carried: how far the peel and the board are in somebody's hands; Out: loaves that came out of the oven, Sold: loaves that went away
             public double BoardU, BoardY, BoardW, BoardRot; public readonly double[] Blade = new double[3], Along = new double[3], Face = new double[3];      // the middle of the peel's blade, which way it points, where its upper side looks
             public int On(Lies at) => Loaves.FindAll(b => b.At == at).Count;
         }
         public Bakework Bakes { get; private set; }
+        // step U1242: the player bakes here (Bakework.Guest: 1 they knead, 2 they make a loaf of it, 3 it is in the oven; Shoves: it goes in or out on the peel). What was in the oven lies on the shelves now, the one at the table helps and looks on
+        public void Host(Bakehour h)
+        {
+            var c = Bakes; if (c == null) return; if (h == null || !h.On) { if (c.Guest == 0) return; c.Guest = 0; c.Shoves = false; c.Slide = 0; c.T = c.Was = 0; foreach (var o in List) if (o.Child && o.At != null && o.At.Place == "onlook") o.Stays = Math.Min(o.Stays, 1); return; } if (c.Guest == 0)
+            {
+                foreach (var b in c.Loaves.ToArray()) { bool full = b.At == Lies.Board && (c.By != null || c.On(Lies.Board) >= Rooms.BATCH); if (b.At != Lies.Oven && b.At != Lies.Peel && !full) continue; int slot = Freerack(); if (slot < 0) { c.Loaves.Remove(b); continue; } b.Baked = Math.Max(b.Baked, 1); Lay(b, Lies.Rack, slot, .01); }
+                c.By = c.At = null; c.Now = Batch.Shape; c.N = c.On(Lies.Board); int n = 0; foreach (var b in c.Loaves) if (b.At == Lies.Board) b.Slot = n++; c.T = c.Was = c.Slide = 0; c.Guest = 1; foreach (var o in List) if (o.At != null && (o.Child ? o.At.Place == "flour" : o.Buyer && o.At.Place == "rack")) Choose(o);
+            }
+            c.Guest = h.St == Bakehour.Stage.Knead ? 1 : h.St == Bakehour.Stage.Oven ? 3 : 2; c.Shoves = h.Slides; c.Slide = h.St == Bakehour.Stage.Oven ? h.Slide : 0; if (c.Guest == 1) c.Kneaded = h.Turned / 5.2;
+        }
         const double KNEADS = 6, LOADS = 3.0, UNLOADS = 2.8, BAKING = 26, PUTS = 1.15; const double AHEAD = .100, HOLDY = .214, LANEU = .050, FOREW = .100, BACKW = -.252; const string WATCHES = "следит за печью", BREADCAT = "спит на мешке с мукой";
-        static readonly double[] TABLEEND = { LANEU, BACKW };
+        static readonly double[] TABLEEND = { LANEU, BACKW }, ONLOOK = { -.405, .012 };
 
         void Ovenmen(out double doorU, out double doorW)
         {
             doorU = double.IsNaN(P.Door) ? -.15 : P.Door; doorW = P.B - .07; Aisle = FOREW; double half = Math.PI / 2, su = Rooms.OVENAT[0] + Rooms.OVENWAY[0] * Rooms.BEFORE, sw = Rooms.OVENAT[1] + Rooms.OVENWAY[1] * Rooms.BEFORE;
             void Add(string does, double u, double w, double rot, string place, Figure.Hands h, Figure.Stance st = Figure.Stance.Stand, double seat = 0, double fu = double.NaN, double fw = double.NaN, bool child = false, bool grown = true, double beat = 7) => Spots.Add(new Spot { Does = does, U = u, W = w, Rot = rot, Stance = st, Hands = h, Seat = seat, FromU = double.IsNaN(fu) ? u : fu, FromW = double.IsNaN(fw) ? w : fw, Place = place, Child = child, Grown = grown, Beat = beat });
             Add("месит тесто", Rooms.DOUGHAT[0], BACKW, 0, "knead", Figure.Hands.Work, beat: 5); Add(WATCHES, su, sw, Math.Atan2(-Rooms.OVENWAY[0], -Rooms.OVENWAY[1]), "oven", Figure.Hands.Down); Add("выкладывает хлеб на полку", Rooms.RACKAT[0] + .176, Rooms.RACKAT[1] + .070, -half, "rack", Figure.Hands.Down);
-            Add("выбирает хлеб", Rooms.COUNTER[0] - .030, Rooms.COUNTER[1] - .126, .10, "counter", Figure.Hands.Down); Add("ест тёплую булочку", Rooms.BUNSTOOL[0], Rooms.BUNSTOOL[1], -.55, "bun", Figure.Hands.Hold, Figure.Stance.Sit, .122, Rooms.BUNSTOOL[0] - .055, Rooms.BUNSTOOL[1] + .090, true, false); Add("рисует пальцем по муке", Rooms.KNEADS[0] + .020, Rooms.KNEADS[1] + Rooms.KNEADW + .058, Math.PI - .25, "flour", Figure.Hands.Hold, child: true, grown: false);
+            Add("выбирает хлеб", Rooms.COUNTER[0] - .030, Rooms.COUNTER[1] - .126, .10, "counter", Figure.Hands.Down); Add("ест тёплую булочку", Rooms.BUNSTOOL[0], Rooms.BUNSTOOL[1], -.55, "bun", Figure.Hands.Hold, Figure.Stance.Sit, .122, Rooms.BUNSTOOL[0] - .055, Rooms.BUNSTOOL[1] + .090, true, false); Add("рисует пальцем по муке", Rooms.KNEADS[0] + .020, Rooms.KNEADS[1] + Rooms.KNEADW + .058, Math.PI - .25, "flour", Figure.Hands.Hold, child: true, grown: false); Add("смотрит, как вы печёте", ONLOOK[0], ONLOOK[1], Math.Atan2(Rooms.OWNBREAD[0] - ONLOOK[0], Rooms.OWNBREAD[2] - ONLOOK[1]), "onlook", Figure.Hands.Down, child: true, grown: false);      // step U1242: that one only while the player bakes
             var w1 = Bakes = new Bakework { N = 2, Made = 2 }; for (int k = 0; k < 2; k++) w1.Loaves.Add(new Bread { Shape = k, At = Lies.Board, Slot = k }); for (int k = 0; k < 6; k++) w1.Loaves.Add(new Bread { Shape = (k / 3 + 1) % 2, Baked = 1, At = Lies.Rack, Slot = 2 + k }); for (int k = 0; k < 2; k++) w1.Loaves.Add(new Bread { Shape = 0, Baked = 1, At = Lies.Basket, Slot = k }); Lays(0);
         }
 
@@ -38,11 +48,12 @@ namespace TerraMir.Core
         string Post(One o)
         {
             var c = Bakes; var other = List.Find(x => x != o && !x.Child && !x.Buyer && !x.Leaves); if (c.By == o) return c.Now == Batch.Back || c.Now == Batch.Unload ? "oven" : "rack"; if (c.By != null) return "knead";
-            if (other == null) return c.Now == Batch.Shape || c.Now == Batch.Bake && c.T < BAKING - 5 ? "knead" : "oven"; string there = (other.At ?? other.Off)?.Place, here = (o.At ?? o.Off)?.Place; if (there == "oven") return "knead"; if (there == "knead") return "oven"; return here == "oven" || here == "knead" ? here : List.IndexOf(o) < List.IndexOf(other) ? "knead" : "oven";
+            if (other == null) return c.Guest == 3 ? "oven" : c.Now == Batch.Shape || c.Now == Batch.Bake && c.T < BAKING - 5 ? "knead" : "oven"; string there = (other.At ?? other.Off)?.Place, here = (o.At ?? o.Off)?.Place; if (there == "oven") return "knead"; if (there == "knead") return "oven"; return here == "oven" || here == "knead" ? here : List.IndexOf(o) < List.IndexOf(other) ? "knead" : "oven";
         }
         Spot Shift(One o, List<Spot> free)
         {
-            if (o.Child) return free.Count == 0 ? null : free[rnd.Next(free.Count)]; if (!o.Buyer) { string post = Post(o); return free.Find(s => s.Place == post); }
+            if (o.Child) { free = free.FindAll(s => s.Place != (Bakes.Guest > 0 ? "flour" : "onlook")); return free.Count == 0 ? null : free[rnd.Next(free.Count)]; } if (!o.Buyer) { string post = Post(o); return free.Find(s => s.Place == post); }
+            if (Bakes.Guest > 0) return o.At != null && o.At.Place == "counter" ? null : free.Find(s => s.Place == "counter");      // the shelves are beside the table: nobody steps into the picture
             bool has = Bakes.Loaves.Exists(b => b.At == Lies.Held); if (has || o.At == null || o.At.Place != "counter") return free.Find(s => s.Place == "counter"); return Bakes.Now <= Batch.Bake && Bakes.On(Lies.Rack) > 0 ? free.Find(s => s.Place == "rack") : null;
         }
         // the way: from behind the table round its right end, all else is open floor before it
@@ -69,6 +80,7 @@ namespace TerraMir.Core
         void Toils(One o, double dt)
         {
             var c = Bakes; if (!o.Settled || o.Child) return; string place = o.At.Place; if (o.Buyer) { Shops(o, dt, place); return; } o.Stays = 9; bool busy = place == "oven" && c.Now is Batch.Load or Batch.Unload && c.T > .02 && c.At == o; if (!busy && Post(o) != place) { Choose(o); return; }
+            if (c.Guest > 0) { if (place == "oven") c.At = o; if (c.Guest > 1 && place == "knead") o.Hands = Figure.Hands.Down; o.Does = place == "knead" ? c.Guest == 1 ? "месит тесто вместе с вами" : "смотрит, как вы печёте" : c.Shoves ? "держит лопату с вашим хлебом" : c.Guest == 3 ? "следит за вашим хлебом" : WATCHES; return; }      // step U1242
             if (place == "knead")
             {
                 c.Kneaded += dt; o.Does = c.Now == Batch.Shape ? c.T > KNEADS * .62 ? "лепит каравай" : "месит тесто" : "замешивает новое тесто"; if (c.Now != Batch.Shape) return; c.T += dt; if (c.T < KNEADS) return; c.T = 0;
@@ -111,7 +123,7 @@ namespace TerraMir.Core
         {
             var c = Bakes; double Soft1(double k) => k * k * (3 - 2 * k); bool carries = c.By != null && c.Now is Batch.Carry or Batch.Put || c.By != null && c.Now == Batch.Back && !(c.By.Settled && c.By.At.Place == "oven"); c.Carried = Math.Max(0, Math.Min(1, c.Carried + (carries ? dt : -dt) * 2.2)); double k1 = Soft1(c.Carried), bu = Rooms.BOARDAT[0], by = Rooms.KNEADTOP + .0085, bw = Rooms.BOARDAT[1], rot = 0;
             if (c.By != null && k1 > 0) { double s = Math.Sin(c.By.Rot), q = Math.Cos(c.By.Rot); bu += (c.By.U + s * AHEAD - bu) * k1; by += (c.By.Lift + HOLDY - by) * k1 + .030 * Math.Sin(Math.PI * k1); bw += (c.By.W + q * AHEAD - bw) * k1; rot = Stroll.Wrap(c.By.Rot + Math.PI / 2) * k1; } c.BoardU = bu; c.BoardY = by; c.BoardW = bw; c.BoardRot = rot;
-            bool works = c.At != null && c.Now is Batch.Load or Batch.Unload && c.At != null && c.N < Rooms.BATCH; c.Peel = Math.Max(0, Math.Min(1, c.Peel + (works ? dt : -dt) * 2.4)); double k2 = Soft1(c.Peel); Peeled(k2);
+            bool works = c.Guest > 0 ? c.At != null && c.Shoves : c.At != null && c.Now is Batch.Load or Batch.Unload && c.At != null && c.N < Rooms.BATCH; c.Peel = Math.Max(0, Math.Min(1, c.Peel + (works ? dt : -dt) * 2.4)); double k2 = Soft1(c.Peel); Peeled(k2);
             foreach (var b in c.Loaves)
             {
                 double[] to; double turn = 0; switch (b.At)
@@ -128,7 +140,7 @@ namespace TerraMir.Core
         const double GRIPX = -.094, GRIPY = .238;
         void Peeled(double k)
         {
-            var c = Bakes; double fu = -Rooms.OVENWAY[0], fw = -Rooms.OVENWAY[1], su = Rooms.OVENAT[0] - fu * Rooms.BEFORE, sw = Rooms.OVENAT[1] - fw * Rooms.BEFORE; double[] hand = { su + GRIPX * fw + .040 * fu, GRIPY, sw - GRIPX * fu + .040 * fw }, before = Rooms.Ovenpoint(0, Rooms.HEARTHAT + .012, .300), into = Rooms.Bakeslot(Math.Min(2, c.N)); double s = c.Slide;
+            var c = Bakes; double fu = -Rooms.OVENWAY[0], fw = -Rooms.OVENWAY[1], su = Rooms.OVENAT[0] - fu * Rooms.BEFORE, sw = Rooms.OVENAT[1] - fw * Rooms.BEFORE; double[] hand = { su + GRIPX * fw + .040 * fu, GRIPY, sw - GRIPX * fu + .040 * fw }, before = Rooms.Ovenpoint(0, Rooms.HEARTHAT + .012, .300), into = c.Guest == 3 ? Rooms.OWNSLOT() : Rooms.Bakeslot(Math.Min(2, c.N)); double s = c.Slide;
             double[] blade = { before[0] + (into[0] - before[0]) * s, before[1] + (into[1] + .0010 - before[1]) * Math.Min(1, s * 2), before[2] + (into[2] - before[2]) * s }, way = Sculpt.Unit(Sculpt.Less(blade, hand)), rest = { .166, .474, -P.B + .022 }, up = Sculpt.Unit(new[] { 0, 1, -.030 });
             for (int q = 0; q < 3; q++) c.Blade[q] = rest[q] + (blade[q] - rest[q]) * k; var a = Sculpt.Unit(new[] { up[0] + (way[0] - up[0]) * k, up[1] + (way[1] - up[1]) * k, up[2] + (way[2] - up[2]) * k }); var f0 = new[] { 0, .030 * (1 - k) + k, 1 - k }; double along = f0[0] * a[0] + f0[1] * a[1] + f0[2] * a[2]; var f = Sculpt.Unit(new[] { f0[0] - along * a[0], f0[1] - along * a[1], f0[2] - along * a[2] }); for (int q = 0; q < 3; q++) { c.Along[q] = a[q]; c.Face[q] = f[q]; }
         }
@@ -143,7 +155,7 @@ namespace TerraMir.Core
             {
                 right = new Grips.At(-.070, HOLDY - .004, AHEAD); left = new Grips.At(.070, HOLDY - .004, AHEAD); if (o.Place == "rack" && c.Loaves.Find(b => (b.At == Lies.Rack || b.At == Lies.Basket) && b.Near < 1) is Bread b) { var r = Local(b.U, b.Y + .014, b.W); if (r.X > .02) { left = Within(r, 1); } else right = Within(r, -1); } return true;
             }
-            if (!o.Settled) return false; if (o.At.Place == "knead") { double a = c.Kneaded * 5.2; right = Local(Rooms.DOUGHAT[0] - .020, Rooms.KNEADTOP + .030 + .009 * Math.Cos(a), Rooms.DOUGHAT[1] + .020 * Math.Sin(a)); left = Local(Rooms.DOUGHAT[0] + .020, Rooms.KNEADTOP + .030 + .009 * Math.Cos(a + 2.6), Rooms.DOUGHAT[1] + .020 * Math.Sin(a + 2.6)); return true; }
+            if (!o.Settled) return false; if (o.At.Place == "knead") { if (c.Guest > 1) return false; double a = c.Kneaded * 5.2; right = Local(Rooms.DOUGHAT[0] - .020, Rooms.KNEADTOP + .030 + .009 * Math.Cos(a), Rooms.DOUGHAT[1] + .020 * Math.Sin(a)); left = Local(Rooms.DOUGHAT[0] + .020, Rooms.KNEADTOP + .030 + .009 * Math.Cos(a + 2.6), Rooms.DOUGHAT[1] + .020 * Math.Sin(a + 2.6)); return true; }
             if (o.At.Place == "oven" && c.At == o && c.Peel > .4)
             {
                 double back = .030 - .045 * c.Slide; double[] A(double d) => new[] { c.Blade[0] - c.Along[0] * d, c.Blade[1] - c.Along[1] * d, c.Blade[2] - c.Along[2] * d }; var g = Local(c.Blade[0], c.Blade[1], c.Blade[2]); double l = Math.Sqrt(Math.Pow(g.X - GRIPX, 2) + Math.Pow(g.Z - .040, 2)); var h = A(l + back); right = Within(Local(h[0], h[1], h[2]), -1); var e = A(Math.Max(.050, l - .105 + back)); left = Within(Local(e[0], e[1], e[2]), 1);

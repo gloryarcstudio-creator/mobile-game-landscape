@@ -25,6 +25,7 @@ namespace TerraMir
             foreach (var b in c.Loaves) Lay(b.Shape * Herds.BAKES + b.Look, Matrix4x4.TRS(LandView.ToWorld(b.U, b.Y, b.W), Quaternion.AngleAxis(-(float)b.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one));
             Lay(BOARDED, Matrix4x4.TRS(LandView.ToWorld(c.BoardU, c.BoardY, c.BoardW), Quaternion.AngleAxis(-(float)c.BoardRot * Mathf.Rad2Deg, Vector3.up), Vector3.one));
             Lay(PEELED, Matrix4x4.TRS(Flip(c.Blade), Quaternion.LookRotation(-Flip(c.Along), Flip(c.Face)), Vector3.one));
+            if (View.Bakehour != null && View.Bakehour.On && View.Bakehour.At == o.B) { Ownbake(o, View.Bakehour, o.Props[DOUGHED]); return; }      // step U1242
             float press = Mathf.Sin((float)c.Kneaded * 5.2f), size = c.Now == HouseLife.Batch.Shape ? Mathf.Lerp(.78f, 1, Mathf.Clamp01((float)c.T / 2)) : 1; Lay(DOUGHED, Matrix4x4.TRS(LandView.ToWorld(Rooms.DOUGHAT[0], Rooms.KNEADTOP, Rooms.DOUGHAT[1]), Quaternion.AngleAxis((float)c.Kneaded * 14, Vector3.up), new Vector3(size * (1 + .07f * press), size * (1 - .15f * press), size * (1 + .07f * press))));
         }
         // the bun in the hands of the child on the stool; at: the child's own frame, drop: how far it sits lower than it stands

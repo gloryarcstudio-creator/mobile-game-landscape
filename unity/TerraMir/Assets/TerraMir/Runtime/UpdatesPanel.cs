@@ -35,6 +35,7 @@ namespace TerraMir
                 case Updates.Go.Decor: SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; break;   // step U910
                 case Updates.Go.Wheel: int wheel = PotterWheel(); if (wheel >= 0) SitAtWheel(wheel); else { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; foreach (var s in Shelves.Of(View.Decor, 0, false)) if (s.Things.Exists(d => d.t == Folk.T_POTTER)) decorShelf = s.Name; } break;      // step U1234
                 case Updates.Go.Fly: var tent = View.Plays?.Where(Amusements.Do.Fly); if (tent != null) Ascend(tent); else GoalPlace("explorer"); break;      // step U1240
+                case Updates.Go.Bake: var oven = View.Plays?.Where(Amusements.Do.Bake); if (oven != null) PlayAt(Amusements.Do.Bake, oven); else GoalPlace("bakery"); break;      // step U1242
                 case Updates.Go.Free: OpenFreetime(); break;      // step U1241
                 case Updates.Go.Kite: FlyKite(null); break;      // step U1239
                 case Updates.Go.Bed: int bed = -1; View.Beds?.Calls(out bed); if (bed >= 0) TendBed(bed); else { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; foreach (var s in Shelves.Of(View.Decor, 0, false)) if (s.Things.Exists(d => d.t == Flowerbeds.KIND)) decorShelf = s.Name; } break;      // step U1238

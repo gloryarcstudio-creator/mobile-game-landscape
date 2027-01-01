@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed class Amusements
     {
-        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly }
+        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
@@ -45,6 +45,7 @@ namespace TerraMir.Core
                 case Do.Bed: return Beds() switch { 2 => "Срезать букет в своём цветнике", 1 => "Полить свой цветник", _ => "Посадить свой цветник" };
                 case Do.Kite: return "Запустить воздушного змея";
                 case Do.Fly: return "Полететь на воздушном шаре";
+                case Do.Bake: return Tried(what) ? "Испечь хлеб в пекарне" : "Испечь свой каравай";
                 case Do.Log: return Tried(what) ? "Новая запись в судовом журнале" : "Побывать на корабле экспедиции";
                 default: return "Посмотреть в подзорную трубу";
             }

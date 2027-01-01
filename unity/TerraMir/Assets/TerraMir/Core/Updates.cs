@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1242, "own_toy_bake", "Испечь каравай", "В пекарне: вымесите тесто пальцем, выложите узор из листьев, роз и птичек и достаньте хлеб румяным.", Go.Bake, "Испечь"),
             New(1241, "own_toy_style", "Занятия", "Кнопка «Занятия» внизу экрана: рыбалка, змей, шар, гончарный круг и всё остальное на одной странице.", Go.Free, "Открыть"),
             New(1240, "own_toy_fly", "Полёт на шаре", "Из лагеря исследователей: поднимитесь над островами, смотрите вниз из корзины, выберите узор для шара.", Go.Fly, "Взлететь"),
             New(1239, "own_toy_kite", "Воздушный змей", "На карточке ребёнка: ведите змея пальцем, крутите петли и посмотрите на посёлок с высоты.", Go.Kite, "Запустить"),

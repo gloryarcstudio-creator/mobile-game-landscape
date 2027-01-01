@@ -63,6 +63,7 @@ namespace TerraMir
             bool By(double a, double b, double r) => TerraMath.JsHypot(a - x, b - z) < r; if (Ship != null && Ship.St != "away" && By(Ship.X, Ship.Z, 1.9) || Voyage != null && Voyage.St != "none" && By(Voyage.X, Voyage.Z, 1.9) || Landfall != null && Landfall.Boat != "" && By(Landfall.Bx, Landfall.Bz, 1.4) || Sailboat != null && Sailboat.K > .1 && By(Sailboat.X, Sailboat.Z, 1.4)) return true;
             if (Rowing != null) foreach (var b in Rowing.B) if (Rowing.On(b) && By(b.X, b.Z, .95)) return true; return false;
         }
+        public Bakehour Bakehour { get; private set; }      // step U1242: the player bakes in the bakery
         public Pottery Pottery { get; private set; } public Potware Potware { get; private set; }     // step U1234: the player's own pots at the potter's wheel
         public Cruise Cruise { get; private set; }     // step U1231: the trip under sail from the boat station
         public Shorecast Shorecast { get; private set; }     // step U1233: fishing by the fishers' hut
@@ -101,7 +102,7 @@ namespace TerraMir
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
         public Skyride Skyride { get; private set; }      // step U1240: the flight in the balloon
-        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log };      // in the order of Freetime.What
+        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake };      // in the order of Freetime.What
         int Freecount(Freetime.What w)
         {
             switch (w)
@@ -109,6 +110,7 @@ namespace TerraMir
                 case Freetime.What.Fly: return Skyride != null ? Skyride.Log.Count : 0;
                 case Freetime.What.Fish: return Fishmet();
                 case Freetime.What.Kite: return Kite != null ? Kite.Book.Count : 0;
+                case Freetime.What.Bake: return Bakehour != null ? Bakehour.Ever : 0;
                 case Freetime.What.Clay: return Pottery != null ? Pottery.Ever : 0;
                 case Freetime.What.Stars: return new Eyepiece(PlayerPrefs.GetInt(EarthTool.HEAVENS, 0)).Count;
                 case Freetime.What.Horses: return Stablemates.Hearts(0) + Stablemates.Hearts(1) + Stablemates.Hearts(2);
@@ -699,7 +701,7 @@ namespace TerraMir
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
             FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind, Rain = () => Weather.IsRain && Weather.K >= .3 };   // step U53
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
-            if (Land.ArtRevision >= 455) { Pottery = new Pottery(); Pottery.Read(PlayerPrefs.GetString(EarthTool.POTS, "")); Crafts.Lesson = Pottery; Potware = new Potware(); Beds = new Ownbed(Land, () => Sites.NowSeconds()) { Open = c => !Lands.Hidden(c) }; Decor.Moved = Beds.Moved; Decor.Laid = Beds.Laid; }      // steps U1234, U1238
+            if (Land.ArtRevision >= 455) { Bakehour = new Bakehour(); Bakehour.Read(PlayerPrefs.GetString(EarthTool.LOAVES, "")); Pottery = new Pottery(); Pottery.Read(PlayerPrefs.GetString(EarthTool.POTS, "")); Crafts.Lesson = Pottery; Potware = new Potware(); Beds = new Ownbed(Land, () => Sites.NowSeconds()) { Open = c => !Lands.Hidden(c) }; Decor.Moved = Beds.Moved; Decor.Laid = Beds.Laid; }      // steps U1234, U1238
             Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Workbench = new Workbench(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam };                // step U56
             Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Weaving.Season = () => UnityEngine.Random.Range(0, 3);   // step U910: flowers, berries, apples
@@ -1612,7 +1614,7 @@ namespace TerraMir
             if (Land.ArtRevision >= 455 && Sites.Campaign.Active) Freetime = new Freetime(Sites, PlayerPrefs.GetInt(EarthTool.FREETIME, 0))      // step U1241
             {
                 Count = Freecount, Most = w => w == Freetime.What.Fly ? Skylog.LANDS : w == Freetime.What.Fish ? Catch.Of : w == Freetime.What.Kite ? Kitebook.TRICKS.Length : w == Freetime.What.Stars ? Eyepiece.KINDS : w == Freetime.What.Horses ? 3 * Barnfriends.HEARTS : w == Freetime.What.Rooms ? Peeks.ROOMS : 0,
-                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
+                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log || w == Freetime.What.Bake ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
                 Beds = () => { if (Beds == null) return (-1, 0); int call = Beds.Calls(out int c); return c < 0 ? (-1, 0) : call > 0 ? (call, 0) : Beds.At(c) is Ownbed.Bed own ? (3, Beds.Left(own)) : (0, 0); }
             };
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;

@@ -8,18 +8,18 @@ namespace TerraMir.Core
 {
     public sealed class Freetime
     {
-        public enum What { Fly, Sail, Fish, Kite, Clay, Bed, Tube, Stars, Horses, Log, Rooms, Style }
+        public enum What { Fly, Sail, Fish, Kite, Clay, Bed, Tube, Stars, Horses, Log, Rooms, Style, Bake }
         public static readonly int ALL = Enum.GetValues(typeof(What)).Length;
         // Go: it can be begun; Wait: not just now; Show: its building is being built or lies in ruins; Build: it can be built; Lay: a decoration is missing; Shut: what it needs cannot be built yet
         public enum Way { Go, Wait, Show, Build, Lay, Shut }
         public struct Row { public What What; public Way Way; public string Words; public int Done, Of; public bool Fresh; public Building At; }      // Of: 0 where nothing is counted; Fresh: it has become possible since the page was last open
 
-        static readonly string[] NAMES = { "Воздушный шар", "Прогулка под парусом", "Рыбалка", "Воздушный змей", "Гончарный круг", "Свой цветник", "Подзорная труба", "Телескоп", "Лошади в конюшне", "Корабль экспедиции", "Заглянуть в дома", "Убранство дома" };
-        static readonly string[] ACTS = { "Взлететь", "Отплыть", "Порыбачить", "Запустить", "Лепить", "К цветам", "Смотреть", "Смотреть", "Угостить", "На борт", "Заглянуть", "Обставить" };
-        static readonly string[] KINDS = { "explorer", "boats", "fisher", "", "", "", "explorer", "obs", "stable", "", "", "house" };
-        static readonly string[] NEEDS = { "Нужен дом исследователей", "Нужна лодочная станция", "Нужна рыбацкая хижина", "", "Нужен гончарный круг: он среди украшений", "Нужна клумба: она среди украшений", "Нужен дом исследователей", "Нужна обсерватория", "Нужна конюшня", "", "", "Нужен жилой дом" };
-        static readonly string[] FIRST = { "Над всеми островами, с соседями в корзине", "Вокруг островов, с соседями на борту", "С берега у рыбацкой хижины", "На лужайке, вместе с ребёнком", "Слепить, расписать и подарить соседям", "Посадить цветы и собрать букет", "Чужие берега и их звери вблизи", "Луна, планеты и туманности", "Дать яблоко и подружиться", "Палуба, рулевой и судовой журнал", "Чем заняты жители дома и на работе", "Стены, шторы и ковёр по вашему вкусу" };
-        static readonly string[] COUNTED = { "Земель с высоты: ", "", "Поймано видов: ", "Показано фигур: ", "Слеплено горшков: ", "", "", "Найдено на небе: ", "Сердечек: ", "Новых записей: ", "Осмотрено: ", "" };
+        static readonly string[] NAMES = { "Воздушный шар", "Прогулка под парусом", "Рыбалка", "Воздушный змей", "Гончарный круг", "Свой цветник", "Подзорная труба", "Телескоп", "Лошади в конюшне", "Корабль экспедиции", "Заглянуть в дома", "Убранство дома", "Свой каравай" };
+        static readonly string[] ACTS = { "Взлететь", "Отплыть", "Порыбачить", "Запустить", "Лепить", "К цветам", "Смотреть", "Смотреть", "Угостить", "На борт", "Заглянуть", "Обставить", "Испечь" };
+        static readonly string[] KINDS = { "explorer", "boats", "fisher", "", "", "", "explorer", "obs", "stable", "", "", "house", "bakery" };
+        static readonly string[] NEEDS = { "Нужен дом исследователей", "Нужна лодочная станция", "Нужна рыбацкая хижина", "", "Нужен гончарный круг: он среди украшений", "Нужна клумба: она среди украшений", "Нужен дом исследователей", "Нужна обсерватория", "Нужна конюшня", "", "", "Нужен жилой дом", "Нужна пекарня" };
+        static readonly string[] FIRST = { "Над всеми островами, с соседями в корзине", "Вокруг островов, с соседями на борту", "С берега у рыбацкой хижины", "На лужайке, вместе с ребёнком", "Слепить, расписать и подарить соседям", "Посадить цветы и собрать букет", "Чужие берега и их звери вблизи", "Луна, планеты и туманности", "Дать яблоко и подружиться", "Палуба, рулевой и судовой журнал", "Чем заняты жители дома и на работе", "Стены, шторы и ковёр по вашему вкусу", "Замесить, украсить и достать румяным" };
+        static readonly string[] COUNTED = { "Земель с высоты: ", "", "Поймано видов: ", "Показано фигур: ", "Слеплено горшков: ", "", "", "Найдено на небе: ", "Сердечек: ", "Новых записей: ", "Осмотрено: ", "", "Испечено хлебов: " };
 
         public static string Name(What w) => NAMES[(int)w]; public static string Act(What w) => ACTS[(int)w]; public static string Kind(What w) => KINDS[(int)w]; public static string Picture(What w) => "own_toy_" + Herds.TOYS[(int)w];
 

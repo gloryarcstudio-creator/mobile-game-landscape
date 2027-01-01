@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static partial class Herds
     {
-        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style" };      // in the order of Freetime.What
+        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake" };      // in the order of Freetime.What
         static double[] Toyhex(int c) => Evening.Lin(c);
 
         // another model of the game set into the scene: turned, leant, in its own colours or dyed
@@ -149,6 +149,14 @@ namespace TerraMir.Core
         }
         // the end of the house under the roof, closed on both sides
         static void Toygable(Sculpt m, double x, double low, double top, double hz, int side, double[] c) { foreach (int e in new[] { 1, -1 }) { double at = x + e * .012; var n = C(e, 0, 0); int f = m.Corner(C(at, low, -hz), n, c, 1); m.Corner(C(at, low, hz), n, c, 1); m.Corner(C(at, top, 0), n, c, 1); m.Face(f, f + 1, f + 2); } foreach (int s in new[] { -1, 1 }) { var n = C(0, hz, s * (top - low)); int f = m.Corner(C(x - .012, low, s * hz), n, c, .9); m.Corner(C(x + .012, low, s * hz), n, c, .9); m.Corner(C(x + .012, top, 0), n, c, .9); m.Corner(C(x - .012, top, 0), n, c, .9); m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); } { var n = C(0, -1, 0); int f = m.Corner(C(x - .012, low, -hz), n, c, .7); m.Corner(C(x + .012, low, -hz), n, c, .7); m.Corner(C(x + .012, low, hz), n, c, .7); m.Corner(C(x - .012, low, hz), n, c, .7); m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); } }
+        // step U1242: a loaf with its pattern on a cloth, a rolling pin, a bowl of berries and a jug of milk
+        static void Toybake(Sculpt m)
+        {
+            Toyplanks(m, 3); Toy(m, "own_bk_cloth", C(-.030, .006, -.020), 4.7); Toy(m, "own_bk_loaf_0", C(-.030, .014, -.020), 4.5, .1); double[] wood = C(.600, .330, .130), grip = C(.680, .160, .110);
+            Ornaments.Put(m, q => { Enamelled(q, C(0, 0, 0), .0300, .0355, .0290, .0900, C(.95, .94, .89), .82); q.Stick(new[] { C(-.0240, .0830, 0), C(-.0320, .0885, 0), C(-.0390, .0915, 0) }, new[] { .0070, .0060, .0030 }, ENAMEL, t => 1, 8); var ear = new List<double[]>(); for (int k = 0; k <= 10; k++) { double a = -1.25 + 2.5 * k / 10; ear.Add(C(.0290 + .0145 * Math.Cos(a), .0520 + .0270 * Math.Sin(a), 0)); } q.Stick(ear, Even(11, .0044), COBALT, t => 1.2, 8); foreach (int s in new[] { -1, 1 }) Posy(q, C(.0200 * s, .0400, .0310), C(.55 * s, 0, .84), .0088, COBALT, BRASSY); }, C(.255, .004, -.275), 4.0, .35);
+            Posed(m, C(.085, .040, .345), C(1, 0, -.22), C(0, 1, 0), q => Turn(q, new[,] { { 0, -.225 }, { .018, -.222 }, { .021, -.165 }, { .013, -.145 }, { .013, -.145 }, { .038, -.138 }, { .040, 0 }, { .038, .138 }, { .013, .145 }, { .013, .145 }, { .021, .165 }, { .018, .222 }, { 0, .225 } }, 18, (k, w) => k is > 4 and < 8 ? Lit(wood, 1 + .08 * Math.Sin(w * 5)) : grip));
+            Ornaments.Put(m, q => { Turn(q, new[,] { { 0, .006 }, { .050, .006 }, { .060, .016 }, { .088, .056 }, { .096, .084 }, { .090, .084 }, { .078, .056 }, { 0, .050 } }, 24, (k, w) => k < 5 ? k == 3 ? Toyhex(0xf4e6c8) : Toyhex(0x2f9aa0) : Toyhex(0xe9dcc0), C(0, 0, 0)); for (int k = 0; k < 15; k++) { double a = k * 2.39996, r = .068 * Math.Sqrt((k + .5) / 15); Orb(q, C(r * Math.Sin(a), .082 + .014 * (1 - r / .068), r * Math.Cos(a)), .0185, .0180, .0185, y => Mix(C(.600, .030, .040), C(.960, .290, .240), .5 * Ease(.5, 1, y)), 9, 6); } }, C(-.275, .003, .262), .84);
+        }
         static void Toystyle(Sculpt m)
         {
             Toyplanks(m, 8); var rings = new[] { Toyhex(0xc8503c), Toyhex(0xf6e7c4), Toyhex(0x2f9aa0), Toyhex(0xf0b445) }; double[,] row = { { 0, .004 }, { .345, .004 }, { .350, .010 }, { .345, .016 }, { .270, .017 }, { .269, .017 }, { .190, .018 }, { .189, .018 }, { .100, .019 }, { .099, .019 }, { 0, .019 } }; Turn(m, row, 40, (k, w) => k < 5 ? rings[0] : k < 7 ? rings[1] : k < 9 ? rings[2] : rings[3], C(0, .003, .030));

@@ -33,7 +33,7 @@ namespace TerraMir
         // on an upright screen the room is as wide as the picture only from farther away
         public const double TowerFar = 4.2;      // step U1195: the whole tower from its foot to its tip
         static double RoomFar(Building b) => SiteView.High(b) ? SiteView.TowerFar(b) : (!SiteView.Long(b) ? 1 : Screen.height > Screen.width ? 1.30 : b.T == "nhall" ? 1.56 : 1.72) * System.Math.Max(2.35, 1.80 / (.85 * Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height))));
-        void LeaveHouse() { if (lookedIn == null) return; CloseScope(); foalNames = false; ShutStyle(); ShutOrder(); View.Stablemates.Fresh = -1; if (SiteView.Gazes(lookedIn)) Skyglass.Clear(); lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT || toastMsg == SIGHT_HINT || toastMsg == STAGE_HINT || toastMsg == TOWER_HINT || toastMsg == MILL_HINT || toastMsg == STAR_HINT || toastMsg == BREAD_HINT || toastMsg == LOOM_HINT || toastMsg == JOIN_HINT || toastMsg == BARN_HINT || toastMsg == IRON_HINT) toastUntil = 0; }
+        void LeaveHouse() { if (lookedIn == null) return; CloseScope(); CloseBake(); foalNames = false; ShutStyle(); ShutOrder(); View.Stablemates.Fresh = -1; if (SiteView.Gazes(lookedIn)) Skyglass.Clear(); lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT || toastMsg == SIGHT_HINT || toastMsg == STAGE_HINT || toastMsg == TOWER_HINT || toastMsg == MILL_HINT || toastMsg == STAR_HINT || toastMsg == BREAD_HINT || toastMsg == LOOM_HINT || toastMsg == JOIN_HINT || toastMsg == BARN_HINT || toastMsg == IRON_HINT) toastUntil = 0; }
         void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; }
 
         // the nearest house that was not looked into lately; first those where somebody is at home
@@ -55,7 +55,7 @@ namespace TerraMir
         }
         void TapHouse(Vector2 screen)
         {
-            var home = View.AtHome; if (scope != null || home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
+            var home = View.AtHome; if (scope != null || Bakes || home == null || !sites.Within(lookedIn, out var room, out _)) return; HouseLife.One who = null; float best = 34 * U * 34 * U;
             foreach (var o in home.List) { if (o.Comes > 0) continue; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(o.U, o.Lift + (o.Child ? .16 : .26), o.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; who = o; } }
             if (home.Cat != null) { var c = home.Cat; var p = cam.WorldToScreenPoint(room.MultiplyPoint3x4(LandView.ToWorld(c.U, c.Lift + .05, c.W))); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { home.Stroke(); if (c.Bird) SoundView.Now?.Sounds.Tap(); else SoundView.Now?.Voice("Purr"); return; } }
             if (who == null && (lookedIn.T == "museum" || SightsOf(lookedIn) != null)) { int set = CaseUnder(screen, room); if (set == 0 && showcase == 0 && SiteView.Gazes(lookedIn)) { OpenScope(); return; } if (home.Barn != null && set >= 0 && set < 3) { home.Hail(set); SoundView.Now?.Voice("Neigh"); if (showcase != set) Showcase(set); return; } if (set == 0 && home.Show != null) { home.Applaud(); if (showcase == 0) { SoundView.Now?.Sounds.Tap(); return; } } if (set >= 0 || showcase >= 0) { Showcase(set == showcase ? -1 : set); return; } }
@@ -76,9 +76,10 @@ namespace TerraMir
         void DrawLook(float u, float left, float right, float top, float bottom)
         {
             var b = lookedIn; bool lays = Event.current.type == EventType.Layout; if (sites == null || !sites.CanLook(b) || !View.Sites.List.Contains(b)) { if (lays) EndLook(); return; }
-            if (scope != null) { DrawScope(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndLook(); return; }
+            if (scope != null) { DrawScope(u, left, right, top, bottom); return; } if (Bakes) { DrawBake(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndLook(); return; }
             float s = 44 * u, w = 178 * u; if (Key(new Rect(right - w, bottom - s, w, s), "next", "Другой дом")) { NextHouse(); return; }
             if (SiteView.Gazes(b) && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "eye", "В телескоп")) { OpenScope(); return; }      // step U1218
+            if (b.T == "bakery" && View.Bakehour != null && Key(new Rect(right - w, bottom - 3 * s - 16 * u, w, s), "kiln", "Испечь")) { bakeAsks = 8; return; }      // step U1242
             if (StyleKeys(b, u, left, right - w - 8 * u, bottom, right, w, s)) return;      // step U1222
             if (OrderKeys(b, u, left, right - w - 8 * u, bottom, right, w, s)) return;      // step U1224
             if (b.T == "stable") { if (BarnKeys(right, bottom, w, s, u)) return; Courting(u); }      // step U1221
