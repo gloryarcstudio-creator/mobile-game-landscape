@@ -83,6 +83,19 @@ namespace TerraMir.Core
             if (best == null) return folk.Yields?.Invoke(); if (!folk.SceneFree(best)) { if (best.JobKind == "build") folk.Callsaway(best); else if (!folk.Leaves(best)) return null; } return best;
         }
 
+        // step U1269: who stands about just there with nothing to do steps aside; called as somebody comes to look, nobody sees them do it
+        protected void Aside(double u, double v, double r)
+        {
+            Out(u, v, out double mx, out double mz); int ground = land.Heights[land.Idx((int)mx, (int)mz)]; foreach (var f in folk.People)
+            {
+                if (Of(f) != null || f.Hw || f.Away || f.Builds != 0 || f.State != "idle" || Hyp(f.X - mx, f.Z - mz) >= r) continue; double at = Math.Atan2(f.X - mx, f.Z - mz); for (int k = 0; k < 36; k++)
+                {
+                    double w = at + (k % 12 + 1) / 2 * (k % 2 == 0 ? 1 : -1) * Math.PI / 6, d = r + .15 + .45 * (k / 12), x = mx + d * Math.Sin(w), z = mz + d * Math.Cos(w); int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); if (land.Heights[c] != ground || !folk.CanStep(c, c) || land.Obj[c] != 0 || folk.People.Exists(o => o != f && Hyp(o.X - x, o.Z - z) < .3)) continue;
+                    f.X = x; f.Z = z; f.Path = null; f.Wait = Math.Max(f.Wait, 3); break;
+                }
+            }
+        }
+
         // ---- those who are there
         protected Actor Of(Folk.Person f) { foreach (var a in Actors) if (a.H == null && a.F == f) return a; return null; }
         protected Actor Of(Kids.Kid h) { foreach (var a in Actors) if (a.H == h) return a; return null; }

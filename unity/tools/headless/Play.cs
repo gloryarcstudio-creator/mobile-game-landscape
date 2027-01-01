@@ -302,6 +302,8 @@ static class Play
         foreach (var p in places) try { p.Value((x, y, z) => { placed.TryGetValue(p.Key, out int n); placed[p.Key] = n + 1; if (double.IsNaN(x + y + z) || x < -40 || x > V.Land.W + 60 || y < -5 || y > 120 || z < -60 || z > V.Land.H + 60) if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " at " + x + ", " + y + ", " + z); }); } catch (Exception e) { if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " throws " + e.Message); }
     }
     // why the scenes that never ran do not: how often Ok() holds, and what Start(true) says now (why: the scene's Why, when it has one)
+        sealed class Halfway : System.Random { public override double NextDouble() => .5; }      // step U1269: the next stone hides what is still missing
+
         // step U1268: where somebody's finger goes who mows a meadow: to and fro over what still stands, and with the rake from the hay that lies farthest off to the stack
         static void Mowfinger(Mowing p, double at, out double u, out double v)
         {
@@ -739,6 +741,14 @@ static class Play
                 }
                 if (stage > 1) { h.Bake(); double till = q.Length > 3 ? Num(q[3]) : 1; for (float t = 0; t < 40 && h.St == Bakehour.Stage.Oven && h.Now.Baked < till; t += dt) Step(dt); } if (stage > 2) { h.Take(); for (float t = 0; t < 6 && h.St == Bakehour.Stage.Oven; t += dt) Step(dt); }
                 for (float t = 0; t < (q.Length > 2 ? Num(q[2]) : 1.5f); t += dt) Step(dt); Console.WriteLine("bake: " + h.St + " " + h.Headline + ": " + h.Tells() + " " + h.Saved); return;
+            }
+            if (word == "#geode" || word.StartsWith("#geode:"))      // step U1269: opening a stone; #geode[:KIND[,STAGE[,SECONDS[,SHARE]]]]: KIND 0 to 11 (-1 any), STAGE bring, find, open, done, finds (the page of them); SHARE: so much of the vein is cracked already; then SECONDS go by
+            {
+                var all = UnityEngine.Object.FindFirstObjectByType<LandView>(); var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var q = word.Length > 7 ? word.Substring(7).Split(',').Select(t => t.Trim()).ToArray() : new string[0]; int kind = q.Length > 0 ? int.Parse(q[0]) : -1; var life = all.Geodelife; string to = q.Length > 1 ? q[1] : "find";
+                void Open() => typeof(EarthTool).GetMethod("PlayStones", ALL).Invoke(tool, new object[] { null }); void Blows(double share) { var p = life.Play; double at = 0; for (int n = 0; n < 4000 && p.St != "done" && p.Share < share; n++) { at += .05; if (p.St == "find" && p.Blow > 1) { int k = 0; while (k < Geode.PARTS - 1 && p.Cracked[k]) k++; p.Strike(Geode.At(k), 0); } life.Update(.05, at); } for (int n = 0; n < 200 && share >= 1 && p.St != to && p.St != "done"; n++) life.Update(.05, at += .05); }
+                if (kind >= 0) { var book = new Geodebook(); for (int k = 0; k < Geode.KINDS; k++) if (k != kind && (to != "finds" || k % 3 > 0)) book.Of[k] = 1 + k % 2; typeof(EarthTool).GetField("stoneDice", ALL).SetValue(tool, new Halfway()); UnityEngine.PlayerPrefs.SetString(EarthTool.STONES, book.Saved); }
+                Open(); if (!life.On) { Console.WriteLine("geode: no place"); return; } if (to == "bring") { Blows(1); Open(); Console.WriteLine("geode: the next one is brought"); } else Blows(to == "find" ? q.Length > 3 ? Num(q[3]) : 0 : 1); if (to == "finds") typeof(EarthTool).GetField("stoneOpen", ALL).SetValue(tool, true);
+                for (float t = 0; t < (q.Length > 2 ? Num(q[2]) : 1); t += dt) Step(dt); var play = life.Play; Console.WriteLine($"geode: {life.CellI},{life.CellJ} {Geode.NAMES[play.Kind]} {play.St} share {play.Share:F2} blows {play.Blows}: {play.Tells()}; near by: " + string.Join(", ", all.Scenes.Where(s => s.St != "off" && s != life && Math.Abs(s.X - life.X) + Math.Abs(s.Z - life.Z) < 6).Select(s => s.GetType().Name + " " + s.St + $" {s.X:F1},{s.Z:F1}")) + "; people: " + string.Join(", ", all.Folk.People.Where(f => Math.Abs(f.X - life.X) + Math.Abs(f.Z - life.Z) < 2.6).Select(f => $"{f.X:F2},{f.Z:F2} {f.State} hw {f.Hw} sits {f.SitY:F2}"))); return;
             }
             if (word == "#mow" || word.StartsWith("#mow:"))      // step U1268: mowing a meadow; #mow[:BEAST[,STAGE[,SECONDS[,SHARE]]]]: who lives there (0 lark, 1 hedgehog, 2 hare, 3 frog, 4 mouse; -1 anybody), STAGE mow, dry, rake, done; SHARE: so much is mown or raked already; then SECONDS go by with the finger on the grass
             {
