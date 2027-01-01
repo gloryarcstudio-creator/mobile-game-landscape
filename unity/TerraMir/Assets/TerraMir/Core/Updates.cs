@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1266, "own_toy_kite", "Занятия по вкладкам", "На воде, мастерить, играть, гулять. А наверху страницы то, что вы ещё не пробовали.", Go.Free, "Открыть"),
             New(1265, "own_toy_jam", "Сварить варенье", "Из собранных ягод: медный таз, сахар, пенка и три банки под пёстрой тканью.", Go.Jam, "Варить"),
             New(1264, "own_toy_berries", "По ягоды", "Проведите пальцем по кусту, и спелые ягоды запрыгают в корзину. В каждом краю растут свои.", Go.Berries, "Собирать"),
             New(1263, "own_toy_wall", "Помочь на стройке", "Пока строится дом, подберите доски к стене и забейте гвозди вместе с жителями. Стройка закончится раньше.", Go.Walls, "Помочь"),

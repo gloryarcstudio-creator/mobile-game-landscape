@@ -23,6 +23,12 @@ namespace TerraMir.Core
 
         public static string Name(What w) => NAMES[(int)w]; public static string Act(What w) => ACTS[(int)w]; public static string Kind(What w) => KINDS[(int)w]; public static string Picture(What w) => "own_toy_" + Herds.TOYS[(int)w];
 
+        // step U1266: where one looks for it: on the water, at a craft, among games and feasts, on a walk
+        public const int GROUPS = 4, WATER = 0, CRAFTS = 1, GAMES = 2, WALKS = 3; public static readonly string[] GROUP = { "На воде", "Мастерить", "Играть", "Гулять" };
+        static readonly int[] GROUPED = { WALKS, WATER, WATER, GAMES, CRAFTS, CRAFTS, WALKS, WALKS, WALKS, WATER, WALKS, CRAFTS, CRAFTS, GAMES, GAMES, GAMES, GAMES, CRAFTS, GAMES, WATER, WATER, WATER, WATER, CRAFTS, WALKS, CRAFTS }; public static int Group(What w) => GROUPED[(int)w];
+        // what stands at the head of the page: of all that can be begun one that was never tried, another one each day; −1: nothing. It does not change because something else can be begun meanwhile
+        public static int Offer(List<Row> rows, Func<What, bool> tried, int day) { int best = -1, least = int.MaxValue; for (int k = 0; k < rows.Count; k++) { if (rows[k].Way != Way.Go) continue; int w = (int)rows[k].What, n = ((w * 11 + Math.Abs(day) * 17) % 53 * 64 + w) + (tried(rows[k].What) ? 1 << 20 : 0); if (n < least) { least = n; best = k; } } return best; }
+
         readonly Construction town; int seen;
         public Func<What, int> Count = w => 0;            // how many of them are found, caught, met …
         public Func<What, int> Most = w => 0;              // and how many there are; 0: nobody counts
