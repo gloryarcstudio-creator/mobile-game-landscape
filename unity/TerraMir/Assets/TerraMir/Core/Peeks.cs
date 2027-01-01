@@ -14,6 +14,9 @@ namespace TerraMir.Core
         // round: a hut of palm leaves; null: a building nobody can look into
         public static string Kind(Building b, bool round) { string kind = b == null ? null : b.T == "house" && round ? "hut" : b.T; return Array.IndexOf(KINDS, kind) < 0 ? null : kind; }
 
+        // step U1241: what is a house or a yard, and not a trip or a cast of the rod; how many kinds of them there are and how many were looked into
+        public static bool Room(string kind) => kind != null && kind != Cruise.KIND && kind != Shorecast.KIND; public static readonly int ROOMS = Array.FindAll(KINDS, Room).Length; public int Rooms => Array.FindAll(KINDS, k => Room(k) && seen.Contains(k)).Length;
+
         readonly HashSet<string> seen = new HashSet<string>();
         public Peeks(string saved = "") { foreach (string k in (saved ?? "").Split(',')) if (Array.IndexOf(KINDS, k) >= 0) seen.Add(k); }
         public string Saved => string.Join(",", Array.FindAll(KINDS, seen.Contains));

@@ -73,7 +73,7 @@ namespace TerraMir.Tests
             foreach (var (pic, name, words) in HowTo.Rows)
             {
                 Assert.IsTrue(names.Add(name), name); Assert.Less(words.Length, 165, name); StringAssert.EndsWith(".", words);
-                Assert.IsTrue(pic[0] == '@' ? signs.Contains(pic.Substring(1)) : pic[0] == '%' ? pic.Length == 3 : Construction.Kinds.ContainsKey(pic) || decor.Contains("\"k\":\"" + pic + "\""), pic);
+                Assert.IsTrue(pic[0] == '@' ? signs.Contains(pic.Substring(1)) : pic[0] == '%' ? pic.Length == 3 : Herds.Names.Contains(pic) || Construction.Kinds.ContainsKey(pic) || decor.Contains("\"k\":\"" + pic + "\""), pic);
             }
         }
     }

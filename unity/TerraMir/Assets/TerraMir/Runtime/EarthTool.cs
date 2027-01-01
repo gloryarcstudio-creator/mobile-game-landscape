@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1240";
+        public const string Cycle = "U1241";
 
         public LandView View;
         public CameraRig Rig;
@@ -949,7 +949,7 @@ namespace TerraMir
 
         void Update()
         {
-            ScopeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); DressPicture(); LifePicture();
+            ScopeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
             HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
@@ -1414,7 +1414,7 @@ namespace TerraMir
             if (petOpen) { In(Slot.Sheet, "pet", 0, 0, RISE * u); DrawPet(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U866
             if (dressOpen) { In(Slot.Sheet, "dress", 0, 0, RISE * u); DrawWardrobe(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U854
             if (lifeOpen) { In(Slot.Sheet, "life", 0, 0, RISE * u); DrawLife(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U1212
-            if (howOpen || moveOpen) { In(Slot.Sheet, howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen && howNew) DrawUpdates(u, left, right, top, bottom); else if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (howOpen || moveOpen) { In(Slot.Sheet, howPlay ? "free" : howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen && howPlay) DrawFreetime(u, left, right, top, bottom); else if (howOpen && howNew) DrawUpdates(u, left, right, top, bottom); else if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (stocksOpen)
             {
                 // Block map gestures behind the sheet, including its empty padding.
@@ -1497,6 +1497,7 @@ namespace TerraMir
                 }
                 if (k == 3 && !buildMode) NewCount(new Rect(x, y, w, hr), NewIn(null), u); x += w + gap;
             }
+            if (now == 0 && Freely) { x += gap * 2; var r = new Rect(x, y, TallW("Занятия"), hr); if (Key(r, "kite", "Занятия")) { OpenFreetime(); return; } NewCount(r, freeNew, u); x = r.xMax + gap; }      // step U1241
             if (earthMode)
             {
                 x += gap * 2; In(Slot.Bar, "earth", 0, -RISE * u, 0);

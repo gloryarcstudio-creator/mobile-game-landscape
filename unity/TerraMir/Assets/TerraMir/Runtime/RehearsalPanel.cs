@@ -34,7 +34,7 @@ namespace TerraMir
                 yield return new Trial { Name = "walks", Do = () => { }, Frames = 900, Blind = true, Until = () => landing == 0 || View.Landfall.Riders.Exists(r => r.St == "there" && r.T > .6) }; yield return new Trial { Name = "landing-hall", Do = () => { }, Frames = 4, Shot = true };
             }
             yield return T("valley", () => Rig.Here(), 5);
-            yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
+            yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("freetime", OpenFreetime, 40); yield return new Trial { Name = "freetime-low", Do = () => jScroll.y = 1e4f, Frames = 20, Shot = true }; yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
             yield return T("hello", () => helloOpen = true); if (Away.Of(View.Sites, 0, 172800) is Away back) yield return T("welcome", () => Welcome(back));      // step U967: the sheets with a painted head
             if (View.Sites.Campaign.Active) yield return T("stage", () => { stageShown = Mathf.Max(1, View.Sites.Campaign.Stage); stageRows = Milestones.Of(View.Sites, stageShown); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; });

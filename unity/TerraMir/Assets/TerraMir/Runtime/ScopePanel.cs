@@ -6,7 +6,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        const string HEAVENS = "TerraMir.Heavens", SCOPE_HOW = "Ведите пальцем по небу. Огонёк на ободе показывает, куда повернуть трубу", SCOPE_DAY = "Днём небо светлое, и звёзды видны хуже. Загляните ещё раз вечером", SCOPE_ALL = "Всё найдено. Коснитесь картинки справа, чтобы вернуться к светилу", SCOPE_DONE = "Вы нашли всё, что видно в телескоп!";
+        public const string HEAVENS = "TerraMir.Heavens"; const string SCOPE_HOW = "Ведите пальцем по небу. Огонёк на ободе показывает, куда повернуть трубу", SCOPE_DAY = "Днём небо светлое, и звёзды видны хуже. Загляните ещё раз вечером", SCOPE_ALL = "Всё найдено. Коснитесь картинки справа, чтобы вернуться к светилу", SCOPE_DONE = "Вы нашли всё, что видно в телескоп!";
         Eyepiece scope; float scopeAt, scopeDim, scopeSwept; bool scopeHeld; Vector2 scopeBy; float scopeR = 1;
 
         void OpenScope() { Skyglass.Begin(); scope = new Eyepiece(PlayerPrefs.GetInt(HEAVENS, 0)); scopeAt = Time.unscaledTime; scopeDim = 0; scopeBy = Vector2.zero; toastUntil = 0; Rig.Scope = d => scopeBy += d; SoundView.Now?.Sounds.Tap(); }

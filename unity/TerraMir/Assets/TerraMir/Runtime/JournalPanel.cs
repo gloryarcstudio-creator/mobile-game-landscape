@@ -51,7 +51,7 @@ namespace TerraMir
         }
         bool Act(Rect r, string words) { int size = Lettering.Fit(btn, words, r.width); bool hit = GUI.Button(r, words, btn); btn.fontSize = size; return hit; }      // a long word is set a little smaller
 
-        Texture AnyPicture(string key) { if (key.StartsWith("&")) return OldPicture(key[1] - '0'); if (key.StartsWith("%")) { finds ??= new FindPictures(); return finds.Of(key[1] - '0', key[2] - '0'); } if (Construction.Kinds.ContainsKey(key)) return sites != null ? sites.Preview(key) : null; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>(); return decorView != null ? decorView.Preview(key) : null; }
+        Texture AnyPicture(string key) { if (Toyshelf.Has(key)) return (toys ??= new Toyshelf()).Of(key); if (key.StartsWith("&")) return OldPicture(key[1] - '0'); if (key.StartsWith("%")) { finds ??= new FindPictures(); return finds.Of(key[1] - '0', key[2] - '0'); } if (Construction.Kinds.ContainsKey(key)) return sites != null ? sites.Preview(key) : null; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>(); return decorView != null ? decorView.Preview(key) : null; }
 
         void GoalCards(Journal jr, float wide, float view, float u, ref float y)
         {
@@ -97,7 +97,7 @@ namespace TerraMir
         }
 
         // step U837: a collection as it lies in the cabinet: four places in a row, what is not found yet only as a shadow
-        FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); }
+        FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); toys?.Destroy(); }
         DeedWays.Way[] findWays; float findWaysAt;      // step U884: where the missing pieces are to be had
         bool Collection(Journal jr, int s, ref float y, float whole, float view, float u)
         {

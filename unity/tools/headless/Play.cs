@@ -13,6 +13,7 @@ static class Play
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+        foreach (var q in Opt(a, "prefs", "").Split('|')) if (q.Split('~') is var kv && kv.Length == 2) { if (int.TryParse(kv[1], out int whole)) PlayerPrefs.SetInt(kv[0], whole); else PlayerPrefs.SetString(kv[0], kv[1].TrimStart('=')); }      // prefs=KEY~NUMBER|KEY~TEXT: what the player's phone remembers; ~=12 is a text (step U1241)
         if (Opt(a, "large", "") is string lg && lg != "") PlayerPrefs.SetInt("TerraMir.Large", (int)Num(lg));      // large=1|0: with or without «Крупный вид» (step U848); otherwise the size of the screen decides
         if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
         Phone.Pushed = f => pushes.Add(f.ToString()); Phone.Shares = Phone.Tells = Phone.Feels = Opt(a, "phone", "") != "";   // phone=1: the phone's reminders are there, and the tap #away tells what is planned (step U720)

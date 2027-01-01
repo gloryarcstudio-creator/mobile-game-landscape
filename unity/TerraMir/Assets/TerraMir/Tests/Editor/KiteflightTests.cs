@@ -106,7 +106,7 @@ namespace TerraMir.Tests
         public void ItIsOffered()
         {
             var h = new Kids.Kid { B = rig.sites.List[0], K = 1, Ok = true }; Assert.IsFalse(ResidentCard.Of(h, "гуляет", false).Acts.Any(a => a.What == ResidentCard.Do.Kite)); Assert.AreEqual(1, ResidentCard.Of(h, "гуляет", false, true).Acts.Count(a => a.What == ResidentCard.Do.Kite && a.Text == "Запустить змея"));
-            bool can = false; var plays = new Amusements(rig.sites) { Kites = () => can, Seen = k => false }; Assert.IsFalse(plays.Offers().Contains(Amusements.Do.Kite)); can = true; Assert.IsTrue(plays.Offers().Contains(Amusements.Do.Kite)); Assert.IsTrue(plays.Done(Amusements.Do.Kite)); Assert.IsFalse(plays.Offers().Contains(Amusements.Do.Kite), "once a day"); Assert.IsTrue(plays.Picture(Amusements.Do.Kite).StartsWith("@")); Assert.IsTrue(Glyphs.Names.Contains(plays.Picture(Amusements.Do.Kite).Substring(1)));
+            bool can = false; var plays = new Amusements(rig.sites) { Kites = () => can, Seen = k => false }; Assert.IsFalse(plays.Offers().Contains(Amusements.Do.Kite)); can = true; Assert.IsTrue(plays.Offers().Contains(Amusements.Do.Kite)); Assert.IsTrue(plays.Done(Amusements.Do.Kite)); Assert.IsFalse(plays.Offers().Contains(Amusements.Do.Kite), "once a day"); Assert.IsTrue(Herds.Names.Contains(plays.Picture(Amusements.Do.Kite)), "a small scene of Core/Toybox since U1241");
         }
     }
 }

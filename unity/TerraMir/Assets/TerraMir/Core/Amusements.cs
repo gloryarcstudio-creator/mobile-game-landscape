@@ -10,7 +10,7 @@ namespace TerraMir.Core
     {
         public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer" }, PICTURES = { "boats", "fisher", "potwheel", "explorer", "shipyard", "flower", "@kite", "@balloon" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
@@ -34,7 +34,7 @@ namespace TerraMir.Core
         // those that can be offered now: what was never tried comes first, then what was done longest ago
         public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
 
-        public string Picture(Do what) => PICTURES[(int)what];
+        public string Picture(Do what) => "own_toy_" + PICTURES[(int)what];      // step U1241: the small scenes of Core/Toybox
         public string Line(Do what)
         {
             switch (what)

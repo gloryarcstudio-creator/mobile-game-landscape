@@ -82,7 +82,7 @@ namespace TerraMir.Tests
         [Test]
         public void SomethingForTheOwnHands()
         {
-            int day = 9; on.Plays = new Amusements(town) { Day = () => day, Wheel = () => 11 }; int seen = 0; for (int n = 0; n < 60; n++) if (Look(Onward.STAY + 1) == Onward.What.Play) { seen++; Assert.AreEqual("Слепить свой горшок", on.Line); Assert.AreEqual("potwheel", on.Picture); Assert.AreEqual((int)Amusements.Do.Clay, on.K); }
+            int day = 9; on.Plays = new Amusements(town) { Day = () => day, Wheel = () => 11 }; int seen = 0; for (int n = 0; n < 60; n++) if (Look(Onward.STAY + 1) == Onward.What.Play) { seen++; Assert.AreEqual("Слепить свой горшок", on.Line); Assert.AreEqual("own_toy_clay", on.Picture); Assert.AreEqual((int)Amusements.Do.Clay, on.K); }
             Assert.Greater(seen, 1); on.Plays.Done(Amusements.Do.Clay); journal.Version++; for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Play, Look(Onward.STAY + 1));
         }
     }
