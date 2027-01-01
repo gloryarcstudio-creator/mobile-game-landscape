@@ -138,17 +138,20 @@ namespace TerraMir.Core
     // what the phone remembers: the scarves on the rail (the last six), all kinds there have been, how many were dyed
     public sealed class Dyebook
     {
-        public const int RAIL = 6; public readonly List<Knotdye> Kept = new List<Knotdye>(); public ulong Seen; public int Made;
+        public const int RAIL = 6; public readonly List<Knotdye> Kept = new List<Knotdye>(); public ulong Seen; public int Made, Given;      // Made: so many were hung here, Given: and so many given away (step U1253)
         // what hung there before the player's first ones
         static readonly string[] STOCK = { "0;1,62;2,48", "1;0,55", "2;2,80;0,42", "3;1,70", "4;0,58;2,66", "5;1,55;0,40" };
         public int Kinds { get { int n = 0; for (int k = 0; k < Knotdye.KINDS; k++) if ((Seen >> k & 1) != 0) n++; return n; } }
-        public string Saved => Made + "|" + Seen.ToString(CultureInfo.InvariantCulture) + "|" + string.Join("|", Kept.Select(k => k.Saved));
+        public string Saved => Made + "," + Given + "|" + Seen.ToString(CultureInfo.InvariantCulture) + "|" + string.Join("|", Kept.Select(k => k.Saved));
         public static Dyebook From(string s)
         {
-            var b = new Dyebook(); var q = (s ?? "").Split('|'); if (int.TryParse(q[0], out int made)) b.Made = Math.Max(0, made); if (q.Length > 1 && ulong.TryParse(q[1], out ulong seen)) b.Seen = seen & (1UL << Knotdye.KINDS) - 1; for (int k = 2; k < q.Length; k++) if (Knotdye.From(q[k]) is Knotdye d && d.Set != 0) b.Kept.Add(d); while (b.Kept.Count > RAIL) b.Kept.RemoveAt(0); return b;
+            var b = new Dyebook(); var q = (s ?? "").Split('|'); var n = q[0].Split(','); if (int.TryParse(n[0], out int made)) b.Made = Math.Max(0, made); if (n.Length > 1 && int.TryParse(n[1], out int given)) b.Given = Math.Max(0, given); if (q.Length > 1 && ulong.TryParse(q[1], out ulong seen)) b.Seen = seen & (1UL << Knotdye.KINDS) - 1; for (int k = 2; k < q.Length; k++) if (Knotdye.From(q[k]) is Knotdye d && d.Set != 0) b.Kept.Add(d); while (b.Kept.Count > RAIL) b.Kept.RemoveAt(0); return b;
         }
         // a new one: true when there has been none like it
-        public bool Keep(Knotdye k) { if (k.Set == 0) return false; Made++; Kept.Add(k); while (Kept.Count > RAIL) Kept.RemoveAt(0); bool first = (Seen >> k.Kind & 1) == 0; Seen |= 1UL << k.Kind; return first; }
+        public bool Keep(Knotdye k) { if (k.Set == 0) return false; Made++; Kept.Add(k); while (Kept.Count > RAIL) Kept.RemoveAt(0); return Saw(k); }
+        bool Saw(Knotdye k) { bool first = (Seen >> k.Kind & 1) == 0; Seen |= 1UL << k.Kind; return first; }
+        // one that somebody wears now
+        public bool Give(Knotdye k) { if (k.Set == 0) return false; Given++; return Saw(k); }
         // where it hangs: a scarf keeps its place, the next one takes that of the oldest
         public Knotdye Rail(int place) { for (int k = Kept.Count - 1; k >= 0; k--) if ((Made - (Kept.Count - k)) % RAIL == place) return Kept[k]; return Knotdye.From(STOCK[place]); }
         public int Newest => Made == 0 ? -1 : (Made - 1) % RAIL;

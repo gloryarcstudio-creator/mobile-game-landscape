@@ -89,6 +89,8 @@ namespace TerraMir.Core
 
         public void Flowered(Building b) { const string TEXT = POTTED + "букет из вашего цветника"; foreach (int k in Household(b)) { var o = Of(Key(k, false)); o.Notes.RemoveAll(n => n.Text == TEXT); Put(o, TEXT); } }      // step U1238: only the last one is told of
         public void Served(Building b, Ownbread bread) { const string TEXT = "Угощение от вас: "; if (bread != null) foreach (int k in Household(b)) { var o = Of(Key(k, false)); o.Notes.RemoveAll(n => n.Text.StartsWith(TEXT, StringComparison.Ordinal)); Put(o, TEXT + Low(bread.Name)); } }      // step U1243: only the last one
+        // step U1253: a scarf; only the last one is told of
+        public void Scarved(int k, bool kid, Knotdye c) { const string TEXT = POTTED + "платок «"; var o = Of(Key(k, kid)); o.Notes.RemoveAll(n => n.Text.StartsWith(TEXT, StringComparison.Ordinal)); Put(o, TEXT + c.Name + "»"); }
         public void Potted(Building b, Claypot pot) { if (pot != null) foreach (int k in Household(b)) Put(Of(Key(k, false)), POTTED + Low(pot.Name)); }      // step U1235
         public void Feasted(int k, bool kid) => Put(Of(Key(k, kid)), FEASTED);      // step U1213
         // step U1214: the player congratulated them: it stands with the day itself

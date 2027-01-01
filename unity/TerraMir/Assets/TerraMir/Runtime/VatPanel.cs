@@ -15,40 +15,41 @@ namespace TerraMir
         {
             At = b; Life = view.Vats[0].At(b) ? view.Vats[0] : view.Vats[1].At(b) ? view.Vats[1] : view.Vats[0].On ? view.Vats[1] : view.Vats[0]; Hint = "Выберите, как сложить платок, и ведите свёрток в чан"; Times = "TerraMir.Vattimes"; Names = new[] { "Чаны", "Платки" }; Goes = new[] { "К чанам", "К платкам" }; All = "Вся ярмарка"; Sides = new[] { .46, .0, .0 }; Tilts = new[] { .42, .74, .20 };
         }
-        public override double[] Seen(int k) => k < 0 ? new[] { .0, .42, .0 } : k == RAIL ? new[] { .0, .76, -.50 } : Life.Shown ? new[] { Vatyard.SHOWN[0], Vatyard.SHOWN[1] - .012, Vatyard.SHOWN[2] } : new[] { .0, .25, .47 };
-        public override float Wide(int k, bool upright) => k < 0 ? upright ? 1.10f : .92f : k == RAIL ? upright ? .80f : .44f : Life.Shown ? upright ? .30f : .215f : upright ? .72f : .44f;
+        public override double[] Seen(int k) => k < 0 ? new[] { .0, .42, .0 } : k == RAIL ? new[] { .0, .76, -.50 } : Life.Gives ? Life.Own.St == "given" && Life.Glad != null ? Life.Glad.H != null ? new[] { Life.Glad.U * .85, .28, Life.Glad.V + .06 } : new[] { Life.Glad.U * .85, .36, Life.Glad.V * .9 } : new[] { .0, .36, .14 } : Life.Shown ? new[] { Vatyard.SHOWN[0], Vatyard.SHOWN[1] - .012, Vatyard.SHOWN[2] } : new[] { .0, .25, .47 };
+        public override float Wide(int k, bool upright) => k < 0 ? upright ? 1.10f : .92f : k == RAIL ? upright ? .80f : .44f : Life.Gives ? Life.Own.St == "given" ? upright ? .58f : .40f : upright ? 1.05f : .60f : Life.Shown ? upright ? .30f : .215f : upright ? .72f : .44f;
         public override double[] Opens(int k) => k < 0 ? null : new[] { -.71, .70, -.505, .71, .29 };      // the awnings are drawn back to the posts behind: the vats, the faces and the scarves are seen
         public override bool Stays(int k) => k == VATS;
         public override string Says(int k) => Life.Tells(k == RAIL ? 1 : 0);
         public override string Name(int k) => k == RAIL ? Names[1] : Life.Mine && (Life.Own.Cloth.Set != 0 && !Life.Folds) ? Life.Own.Cloth.Name : Life.Title;
-        public override IEnumerable<Folk.Person> People(int k) { if (k == VATS && Life.Mine) yield break; foreach (var a in Life.Actors) if (a.H == null && a.St != "way" && (k < 0 || a.K < Vatyard.BUYER)) yield return a.F; }
+        public override IEnumerable<Folk.Person> People(int k) { if (k == VATS && Life.Mine) { if (Life.Own.St == "given" && Life.Glad != null && Life.Glad.H == null) yield return Life.Glad.F; yield break; } foreach (var a in Life.Actors) if (a.H == null && a.St != "way" && (k < 0 || a.K < Vatyard.BUYER)) yield return a.F; }
         public override void Watched(bool on) { Life.Watched = on; if (!on) { Life.Quit(); return; } if (!comes) return; comes = false; if (Life.Start(true, At)) Life.Play(true); }
     }
 
     // the bundles and the scarves: each has a picture of its own, painted beside the game
     sealed class Vatcloths
     {
-        sealed class Skin { public Texture2D Picture; public Material Mat; public string Has = "", Comes = ""; public Task<byte[]> Work; public void Destroy() { if (Picture != null) Object.Destroy(Picture); if (Mat != null) Object.Destroy(Mat); } }
-        readonly Shader shader = Shader.Find("TerraMir/Canvas"); readonly Skin[] rail = new Skin[Dyebook.RAIL], jobs = new Skin[3]; readonly Mesh[] bundles = new Mesh[Knotdye.FOLDS], open = new Mesh[3]; Mesh hung; readonly Dictionary<string, Texture2D> small = new Dictionary<string, Texture2D>(); float fresh;
+        internal sealed class Skin { public Texture2D Picture; public Material Mat; public string Has = "", Comes = ""; public Task<byte[]> Work; public void Destroy() { if (Picture != null) Object.Destroy(Picture); if (Mat != null) Object.Destroy(Mat); } }
+        static Shader canvas; static Shader shader => canvas != null ? canvas : canvas = Shader.Find("TerraMir/Canvas"); readonly Skin[] rail = new Skin[Dyebook.RAIL], jobs = new Skin[3]; readonly Mesh[] bundles = new Mesh[Knotdye.FOLDS], open = new Mesh[3]; Mesh hung; readonly Dictionary<string, Texture2D> small = new Dictionary<string, Texture2D>(); float fresh;
 
         // true: there is something to draw with
-        bool Paint(ref Skin s, Knotdye c)
+        internal static bool Paint(ref Skin s, Knotdye c)
         {
             s ??= new Skin(); string now = c.Saved; if (s.Work != null && s.Work.IsCompleted) { if (s.Work.Status == TaskStatus.RanToCompletion) Lay(s, s.Work.Result); else Debug.LogError("TerraMir: a scarf was not painted: " + s.Work.Exception?.InnerException?.Message); s.Has = s.Comes; s.Work = null; }
             if (s.Work == null && now != s.Has) { s.Comes = now; var copy = Knotdye.From(now); if (s.Picture == null || !Distant.Beside) { Lay(s, copy.Picture(Knotdye.SIZE, true)); s.Has = now; } else s.Work = Task.Run(() => copy.Picture(Knotdye.SIZE, true)); } return s.Picture != null;
         }
-        void Lay(Skin s, byte[] from)
+        static void Lay(Skin s, byte[] from)
         {
             int n = Knotdye.SIZE; if (s.Picture == null) { s.Picture = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "Scarf", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.HideAndDontSave }; s.Mat = new Material(shader) { mainTexture = s.Picture, hideFlags = HideFlags.HideAndDontSave }; } s.Picture.SetPixels32(Pixels(from)); s.Picture.Apply(true, false);
         }
         static Color32[] Pixels(byte[] from) { var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]); return px; }
         // a small picture for a button
-        public Texture Small(int fold, int vat)
+        public Texture Small(int fold, int vat) => Small(fold + ";" + vat + "," + (fold == 0 ? 58 : 55));
+        public Texture Small(string key)
         {
-            string key = fold + ";" + vat; if (small.TryGetValue(key, out var t)) return t; var c = new Knotdye { Fold = fold }; c.Dips.Add(new Knotdye.Dip(vat, fold == 0 ? .58 : .55)); const int N = 72; t = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Fold " + key, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; t.SetPixels32(Pixels(c.Picture(N, false))); t.Apply(false, true); small[key] = t; return t;
+            if (small.TryGetValue(key, out var t)) return t; var c = Knotdye.From(key) ?? new Knotdye(); if (small.Count > 60) { foreach (var q in small.Values) Object.Destroy(q); small.Clear(); } const int N = 72; t = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Fold " + key, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; t.SetPixels32(Pixels(c.Picture(N, false))); t.Apply(false, true); small[key] = t; return t;
         }
 
-        static Mesh Shaped(string name, List<double> p, List<double> n, List<double> w, List<int> t)
+        internal static Mesh Shaped(string name, List<double> p, List<double> n, List<double> w, List<int> t)
         {
             var pos = new List<Vector3>(); var nor = new List<Vector3>(); var uv = new List<Vector2>(); for (int k = 0; k < p.Count / 3; k++) { pos.Add(new Vector3((float)p[k * 3], (float)p[k * 3 + 1], -(float)p[k * 3 + 2])); nor.Add(new Vector3((float)n[k * 3], (float)n[k * 3 + 1], -(float)n[k * 3 + 2])); uv.Add(new Vector2((float)w[k * 2], (float)w[k * 2 + 1])); }
             for (int k = 0; k < t.Count; k += 3) { int a = t[k + 1]; t[k + 1] = t[k + 2]; t[k + 2] = a; } var m = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave }; m.SetVertices(pos); m.SetNormals(nor); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
@@ -86,11 +87,11 @@ namespace TerraMir
                 if (j.Bundled) { int f = j.Cloth.Fold; if (bundles[f] == null) bundles[f] = Bundle(f); float h = (float)Knotdye.High(f) / 2, pop = k == 2 && j.St == "fold" && j.T < .35 && j.Cloth.Dips.Count == 0 ? .8f + .2f * Mathf.Sin((float)j.T / .35f * Mathf.PI * .5f) + .12f * Mathf.Sin((float)j.T / .35f * Mathf.PI) : 1; Draws.One(bundles[f], Matrix4x4.TRS(p + Vector3.up * h, Quaternion.AngleAxis((float)j.Turn * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (size * pop)) * Matrix4x4.Translate(new Vector3(0, -h, 0)), mat, 0, null, 0, null, ShadowCastingMode.On, true); continue; }
                 float half = (float)Vatyard.HALF, t = (float)j.T, now = Time.time; if (k < 2) { Sheet(ref open[k], (u, v) => { float s = u * 2 - 1, w = v * 2 - 1; return new Vector3(s * half, w * half - .010f * (1 - s * s) * v, (1 - v) * (.007f * Mathf.Sin(now * 1.7f + s * 3) + .004f * Mathf.Sin(s * 9 + now))); }); Draws.One(open[k], Matrix4x4.TRS(p, Quaternion.AngleAxis((float)life.Yaw(k) * -Mathf.Rad2Deg, Vector3.up), Vector3.one * size), mat, 0, null, 0, null, ShadowCastingMode.On, true); continue; }
                 // the player's own opens before the camera, and goes to the rail
-                float o1 = j.St == "open" ? Mathf.Clamp01((t - .12f) / 1.0f) : 1, spring = j.St == "open" ? 1 + .10f * Mathf.Sin(o1 * Mathf.PI * 2.4f) * (1 - o1) : 1, to = j.St == "hang" ? Mathf.SmoothStep(0, 1, t / (float)Vatlife.HANGS) : 0, wide = Mathf.SmoothStep(.16f, 1, o1) * spring * Mathf.Lerp(NEARER, 1, to); Sheet(ref open[2], (u, v) =>
+                float o1 = j.St == "open" ? Mathf.Clamp01((t - .12f) / 1.0f) : 1, spring = j.St == "open" ? 1 + .10f * Mathf.Sin(o1 * Mathf.PI * 2.4f) * (1 - o1) : 1, to = j.St == "hang" ? Mathf.SmoothStep(0, 1, t / (float)Vatlife.HANGS) : 0, wide = Mathf.SmoothStep(.16f, 1, o1) * spring * (j.St == "gift" ? Mathf.Lerp(NEARER, 1, Mathf.Clamp01(t * 2)) : j.St == "give" ? Mathf.Lerp(1, .42f, t / (float)Vatlife.FLIGHT) : Mathf.Lerp(NEARER, 1, to)); Sheet(ref open[2], (u, v) =>
                 {
                     float s = u * 2 - 1, w = v * 2 - 1, r = Mathf.Sqrt(s * s + w * w), a = (1 - o1) * 2.2f * (1.2f - r * .5f), c = Mathf.Cos(a), d = Mathf.Sin(a), x1 = (s * c - w * d) * half * wide, y1 = (s * d + w * c) * half * wide; return new Vector3(x1, y1, ((.009f + .030f * (1 - o1)) * Mathf.Sin(s * 4.1f + now * 2.1f + w * 1.7f) + .004f * Mathf.Sin(s * 9.3f - now * 1.3f + w * 2.3f)) * (.4f + .6f * r) + .05f * (1 - o1) * (r - .7f));
                 });
-                var faces = Quaternion.LookRotation(cam.transform.forward, Vector3.up); Draws.One(open[2], Matrix4x4.TRS(p, Quaternion.Slerp(faces, Quaternion.identity, to), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                var faces = Quaternion.LookRotation(cam.transform.forward, Vector3.up); Draws.One(open[2], Matrix4x4.TRS(p, Quaternion.Slerp(faces, Quaternion.identity, to) * (j.St == "give" ? Quaternion.AngleAxis(300 * Mathf.SmoothStep(0, 1, t / (float)Vatlife.FLIGHT), Vector3.forward) : Quaternion.identity), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
         public void Destroy() { foreach (var s in rail) s?.Destroy(); foreach (var s in jobs) s?.Destroy(); foreach (var m in bundles) if (m != null) Object.Destroy(m); foreach (var m in open) if (m != null) Object.Destroy(m); if (hung != null) Object.Destroy(hung); foreach (var t in small.Values) Object.Destroy(t); small.Clear(); }
@@ -105,19 +106,36 @@ namespace TerraMir
         {
             if (at == null) { float least = 1e9f; foreach (var b in View.Sites.List) { if (b.T != Vatyard.KIND || YardOf(b) == null || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue; float d = Vector2.Distance(new Vector2(b.I + 1, b.J + 1), new Vector2(Rig.tx, Rig.tz)); if (d < least) { least = d; at = b; } } } if (at == null) { Toast("Нужна готовая ярмарка ткачей", false, 3); return; } SeeYard(at);
         }
-        void SeeVats(Vatview y) { vatHeld = false; vatTouched = -1; vatShow = ""; vatBegan = Time.unscaledTime; Played(Amusements.Do.Scarf); y.Sight = Vatview.VATS; y.Life.Hung += VatHung; }
-        void LeaveVats() { if (!(yard is Vatview y)) return; y.Life.Quit(); y.Life.Hung -= VatHung; vatHeld = false; Rig.Scope = null; }
+        void SeeVats(Vatview y) { vatHeld = false; vatTouched = -1; vatShow = ""; vatBegan = Time.unscaledTime; Played(Amusements.Do.Scarf); y.Sight = Vatview.VATS; y.Life.Hung += VatHung; y.Life.Gave += VatGiven; }
+        void LeaveVats() { if (!(yard is Vatview y)) return; y.Life.Quit(); y.Life.Hung -= VatHung; y.Life.Gave -= VatGiven; vatHeld = false; Rig.Scope = null; }
         void VatHung(Knotdye c, bool first) { PlayerPrefs.SetString(SCARVES, View.Vats[0].Book.Saved); PlayerPrefs.Save(); yardNext = 0; if (!first) return; SoundView.Now?.Sounds.Done(); Toast("Новый узор: " + c.Name.ToLowerInvariant(), false, 3.5f); }
+
+        // step U1253: somebody wears it from now on
+        void VatGiven(Gathering.Actor a, Knotdye c, bool first)
+        {
+            bool kid = a.H != null; int k = kid ? a.H.K : View.Folk.People.IndexOf(a.F); if (k < 0) return; Wardrobe.Tie(k, kid, c.Saved); View.Lives?.Scarved(k, kid, c); PlayerPrefs.SetString(SCARVES, View.Vats[0].Book.Saved); PlayerPrefs.Save(); View.SaveNow(); yardNext = 0; Toast((kid ? Doings.KidName(k) : Folk.Name(k)) + " носит ваш платок: " + c.Name.ToLowerInvariant(), false, 3.5f);
+        }
+        // who may be given the scarf: their names over them; a touch on one of them
+        bool Vatgifts(Vatlife life, float u)
+        {
+            CardStyles(u); var e = Event.current; Gathering.Actor near = null; float least = 78 * u; foreach (var a in life.Actors)
+            {
+                if (!life.Takes2(a)) continue; var n = life.Neck(a); float tall = a.H != null ? .6f : 1; Vector2 head = Ringpoint(n[0], n[1] + .19 * tall, n[2]), chest = Ringpoint(n[0], n[1] + .02 * tall, n[2]); if (e.type == EventType.Repaint) { float bob = 2 * Mathf.Sin(Time.unscaledTime * 3 + a.K) * u; Grovetag(head - new Vector2(0, 13 * u - bob), a.H != null ? Doings.KidName(a.H.K) : Folk.Name(View.Folk.People.IndexOf(a.F)), u); }
+                float d = Mathf.Min((e.mousePosition - head).magnitude, (e.mousePosition - chest).magnitude); if (d < least) { least = d; near = a; }
+            }
+            if (e.type != EventType.MouseDown) return false; foreach (var r in drawn) if (r.Contains(e.mousePosition)) return false; e.Use(); if (near == null || !life.Give(near)) return false; yardNext = 0; return true;
+        }
 
         // the ways to fold, the keys, the finger. True: something was pressed
         bool DrawVats(float u, float right, float bottom, float w, float s)
         {
             var life = ((Vatview)yard).Life; var j = life.Own; bool plays = life.Mine && yard.Sight == Vatview.VATS; if (Event.current.type == EventType.Layout) { string now = j.St + j.Cloth.Dips.Count + j.Cloth.Fold + life.Ready; if (now != vatShow) { vatShow = now; yardNext = 0; } if (plays) Rig.Scope ??= NOTURN; else if (Rig.Scope == NOTURN) Rig.Scope = null; if (!plays && vatHeld) { vatHeld = false; life.Drop1(); } }
-            var key = new Rect(right - w, bottom - 2 * s - 8 * u, w, s); if (life.Hosted && plays && life.Shown) { if (j.St == "show" && Key(key, "rise", "Повесить", true)) { life.Hang(); YardStep(Vatview.RAIL); return true; } }
-            else if (life.Hosted && (!life.Mine || life.Hangs && j.St == "rail")) { if (Key(key, life.Mine ? "again" : "cloth", life.Mine ? "Ещё платок" : "Покрасить", true)) { life.Play(); YardStep(Vatview.VATS); yardNext = 0; SoundView.Now?.Sounds.Tap(); return true; } }
-            else if (plays && j.Cloth.Dips.Count > 0 && !life.Hangs) { if (Key(key, "cloth", "Развернуть", true, life.Ready)) { life.Unfold(); vatHeld = false; yardNext = 0; return true; } }
+            var key = new Rect(right - w, bottom - 2 * s - 8 * u, w, s); if (life.Hosted && plays && life.Shown) { if (j.St == "show" && Key(key, "rise", "Повесить", true)) { life.Hang(); YardStep(Vatview.RAIL); return true; } if (j.St == "show" && Key(new Rect(key.x, key.y - s - 8 * u, w, s), "gift", "Подарить")) { life.Offer(); yardNext = 0; return true; } }
+            else if (life.Hosted && life.Offers && plays) { if (Key(key, "prev", "Назад")) { life.Keeps(); yardNext = 0; return true; } if (Vatgifts(life, u)) return true; }
+            else if (life.Hosted && (!life.Mine || (life.Hangs && j.St == "rail" || j.St == "given" && j.T > 1))) { if (Key(key, life.Mine ? "again" : "cloth", life.Mine ? "Ещё платок" : "Покрасить", true)) { life.Play(); YardStep(Vatview.VATS); yardNext = 0; SoundView.Now?.Sounds.Tap(); return true; } }
+            else if (plays && j.Cloth.Dips.Count > 0 && !life.Hangs && !life.Gives) { if (Key(key, "cloth", "Развернуть", true, life.Ready)) { life.Unfold(); vatHeld = false; yardNext = 0; return true; } }
             else if (plays && life.Folds && Folding(life, new Rect(right - w, bottom - s - 8 * u, w, 0), u)) return true;
-            if (plays && !life.Shown) Vathand(life, u); float since = Time.unscaledTime - vatBegan; if (since < UNVEILS && Event.current.type == EventType.Repaint) { var was = GUI.color; Veil(1 - since / UNVEILS); GUI.color = was; } return false;
+            if (plays && !life.Shown && !life.Gives) Vathand(life, u); float since = Time.unscaledTime - vatBegan; if (since < UNVEILS && Event.current.type == EventType.Repaint) { var was = GUI.color; Veil(1 - since / UNVEILS); GUI.color = was; } return false;
         }
         // six pictures, what becomes of each fold; they stand over `under`
         bool Folding(Vatlife life, Rect under, float u)

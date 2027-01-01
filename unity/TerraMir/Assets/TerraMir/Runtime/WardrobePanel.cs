@@ -28,15 +28,28 @@ namespace TerraMir
         // the picture: the person from head to foot, seen from dressTurn
         void DressPicture()
         {
-            if (!dressOpen) return; if (!dressKid && dressK >= View.Folk.People.Count) { dressOpen = false; return; } var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn); string look = o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb + "/" + cloth;
+            if (!dressOpen) return; if (!dressKid && dressK >= View.Folk.People.Count) { dressOpen = false; return; } var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn); string look = o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb + "/" + cloth + "/" + Wardrobe.Scarf(dressK, dressKid);
             if (dressPics == null) { if (dressMat == null) dressMat = Pictures.Paint(null, false); dressPics = new Pictures(key => (dressMesh, dressMat), 24, 8, 512) { Steady = true }; }
             if (dressMesh == null || dressMeshOf != look) { if (dressMesh != null) Object.Destroy(dressMesh); dressMesh = Figures.Whole(dressK, dressKid, cloth); dressMeshOf = look; }
             int turn = Mathf.RoundToInt(dressTurn / 6) * 6; string now = look + "@" + turn; dressPics.Turn = turn; var got = dressPics.Get(now); dressPics.Update(); if (got == null) got = dressPics.Get(now); if (got != null) { dressLast = got; dressPics.Only(now); }
         }
 
+        // step U1253: the player's scarves: none, the one that is worn, and the last ones from the fair
+        readonly System.Collections.Generic.List<string> dressTies = new System.Collections.Generic.List<string>();
+        bool Dressties() { dressTies.Clear(); if (Wardrobe.Scarf(dressK, dressKid) is string worn) dressTies.Add(worn); if (View.Vats != null) for (int k = View.Vats[0].Book.Kept.Count - 1; k >= 0; k--) { string s = View.Vats[0].Book.Kept[k].Saved; if (!dressTies.Contains(s)) dressTies.Add(s); } return dressTies.Count > 0 && View.Vatcloths != null; }
+        void Dresstie(Rect at, float u)
+        {
+            string worn = Wardrobe.Scarf(dressK, dressKid); float gap = 5 * u, none = 62 * u; if (GUI.Button(new Rect(at.x, at.y, none, at.height), "Нет", worn == null ? btnOn : btn)) Dresstied(null); for (int k = 0; k < dressTies.Count; k++)
+            {
+                var r = new Rect(at.x + none + gap + k * (at.height + gap), at.y, at.height, at.height); if (r.xMax > at.xMax + 1) break; string s = dressTies[k];
+                bool on = s == worn; if (GUI.Button(r, GUIContent.none, on ? btnOn : btn)) Dresstied(s); float e = (on ? 4 : 5) * u; GUI.DrawTexture(new Rect(r.x + e, r.y + e, r.width - 2 * e, r.height - 2 * e), View.Vatcloths.Small(s), ScaleMode.ScaleToFit, true);
+            }
+        }
+        void Dresstied(string s) { Wardrobe.Tie(dressK, dressKid, s); if (s != null) View.Lives?.Scarved(dressK, dressKid, Knotdye.From(s)); SoundView.Now?.Sounds.Set(); }
+
         void DrawWardrobe(float u, float left, float right, float top, float bottom)
         {
-            const float ROW = 46; float high = 6 * ROW + 50; if (!(SheetOf("Имя и наряд", 840 * u, high * u, left, right, top, bottom, u, ref dressOpen, null, TYPING) is Rect view)) { CloseWardrobe(); return; }
+            const float ROW = 46; bool ties = Dressties(); int rows = ties ? 7 : 6; float high = rows * ROW + 50; if (!(SheetOf("Имя и наряд", 840 * u, high * u, left, right, top, bottom, u, ref dressOpen, null, TYPING) is Rect view)) { CloseWardrobe(); return; }
             if (dressField == null || dressField.fontSize != btn.fontSize) dressField = new GUIStyle(GUI.skin.textField) { fontSize = btn.fontSize, alignment = TextAnchor.MiddleLeft };
             float gap = 12 * u, wide = Mathf.Min(230 * u, view.width * .30f), tall = view.height; Rect stand = new Rect(view.x, view.y, wide, tall); GUI.Box(stand, GUIContent.none, hintStyle);
             var e = Event.current;
@@ -44,7 +57,7 @@ namespace TerraMir
             else if (e.type == EventType.MouseDrag && dressTurning) { dressTurn = Mathf.Repeat(dressTurn + (e.mousePosition.x - dressFrom) / u * 1.1f, 360); dressFrom = e.mousePosition.x; }
             if (dressLast != null && e.type == EventType.Repaint) { float side = Mathf.Min(tall - 12 * u, wide * 1.6f); GUI.BeginGroup(stand); GUI.DrawTexture(new Rect((wide - side) / 2, (tall - side) / 2, side, side), dressLast); GUI.EndGroup(); }
 
-            float x = stand.xMax + gap, w = view.xMax - x, y = view.y, name = 116 * u, at = x + name, room = w - name, row = Mathf.Min(ROW * u, (tall - 44 * u) / 6), keyH = row - 6 * u; var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn);
+            float x = stand.xMax + gap, w = view.xMax - x, y = view.y, name = 116 * u, at = x + name, room = w - name, row = Mathf.Min(ROW * u, (tall - 44 * u) / rows), keyH = row - 6 * u; var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn);
             void Word(string s) => GUI.Label(new Rect(x, y, name - 6 * u, keyH), s, aimName); void Wear(int hair, int tint, int skin, int garb, int c) => Wardrobe.Wear(dressK, dressKid, hair, Wardrobe.Tint(hair, tint), skin, garb, c);
             string given = Wardrobe.Clean(dressName); bool taken = Wardrobe.Taken(dressK, dressKid, given, View.Folk.People.Count);
             Word("Имя"); dressName = GUI.TextField(new Rect(at, y, Mathf.Min(room, 230 * u), keyH), dressName, Wardrobe.NAME_MAX, dressField); if (taken) GUI.Label(new Rect(at + 238 * u, y, room - 238 * u, keyH), "Это имя занято", aimNote); y += row;
@@ -55,6 +68,8 @@ namespace TerraMir
             Word("Цвет одежды"); int pick = Swatches(new Rect(at, y, room, keyH), Wardrobe.CLOTHS, cloth, u); if (pick >= 0) Wear(o.Hair, o.HairCol, o.Skin, o.Garb, pick); y += row;
             Word(o.Hair == FigureShape.KERCHIEF ? "Цвет платка" : "Цвет волос"); pick = Swatches(new Rect(at, y, room, keyH), Wardrobe.TintsOf(o.Hair), o.HairCol, u); if (pick >= 0) Wear(o.Hair, pick, o.Skin, o.Garb, cloth); y += row;
             Word("Цвет кожи"); pick = Swatches(new Rect(at, y, room, keyH), Wardrobe.SKINS, o.Skin, u); if (pick >= 0) Wear(o.Hair, o.HairCol, pick, o.Garb, cloth); y += row;
+
+            if (ties) { Word("Ваш платок"); Dresstie(new Rect(at, y, room, keyH), u); y += row; }
 
             float h = 42 * u, by = view.yMax - h, done = W("Готово") + 30 * u, luck = SideW("Случайно"), back = SideW("Как было");
             if (Key(new Rect(x, by, luck, h), "dice", "Случайно")) Wardrobe.Chance(dressK, dressKid, o, dressLuck);
