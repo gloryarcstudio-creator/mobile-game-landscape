@@ -30,7 +30,7 @@ namespace TerraMir
         }
 
         // who fishes in what one looks at just now: from the boat or on the shore
-        Angling Casts => yard is Cruiseview ? View.Cruise : yard is Castview ? View.Shorecast : (Angling)null;
+        Angling Casts => yard is Cruiseview ? View.Cruise : yard is Castview ? View.Shorecast : yard is Freeview && View.Freesail.Angled1 ? View.Boatcast : (Angling)null;
 
         // while the boat sails or lies still: «Порыбачить», and what has been caught so far; true: pressed
         bool CastKeys(Cruise c, float u, float left, float right, float bottom, float w, float s)
@@ -43,7 +43,7 @@ namespace TerraMir
         {
             var b = c.Fishing; bool waits = b == Angling.Bout.Wait || b == Angling.Bout.Bite, more = b == Angling.Bout.Show || b == Angling.Bout.Rest || b == Angling.Bout.Miss; var main = new Rect(right - w, bottom - s, w, s);
             if (waits) { if (Key(main, "angle", "Подсекай!", b == Angling.Bout.Bite)) { c.Strike(); return; } } else if (Key(main, "angle", more ? "Закинуть ещё" : b == Angling.Bout.Pull ? "Тянем!" : b == Angling.Bout.Toss ? "Отпускаем" : "Закидываем", false, more)) { creelOpen = false; c.Again(); SoundView.Now?.Sounds.Tap(); return; }
-            bool boat = c is Cruise; if (boat && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "next", "Плыть дальше", false, b != Angling.Bout.Toss && b != Angling.Bout.Pull)) { creelOpen = false; View.Cruise.Away(); yardNext = 0; SoundView.Now?.Sounds.Tap(); return; }
+            bool boat = !(c is Shorecast); if (boat && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "next", "Плыть дальше", false, b != Angling.Bout.Toss && b != Angling.Bout.Pull)) { creelOpen = false; if (c is Boatcast own) own.Away(); else View.Cruise.Away(); yardNext = 0; SoundView.Now?.Sounds.Tap(); return; }
             if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (boat ? CreelKey(u, right, bottom, w, s) : Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "fish", "Улов", creelOpen)) { if (!boat) { creelOpen = !creelOpen; SoundView.Now?.Sounds.Tap(); } return; }
             if (creelOpen) DrawCreel(c.Log, u, left, right - w - 24 * u - s, bottom); else YardWords(u, left, right - w - 24 * u - s, bottom, lays, yard.Name(0), 0);
         }
@@ -51,12 +51,12 @@ namespace TerraMir
         // all kinds in two rows; a touch elsewhere leaves it open, the button or the next bite closes it
         void DrawCreel(Catch log, float u, float left, float right, float bottom)
         {
-            const int EACH = 7; creel ??= new Creel(); CardStyles(u); JournalStyles(u); Aim(u); float pad = 9 * u, head = 24 * u, bw = Mathf.Min(right - left, 640 * u), cell = (bw - 2 * pad) / EACH, pic = Mathf.Min(cell - 6 * u, 84 * u), ph = pic * Creel.HIGH, name = 17 * u, high = ph + 2 * name + 5 * u, bh = 2 * pad + head + 2 * high;
+            const int EACH = 8, ROWS = 3; creel ??= new Creel(); CardStyles(u); JournalStyles(u); Aim(u); float pad = 9 * u, head = 24 * u, bw = Mathf.Min(right - left, 690 * u), cell = (bw - 2 * pad) / EACH, pic = Mathf.Min(cell - 6 * u, 76 * u), ph = pic * Creel.HIGH, name = 17 * u, high = ph + 2 * name + 5 * u, bh = 2 * pad + head + ROWS * high;
             var bar = new Rect(left, bottom - bh, bw, bh); drawn.Add(bar); IslandUI.Lay(bar, box); GUI.Label(new Rect(bar.x + pad + 2 * u, bar.y + pad - 3 * u, bw - 2 * pad, head), log.Met == Catch.Of ? "Улов: все " + Catch.Of + " рыб!" : "Улов: " + log.Met + " из " + Catch.Of, aimName);
-            for (int k = 0; k < Catch.KINDS.Length; k++)
+            for (int n = 0; n < Catch.KINDS.Length; n++)
             {
-                bool met = log.Times[k] > 0; var at = new Rect(bar.x + pad + k % EACH * cell, bar.y + pad + head + k / EACH * high, cell, high); if (creel.Of(k, met) is Texture t) GUI.DrawTextureWithTexCoords(new Rect(at.x + (cell - pic) * .5f, at.y, pic, ph), t, new Rect(0, (1 - Creel.HIGH) * .5f, 1, Creel.HIGH));
-                var was = bcardLine.alignment; bcardLine.alignment = TextAnchor.MiddleCenter; bool wrap = bcardLine.wordWrap; bcardLine.wordWrap = false; string word = met ? Catch.KINDS[k].Name : "?"; int size = Lettering.Fit(bcardLine, word, cell - 4 * u, .6f); GUI.Label(new Rect(at.x, at.y + ph, cell, name), word, bcardLine); bcardLine.fontSize = size; if (met && k != Catch.BOOT) GUI.Label(new Rect(at.x, at.y + ph + name - 2 * u, cell, name), log.Best[k] + " см", bcardLine); bcardLine.alignment = was; bcardLine.wordWrap = wrap;
+                int k = n < Catch.BOOT ? n : n == Catch.KINDS.Length - 1 ? Catch.BOOT : n + 1; bool met = log.Times[k] > 0; var at = new Rect(bar.x + pad + n % EACH * cell, bar.y + pad + head + n / EACH * high, cell, high); if (creel.Of(k, met) is Texture t) GUI.DrawTextureWithTexCoords(new Rect(at.x + (cell - pic) * .5f, at.y, pic, ph), t, new Rect(0, (1 - Creel.HIGH) * .5f, 1, Creel.HIGH));
+                var was = bcardLine.alignment; bcardLine.alignment = TextAnchor.MiddleCenter; bool wrap = bcardLine.wordWrap; bcardLine.wordWrap = false; string word = met ? Catch.KINDS[k].Name : "?"; string[] from = !met && Catch.KINDS[k].Land > 0 ? Voyage.LANDS[Catch.KINDS[k].Land].Name.Split(' ') : null; if (from != null) word = from[0]; int size = Lettering.Fit(bcardLine, word, cell - 4 * u, .6f); GUI.Label(new Rect(at.x, at.y + ph, cell, name), word, bcardLine); bcardLine.fontSize = size; if (met && k != Catch.BOOT) GUI.Label(new Rect(at.x, at.y + ph + name - 2 * u, cell, name), log.Best[k] + " см", bcardLine); if (from != null && from.Length > 1) { size = Lettering.Fit(bcardLine, from[1], cell - 4 * u, .6f); GUI.Label(new Rect(at.x, at.y + ph + name - 2 * u, cell, name), from[1], bcardLine); bcardLine.fontSize = size; } bcardLine.alignment = was; bcardLine.wordWrap = wrap;
             }
         }
     }

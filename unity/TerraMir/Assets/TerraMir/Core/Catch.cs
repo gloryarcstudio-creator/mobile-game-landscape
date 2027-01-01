@@ -11,7 +11,7 @@ namespace TerraMir.Core
     {
         public sealed class Kind
         {
-            public string Name, Says; public int Least, Most; public double Shore, Deep, Dusk = 1, Warm = 1, Snout, Patience = 1.8;      // from so long to so long, cm; how often near the shore and out at sea; so many times as often in the evening and near the warm lands; how far its snout is from the middle of its model; so long it holds the bait
+            public string Name, Says; public int Least, Most; public double Shore, Deep, Dusk = 1, Warm = 1, Snout, Patience = 1.8; public int Land;      // from so long to so long, cm; how often near the shore and out at sea; so many times as often in the evening and near the warm lands; how far its snout is from the middle of its model; so long it holds the bait; Land: it lives by this land only (Voyage.LANDS; step U1262), 0: everywhere
         }
         public static readonly Kind[] KINDS =
         {
@@ -29,18 +29,28 @@ namespace TerraMir.Core
             new Kind { Name = "Пеламида", Least = 35, Most = 76, Shore = .1, Deep = .9, Snout = .1175, Patience = 1.4, Says = "Пеламида самая быстрая в проливе. Как только удочка выдержала!" },
             new Kind { Name = "Корифена", Least = 50, Most = 120, Shore = .1, Deep = .4, Warm = 4, Snout = .1250, Patience = 1.4, Says = "Её зовут золотой макрелью. Цвета у неё меняются прямо на глазах." },
             new Kind { Name = "Старый башмак", Least = 42, Most = 42, Shore = .22, Deep = .22, Patience = 3, Says = "Размер сорок второй. Второй такой же, наверное, тоже где-то плавает." },
+            new Kind { Name = "Дорада", Land = 1, Least = 20, Most = 60, Snout = .0925, Says = "Между глаз у дорады золотая полоска, словно корона." },
+            new Kind { Name = "Треска", Land = 2, Least = 30, Most = 90, Snout = .1125, Patience = 2.1, Says = "Усиком на подбородке треска пробует еду на вкус, прежде чем съесть." },
+            new Kind { Name = "Лосось", Land = 3, Least = 40, Most = 100, Snout = .1275, Patience = 1.5, Says = "Родную речку лосось находит по запаху, даже через всё море." },
+            new Kind { Name = "Зубатка", Land = 4, Least = 50, Most = 120, Snout = .1350, Patience = 2.1, Says = "Зубы у зубатки страшные, а грызёт она ими только ракушки." },
+            new Kind { Name = "Красный люциан", Land = 5, Least = 25, Most = 80, Snout = .1000, Says = "Маленькие люцианы прячутся в корнях деревьев, которые растут прямо в воде." },
+            new Kind { Name = "Пинагор", Land = 6, Least = 20, Most = 50, Snout = .0825, Patience = 2.2, Says = "На брюшке у пинагора присоска: прилип к камню, и волны ему не страшны." },
+            new Kind { Name = "Рыба-попугай", Land = 7, Least = 25, Most = 70, Snout = .1025, Says = "Рыба-попугай грызёт кораллы клювом, и получается белый песок." },
+            new Kind { Name = "Рыба-бабочка", Land = 8, Least = 10, Most = 22, Snout = .0910, Patience = 1.5, Says = "Пятно у хвоста похоже на глаз. Сразу и не поймёшь, где у неё голова!" },
         };
         public const int BOOT = 13; const int SHOAL = 1, BLUE = 4;      // so near the shore it is shallow, so far from it deep: cells
 
         public readonly int[] Best = new int[KINDS.Length], Times = new int[KINDS.Length]; public int Last { get; private set; } = -1;
         // the fish only: the boot is not counted
-        public int Met { get { int n = 0; for (int k = 0; k < BOOT; k++) if (Times[k] > 0) n++; return n; } }
-        public static int Of => BOOT;
+        public int Met { get { int n = 0; for (int k = 0; k < KINDS.Length; k++) if (k != BOOT && Times[k] > 0) n++; return n; } }
+        public static int Of => KINDS.Length - 1;
+        // which one lives by this land only; −1: none
+        public static int Native(int land) => Array.FindIndex(KINDS, q => q.Land == land && land > 0);
 
-        // who bites: near: how many cells it is to the shore; eve: 0 by day … 1 in the evening; warm: 0 … 1 near the lands of the south; roll: 0 … 1
-        public int Who(int near, double eve, double warm, double roll)
+        // who bites: near: how many cells it is to the shore; eve: 0 by day … 1 in the evening; warm: 0 … 1 near the lands of the south; roll: 0 … 1; lives: how many of its own fish there are by a land, null: no land is near
+        public int Who(int near, double eve, double warm, double roll, Func<int, double> lives = null)
         {
-            var w = new double[KINDS.Length]; double all = 0; double deep = Math.Max(0, Math.Min(1, (near - SHOAL) / (double)(BLUE - SHOAL))); for (int k = 0; k < w.Length; k++) { var q = KINDS[k]; w[k] = (q.Shore + (q.Deep - q.Shore) * deep) * (1 + (q.Dusk - 1) * eve) * (1 + (q.Warm - 1) * warm); if (k == BOOT) { if (Met < 2 || Times[k] > 0 && Times[k] * 12 > Met + Sum()) w[k] = 0; } else if (Times[k] == 0) w[k] *= 1.8; if (k == Last) w[k] *= .3; all += w[k]; }
+            var w = new double[KINDS.Length]; double all = 0; double deep = Math.Max(0, Math.Min(1, (near - SHOAL) / (double)(BLUE - SHOAL))); for (int k = 0; k < w.Length; k++) { var q = KINDS[k]; if (q.Land > 0) { w[k] = lives == null ? 0 : lives(q.Land) * (Times[k] == 0 ? 2.6 : k == Last ? .4 : 1); all += w[k]; continue; } w[k] = (q.Shore + (q.Deep - q.Shore) * deep) * (1 + (q.Dusk - 1) * eve) * (1 + (q.Warm - 1) * warm); if (k == BOOT) { if (Met < 2 || Times[k] > 0 && Times[k] * 12 > Met + Sum()) w[k] = 0; } else if (Times[k] == 0) w[k] *= 1.8; if (k == Last) w[k] *= .3; all += w[k]; }
             double at = roll * all; for (int k = 0; k < w.Length; k++) if ((at -= w[k]) < 0) return k; return 0;
         }
         int Sum() { int n = 0; foreach (int k in Times) n += k; return n; }

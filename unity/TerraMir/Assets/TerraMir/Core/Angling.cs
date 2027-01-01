@@ -57,6 +57,11 @@ namespace TerraMir.Core
         // for the rehearsal and the stand: this one bites next, at once
         public void Lure(int k) { if (Fishing == Bout.Wait) { Fish = k; bites = Bouts + COMES + .1; } else lured = k; }
 
+        // how many fish of that land's own there are (Core/Catch, step U1262): its shore is near
+        protected virtual double Lives(int land1)
+        {
+            var p = Base; for (int j = Math.Max(0, (int)p[1] - 6); j <= Math.Min(land.H - 1, (int)p[1] + 6); j++) for (int i = Math.Max(0, (int)p[0] - 6); i <= Math.Min(land.W - 1, (int)p[0] + 6); i++) { int c = j * land.W + i; if (land.Region[c] == land1 && land.Heights[c] >= 2 && Hyp(i + .5 - p[0], j + .5 - p[1]) < 6) return 1; } return 0;
+        }
         double Warmth() { double least = 99; var p = Base; for (int j = Math.Max(0, (int)p[1] - 12); j <= Math.Min(land.H - 1, (int)p[1] + 12); j++) for (int i = Math.Max(0, (int)p[0] - 12); i <= Math.Min(land.W - 1, (int)p[0] + 12); i++) { int r = land.Region[j * land.W + i]; if (r == 5 || r == 7 || r == 8) least = Math.Min(least, Hyp(i - p[0], j - p[1])); } return Math.Max(0, 1 - Math.Max(0, least - 4) / 8); }
 
         protected void Angles(double dt, double t)
@@ -67,7 +72,7 @@ namespace TerraMir.Core
                 case Bout.Rise: to = .95; if (Bouts > RISE && Still) Go(Bout.Swing); break;
                 case Bout.Swing:
                     if (Bouts < BACK) { to = 2.15; quick = 9; } else if (Bouts < FLY + .12) { to = .30; bow = -.12; quick = 15; } else to = .52; if (Bouts - dt < BACK && Bouts >= BACK) Hiss(500, 1700, .28, .035, .7);
-                    if (Bouts >= SWING) { Fish = lured >= 0 ? lured : Log.Who(Near, EveNow, Warmth(), Rand()); bites = lured >= 0 ? COMES + .1 : 3.2 + Rand() * 4.2; lured = -1; nib = 1.1 + Rand() * .5; nibs = 0; Casts++; Go(Bout.Wait); Ripple?.Invoke(castX, castZ); Beep(520, .10, .030, "sine", 210); }
+                    if (Bouts >= SWING) { Fish = lured >= 0 ? lured : Log.Who(Near, EveNow, Warmth(), Rand(), Lives); bites = lured >= 0 ? COMES + .1 : 3.2 + Rand() * 4.2; lured = -1; nib = 1.1 + Rand() * .5; nibs = 0; Casts++; Go(Bout.Wait); Ripple?.Invoke(castX, castZ); Beep(520, .10, .030, "sine", 210); }
                     break;
                 case Bout.Wait:
                     if (Bouts > nib && Bouts < bites - .7) { nibs = .30; nib = Bouts + .9 + Rand() * 1.5; Ripple?.Invoke(corkX, corkZ); Beep(330, .05, .016, "sine", 250); } nibs -= dt; if (nibs > 0) bob -= .016 * Math.Abs(Math.Sin(nibs * 21)); if (Bouts >= bites) { Go(Bout.Bite); Ripple?.Invoke(corkX, corkZ); Beep(300, .16, .05, "sine", 110); } break;

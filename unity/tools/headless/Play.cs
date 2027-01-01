@@ -635,6 +635,16 @@ static class Play
                 }
                 Console.WriteLine($"hoard: prow {c.Me.Craft.Prow}, found {c.Hoards.Found}, kept {c.Hoards.Saved}"); for (double t = 0; t < .3; t += dt) Step(dt); return;
             }
+            if (word == "#cast" || word.StartsWith("#cast:"))      // step U1262: after #undersail; #cast:LAND[,STAGE[,SECONDS[,FISH]]]: the boat is put near the fishing place of that land (0: stays); STAGE: near (nobody fishes yet), or until wait, bite, show, rest, away (they sail on) and so many seconds more; FISH: that one bites
+            {
+                var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var q = word.Length > 6 ? word.Substring(6).Split(',') : new[] { "0" }; var c = view.Freesail; var rod = view.Boatcast; if (!c.On) { Console.WriteLine("cast: no trip"); return; } foreach (var g in c.Grounds) Console.WriteLine($"cast: ground of {g.Land} at {g.X},{g.Z}, known {c.Charts(g)}");
+                int land = (int)Num(q[0]); string stage = q.Length > 1 ? q[1] : "show"; var place = c.Ground(land); if (place != null) { var m = c.Me.Helm; for (int k = 0; k < 24; k++) { double a = k * .7, d = 1.7 + k * .06; if (!c.Free(place.X + Math.Sin(a) * d, place.Z + Math.Cos(a) * d)) continue; m.X = place.X + Math.Sin(a) * d; m.Z = place.Z + Math.Cos(a) * d; m.Yaw = a + Math.PI + .9; break; } c.Halts = true; }
+                double all = 0; void Goes(double till) { for (double t = 0; t < till; t += dt) Step(dt); } Goes(stage == "near" ? (q.Length > 2 ? Num(q[2]) : 2) : 1.2); if (stage != "near")
+                {
+                    if (!rod.Takes1()) { Console.WriteLine($"cast: no, guests {c.Guests.Count}"); return; } if (q.Length > 3) rod.Lure((int)Num(q[3])); var want = stage == "wait" ? Angling.Bout.Wait : stage == "bite" ? Angling.Bout.Bite : stage == "rest" ? Angling.Bout.Rest : Angling.Bout.Show; for (; all < 40 && rod.Fishing != want; all += dt) { Step(dt); if (rod.Fishing == Angling.Bout.Bite && rod.Bouts > .3 && want == Angling.Bout.Show) rod.Strike(); } if (stage == "away") rod.Away(); Goes(q.Length > 2 ? Num(q[2]) : 1);
+                }
+                Console.WriteLine($"cast: {rod.Fishing} {rod.Bouts:0.0} after {all:0.0} s, fish {rod.Fish}, {rod.Cm} cm, boat {c.Me.Helm.X:0.0},{c.Me.Helm.Z:0.0} v {c.Me.Helm.V:0.00} halts {c.Halts}, {rod.Headline()} «{rod.Tells()}», lives {string.Join(" ", new[] { 1, 2, 3, 4, 5, 6, 7, 8 }.Select(k => rod.Log.Times[TerraMir.Core.Catch.Native(k)]))}"); return;
+            }
             if (word == "#undersail" || word.StartsWith("#undersail:"))      // step U1258: the own boat; #undersail[:SECONDS[,X,Z[,chart]]]: so many seconds, by itself to X,Z; chart: then the sea chart is opened
             {
                 var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var q = word.Length > 11 ? word.Substring(11).Split(',') : new string[0]; var c = view.Freesail; Step(dt); if (!c.On) typeof(EarthTool).GetMethod("PlayFreesail", ALL).Invoke(tool, null); if (!c.On) { Console.WriteLine("undersail: no"); return; }
