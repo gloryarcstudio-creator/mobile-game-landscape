@@ -22,10 +22,14 @@ Shader "TerraMir/Jar"
         void surf(Input IN, inout SurfaceOutput o)
         {
             float3 n = normalize(IN.worldNormal), v = normalize(_WorldSpaceCameraPos - IN.worldPos), h = normalize(v + _WorldSpaceLightPos0.xyz);
-            float edge = 1 - saturate(dot(n, v)), rim = edge * edge, sun = saturate(dot(n, h)), long1 = pow(sun, 14) * .30, spot = pow(sun, 120) * 1.6;
+            float edge = 1 - saturate(dot(n, v));
+            float rim = edge * edge;
+            float sun = saturate(dot(n, h));
+            float streak = pow(sun, 14) * .30;
+            float spot = pow(sun, 120) * 1.6;
             o.Albedo = float3(.70, .84, .86);
-            o.Emission = _HemiSky * _Shine * (.16 * rim * edge + long1 + spot);
-            o.Alpha = saturate(.03 + .66 * rim + long1 * .6 + spot * .7);
+            o.Emission = _HemiSky * _Shine * (.16 * rim * edge + streak + spot);
+            o.Alpha = saturate(.03 + .66 * rim + streak * .6 + spot * .7);
             o.Gloss = 1;
         }
         ENDCG
