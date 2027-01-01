@@ -10,7 +10,7 @@ namespace TerraMir.Core
         public enum Webs { Weave, Roll, Carry, Put, Back, Wind }
         public enum Rests { Arms, Shelf, Sold, Hand, Basket, Loom }
         // a runner rolled up or a ball of yarn: its colour, where it lies, how large it is (0 … 1); Near: how much of the way there it has gone
-        public sealed class Woven { public int Dye, Slot; public double Size = 1, U, Y, W, Rot, Up = 1; public Rests At; internal double Fu, Fy, Fw, Near = 1, Takes = 1; internal One Whose; }      // Whose: the customer who takes it along (step U1226: two of them may be here at a time)
+        public sealed class Woven { public int Dye, Slot; public double Size = 1, U, Y, W, Rot, Up = 1; public Rests At; internal double Fu, Fy, Fw, Near = 1, Takes = 1, Asked; internal One Whose; }      // Whose: the customer who takes it along (step U1226: two of them may be here at a time)
         public sealed class Webwork
         {
             public Webs Now = Webs.Weave; public double T, Rows = 4, Beat, Boat = -1, Rolled; public int Dye, Passes, Made, Side = 1; internal double Was, Goal = 4; internal One By; internal int Next;      // Rows: how many of the runner are woven; Beat: how far the beater is swung; Boat: where the shuttle is, from one side (-1) to the other; Rolled: how far the runner is rolled up
