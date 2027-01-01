@@ -68,7 +68,7 @@ namespace TerraMir
             ResidentScene.Light best = null; double near = 1e9; var rig = Camera.main; if (rig != null)
             {
                 var eye = rig.transform.position; var look = rig.transform.forward; float down = look.y < -.05f ? (float)(1.5 - eye.y) / look.y : 0; Vector3 mid = eye + look * down;
-                foreach (var scene in View.Scenes) foreach (var l in scene.Lights) if (l.On && l.Walks && l.Power > 0) { double d = (l.X - mid.x) * (l.X - mid.x) + (-l.Z - mid.z) * (-l.Z - mid.z); if (d < near) { near = d; best = l; } }
+                foreach (var scene in View.Scenes) foreach (var l in scene.Lights) if (l.On && l.Walks && l.Power > 0) { double d = (l.X - mid.x) * (l.X - mid.x) + (-l.Z - mid.z) * (-l.Z - mid.z); if (l.Meant) d -= 1e6; if (d < near) { near = d; best = l; } }
                 if (View.Lantern != null && View.Lantern.Glow.On) best = View.Lantern.Glow;      // step U973: on a walk it is that of the companion
                 if (sites != null && sites.RoomLamp() is ResidentScene.Light home) best = home;      // step U1187: in the house that is looked into
             }

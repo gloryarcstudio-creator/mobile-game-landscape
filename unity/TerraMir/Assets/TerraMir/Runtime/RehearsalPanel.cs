@@ -67,6 +67,19 @@ namespace TerraMir
                 int shift = 0; foreach (var (name, p, frames) in new[] { ("site-posts", .17, 90), ("site-walls", .55, 150), ("site-roof", .9, 90) }) yield return T(name, () => { Hire(site, builder, p); if (shift++ == 0) Debug.Log("rehearsal: " + site.T + " at " + site.I + "," + site.J); Rig.FlyTo(site.I + 1, site.J + 1, 7); }, frames);
                 Shut(); site.Done = true; site.Prog = 1; site.Nb = 0; builder.JobKind = null; builder.JobB = null; builder.State = "idle"; View.Sites.Version++;
             }
+            // step U1263: help beside a building site: a board that does not fit, a nail, the top row, the wall is carried to the site, in the evening, until the building is finished
+            var crewed = View.Wallcrew; if (crewed != null)
+            {
+                Building planked = null; int planks0 = 0; void Nailing() { if (crewed.Picks) crewed.Take1(crewed.Wall.Right); if (crewed.Nails) { if (crewed.Swing < .95) crewed.Raise(); else crewed.Release(); } }
+                yield return new Trial { Name = "walls", Do = () => { Shut(); EveningView.Hold = 0; planked = crewed.Site(Rig.tx, Rig.tz); if (planked == null) { View.Stock.Wood += 60; View.Stock.Stone += 60; View.Stock.Coins += 60; foreach (string kind in new[] { "quarry", "pier", "mill", "house" }) if (planked == null && View.Sites.SuggestSpot(kind, out int pi, out int pj)) planked = View.Sites.Place(pi, pj, kind); } PlayWalls(planked); if (!crewed.On) Debug.LogError("rehearsal: nobody nails a wall at " + planked?.T + " " + planked?.I + "," + planked?.J); else { planks0 = View.Sites.LeftSeconds(planked); Debug.Log("rehearsal: a wall beside " + planked.T + " at " + planked.I + "," + planked.J + (crewed.Lawn ? ", on a lawn" : "") + ", " + planks0 + " s left"); } }, Frames = 60, Shot = true };
+                if (crewed.On)
+                {
+                    yield return new Trial { Name = "walls-wrong", Do = () => { }, Frames = 300, Shot = true, Until = () => { if (crewed.Picks && crewed.Chosen < 0 && crewed.Wrong == 0) crewed.Take1((crewed.Wall.Right + 1) % Boardwall.CHOICE); return crewed.Show == "wrong" && crewed.ShowT > .5 && crewed.Tells().Contains(":"); } };
+                    yield return new Trial { Name = "walls-nail", Do = () => { }, Frames = 400, Shot = true, Until = () => { if (crewed.Picks) crewed.Take1(crewed.Wall.Right); if (crewed.Nails) crewed.Raise(); return crewed.Swing > .8; } }; yield return new Trial { Name = "walls-top", Do = () => { }, Frames = 1500, Shot = true, Until = () => { Nailing(); return crewed.Show == "nail" && crewed.Wall.Done == crewed.Wall.Now.Gaps.Length - 1 && crewed.Swing > .6; } };
+                    yield return new Trial { Name = "walls-lift", Do = () => { }, Frames = 400, Shot = true, Until = () => { Nailing(); return crewed.Show == "lift" && crewed.ShowT > .8; } }; yield return new Trial { Name = "walls-evening", Do = () => EveningView.Hold = .95, Frames = 400, Shot = true, Until = () => crewed.Walls > 0 && crewed.Picks };
+                    yield return new Trial { Name = "walls-end", Do = () => { if (planked.Helped < 1 || View.Sites.LeftSeconds(planked) >= planks0) Debug.LogError("rehearsal: the help is not counted: " + planked.Helped + ", " + planks0 + " " + View.Sites.LeftSeconds(planked)); EveningView.Hold = 0; planked.Prog = 1; View.Sites.Finish(planked); }, Frames = 40, Shot = true };
+                }
+            }
             int shore = 0; for (int k = 1; k < Voyage.LANDS.Length && shore == 0; k++) if (View.Lands.LandOpen(k) && View.Voyage.Offing(k, out _, out _, out _)) shore = k;      // step U1205
             if (shore > 0 && View.Land.ArtRevision >= 455)
             {

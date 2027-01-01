@@ -16,7 +16,7 @@ namespace TerraMir
 
         void DrawBuildingCard(float u, float left, float right, float gap, ref float above)
         {
-            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock", View.Kids.List, look: sites != null && (sites.CanLook(selB) || sites.Yards(selB)), away: AboardFrom() == selB, fly: CanFly(selB), boat: (selB.T == "pier" || selB.T == "boats") && View.Boatberth != null && View.Boatberth.Quay != null); if (cancelB == selB && Time.unscaledTime < cancelArm) bcard.Reword(BuildingCard.Do.Cancel, "Точно?"); if (selB.T == Shorecast.KIND && View.Fishmet() > 0) bcard.Tally(BuildingCard.Do.Peek, "fish", View.Fishmet() + " из " + Catch.Of); }
+            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock", View.Kids.List, look: sites != null && (sites.CanLook(selB) || sites.Yards(selB)), away: AboardFrom() == selB, fly: CanFly(selB), help: !selB.Done && View.Wallcrew != null && View.Sites.LeftSeconds(selB) >= 8 && View.Wallcrew.Fits(selB), boat: (selB.T == "pier" || selB.T == "boats") && View.Boatberth != null && View.Boatberth.Quay != null); if (cancelB == selB && Time.unscaledTime < cancelArm) bcard.Reword(BuildingCard.Do.Cancel, "Точно?"); if (selB.T == Shorecast.KIND && View.Fishmet() > 0) bcard.Tally(BuildingCard.Do.Peek, "fish", View.Fishmet() + " из " + Catch.Of); }
             CardStyles(u);
             var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 640 * u), tx = left + pad + pic + 10 * u, shut = 40 * u + gap, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew - shut;      // step U845: shut: the cross, as on the other cards
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
@@ -113,6 +113,7 @@ namespace TerraMir
                 case BuildingCard.Do.Upgrade: town.Upgrade(b); break;
                 case BuildingCard.Do.Finds: OpenJournal(); jFinds = true; break;
                 case BuildingCard.Do.Voyage: View.Voyage.Start(View.Voyage.NextLand()); break;
+                case BuildingCard.Do.Help: PlayWalls(b); break;      // step U1263
                 case BuildingCard.Do.Boat: PlayBoat(); break;      // step U1256
                 case BuildingCard.Do.Fly: Ascend(b); break;      // step U1240
                 case BuildingCard.Do.Aboard: GoAboard(); break;      // step U1237

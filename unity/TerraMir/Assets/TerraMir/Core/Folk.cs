@@ -438,6 +438,9 @@ namespace TerraMir.Core
             if (f.JobKind != null) Abort(f); return true;
         }
 
+        // step U1263: a builder puts the work down for a while, to help beside the site (Core/Wallcrew)
+        public bool Callsaway(Person f) { if (f.JobKind != "build") return false; Abort(f); return true; }
+
         // demolish(k): whoever builds the building stops, its workers go free, and a housewarming there ends
         public void Forget(Building b)
         {

@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1263, "own_toy_wall", "Помочь на стройке", "Пока строится дом, подберите доски к стене и забейте гвозди вместе с жителями. Стройка закончится раньше.", Go.Walls, "Помочь"),
             New(1262, "own_toy_shoal", "Рыбы дальних берегов", "Порыбачьте со своей лодки. У каждого далёкого берега живёт своя рыба, а вода там так и кипит.", Go.Freesail, "Отчалить"),
             New(1261, "own_toy_shipback", "Корабли возвращаются", "Спущенные корабли заходят проведать верфь. Коснитесь корабля, и команда расскажет, где побывала.", Go.Peek, "На верфь", false, Shipwrights.KIND),
             New(1260, "own_toy_ship", "Корабль на стапеле", "Верфь строит корабль. Помогите молотком, выберите цвета и имя, а потом спустите его на воду.", Go.Peek, "На верфь", false, Shipwrights.KIND),

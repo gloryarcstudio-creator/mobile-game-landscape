@@ -31,6 +31,9 @@ namespace TerraMir.Core
         // The player's own flower bed (Core/Ownbed, step U1238), in seconds: until it blooms, and how much sooner for each watering
         public static int Bed = 7200, BedWater = 900;
 
+        // The player helps at a building site (Core/Wallcrew, step U1263), in seconds: each wall they nail together brings its end a twentieth of its time nearer, at least and at most so much, so many times for one building
+        public static int HelpLeast = 15, HelpMost = 60, Helps = 3; public static int Help(int whole) => Math.Max(HelpLeast, Math.Min(HelpMost, whole / 20));
+
         // What a coin buys, in seconds: at a building site and of an expedition. The leisure places of a grown settlement bring some fifteen coins a
         // minute, so at the site's price eight hours at sea would cost three minutes of play
         public static int SiteCoin = 600, TripCoin = 30;

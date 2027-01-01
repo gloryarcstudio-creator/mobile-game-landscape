@@ -38,6 +38,7 @@ namespace TerraMir.Core
                 if (h == null || works && h.At != f.JobB) { if (h == null) hands[f] = h = new Hand(); Folk.Drawn(f, out h.X, out h.Y, out h.Z); h.Turn = f.Rot; h.At = f.JobB; h.Nth = h.Round = Free(h); h.Way.Clear(); h.Next = 0; h.Wait = -1; h.Climbs = false; }
                 double hx = f.X + TerraMath.Wdx(f.X, f.Z), hz = f.Z + TerraMath.Wdz(f.X, f.Z);
                 if (works) { if (h.Next >= h.Way.Count) Plan(h, f, p, hx, hz); Step(h, f, p, dt, t); }
+                else if (f.Hw) { f.Builds = 0; gone.Add(f); continue; }      // step U1263: a scene has taken them at once, it is for the scene to say where they stand
                 else
                 {
                     h.Tool = ""; h.Hands = Figure.Hands.Down; h.Beat = t * 11 + f.Ph; double x = hx - h.X, z = hz - h.Z, y = f.Y - h.Y, far = Math.Sqrt(x * x + z * z), go = DOWN * dt; if (f.State == "walk") go += 2.6 * dt;      // it goes after the one who has left

@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public int Gifts;            // step U1210: what the neighbours brought to the housewarming, a bit for each of Housewarming.GIFTS: it stays in the house
         public int Iron;             // step U1227: what the smith has put up on it, a bit for each kind of Core/Ironfits
         public double Quiet;         // when builders are called again, by the residents' clock (step U701; not saved)
+        public int Helped;           // step U1263: so many times the player has helped here
         public long BuildSince;      // step U499: campaign sites run on the clock from the first builder's work, 0 until then
         public string T;             // b.t
         public string Style;         // b.style: "cottage" for a house
@@ -871,6 +872,11 @@ namespace TerraMir.Core
             b.Prog = Math.Min(1, ClockProg(b, now)); Version++;
             if (b.Prog >= 1) Finish(b);
             return true;
+        }
+        // step U1263: the player has helped there (Core/Wallcrew): so many seconds sooner; 0: it has been helped enough, or it is nearly ready
+        public int Quicken(Building b)
+        {
+            if (!Campaign.Active || b == null || b.Done || b.Ruin || !List.Contains(b) || b.Helped >= Pace.Helps) return 0; int by = Math.Min(Pace.Help(TimerSeconds(b)), LeftSeconds(b) - 3); if (by <= 0) return 0; long now = NowSeconds(); if (b.BuildSince <= 0) b.BuildSince = now - (long)(b.Prog * TimerSeconds(b)); b.BuildSince -= by; b.Prog = Math.Min(1, ClockProg(b, now)); b.Helped++; Version++; return by;
         }
         public bool SpendAd() { if (!Campaign.Active || AdsLeft <= 0) return false; UseAd(); return true; }   // step U508
         void UseAd() { int day = (int)(NowSeconds() / 86400); if (day != AdsDay) { AdsDay = day; AdsUsed = 0; } AdsUsed++; }

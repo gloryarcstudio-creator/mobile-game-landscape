@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way, Peek, Aboard, Fly, Boat }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way, Peek, Aboard, Fly, Boat, Help }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -24,7 +24,7 @@ namespace TerraMir.Core
         public void Reword(Do what, string text) { for (int k = 0; k < Acts.Count; k++) if (Acts[k].What == what) { var a = Acts[k]; a.Text = a.Word = text; a.First = true; Acts[k] = a; } }
 
         // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
-        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null, bool look = false, bool away = false, bool fly = false, bool boat = false)      // kids: all the children of the valley; look: the house can be looked into (step U1187); away: the expedition's ship set out from here (step U1237); fly: the balloon can rise by this camp (step U1240)
+        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null, bool look = false, bool away = false, bool fly = false, bool boat = false, bool help = false)      // kids: all the children of the valley; look: the house can be looked into (step U1187); away: the expedition's ship set out from here (step U1237); fly: the balloon can rise by this camp (step U1240)
         {
             var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
             // step U858: a place no builder can walk to says so, and its first button takes up the bridge
@@ -37,7 +37,7 @@ namespace TerraMir.Core
             {
                 c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) { string why = town.SiteWhy(b); c.Note = Upper(why); if (why == Construction.WHY_NOWAY && town.Land.ArtRevision >= 455 && !c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true); }
                 int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b)); c.Said("Готово сейчас", "coin", cost.ToString(), cost > st.Coins);
-                c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Construction.CanCancel(b)) c.Add(Do.Cancel, "Отменить", true); return c;      // step U850
+                c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); if (help) c.Add(Do.Help, "Помочь", true); /* step U1263 */ if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Construction.CanCancel(b)) c.Add(Do.Cancel, "Отменить", true); return c;      // step U850
             }
             // step U887: a building nobody can walk to says that before anything else
             bool cut = town.Access != null && town.Access.Cut(b); if (cut && !c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true);
