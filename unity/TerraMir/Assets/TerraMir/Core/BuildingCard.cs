@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way, Peek }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way, Peek, Aboard }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -24,7 +24,7 @@ namespace TerraMir.Core
         public void Reword(Do what, string text) { for (int k = 0; k < Acts.Count; k++) if (Acts[k].What == what) { var a = Acts[k]; a.Text = a.Word = text; a.First = true; Acts[k] = a; } }
 
         // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
-        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null, bool look = false)      // kids: all the children of the valley; look: the house can be looked into (step U1187)
+        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null, bool look = false, bool away = false)      // kids: all the children of the valley; look: the house can be looked into (step U1187); away: the expedition's ship set out from here (step U1237)
         {
             var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
             // step U858: a place no builder can walk to says so, and its first button takes up the bridge
@@ -73,7 +73,7 @@ namespace TerraMir.Core
             else if (b.T == "teahouse") { c.Line = b.Lvl >= 2 ? "Летняя терраса открыта, уют +5" : "Уют +2"; c.Note = b.Lvl >= 2 ? "" : "Летняя терраса даст ещё 3 уюта. Марки дают портовый банк и памятники"; if (b.Lvl == 1) { c.Add(Do.Terrace, st.Seals > 0 ? "Открыть террасу · 1 марка" : "Терраса · нет марок", st.Seals > 0, st.Seals > 0); c.Said("Открыть террасу", "seal", "1", st.Seals < 1); } }
             else if (d.Max > 0 && !(b.T == "explorer" && town.Lands.FoundC)) Workplace(c, b, town);
             if (look && b.T != "house") c.Add(Do.Peek, b.T == Cruise.KIND ? "Прокатиться" : b.T == Shorecast.KIND ? "Порыбачить" : "Заглянуть", true);      // step U1192: the school, the cabinet of finds and the inn: until now one came there only from another house
-            if (b.T == "museum") c.Add(Do.Finds, "Коллекции", true, true); if (b.T == "market") c.Add(Do.Trade, "Торговать", true, true); if (sail) c.Add(Do.Voyage, "Снарядить плавание", true, true);
+            if (b.T == "museum") c.Add(Do.Finds, "Коллекции", true, true); if (b.T == "market") c.Add(Do.Trade, "Торговать", true, true); if (sail) c.Add(Do.Voyage, "Снарядить плавание", true, true); if (away) c.Add(Do.Aboard, "На борт корабля", true, true);
             if (b.T == "pier")
             {
                 if (ship) c.Add(Do.Ship, "Торговый корабль", true, true); if (bay == "home") c.Add(Do.Fishers, "Плыть к рыбакам", true, !ship); else if (bay == "visit") c.Add(Do.Fishers, "Починить настил", true, !ship);

@@ -173,6 +173,13 @@ namespace TerraMir
                 yield return new Trial { Name = "camp-afar", Do = () => { YardStep(Campview.TUBE); if (afar == null) OpenAfar(); AfarTurn(afar.After()); }, Frames = 500, Shot = true }; yield return new Trial { Name = "camp-afar-next", Do = () => { if (afar != null) { Rig.Scope(new Vector2(-120, 60)); AfarTurn(afar.After()); } }, Frames = 500, Shot = true };
                 yield return T("camp-evening", () => { EveningView.Hold = 1; SeeYard(tent); YardStep(Campview.BOARD); }, 500); EveningView.Hold = -1; life.Found = known;
             }
+            // step U1237: on the expedition's ship off the shore it looks for
+            var voyage = View.Voyage; bool away = voyage.Exploring && voyage.St != "none"; int bound = away ? voyage.Goal : voyage.St == "none" ? voyage.NextLand() : 0; if (bound > 0 && !away) { voyage.Due = View.Sites.NowSeconds() + Pace.Trip(bound, true) * 2 / 5; if (voyage.Start(bound, true, true) != "ok") { voyage.Due = 0; bound = 0; } } if (bound == 0) Debug.Log("rehearsal: no voyage");
+            else
+            {
+                yield return T("aboard", () => GoAboard(), 200); yield return new Trial { Name = "aboard-helm", Do = () => YardStep(Aboardview.HELM), Frames = 160, Shot = true }; yield return new Trial { Name = "aboard-deck", Do = () => YardStep(Aboardview.BOW), Frames = 160, Shot = true }; yield return T("aboard-log", () => GoAboard(true), 60); yield return T("aboard-evening", () => { EveningView.Hold = 1; GoAboard(); }, 200);
+                EveningView.Hold = -1; Shut(); if (!away) { voyage.St = "none"; voyage.Due = 0; }
+            }
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6); yield return T("my-photographs", () => { OpenJournal(); chronOpen = true; OpenSnaps(); }, 30);

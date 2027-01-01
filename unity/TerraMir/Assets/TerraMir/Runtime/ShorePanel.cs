@@ -17,7 +17,7 @@ namespace TerraMir
 
         bool ShowShore(int k, bool rehearsed = false)
         {
-            if (shoreK > 0) return true; if (!Greets && !rehearsed || View.Land.ArtRevision < 455 || k < 1 || k >= Voyage.LANDS.Length || View.Landfall == null || View.Landfall.Reduced || Shown || Rig.Walk != null || View.Photo || Reading || welcomeOpen || helloOpen || stageOpen || remindOpen || earthMode || clearMode || buildMode || Works.Op != null || Placing) return false;
+            if (shoreK > 0) return true; if (yard is Aboardview && !rehearsed) { EndYard(); selB = null; } if (!Greets && !rehearsed || View.Land.ArtRevision < 455 || k < 1 || k >= Voyage.LANDS.Length || View.Landfall == null || View.Landfall.Reduced || Shown || Rig.Walk != null || View.Photo || Reading || welcomeOpen || helloOpen || stageOpen || remindOpen || earthMode || clearMode || buildMode || Works.Op != null || Placing) return false;
             if (!View.Voyage.Offing(k, out shoreX, out shoreZ, out shoreRot)) return false; shoreK = k; shoreAt = 0; shoreFrom = Time.unscaledTime; shoreYaw = Rig.yaw; HushStroll(); View.Voyage.Lies = true; if (CloudView.Now != null) CloudView.Now.Hold(k, shoreX, shoreZ, System.Math.Atan2(Voyage.LANDS[k].Cx - shoreX, Voyage.LANDS[k].Cz - shoreZ)); return true;
         }
 

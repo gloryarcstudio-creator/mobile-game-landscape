@@ -8,14 +8,15 @@ namespace TerraMir.Core
 {
     public sealed class Amusements
     {
-        public enum Do { Sail, Fish, Clay, Tube }
+        public enum Do { Sail, Fish, Clay, Tube, Log }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer" }, PICTURES = { "boats", "fisher", "potwheel", "explorer" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "" }, PICTURES = { "boats", "fisher", "potwheel", "explorer", "shipyard" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
         public Func<int> Wheel = () => -1;                 // the cell of a potter's wheel one can sit down at, −1: none
         public Func<string, bool> Seen = kind => true;      // whether the player has been there: before, the line «Загляните» (Core/Peeks) names the place
+        public Func<int> News = () => 0;                   // step U1237: entries of the ship's log nobody has read yet
         public Func<int> Met = () => 0;                    // kinds of fish that were caught
         public Amusements(Construction town, string saved = "") { this.town = town; var q = (saved ?? "").Split(','); for (int k = 0; k < ALL && k < q.Length; k++) last[k] = int.TryParse(q[k], out int d) ? Math.Max(0, d) : 0; }
         public string Saved => string.Join(",", last);
@@ -26,10 +27,10 @@ namespace TerraMir.Core
 
         // where it is done; null: nowhere (the wheel is not a building: see Wheel)
         public Building Where(Do what) => KINDS[(int)what] == "" ? null : town.List.Find(b => b.T == KINDS[(int)what] && b.Done && !b.Ruin);
-        public bool Can(Do what) => last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : Seen(KINDS[(int)what]) && Where(what) != null);
+        public bool Can(Do what) => what == Do.Log ? News() > 0 : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : Seen(KINDS[(int)what]) && Where(what) != null);
 
         // those that can be offered now: what was never tried comes first, then what was done longest ago
-        public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
+        public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
 
         public string Picture(Do what) => PICTURES[(int)what];
         public string Line(Do what)
@@ -39,6 +40,7 @@ namespace TerraMir.Core
                 case Do.Sail: return "Прокатиться под парусом";
                 case Do.Fish: return Met() is int met && met > 0 && met < Catch.Of ? "Порыбачить: поймано " + met + " из " + Catch.Of : "Порыбачить с берега";
                 case Do.Clay: return Tried(what) ? "Слепить горшок в подарок" : "Слепить свой горшок";
+                case Do.Log: return Tried(what) ? "Новая запись в судовом журнале" : "Побывать на корабле экспедиции";
                 default: return "Посмотреть в подзорную трубу";
             }
         }
