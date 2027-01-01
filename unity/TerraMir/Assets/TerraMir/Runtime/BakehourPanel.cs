@@ -12,11 +12,11 @@ namespace TerraMir
 
         void OpenBake()
         {
-            var h = View.Bakehour; if (h == null || h.On || lookedIn == null || lookedIn.T != "bakery" || !sites.Within(lookedIn, out _, out _)) return; ShutOrder(); showcase = -1; h.Begin(lookedIn); Played(Amusements.Do.Bake); toastUntil = 0; bakeFrom = Time.unscaledTime; bakeOver = bakeNext = 0; bakeHeld = bakeShelf = false; Rig.Scope = _ => { }; Rig.Lensing = .9f; BakeStep(); Rig.Sudden(); SoundView.Now?.Sounds.Tap();
+            var h = View.Bakehour; if (h == null || h.On || lookedIn == null || lookedIn.T != "bakery" || !sites.Within(lookedIn, out _, out _)) return; ShutOrder(); showcase = -1; h.Begin(lookedIn); Played(Amusements.Do.Bake); toastUntil = 0; bakeFrom = Time.unscaledTime; bakeOver = bakeNext = 0; bakeHeld = bakeShelf = giftOpen = false; Rig.Scope = _ => { }; Rig.Lensing = .9f; BakeStep(); Rig.Sudden(); SoundView.Now?.Sounds.Tap();
         }
         void CloseBake()
         {
-            if (!Bakes) return; var h = View.Bakehour; bool kept = h.St == Bakehour.Stage.Oven; h.End(); View.AtHome?.Host(null); if (kept) KeepLoaves(); Rig.Glass = null; Rig.Scope = null; Rig.Lensing = 0; bakeHeld = bakeShelf = false; bakeShut = Time.unscaledTime; homeSaysNext = 0; sites?.Unbake(); bakePictures?.Destroy(); bakeBits?.Destroy(); bakePictures = bakeBits = null; if (bakePaint != null) Destroy(bakePaint); bakePaint = null; if (Rig.Walk != null) Rig.Sudden();
+            if (!Bakes) return; var h = View.Bakehour; bool kept = h.St == Bakehour.Stage.Oven; h.End(); View.AtHome?.Host(null); if (kept) KeepLoaves(); Rig.Glass = null; Rig.Scope = null; Rig.Lensing = 0; bakeHeld = bakeShelf = giftOpen = false; bakeShut = Time.unscaledTime; homeSaysNext = 0; sites?.Unbake(); bakePictures?.Destroy(); bakeBits?.Destroy(); bakePictures = bakeBits = null; if (bakePaint != null) Destroy(bakePaint); bakePaint = null; if (Rig.Walk != null) Rig.Sudden();
         }
         void KeepLoaves() { PlayerPrefs.SetString(LOAVES, View.Bakehour.Saved); PlayerPrefs.Save(); }
 
@@ -34,13 +34,13 @@ namespace TerraMir
         void DrawBake(float u, float left, float right, float top, float bottom)
         {
             var h = View.Bakehour; bool lays = Event.current.type == EventType.Layout; float now = Time.unscaledTime - bakeFrom; if (now < UNVEILS && Event.current.type == EventType.Repaint) { var c = GUI.color; Veil(1 - now / UNVEILS); GUI.color = c; } if (Key(new Rect(left, top, 128 * u, 38 * u), "prev", "Назад")) { CloseBake(); return; }
-            float s = 44 * u, w = 178 * u; var main = new Rect(right - w, bottom - s, w, s); var second = new Rect(right - w, bottom - 2 * s - 8 * u, w, s); var st = h.St; void Did() { SoundView.Now?.Sounds.Tap(); bakeNext = 0; bakeShelf = false; }
+            float s = 44 * u, w = 178 * u; var main = new Rect(right - w, bottom - s, w, s); var second = new Rect(right - w, bottom - 2 * s - 8 * u, w, s); var st = h.St; void Did() { SoundView.Now?.Sounds.Tap(); bakeNext = 0; bakeShelf = giftOpen = false; }
             if (st == Bakehour.Stage.Deck) { if (Key(main, "kiln", "В печь")) { h.Bake(); Did(); return; } if (Key(second, "undo", "Убрать", false, h.Now.Rounds.Count > 0)) { h.Undo(); Did(); return; } }
             else if (st == Bakehour.Stage.Oven) { if (Key(main, "bread", h.Leaves ? "Достаём…" : "Достать хлеб", h.Ready && h.Now.Done == 2, h.Ready)) { h.Take(); Did(); return; } }
-            else if (st == Bakehour.Stage.Done) { if (Key(main, "again", "Испечь ещё")) { h.Again(); Did(); return; } }
+            else if (st == Bakehour.Stage.Done) { if (Key(main, "gift", "Угостить", giftOpen || !bakeShelf)) { if (giftOpen) giftOpen = false; else OpenTreat(h); SoundView.Now?.Sounds.Tap(); return; } if (Key(second, "again", "Испечь ещё")) { h.Again(); Did(); return; } }
             if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
-            if (st != Bakehour.Stage.Deck && st != Bakehour.Stage.Oven && h.Made.Count > 0 && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "bread", "Мои хлеба", bakeShelf)) { bakeShelf = !bakeShelf; SoundView.Now?.Sounds.Tap(); return; }
-            float most = right - w - 24 * u - s; if (bakeShelf) { DrawLoaves(h, u, left, most, bottom); return; }
+            if (st != Bakehour.Stage.Deck && st != Bakehour.Stage.Oven && h.Made.Count > 0 && (st == Bakehour.Stage.Done ? Key(new Rect(right - w - 8 * u - s, bottom - 2 * s - 8 * u, s, s), "bread", "", bakeShelf, true, false, "Мои хлеба") : Key(second, "bread", "Мои хлеба", bakeShelf))) { bakeShelf = !bakeShelf; giftOpen = false; SoundView.Now?.Sounds.Tap(); return; }
+            float most = right - w - 24 * u - s; if (giftOpen && st == Bakehour.Stage.Done) { DrawGift(null, u, left, most, bottom, h); return; } if (bakeShelf) { DrawLoaves(h, u, left, most, bottom); return; }
 
             // what it is and how it goes
             CardStyles(u); if (lays && Time.unscaledTime >= bakeNext) { bakeNext = Time.unscaledTime + .3f; bakeSays = h.Tells(); } bool goes = st == Bakehour.Stage.Knead || st == Bakehour.Stage.Oven; string name = h.Headline; float pad = 9 * u, tw = Mathf.Min(most - left - 2 * pad - 6 * u, Mathf.Max(goes ? 250 * u : 0, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(bakeSays)).x + 2 * u))), lh = bcardLine.CalcHeight(new GUIContent(bakeSays), tw), high = 22 * u + lh + 2 * pad + (goes ? 13 * u : 0); var bar = new Rect(left, bottom - high, tw + 2 * pad + 6 * u, high);

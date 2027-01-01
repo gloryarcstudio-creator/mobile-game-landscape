@@ -38,7 +38,7 @@ namespace TerraMir
         public static Mesh Ownshape(Ownbread b) => Forged("Own loaf", m => Herds.Ownloaf(m, b, b.Baked)).Build();
         // its roof is off, and what is in it can be seen
         public bool Bared(Building b) { var o = InsideOf(b); return o != null && o.Floor != null && o.Roof <= (float)Rooms.TALL + .03f; }
-        public void Unbake() { foreach (var m in new[] { obLoaf, obCloth }) if (m != null) Object.Destroy(m); if (obBits != null) foreach (var m in obBits) if (m != null) Object.Destroy(m); obLoaf = obCloth = null; obBits = null; obTones = obNextTones = null; obNow = null; obNext = null; obMade = null; if (obJob != null) Hands.Need(obJob); if (obKit != null) Hands.Need(obKit); obJob = obKit = null; obNext = null; obMade = null; obKey = -1; obKnown = 0; obShown = -1; obThere = false; }
+        public void Unbake() { Untreat(); foreach (var m in new[] { obLoaf, obCloth }) if (m != null) Object.Destroy(m); if (obBits != null) foreach (var m in obBits) if (m != null) Object.Destroy(m); obLoaf = obCloth = null; obBits = null; obTones = obNextTones = null; obNow = null; obNext = null; obMade = null; if (obJob != null) Hands.Need(obJob); if (obKit != null) Hands.Need(obKit); obJob = obKit = null; obNext = null; obMade = null; obKey = -1; obKnown = 0; obShown = -1; obThere = false; }
 
         static readonly double[] obAt = new double[16];
         static Matrix4x4 Corewise(double[] s) { var m = Matrix4x4.identity; m.m00 = (float)s[0]; m.m10 = (float)s[1]; m.m20 = -(float)s[2]; m.m01 = (float)s[4]; m.m11 = (float)s[5]; m.m21 = -(float)s[6]; m.m02 = -(float)s[8]; m.m12 = -(float)s[9]; m.m22 = (float)s[10]; m.m03 = (float)s[12]; m.m13 = (float)s[13]; m.m23 = -(float)s[14]; return m; }
@@ -53,7 +53,7 @@ namespace TerraMir
             float up = 1, wide = 1; if (h.St == Bakehour.Stage.Deck) { float r = (float)h.Risen; wide = .84f + .16f * r; up = .46f + .46f * r; } else { float b = Mathf.Min(1, (float)h.Now.Baked); wide = 1 + .03f * b; up = .92f + .14f * b; Browned(h.Now.Baked); }
             var form = at0 * Matrix4x4.Scale(new Vector3(wide, up, wide)); if (h.St == Bakehour.Stage.Done && obCloth != null) { Lay(obCloth, at0); form = at0 * Matrix4x4.TRS(new Vector3(0, .0014f, 0), Quaternion.identity, new Vector3(wide, up, wide)); } Lay(obLoaf, form);
             void Ring(Ownbread.Round q) { for (int k = 0; k < q.N; k++) { h.Now.Stand(q, k, obAt); Lay(obBits[(int)q.What], form * Corewise(obAt)); } } for (int k = obKnown; k < h.Now.Rounds.Count; k++) Ring(h.Now.Rounds[k]); if (h.Held != null) Ring(h.Held);
-            if (h.St == Bakehour.Stage.Done && h.Since < 14 && Draws.Puffs != null) for (int k = 0; k < 7; k++) { float t = Mathf.Repeat((float)h.Since * .42f + k / 7f, 1), fade = Mathf.Clamp01((14 - (float)h.Since) / 5); var s = o.At.MultiplyPoint3x4(LandView.ToWorld(p[0] + .050 * (Unrest(k, 71) - .5) + .010 * t * Mathf.Sin(k * 2.3f + (float)h.Since), p[1] + .036 + .15 * t, p[2] + .050 * (Unrest(k, 72) - .5))); Draws.Puffs.Soft(s.x, s.y, -s.z, .008f + .020f * t, t, new Color(.97f, .97f, .98f), .26f * fade * Mathf.Min(1, t * 6) * (1 - t), 7200 + k); }
+            if (h.St == Bakehour.Stage.Done && h.Since < 14) Steams(o, p[0], p[1] + .036, p[2], (float)h.Since, Mathf.Clamp01((14 - (float)h.Since) / 5));
         }
     }
 }

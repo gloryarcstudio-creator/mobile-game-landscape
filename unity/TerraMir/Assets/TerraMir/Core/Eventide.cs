@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed partial class HouseLife
     {
-        public bool Evenings => Night && P.Lived && !P.Small;
-        public bool Reads(One o) => Evenings && o.Settled && !o.Child && o.At == Spots[0];
-        public bool Knits(One o) => Evenings && o.Settled && !o.Child && o.At == Spots[1];
+        public bool Evenings => Night && P.Lived && !P.Small;      // step U1243: the book and the knitting wait while a treat is cut
+        public bool Reads(One o) => Evenings && !Gathers && o.Settled && !o.Child && o.At == Spots[0];
+        public bool Knits(One o) => Evenings && !Gathers && o.Settled && !o.Child && o.At == Spots[1];
         One Reader => List.Find(Reads); public One Handy => List.Find(Knits);
 
         // ---- the book: it leans toward the reader, a page is turned from the right hand to the left

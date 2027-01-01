@@ -36,7 +36,7 @@ namespace TerraMir.Tests
         [Test]
         public void WhatIsSeenFromBehindIsDrawnFromBothSides()
         {
-            var missing = new List<string>(); int k = 0; foreach (string name in Herds.Names.ToList()) { if (Undersides.Seen(name) || k++ % 3 != 0) continue; double share = Behind(name, out _); if (share > .045 && name != "own_crt_hay") missing.Add(name + " " + share.ToString("0.000")); }
+            var missing = new List<string>(); int k = 0; foreach (string name in Herds.Names.ToList()) { if (Undersides.Seen(name) || k++ % 3 != 0 && !name.StartsWith("own_toy_")) continue; double share = Behind(name, out _); if (share > .045 && name != "own_crt_hay") missing.Add(name + " " + share.ToString("0.000")); }
             Assert.IsEmpty(missing, "to be named in Core/Undersides");
         }
         [Test]

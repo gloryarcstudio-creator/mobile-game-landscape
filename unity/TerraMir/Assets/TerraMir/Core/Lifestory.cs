@@ -88,6 +88,7 @@ namespace TerraMir.Core
         static string Game(Kids.Kid h) => h.Pk == Kids.PK_HIDE ? "играет в прятки" : h.Pk == Kids.PK_SCHOOL ? PUPIL : h.Pk == Kids.PK_HUT ? "строит шалаш" : Doings.PLAY.TryGetValue(h.Pk, out string s) ? s : null;
 
         public void Flowered(Building b) { const string TEXT = POTTED + "букет из вашего цветника"; foreach (int k in Household(b)) { var o = Of(Key(k, false)); o.Notes.RemoveAll(n => n.Text == TEXT); Put(o, TEXT); } }      // step U1238: only the last one is told of
+        public void Served(Building b, Ownbread bread) { const string TEXT = "Угощение от вас: "; if (bread != null) foreach (int k in Household(b)) { var o = Of(Key(k, false)); o.Notes.RemoveAll(n => n.Text.StartsWith(TEXT, StringComparison.Ordinal)); Put(o, TEXT + Low(bread.Name)); } }      // step U1243: only the last one
         public void Potted(Building b, Claypot pot) { if (pot != null) foreach (int k in Household(b)) Put(Of(Key(k, false)), POTTED + Low(pot.Name)); }      // step U1235
         public void Feasted(int k, bool kid) => Put(Of(Key(k, kid)), FEASTED);      // step U1213
         // step U1214: the player congratulated them: it stands with the day itself

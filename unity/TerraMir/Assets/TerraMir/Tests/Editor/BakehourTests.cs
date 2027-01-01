@@ -111,7 +111,7 @@ namespace TerraMir.Tests
         public void ItIsOffered()
         {
             var r = new SceneRig(); var free = new Freetime(r.sites); Assert.AreNotEqual(Freetime.Way.Go, free.Of(Freetime.What.Bake).Way); r.sites.List.Add(bakery); r.sites.IndexBuildings(); Assert.AreEqual(Freetime.Way.Go, free.Of(Freetime.What.Bake).Way); Assert.AreEqual("bakery", Freetime.Kind(Freetime.What.Bake)); Assert.AreEqual(Herds.TOYS.Length - 1, (int)Freetime.What.Bake, "kept as bits: new ones only at the end");
-            var news = Updates.Rows.Single(q => q.To == Updates.Go.Bake); Assert.LessOrEqual(news.Act.Length, 9); StringAssert.EndsWith(".", news.Words);
+            var news = Updates.Rows.Last(q => q.To == Updates.Go.Bake); Assert.LessOrEqual(news.Act.Length, 9); StringAssert.EndsWith(".", news.Words);
         }
     }
 }
