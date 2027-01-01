@@ -49,8 +49,8 @@ namespace TerraMir
         bool FreeTile(Freetime.Row r, Rect at, float u)
         {
             bool on = r.Way == Freetime.Way.Go; GUI.Box(at, GUIContent.none, hintStyle); float pic = at.height - 12 * u, x = at.x + pic + 10 * u, tw = at.xMax - 10 * u - x; var was = GUI.color; if (!on) GUI.color = Pale(.60f); toys ??= new Toyshelf(); var tex = toys.Of(Freetime.Picture(r.What)); if (tex != null) GUI.DrawTexture(new Rect(at.x + 5 * u, at.y + 6 * u, pic, pic), tex, ScaleMode.ScaleToFit, true); GUI.color = was;
-            string name = Freetime.Name(r.What); int size = Lettering.Fit(freeName, name, tw); GUI.Label(new Rect(x, at.y + 7 * u, tw, 22 * u), name, freeName); freeName.fontSize = size; GUI.Label(new Rect(x, at.y + 29 * u, tw, 36 * u), r.Words, freeWords);
-            string act = on ? Freetime.Act(r.What) : r.Way == Freetime.Way.Show ? "Показать" : r.Way == Freetime.Way.Build ? "Построить" : r.Way == Freetime.Way.Lay ? "Выбрать" : ""; float bw = Mathf.Min(98 * u, tw); var key = new Rect(at.xMax - 8 * u - bw, at.yMax - 40 * u, bw, 33 * u);
+            string name = Freetime.Name(r.What); int size = Lettering.Fit(freeName, name, tw); GUI.Label(new Rect(x, at.y + 7 * u, tw, 22 * u), name, freeName); freeName.fontSize = size; string act = on ? Freetime.Act(r.What) : r.Way == Freetime.Way.Show ? "Показать" : r.Way == Freetime.Way.Build ? "Построить" : r.Way == Freetime.Way.Lay ? "Выбрать" : ""; GUI.Label(new Rect(x, at.y + 29 * u, tw, (act == "" ? 74 : 36) * u), r.Words, freeWords);      // without a button there is room for what is missing
+            float bw = Mathf.Min(98 * u, tw); var key = new Rect(at.xMax - 8 * u - bw, at.yMax - 40 * u, bw, 33 * u);
             float free = key.x - x - 8 * u; if (on && freeFresh.Contains(r.What) && free > 40 * u) { DecorStyles(u); GUI.Box(new Rect(x - 2 * u, key.center.y - 10 * u, Mathf.Min(50 * u, free + 4 * u), 20 * u), "новое", decorNew); } else if (on && r.Of > 0 && r.Done > 0 && free > 20 * u) Bar(new Rect(x, key.center.y - 3.5f * u, free, 7 * u), r.Done / (float)r.Of);
             return act != "" && (Act(key, act) || GUI.Button(at, GUIContent.none, GUIStyle.none));
         }
@@ -76,6 +76,7 @@ namespace TerraMir
                 case Freetime.What.Bake: PlayAt(Amusements.Do.Bake, at); break;
                 case Freetime.What.Harp: PlayAt(Amusements.Do.Harp, null); break;
                 case Freetime.What.Tale: PlayAt(Amusements.Do.Tale, at); break;
+                case Freetime.What.Rings: PlayAt(Amusements.Do.Rings, at); break;
                 case Freetime.What.Rooms: if (NextRoom() is Building room) LookIn(room); else Toast("Заглянуть пока некуда", false, 2.5f); break;
                 default: if (Homely(at) is Building home) { styleOpen = true; LookIn(home); } else Toast("Домов, куда можно войти, пока нет", false, 3); break;
             }

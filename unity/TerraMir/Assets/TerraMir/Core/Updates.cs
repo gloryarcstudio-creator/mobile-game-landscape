@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1250, "own_toy_rings", "Площадка для колец", "Ведите пальцем к столбику и отпустите. По пять колец у вас и у соседа, дальний столбик даёт два очка.", Go.Peek, "Сыграть", false, Ringyard.KIND),
             New(1249, "own_toy_tale", "Двор сказителей", "Сосед ставит расписную ширму и рассказывает сказку с куклами. Сказок десять, любую можно попросить.", Go.Peek, "Слушать", false, Fableyard.KIND),
             Look(1248, "portbank", "portbank", "Портовый банк изнутри", "Кассир считает монеты, пресс чеканит марку, а за дверцами сейфа лежит казна поселения."),
             Look(1247, "store", "store", "Склад изнутри", "На полках столько, сколько есть у поселения. Кладовщик пересчитывает запасы, а в углу живёт мышка."),

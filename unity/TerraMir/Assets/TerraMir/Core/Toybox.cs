@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static partial class Herds
     {
-        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale" };      // in the order of Freetime.What
+        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings" };      // in the order of Freetime.What
         static double[] Toyhex(int c) => Evening.Lin(c);
 
         // another model of the game set into the scene: turned, leant, in its own colours or dyed

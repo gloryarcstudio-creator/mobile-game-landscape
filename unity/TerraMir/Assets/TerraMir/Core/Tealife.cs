@@ -41,8 +41,11 @@ namespace TerraMir.Core
         public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Teahouse.GATES) if (Spot(b, g[0][0], g[0][1]) >= 0) return true; return false; }
         public bool Start()
         {
-            Why = "no tea house"; var b = Stand; if (On || b == null) return false; Why = "no way"; int at = -1; for (gate = 0; at < 0 && gate < Teahouse.GATES.Length; gate++) at = Spot(b, Teahouse.GATES[gate][0][0], Teahouse.GATES[gate][0][1]); if (at < 0) return false; gate--;
-            var f = Watched ? Summon(b.I + 1, b.J + 1, 60) : Nearest(b.I + 1, b.J + 1, 34, false); Why = "nobody free"; if (f == null) return false; var path = folk.PathTo(folk.CellOf(f), at, 120); Why = "too far"; if (path == null) return false;
+            Why = "no tea house"; var b = Stand; if (On || b == null) return false; Why = "no way"; int at = -1; Folk.Person f = null; List<int> path = null; for (int g = 0; path == null && g < Teahouse.GATES.Length; g++)      // another side when nobody gets to this one (step U1250)
+            {
+                int c = Spot(b, Teahouse.GATES[g][0][0], Teahouse.GATES[g][0][1]); if (c < 0) continue; at = c; gate = g; Why = "nobody free"; f = Watched ? Summon(b.I + 1, b.J + 1, 60, at) : Nearest(b.I + 1, b.J + 1, 34, false); if (f == null) continue; Why = "too far"; path = folk.PathTo(folk.CellOf(f), at, 120);
+            }
+            if (path == null) return false;
             Why = ""; House = b; C = at; var o = Evening.Origin(land, b.I, b.J); cx = o[0]; y0 = o[1]; cz = o[2]; X = b.I + 1; Z = b.J + 1; Gy = y0; St = "on"; Left = OPEN + Rand() * MORE; Served = 0; next = 4 + Rand() * 4; clock = 0; table = -1; tasks.Clear(); foreach (var q in Cups) { q.St = 0; q.Move = -1; }
             Keeper = new Actor { F = f, Keeps = true, Via = Teahouse.Inward(gate) }; Actors.Add(Keeper); K++; folk.Send(f, path, Hook); return true;
         }
@@ -54,7 +57,7 @@ namespace TerraMir.Core
                 if (Cups[k].St != 0 || Actors.Exists(a => a.Seat == k)) continue; int beside = Actors.Exists(a => a.Seat >= 0 && Teahouse.TableOf(a.Seat) == Teahouse.TableOf(k) && a.St != "up" && a.St != "out") ? 1 : 0; if (seat < 0 || beside > n) { seat = k; n = beside; }      // rather to somebody who sits alone
             }
             if (seat < 0) return false; int free = 0; foreach (var f in folk.People) if (folk.SceneFree(f)) free++; int guests = Actors.Count - (Keeper != null ? 1 : 0); if (guests >= Math.Max(2, Math.Min(Teahouse.SEATS, (free + guests + 1) / 2))) return false;
-            var who = Watched && guests < 1 ? Summon(House.I + 1, House.J + 1, 60) : Nearest(House.I + 1, House.J + 1, 30, false); if (who == null) return false; var path = folk.PathTo(folk.CellOf(who), C, 100); if (path == null) return false; var way = Teahouse.Way(seat, gate);
+            var who = Watched && guests < 1 ? Summon(House.I + 1, House.J + 1, 60, C) : Nearest(House.I + 1, House.J + 1, 30, false); if (who == null) return false; var path = folk.PathTo(folk.CellOf(who), C, 100); if (path == null) return false; var way = Teahouse.Way(seat, gate);
             Actors.Add(new Actor { F = who, Seat = seat, Via = way }); folk.Send(who, path, Hook); return true;
         }
         public override bool Arrive(Folk.Person f)

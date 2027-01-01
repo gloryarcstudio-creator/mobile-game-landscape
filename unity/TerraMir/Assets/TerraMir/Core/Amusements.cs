@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed class Amusements
     {
-        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale }
+        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale, Rings }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND, Ringyard.KIND }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale", "rings" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
@@ -21,6 +21,7 @@ namespace TerraMir.Core
         public Func<bool> Kites = () => false;             // step U1239: there is a child and dry weather for the kite
         public Func<bool> Lawn = () => false;              // step U1244: dry weather for music on the lawn
         public Func<int> Heard = () => 0;                  // step U1249: fables heard to the end
+        public Func<int> Hits = () => 0;                   // step U1250: the player's best score in the yard for rings
         public Func<int> Met = () => 0;                    // kinds of fish that were caught
         public Amusements(Construction town, string saved = "") { this.town = town; var q = (saved ?? "").Split(','); for (int k = 0; k < ALL && k < q.Length; k++) last[k] = int.TryParse(q[k], out int d) ? Math.Max(0, d) : 0; }
         public string Saved => string.Join(",", last);
@@ -50,6 +51,7 @@ namespace TerraMir.Core
                 case Do.Bake: return Tried(what) ? "Испечь хлеб в пекарне" : "Испечь свой каравай";
                 case Do.Harp: return Tried(what) ? "Сыграть соседям на гуслях" : "Сыграть на гуслях";
                 case Do.Tale: return Heard() is int h && h > 0 && h < Fables.ALL.Length ? "Послушать сказку: " + h + " из " + Fables.ALL.Length : "Послушать сказку";
+                case Do.Rings: return Hits() is int best && best > 0 ? "Побросать кольца: лучший счёт " + best : "Побросать кольца с соседями";
                 case Do.Log: return Tried(what) ? "Новая запись в судовом журнале" : "Побывать на корабле экспедиции";
                 default: return "Посмотреть в подзорную трубу";
             }

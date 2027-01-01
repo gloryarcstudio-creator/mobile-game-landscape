@@ -339,6 +339,7 @@ namespace TerraMir.Core
             Ways != null && Math.Abs(c % land.W - tc % land.W) + Math.Abs(c / land.W - tc / land.W) > 1 ? Ways.Clear(f.X, f.Z, c, tx, tz, tc) : CanStep(c, tc);
         public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
         public Func<Person, bool> SceneHolds;    // a scene holds the resident (step U553; null: none)
+        public Func<Person> Yields;              // somebody whom a scene can do without is set free, the player waits for them elsewhere (step U1250; null: none)
         // wdFree, as far as the game's residents go: a free idle resident no scene holds
         public bool SceneFree(Person f) => f.Role == null && f.State == "idle" && f.CarryR == null && !f.Load && f.JobKind == null && !f.Rest && !f.Hw && !f.Ham
             && !(SceneHolds != null && SceneHolds(f));

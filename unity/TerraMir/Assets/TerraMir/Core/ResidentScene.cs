@@ -364,9 +364,15 @@ namespace TerraMir.Core
             return w;
         }
         // step U1249: the player waits for somebody: when nobody has time, whoever can leave their work for a while
-        protected Folk.Person Summon(double x, double z, double within)
+        // (goal: the cell to which there must be a way: in a big settlement whoever is nearest may stand behind a cliff, step U1250)
+        protected Folk.Person Summon(double x, double z, double within, int goal)
         {
-            var w = Nearest(x, z, within, false); if (w != null) return w; double least = within; foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < least && f.Role != null && Comes(f, x, z, false) && folk.Spares(f)) { w = f; least = d; } } return w != null && folk.Leaves(w) ? w : null;
+            const int MOST = 120, TRIES = 8; bool Gets(Folk.Person f) => folk.CellOf(f) == goal || folk.PathTo(folk.CellOf(f), goal, MOST) != null; for (int round = 0; round < 2; round++)
+            {
+                var near = new List<(double d, Folk.Person f)>(); foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < within && Comes(f, x, z, false) && (round == 0 ? folk.SceneFree(f) : f.Role != null && folk.Spares(f))) near.Add((d, f)); }
+                near.Sort((p, q) => p.d.CompareTo(q.d)); for (int k = 0; k < near.Count && k < TRIES; k++) if (Gets(near[k].f) && (round == 0 || folk.Leaves(near[k].f))) return near[k].f;
+            }
+            for (int k = 0; k < TRIES; k++) { var f = folk.Yields?.Invoke(); if (f == null || Gets(f)) return f; } return null;      // or whoever only looks on somewhere (step U1250)
         }
         // its way to a cell, null when it is longer than 40 steps
         protected List<int> WayTo(Folk.Person f, int goal) { var p = folk.PathTo(folk.CellOf(f), goal, 40); return p == null || p.Count > 40 ? null : p; }

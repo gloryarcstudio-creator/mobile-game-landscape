@@ -9,7 +9,7 @@ namespace TerraMir.Core
     {
         public const double NEAR = 12;                       // from farther away nobody sees the difference
         const string THESE =
-            "own_toy_bed own_fsh_1 own_fsh_2 own_fsh_3 own_fsh_5 own_fsh_6 own_fsh_8 "      // step U1232
+            "own_bd_flags own_home_leaf own_toy_bed own_fsh_1 own_fsh_2 own_fsh_3 own_fsh_5 own_fsh_6 own_fsh_8 "      // step U1232
             + "own_ob_00 own_ob_01 own_ob_02 own_ob_03 own_ob_10 own_ob_11 own_ob_12 own_ob_13 own_ob_20 own_ob_21 own_ob_22 own_ob_23 own_ob_30 own_ob_31 own_ob_32 own_ob_33 own_ob_40 own_ob_41 own_ob_42 own_ob_43 own_ob_50 own_ob_51 own_ob_52 own_ob_53 own_ob_60 own_ob_61 own_ob_62 own_ob_63 own_ob_70 own_ob_71 own_ob_72 own_ob_73 "      // step U1238
             + "aet_body aet_wing agm_body agm_head albatross amf_fish apl_fish apl_wing arm_ball arm_body atr_body atr_leg_f atr_leg_h atr_tail badger bao_bat bao_tree bao_wing bat bbn_body bbn_head bcl_body bear beaver beaver_branch bgv_body bittern_body "
             + "bittern_neck bk_frame blackbird boar_sow brc_fish brc_sardine brd_tail brv_body bustard bustard_puff capybara capybara_bird chm_body chm_branch chm_fly chs_grouper chs_wrasse cht_mantle clf_tail cmp_nest coot cormorant cormorant_fish "
