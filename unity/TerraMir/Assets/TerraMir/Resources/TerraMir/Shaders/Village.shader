@@ -30,8 +30,9 @@ Shader "TerraMir/Village"
         void surf(Input i, inout SurfaceOutput o)
         {
             #ifndef UNITY_PASS_SHADOWCASTER
-            if (_LeafSight.w > 0 && _CutAt.w < .5) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
+            if (_LeafSight.w > 0 && _CutAt.w < .5) clip(Beside(i.worldPos) + Laid(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
             if (_PostSight.w > 0) clip(Gone(i.worldPos, i.worldNormal.y));
+            if (_AwningLow.w > 0) clip(Awning(i.worldPos));      // step U1251
             #endif
             if (_CutAt.w > 0) clip(Cutaway(i.worldPos));      // step U1187
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb * Fibres(i.grain, i.own.w);

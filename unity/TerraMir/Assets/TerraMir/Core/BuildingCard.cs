@@ -48,7 +48,7 @@ namespace TerraMir.Core
                 int n = town.Campaign.Batches(b, now), coins = n * venue.Coins * b.Lvl; c.Line = venue.Offer + (b.Lvl == 2 ? " · доход двойной" : ""); c.Part = town.Campaign.Filled(b, now) / 3;
                 int next = town.Campaign.NextIn(b, now); c.Note = n >= 3 ? "Касса полна, доход стоит" : "В кассе праздников: " + n + " из 3" + (next > 0 ? ", следующий через " + next + " мин" : "");
                 if (coins > 0) { c.Add(Do.Collect, "Забрать +" + coins, true, true); c.Said("Забрать", "coin", "+" + coins, false); }
-                if (look) c.Add(Do.Peek, b.T == Ringyard.KIND ? "Сыграть" : "Послушать", true, coins == 0);      // step U1249: a fable is told there; step U1250: rings are thrown
+                if (look) c.Add(Do.Peek, b.T == Ringyard.KIND ? "Сыграть" : b.T == Grovetable.KIND ? "Угощать" : "Послушать", true, coins == 0);      // step U1249: a fable is told there; step U1250: rings are thrown; step U1251: guests are served
                 if (b.Lvl == 1) { c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade); c.Said("Двойной доход", "coin", IslandCampaign.FestivalUpgrade.ToString(), st.Coins < IslandCampaign.FestivalUpgrade); }
                 c.Add(Do.Leisure, "Весь досуг", true); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); return Told();
             }

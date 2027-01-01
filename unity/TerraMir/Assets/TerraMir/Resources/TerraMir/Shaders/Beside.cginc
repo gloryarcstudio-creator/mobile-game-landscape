@@ -30,4 +30,10 @@ float Roomy(float3 at)
 // step U1091: the post (Core/Posts) that the camera of a walk glides past: where it stands (x, z), how far round it all goes with it (its flag, its pot), how much of it is gone. Not the ground it stands on
 float4 _PostSight;
 float Gone(float3 at, float up) { return max(1. - _PostSight.w * (1. - smoothstep(_PostSight.z * .85, _PostSight.z, length(at.xz - _PostSight.xy))), smoothstep(.75, .9, abs(up))) - Dots(at); }
+
+// step U1251: a place under an awning that is looked at from near by (Runtime/YardPanel): what hangs there, from one corner to the other, is drawn aside by dots, its edge stays; w of the first: how much of it is gone
+float4 _AwningLow, _AwningHigh;
+float Awning(float3 at) { float3 into = min(at - _AwningLow.xyz, _AwningHigh.xyz - at); return 1. - _AwningLow.w * smoothstep(0., .06, min(into.x, min(into.y, into.z))) - Dots(at); }
+// what belongs to that place itself: no dots on its tables
+float Laid(float3 at) { float3 into = min(at - _AwningLow.xyz, _AwningHigh.xyz - at); return step(-.45, min(into.x, into.z)) * step(.5, _AwningLow.w); }
 #endif

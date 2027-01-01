@@ -99,7 +99,7 @@ namespace TerraMir.Core
         }
 
         // a cloth on a table: it lies flat, falls over the edge in folds and has a red border
-        static void Linen(Sculpt m, double x, double y, double z, double a, double b, double seed)
+        internal static void Linen(Sculpt m, double x, double y, double z, double a, double b, double seed)
         {
             const int N = 72; double[] r = { .55, .97, 1.0, 1.015, 1.03, 1.045, 1.055 }, h = { 0, 0, -.006, -.040, -.060, -.076, -.100 }; int from = m.Count, first = m.Tri.Count;
             for (int u = 0; u < r.Length; u++) for (int k = 0; k < N; k++)
@@ -116,18 +116,18 @@ namespace TerraMir.Core
             foreach (int e in new[] { -1, 1 }) { double px = x + e * .148, pz = z + .03 * Math.Sin(place * 3 + e); Ornaments.Lathe(m, px, pz, new[] { .016, y, .034, y + .004, .036, y + .0065, .024, y + .0045 }, CHINA, 14); Ornaments.Disc(m, C(px, y + .0046, pz), .0245, CHINA, C(.78, .75, .68), 14); Ornaments.Hoop(m, C(px, y + .0072, pz), .029, .033, side < 0 ? BLUE : RED, 14); }
             int what = side < 0 ? place : 3 + place; if (what == 0) Pie(m, x, y, z); else if (what == 1 || what == 5) Jug(m, x, y, z, what == 1 ? CLAY : BLUE, what); else if (what == 2) Basket(m, x, y, z); else if (what == 3) Loaves(m, x, y, z); else Tureen(m, x, y, z);
         }
-        static void Pie(Sculpt m, double x, double y, double z)
+        internal static void Pie(Sculpt m, double x, double y, double z)
         {
             Ornaments.Lathe(m, x, z, new[] { .058, y, .074, y + .022, .078, y + .024, .076, y + .029, .068, y + .031, .062, y + .026 }, CRUST, 26, 0, .22); Ornaments.Disc(m, C(x, y + .0262, z), .065, JAM, C(.44, .02, .03), 22);
             for (int s = 0; s < 2; s++) for (int k = -2; k <= 2; k++) { double o = k * .023, l = Math.Sqrt(.064 * .064 - o * o), t = .6 + s * Math.PI / 2, co = Math.Cos(t), si = Math.Sin(t); m.Stick(new[] { C(x + co * -l - si * o, y + .029, z + si * -l + co * o), C(x - si * o, y + .033 + s * .002, z + co * o), C(x + co * l - si * o, y + .029, z + si * l + co * o) }, new[] { .0045, .0055, .0045 }, CRUST, q => 1.12, 5); }
         }
-        static void Jug(Sculpt m, double x, double y, double z, double[] c, double seed)
+        internal static void Jug(Sculpt m, double x, double y, double z, double[] c, double seed)
         {
             double a = seed * 2.1, co = Math.Cos(a), si = Math.Sin(a); Ornaments.Lathe(m, x, z, new[] { .026, y, .038, y + .016, .042, y + .036, .036, y + .060, .021, y + .078, .020, y + .092, .027, y + .102, .023, y + .102, .016, y + .090 }, c, 18, .30); Ornaments.Hoop(m, C(x, y + .090, z), 0, .0165, C(.30, .10, .06), 12);
             m.Stick(new[] { C(x + co * .020, y + .094, z + si * .020), C(x + co * .048, y + .088, z + si * .048), C(x + co * .056, y + .062, z + si * .056), C(x + co * .038, y + .038, z + si * .038) }, new[] { .0050, .0055, .0055, .0045 }, c, t => .95, 6);
             for (int k = 0; k < 3; k++) { double w = a + 1.6 + k * 1.2, px = x + Math.Cos(w) * .066, pz = z + Math.Sin(w) * .066; Ornaments.Lathe(m, px, pz, new[] { .011, y, .0145, y + .010, .0150, y + .026, .0125, y + .026, .0115, y + .020 }, k == 1 ? CHINA : c, 12, .2); Ornaments.Disc(m, C(px, y + .0205, pz), .0118, C(.46, .16, .03), C(.36, .11, .02), 12); }
         }
-        static void Basket(Sculpt m, double x, double y, double z)
+        internal static void Basket(Sculpt m, double x, double y, double z)
         {
             const int S = 22, R = 5; int from = m.Count; for (int u = 0; u <= R; u++) for (int k = 0; k < S; k++) { double w = 2 * Math.PI * k / S, over = ((u + k) & 1) == 0 ? 1 : -1, far = .050 + .024 * u / R + over * .0022; m.Corner(C(x + Math.Cos(w) * far, y + .040 * u / R, z + Math.Sin(w) * far), C(Math.Cos(w), .2 * over, Math.Sin(w)), ROPE, over > 0 ? .92 : .52); } for (int u = 0; u < R; u++) for (int k = 0; k < S; k++) { int a = from + u * S + k, b = from + u * S + (k + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); }
             Ornaments.Lathe(m, x, z, new[] { .078, y + .036, .080, y + .041, .074, y + .044, .069, y + .036 }, ROPE, S, 0, .3); Ornaments.Disc(m, C(x, y + .034, z), .071, C(.16, .08, .03), null, 16);
@@ -139,7 +139,7 @@ namespace TerraMir.Core
             for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * k / 5 + .3; bool top = k == 4; double px = x + (top ? 0 : Math.Cos(Math.PI * k / 2 + .4) * .040), pz = z + (top ? 0 : Math.Sin(Math.PI * k / 2 + .4) * .040), h = y + .010 + (top ? .020 : 0); Bun(m, px, h, pz, .034, w); }
         }
         // a round bun: brown on top, floury below, a cross cut in it
-        static void Bun(Sculpt m, double x, double y, double z, double r, double turn)
+        internal static void Bun(Sculpt m, double x, double y, double z, double r, double turn)
         {
             const int A = 18, U = 7; int from = m.Count, first = m.Tri.Count; double[] flour = { .90, .70, .40 };
             for (int u = 0; u <= U; u++) for (int k = 0; k < A; k++) { double t = u / (double)U, w = 2 * Math.PI * k / A, e = u == 0 ? .84 : Math.Sqrt(Math.Max(0, 1 - Math.Pow(t, 2.4))), px = Math.Cos(w) * e, pz = Math.Sin(w) * e, a = Math.Abs(px * Math.Cos(turn) + pz * Math.Sin(turn)), b = Math.Abs(pz * Math.Cos(turn) - px * Math.Sin(turn)), cut = t > .5 ? Math.Max(0, 1 - Math.Min(a, b) / .13) : 0; m.Corner(C(x + px * r, y + r * .92 * t * (1 - .08 * cut), z + pz * r), C(px, .1, pz), Mix(CRUST, flour, Math.Min(1, cut + Math.Max(0, .3 - t) * 1.6)), .88 + .22 * t); }

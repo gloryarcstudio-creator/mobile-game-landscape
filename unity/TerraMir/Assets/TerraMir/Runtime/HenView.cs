@@ -3498,6 +3498,12 @@ namespace TerraMir
                 }
             }
         }
+        // what rises from the soup and the honey drink of a dinner in the grove (step U1251)
+        static readonly double[][] dinnerSteam = { new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4], new double[4] };
+        void Steaming(Grovelife dinner)
+        {
+            float now = Time.time; int n = dinner.Steams(dinnerSteam); for (int k = 0; k < n; k++) for (int q = 0; q < 3; q++) { var s = dinnerSteam[k]; float t = Mathf.Repeat(now * .36f + q / 3f + k * .37f, 1), sway = Mathf.Sin(now * 1.1f + q * 2.1f + k) * .010f * t; Draws.Puffs.Soft(s[0] + sway, s[1] + .070f * t, s[2] + sway * .6, .006f + .013f * t, t, new Color(.96f, .97f, 1), .28f * (float)s[3] * Mathf.Min(1, t * 6), 900 + dinner.Nth * 40 + k * 3 + q); }
+        }
         TentView tentmap;
         void ResidentScenes()
         {
@@ -3506,7 +3512,7 @@ namespace TerraMir
                 scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (scene is Ploughing field && field.Tilled) (fields ??= new FieldView()).Draw(View, field, mat);   // step U900
                 if (scene is Gathering feast && feast.Board is double[] board) View.Land.Around.Tell(null, board[0], board[1], board[2], 0, 1, 0, Gathering.BOARDWIDE, thing: true);      // step U1213: walkers go round the table
                 if (scene is BirthdayFeast party && Draws.Flames != null) foreach (var q in party.Flames) Draws.Flames.Burn(LandView.ToWorld(q[0], q[1], q[2]), .020f * (float)q[3], .030f * (float)q[3], true);      // step U1213
-                if (scene is Tealife tea && Draws.Puffs != null) Steaming(tea);      // step U1228
+                if (scene is Tealife tea && Draws.Puffs != null) Steaming(tea); if (scene is Grovelife dinner && Draws.Puffs != null) Steaming(dinner);      // step U1228
                 if (scene is Cruise trip && trip.On) View.Land.Around.Tell(null, trip.Bx, LandShape.WATER, trip.Bz, System.Math.Sin(trip.Yaw), System.Math.Cos(trip.Yaw), .55, .55, thing: true);      // step U1232: ducks swam through the boat
                 if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
                 if (scene is Skyride sky && sky.On && Draws.Flames != null) Draws.Flames.Burn(LandView.ToWorld(sky.Flame[0], sky.Flame[1], sky.Flame[2]), (float)sky.Flame[3], (float)sky.Flame[4], true);      // step U1240
