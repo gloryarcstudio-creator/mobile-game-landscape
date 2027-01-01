@@ -56,7 +56,7 @@ namespace TerraMir.Core
         // who does what: two dance; the third plays, the fourth drums; then another pair, and whoever is left claps
         void Sorts()
         {
-            int n = Actors.Count; bool ring = Play.Tune != null && Play.Tune.Dance == Guslitune.Kind.Ring; var dances = new List<Actor>(); foreach (var a in Actors) { a.Mate = -1; a.Does = a.K == 2 ? Part0.Strings : a.K == 3 ? Part0.Beats : a.K < 6 || ring && a.K < 7 ? Part0.Dances : Part0.Claps; if (a.Does == Part0.Dances) dances.Add(a); a.W = 0; }
+            int n = Actors.Count; bool ring = Play.Dance == Guslitune.Kind.Ring; var dances = new List<Actor>(); foreach (var a in Actors) { a.Mate = -1; a.Does = a.K == 2 ? Part0.Strings : a.K == 3 ? Part0.Beats : a.K < 6 || ring && a.K < 7 ? Part0.Dances : Part0.Claps; if (a.Does == Part0.Dances) dances.Add(a); a.W = 0; }
             if (!ring) for (int k = 0; k + 1 < dances.Count; k += 2) { dances[k].Mate = Actors.IndexOf(dances[k + 1]); dances[k + 1].Mate = Actors.IndexOf(dances[k]); }
             int claps = 0; for (int k = 0; k < n; k++)
             {
@@ -94,7 +94,7 @@ namespace TerraMir.Core
         // where somebody is at this beat: the places are those of the frame of the eye
         void Steps(Actor a, double b, int line, ref double l, ref double d, ref double face, ref double hop, ref double lean)
         {
-            var kind = Play.Tune == null ? Guslitune.Kind.Jig : Play.Tune.Dance; int first = -1, pairs = 0; for (int k = 0; k < Actors.Count; k++) if (Actors[k].Does == Part0.Dances && (Actors[k].Mate < 0 || Actors[k].Mate > k)) { if (k == Math.Min(a.K, a.Mate < 0 ? a.K : a.Mate)) first = pairs; pairs++; }
+            var kind = Play.Dance; int first = -1, pairs = 0; for (int k = 0; k < Actors.Count; k++) if (Actors[k].Does == Part0.Dances && (Actors[k].Mate < 0 || Actors[k].Mate > k)) { if (k == Math.Min(a.K, a.Mate < 0 ? a.K : a.Mate)) first = pairs; pairs++; }
             if (kind == Guslitune.Kind.Ring && line > 2)
             {
                 int at = 0; for (int k = 0; k < a.K; k++) if (Actors[k].Does == Part0.Dances) at++; double r = ARMS / 2 / Math.Sin(Math.PI / line), way = 2 * Math.PI * at / line + RingWay(b); l = Math.Sin(way) * r; d = AWAY + .30 - Math.Cos(way) * r; face = Way(-Math.Sin(way), Math.Cos(way)); face += Math.Floor(b / 16) % 2 == 0 ? .5 : -.5; hop = .012 * Math.Abs(Math.Sin(Math.PI * b / 2)); a.Joined = a.W > .7; return;

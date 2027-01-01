@@ -97,6 +97,7 @@ namespace TerraMir.Core
             ["move"] = "line ink 2.4 12 6 12 18 | line ink 2.4 6 12 18 12 | poly ink .3 12 1.6 7.8 6.6 16.2 6.6 | poly ink .3 12 22.4 7.8 17.4 16.2 17.4 | poly ink .3 1.6 12 6.6 7.8 6.6 16.2 | poly ink .3 22.4 12 17.4 7.8 17.4 16.2",
             ["rub"] = "poly pink .9 13.6 3 21 10.4 13.2 18.2 5.8 10.8 | poly cream .9 5.8 10.8 13.2 18.2 10.6 20.4 7.6 20.4 3.2 16 3.2 13.4 | line ink 1.8 11 21.4 21 21.4",
             ["brush"] = "line wood 3.2 20.6 3.4 14 10 | line steel 5.4 14 10 12 12 | poly teal .8 8.4 11 13 15.6 10.6 18.8 7.2 20.8 2.6 21.4 3.2 16.8 5.2 13.4",
+            ["rec"] = "disc red 12 12 7.6", ["stop"] = "poly ink 1.4 6.4 6.4 17.6 6.4 17.6 17.6 6.4 17.6", ["bin"] = "poly steel 1 6.2 8.4 17.8 8.4 16.5 20.6 7.5 20.6 | line ink 2.2 4.8 6.8 19.2 6.8 | line ink 2 9.6 4.2 14.4 4.2",      // step U1245: a tune of one's own is kept, or goes
             ["tick"] = "line ink 2.9 5 12.8 10 17.8 19.4 7", ["play"] = "poly ink .9 7.6 5 19 12 7.6 19",      // step U1244: a tune that was played, one that waits
             ["again"] = "ring ink 2.4 12 12.4 7 -10 280 | poly ink .3 20.6 5.4 20.8 13.4 14 9.6",
             // step U793: a boat, and the banners of the lands with the signs that Core/Jubilee hangs before the hall (0: the home bay)

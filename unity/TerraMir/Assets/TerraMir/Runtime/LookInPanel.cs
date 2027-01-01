@@ -34,7 +34,7 @@ namespace TerraMir
         public const double TowerFar = 4.2;      // step U1195: the whole tower from its foot to its tip
         static double RoomFar(Building b) => SiteView.High(b) ? SiteView.TowerFar(b) : (!SiteView.Long(b) ? 1 : Screen.height > Screen.width ? 1.30 : b.T == "nhall" ? 1.56 : 1.72) * System.Math.Max(2.35, 1.80 / (.85 * Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height))));
         void LeaveHouse() { if (lookedIn == null) return; CloseScope(); CloseBake(); foalNames = false; ShutStyle(); ShutOrder(); View.Stablemates.Fresh = -1; if (SiteView.Gazes(lookedIn)) Skyglass.Clear(); lookedIn = null; if (sites != null) sites.OpenUp(null); if (toastMsg == LOOK_HINT || toastMsg == CASE_HINT || toastMsg == SIGHT_HINT || toastMsg == STAGE_HINT || toastMsg == TOWER_HINT || toastMsg == MILL_HINT || toastMsg == STAR_HINT || toastMsg == BREAD_HINT || toastMsg == LOOM_HINT || toastMsg == JOIN_HINT || toastMsg == BARN_HINT || toastMsg == IRON_HINT) toastUntil = 0; }
-        void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; }
+        void EndLook() { var b = lookedIn; LeaveHouse(); Rig.WalkEnd(); selB = b; BackToFree(); }
 
         // the nearest house that was not looked into lately; first those where somebody is at home
         void NextHouse()

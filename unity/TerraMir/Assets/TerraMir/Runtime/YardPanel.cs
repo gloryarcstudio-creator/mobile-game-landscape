@@ -35,7 +35,7 @@ namespace TerraMir
         // what the camera looks at: all of it or a part
         void YardGoal(out double x, out double y, out double z, out double wide) { var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); var at = yard.Seen(yard.Sight); x = o[0] + at[0]; y = o[1] + at[1]; z = o[2] + at[2]; wide = yard.Wide(yard.Sight, Screen.height > Screen.width); }
         void LeaveYard() { if (yard == null) return; EndAngling(); LeaveWheel(); LeaveBed(); LeaveKite(); LeaveHarp(); LeaveSky(); CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
-        void EndYard() { var b = yard.At; int c = (yard as Potview)?.C ?? (yard as Bedview)?.C ?? -1; var kid = (yard as Kiteview)?.H; LeaveYard(); Rig.WalkEnd(); selB = b; if (c >= 0) View.PickedCell = c; if (kid != null) { View.PickedKid = kid; rcardNext = 0; } }
+        void EndYard() { var b = yard.At; int c = (yard as Potview)?.C ?? (yard as Bedview)?.C ?? -1; var kid = (yard as Kiteview)?.H; LeaveYard(); Rig.WalkEnd(); selB = b; if (c >= 0) View.PickedCell = c; if (kid != null) { View.PickedKid = kid; rcardNext = 0; } BackToFree(); }
         void YardStep(int k) { if (k == yard.Sight) return; yard.Sight = k; yardAims = 1.3; Tells(0); SoundView.Now?.Sounds.Tap(); }
 
         float Offscreen(Vector2 screen, double x, double y, double z) { var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z)); return p.z <= 0 ? 1e9f : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); }

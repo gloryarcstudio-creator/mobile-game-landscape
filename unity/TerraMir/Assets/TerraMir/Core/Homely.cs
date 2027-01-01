@@ -9,6 +9,8 @@ namespace TerraMir.Core
         public Action<double, double, double, string, double, double> Tone { get; set; } public Action<double, double, double, double, double> Rustle { get; set; }
         public Action<string, double, double> Say = (voice, high, loud) => { };
         readonly Random dice; double crackle, steam, spoon = 2, ladle = .5, purr, chalk, tick = .5, tune = 1.5, clink = 1, needle = .3; int played, leaves; public int Stitches { get; private set; } public int Turned1 { get; private set; } public int Ticks { get; private set; } public int Tunes { get; private set; } public int Crackles { get; private set; } public int Spoons { get; private set; } public int Purrs { get; private set; }
+        // step U1245: the traveller at the inn has the player's own tunes among his: every other time one of them. null: none
+        public Func<Owntune> Own; public Action<Played> Ring; Owntune own; double ownT; int ownAt; public bool Playsown => own != null;
         public Homely(int seed = 1188) { dice = new Random(seed); }
         // step U1194: the people's hall: the rings of the curtain on their rod, and the clapping: each pair of hands for itself, in the dance all on the beat
         double clap; bool drawn; public int Claps { get; private set; }
@@ -101,7 +103,9 @@ namespace TerraMir.Core
             if (home.Handy != null && (needle -= dt) <= 0) { needle = .32; Stitches++; this.Beep(3400, .012, .0013, "square", 3000); } if (home.Leaves1 != leaves) { if (home.Leaves1 > leaves) { Turned1++; this.Hiss(2600, 4200, .34, .0050, 1.4); } leaves = home.Leaves1; }      // step U1208: knitting needles, a page that is turned
             if (home.P.Tap)      // step U1192: the traveller's fiddle, and mugs that meet
             {
-                if (home.Music) { if ((tune -= dt) <= 0) { var notes = Inn.FIDDLE_TUNES[played++ % Inn.FIDDLE_TUNES.Length]; tune = 2.6 + R() * 2.4; Tunes++; for (int q = 0; q < notes.Length; q++) { double f = 587.33 * Math.Pow(2, notes[q] / 12.0), d = q * .21; this.Beep(f, .24, .006, "sawtooth", f * 1.003, d); this.Beep(f / 2, .26, .005, "triangle", f / 2, d); } } } else tune = Math.Min(tune, 1.5);
+                if (own != null) { ownT += dt; for (; ownAt < own.Notes.Count && own.Notes[ownAt].At <= ownT; ownAt++) Ring?.Invoke(new Played { By = Instrument.Strings, F = Songbook.Hertz(Gusliplay.FREE[own.Notes[ownAt].String] - 12), Long = .34 + .3 * own.Pace, Loud = .62f, Side = .2f }); if (!home.Music || ownAt >= own.Notes.Count) { own = null; tune = 3.5; } }      // step U1245: one of the player's own
+                else if (home.Music && Own != null && played % 2 == 1 && tune - dt <= 0 && Own() is Owntune mine) { played++; Tunes++; own = mine; ownT = 0; ownAt = 0; }
+                else if (home.Music) { if ((tune -= dt) <= 0) { var notes = Inn.FIDDLE_TUNES[played++ % Inn.FIDDLE_TUNES.Length]; tune = 2.6 + R() * 2.4; Tunes++; for (int q = 0; q < notes.Length; q++) { double f = 587.33 * Math.Pow(2, notes[q] / 12.0), d = q * .21; this.Beep(f, .24, .006, "sawtooth", f * 1.003, d); this.Beep(f / 2, .26, .005, "triangle", f / 2, d); } } } else tune = Math.Min(tune, 1.5);
                 if ((clink -= dt) <= 0) { clink = 3 + R() * 7; if (home.List.Exists(o => o.Settled && o.At.Place == "board" && o.Hands == Figure.Hands.Hold)) { Spoons++; double f = 1150 + R() * 350; this.Beep(f, .09, .006, "triangle"); this.Beep(f * 2.31, .05, .003, "sine", 0, .012); } }
             }
             if (home.Cat != null && home.Cat.Calls && (purr -= dt) <= 0) { purr = home.Cat.Bird ? 2.2 : 1.15; Purrs++; if (home.Cat.Bird) Say("Polly", home.Cat.Coat == 0 ? 1.12 : .92, .75); else Say("Purr", 1, .30); }

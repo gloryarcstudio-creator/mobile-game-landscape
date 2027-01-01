@@ -42,7 +42,7 @@ namespace TerraMir
             float w = Inner(view, jHigh, u), gap = 8 * u; int across = Mathf.Clamp(Mathf.FloorToInt((w + gap) / (LEAST * u + gap)), 1, 3); float wide = (w - gap * (across - 1)) / across, high = TALL * u; Freetime.Row? go = null;
             Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh));
             for (int k = 0; k < freeRows.Count; k++) { var at = new Rect(k % across * (wide + gap), k / across * (high + gap), wide, high); if (at.yMax >= jScroll.y && at.y <= jScroll.y + view.height && FreeTile(freeRows[k], at, u)) go = freeRows[k]; }
-            jHigh = (freeRows.Count + across - 1) / across * (high + gap) - gap; GUI.EndScrollView(); if (go is Freetime.Row r) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(r); }
+            jHigh = (freeRows.Count + across - 1) / across * (high + gap) - gap; GUI.EndScrollView(); if (go is Freetime.Row r) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(r); freeBack = r.Way == Freetime.Way.Go && (yard != null || lookedIn != null); }
         }
 
         // one of them: its picture, its name, how far one is, and the button
@@ -55,6 +55,8 @@ namespace TerraMir
             return act != "" && (Act(key, act) || GUI.Button(at, GUIContent.none, GUIStyle.none));
         }
 
+        // step U1245: whoever began on this page comes back to it when it is over
+        bool freeBack; void BackToFree() { if (!freeBack) return; freeBack = false; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; OpenFreetime(); }
         void BeginFree(Freetime.Row r)
         {
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; ClosePlace(); View.Picked = null; View.PickedKid = null; var at = r.At;

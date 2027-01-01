@@ -56,8 +56,11 @@ namespace TerraMir.Core
         public Action<Played> Send = p => { };                                                   // At: seconds from now
         double upto, gap; int drum; int[] hold; readonly Random dice = new Random(1244);
         public Gusliplay(Guslitune tune) { Tune = tune; Strings = tune != null ? tune.Strings : FREE; Rings = new double[Strings.Length]; Pace = tune != null ? 60 / tune.Song.Tempo * EASY : .52; }
-        public bool Free => Tune == null; public bool Ended => Over >= 0; public int Next => Free || Ended || At >= Tune.Steps.Length ? -1 : Tune.Steps[At].String;
-        public double Part => Free ? 0 : Ended ? 1 : At / (double)Tune.Steps.Length; public bool Clean => Slips == 0;
+        // step U1245: a tune of the player's own, which the neighbours have by heart: it goes by itself, and one may play along
+        public readonly Owntune Told; double told; int toldAt, chord = -1; double chordAt; public Gusliplay(Owntune own) : this((Guslitune)null) { Told = own; Pace = own.Pace; Mood = .45; }
+        public Guslitune.Kind Dance => Tune != null ? Tune.Dance : Told != null && Pace > .62 ? Guslitune.Kind.Ring : Guslitune.Kind.Jig;
+        public bool Free => Tune == null && Told == null; public bool Ended => Over >= 0; public int Next => Tune == null || Ended || At >= Tune.Steps.Length ? -1 : Tune.Steps[At].String;
+        public double Part => Free ? 0 : Ended ? 1 : Told != null ? Math.Min(1, told / Math.Max(.1, Told.Long)) : At / (double)Tune.Steps.Length; public bool Clean => Slips == 0;
         // whether somebody dances to it just now
         public bool Goes => Ended ? Over < CHEER : Since < REST;
 
@@ -66,7 +69,7 @@ namespace TerraMir.Core
         {
             if (s < 0 || s >= Strings.Length) return false; Rings[s] = 1; Plucks++; bool right = s == Next; double f = Songbook.Hertz(Strings[s]), side = (s / (double)(Strings.Length - 1) - .5) * .7;
             Send(new Played { By = Instrument.Gusli, F = f, Long = 3.5, Loud = (float)((right ? .95 : swept ? .55 : .7) * (.94 + .12 * dice.NextDouble())), Side = (float)side });
-            if (Free) { double d = Since; if (d > .12 && d < 1.3) { double b = d < .4 ? .5 : 1; Pace += (Math.Max(QUICK, Math.Min(.8, d / b)) - Pace) * .18; } Mood += (1 - Mood) * (swept ? .012 : .045); Since = 0; return true; }
+            if (Told != null) return true; if (Free) { double d = Since; if (d > .12 && d < 1.3) { double b = d < .4 ? .5 : 1; Pace += (Math.Max(QUICK, Math.Min(.8, d / b)) - Pace) * .18; } Mood += (1 - Mood) * (swept ? .012 : .045); Since = 0; return true; }
             if (Ended) return false; if (!right) { if (!swept && Since > .09) { Slips++; Wrong = s; WrongT = 0; Mood = Math.Max(.05, Mood - .05); } return false; }
             var step = Tune.Steps[At]; if (At > 0) { var was = Tune.Steps[At - 1]; double beats = step.At - was.At, took = gap / beats; if (took < SLOW * 1.6) Pace += (Math.Max(QUICK, Math.Min(SLOW, took)) - Pace) * Math.Min(.6, .28 * beats + .12); }
             At++; gap = Since = 0; Mood += (1 - Mood) * .075; double end = At < Tune.Steps.Length ? Tune.Steps[At].At : Tune.Beats; Along(step.At, end); upto = end; if (At == Tune.Steps.Length) { Over = 0; Close(); } return true;
@@ -85,6 +88,16 @@ namespace TerraMir.Core
             }
             if (full && to - from >= 1 - 1e-9 && Minstrel.Under(Tune.Sounding(from), Tune.Steps[At - 1].Midi) is int u && u > 0) Give(s.Second == Instrument.Reed || s.Second == Instrument.Flute ? s.Second : Instrument.Flute, u, .01, (to - from) * .95, .30, .45);
         }
+        // the next notes of a tune of one's own, a chord and a bass where two beats have gone by, a drum and a tambourine under them
+        void Retold(double dt)
+        {
+            double was = Beat; told += dt; for (; toldAt < Told.Notes.Count && Told.Notes[toldAt].At <= told; toldAt++)
+            {
+                var n = Told.Notes[toldAt]; Rings[n.String] = 1; Since = 0; Mood += (1 - Mood) * .05; Send(new Played { By = Instrument.Gusli, F = Songbook.Hertz(FREE[n.String]), Long = 3.5, Loud = (float)(.86 + .12 * dice.NextDouble()), Side = (float)((n.String / (double)(FREE.Length - 1) - .5) * .7) });
+                if (chord >= 0 && n.At - chordAt < Pace * 1.9) continue; chord = Told.ChordAt(n.At, n.At + Pace * 2, chord); chordAt = n.At; int root = Owntune.CHORDS[chord][0]; Give(Instrument.Bass, Minstrel.Low(root, 33), .004, 2, .55, 0); for (int k = 0; k < 4; k++) Give(Instrument.Guitar, Minstrel.Low((root + Owntune.CHORDS[chord][k % 3 + 1]) % 12, k < 3 ? 50 + k * 4 : 62), .006 + k * .022, 2, .34, -.3);
+            }
+            if (told > Told.Long + .9) { Over = 0; return; } Beat += dt / Pace; if (Since < 1.6 && Math.Floor(Beat) > Math.Floor(was)) { drum++; if (drum % 2 == 1) Give(Instrument.Drum, 43, 0, .4, .36, .1); else Give(Instrument.Tambourine, 60, 0, .2, .38, .5); }
+        }
         void Close() { var c = Tune.Sounding(Tune.Beats - .01); var v = Minstrel.Voicing(c, hold); Give(Instrument.Bass, Minstrel.Low(c.Root, 33), .02, 4, .7, 0); Give(Instrument.Guitar, Minstrel.Low(c.Root, 40), .02, 5, .6, -.3); double late = Math.Min(1.1, Pace); for (int k = 0; k < 4; k++) Give(Instrument.Guitar, v[k] + 12, late + k * Pace * .25, 5, .45, -.3 + .1 * k); Give(Instrument.Celesta, v[3] + 12, late + Pace, 4, .5, .3); }
         void Give(Instrument by, double midi, double late, double beats, double loud, double side) => Send(new Played { By = by, F = Songbook.Hertz(midi), At = late + dice.NextDouble() * .005, Long = beats * Pace, Loud = (float)(loud * (.95 + .1 * dice.NextDouble())), Side = (float)side });
 
@@ -92,6 +105,7 @@ namespace TerraMir.Core
         {
             Since += dt; gap += dt; WrongT += dt; for (int k = 0; k < Rings.Length; k++) Rings[k] = Rings[k] < .01 ? 0 : Rings[k] * Math.Exp(-dt / (.55 + .5 * (1 - k / (double)Rings.Length)));
             if (Ended) { Over += dt; Beat += dt / Pace; return; }
+            if (Told != null) { Retold(dt); return; }
             if (Since > REST) Mood = Math.Max(.12, Mood - dt * .05);
             // the beat of the dancers: on at the pace of the one who plays, but not past the note that is waited for; behind it they hurry a little
             if (Free) { if (Since < 1.5) { double was = Beat; Beat += dt / Pace; if (Mood > .35 && Math.Floor(Beat) > Math.Floor(was)) { drum++; if (drum % 2 == 1) Give(Instrument.Drum, 43, 0, .4, .40, .1); else Give(Instrument.Tambourine, 60, 0, .2, .42, .5); } } return; }

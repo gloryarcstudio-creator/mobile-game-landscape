@@ -60,7 +60,7 @@ namespace TerraMir
         {
             BeginStroll(Stroll.Near(View.Folk.People, Rig.tx, Rig.tz, 8), null);
         }
-        void HushStroll() { LeaveHouse(); LeaveYard(); selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
+        void HushStroll() { freeBack = false; LeaveHouse(); LeaveYard(); selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
 
         // back to the usual view over the same place, with the card of the companion
         void EndStroll() { if (scope != null) { CloseScope(); return; } if (Bakes) { CloseBake(); return; } if (afar != null) { CloseAfar(); return; } if (lookedIn != null) { EndLook(); return; } if (yard != null) { EndYard(); return; } Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; Draws.Mate = null; rcardNext = 0; }

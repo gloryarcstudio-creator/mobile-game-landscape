@@ -121,6 +121,7 @@ namespace TerraMir
             }
         }
         public Freetime Freetime { get; private set; }      // step U1241: everything the player can do with own hands
+        public Ownbook Owns { get; private set; }      // step U1245: the player's own tunes
         IEnumerable<int> Lairs() { foreach (var s in Scenes) if (s is Dweller d) foreach (int c in d.Homes) yield return c; }      // step U1244
         public Kiteflight Kite { get; private set; }      // step U1239: the player's kite
         public Songlawn Songlawn { get; private set; } public Tunebook Tunes { get; private set; }      // step U1244: the player at the table harp, and what has been played
@@ -1220,7 +1221,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
-            if (Land.ArtRevision >= 455) { Tunes = Tunebook.Read(PlayerPrefs.GetString(EarthTool.TUNES, "")); Scenes.Add(Songlawn = new Songlawn(Land, Lands, Sites, Folk) { Flat = (x, z, cos, sin, deep, wide, round) => Draws.Spread?.Tell(x, 0, z, cos, sin, deep, wide, round), Lairs = Lairs }); }      // step U1244
+            if (Land.ArtRevision >= 455) { Tunes = Tunebook.Read(PlayerPrefs.GetString(EarthTool.TUNES, "")); Owns = Ownbook.Read(PlayerPrefs.GetString(EarthTool.OWNTUNES, "")); Scenes.Add(Songlawn = new Songlawn(Land, Lands, Sites, Folk) { Flat = (x, z, cos, sin, deep, wide, round) => Draws.Spread?.Tell(x, 0, z, cos, sin, deep, wide, round), Lairs = Lairs }); }      // step U1244
             if (Land.ArtRevision >= 455) Scenes.Add(Kite = new Kiteflight(Land, Lands, Sites, Folk, Kids, Tables.Wind) { Craft = Kitecraft.Read(PlayerPrefs.GetString(EarthTool.KITE, "")), Book = Kitebook.Read(PlayerPrefs.GetString(EarthTool.KITEBOOK, "")) });      // step U1239
             if (Beds != null) Scenes.Add(new Bedlamp(Land, Lands, Sites, Folk, Decor, () => Bedside));      // step U1238
             if (Pottery != null) Scenes.Add(new Potlamp(Land, Lands, Sites, Folk, Decor, Pottery));      // step U1234

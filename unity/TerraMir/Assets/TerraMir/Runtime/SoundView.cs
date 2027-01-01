@@ -102,7 +102,7 @@ namespace TerraMir
                 talk = new SmallTalk(() => View.Folk.People) { Say = (voice, high, loud, after) => { var w = throats; if (w != null && on) w.Say(voice, high, loud, 0, after); }, Speaks = k => people.Manners.Speaks(k), With = k => people.Manners.With(k), CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = feet.CamDist };
             }
             // step U1188: within a house one hears the house, and the valley only from outside
-            within = Mathf.MoveTowards(within, View.AtHome != null ? 1 : 0, Time.deltaTime * 1.2f); if (within > .5f && View.AtHome != null && on) { homely ??= new Homely { Tone = Play, Rustle = Hiss, Say = (voice, high, loud) => throats?.Say(voice, high, loud) }; homely.Update(Mathf.Min(Time.deltaTime, .1f), View.AtHome); }
+            within = Mathf.MoveTowards(within, View.AtHome != null ? 1 : 0, Time.deltaTime * 1.2f); if (within > .5f && View.AtHome != null && on) { homely ??= new Homely { Tone = Play, Rustle = Hiss, Say = (voice, high, loud) => throats?.Say(voice, high, loud), Ring = Ring, Own = Owntune }; homely.Update(Mathf.Min(Time.deltaTime, .1f), View.AtHome); }
             // step U1194: in the people's hall the game's music is what is played on its stage
             if (Sounds.Songs != null) { var show = View.AtHome?.Show; Sounds.Songs.Held = show != null || Solo; if (show == null) numbers = -1; else if (show.Is == HouseLife.Scene.Playing && numbers != show.Played) { numbers = show.Played; if (Sounds.MusicOn()) Sounds.Songs.Perform(Songbook.CONCERT[show.Act]); } }
             if (on) { talk?.Update(Time.time); bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
@@ -116,6 +116,8 @@ namespace TerraMir
         public void Greet(int who, bool child) { var w = throats; if (w == null) Calls.Greet(who, child, Play); else if (on) w.Say(Throats.Greeting(who, child, out double high), high, .55); }      // step U933
 
         // step U1244: what the player plays on the table harp, and who goes along; At: seconds from now. As long as it lasts the game's own players are silent
+        // step U1245: the traveller at the inn plays one of the player's own tunes; said once as long as the game runs
+        bool fiddled; int fiddles; Owntune Owntune() { var all = View.Owns?.All; if (all == null || all.Count == 0) return null; var t = all[fiddles++ % all.Count]; if (!fiddled) { fiddled = true; FindFirstObjectByType<EarthTool>()?.Toast("Путник играет на скрипке вашу мелодию «" + t.Name + "»", false, 4); } return t; }
         public bool Solo; public void Ring(Played p) { if (!on) return; var b = bells; if (b == null) { if (p.By == Instrument.Gusli) Play(p.F, .5, .10 * p.Loud, "triangle", 0, p.At); return; } p.At += b.Now; b.Send(p); }
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
