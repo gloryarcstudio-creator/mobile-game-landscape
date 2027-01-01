@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public int ArtRevision;
         public HashSet<int> Acre;                      // step U900: the cells of the ploughed field (Core/Ploughing), or null: no dandelions there
         public BrookBed.Wets Stream;                   // step U891: where the mountain brook runs, or null
+        public double[] Alone;      // step U1264: x, z and how far round: animals that stood here as somebody came to look closely at something are not in the picture until then (Runtime/HenView); null: nowhere
         public double[] Kept;                                   // step U1244: x, z and how far round: wild herds and other scenes keep away from here while neighbours dance (Core/Songlawn); null: nowhere
         public Func<int, bool> Swept;                           // step U1259: nothing but grass lies or grows in this cell: a chest is buried there (Core/Hoards); null: nowhere
         public bool Taken(int c) => Kept != null && TerraMath.JsHypot(c % W + .5 - Kept[0], c / W + .5 - Kept[1]) <= Kept[2];

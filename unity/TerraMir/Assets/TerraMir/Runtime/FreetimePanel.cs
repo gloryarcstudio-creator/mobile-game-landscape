@@ -80,6 +80,7 @@ namespace TerraMir
                 case Freetime.What.Dinner: PlayAt(Amusements.Do.Dinner, at); break;
                 case Freetime.What.Scarf: PlayAt(Amusements.Do.Scarf, at); break;
                 case Freetime.What.Freesail: PlayAt(Amusements.Do.Freesail, at); break;
+                case Freetime.What.Berries: PlayAt(Amusements.Do.Berries, null); break;
                 case Freetime.What.Walls: PlayAt(Amusements.Do.Walls, null); break;
                 case Freetime.What.Ship: PlayAt(Amusements.Do.Ship, at); break;
                 case Freetime.What.Regatta: PlayAt(Amusements.Do.Regatta, at); break;

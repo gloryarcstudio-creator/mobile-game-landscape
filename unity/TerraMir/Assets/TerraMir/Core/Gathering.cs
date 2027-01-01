@@ -72,6 +72,13 @@ namespace TerraMir.Core
         public virtual void Middle(out double x, out double y, out double z, out double turn) { Out(MIDDLE + .06, 1.22, out x, out z); y = y0 + .42; turn = dir; }
         public virtual double Broad => .92; public string Whose { get; protected set; } = ""; public string Message = ""; public abstract string Title { get; } public virtual string Words => "";
 
+        // step U1263: who can come at once: whoever has time, then a builder of this site, then one of another (in the first minutes of a game everybody builds), then somebody who can leave the work for a while
+        protected Folk.Person Somebody(Building own1)
+        {
+            Folk.Person best = null; double least = 1e9; foreach (var f in folk.People) { if (Of(f) != null || f.Away || f.CarryR != null || f.Load || f.Rest || f.Hw || f.Ham) continue; bool free = f.Builds == 0 && folk.SceneFree(f), builds = f.JobKind == "build" && f.State == "work", own = builds && own1 != null && f.JobB == own1; if (!builds && f.Builds != 0) continue; if (!free && !builds && !folk.Spares(f) || !free && folk.SceneHolds != null && folk.SceneHolds(f)) continue; double d = Hyp(f.X - X, f.Z - Z) + (free ? 0 : own ? 10 : builds ? 18 : 30); if (d < least) { least = d; best = f; } }
+            if (best == null) return folk.Yields?.Invoke(); if (!folk.SceneFree(best)) { if (best.JobKind == "build") folk.Callsaway(best); else if (!folk.Leaves(best)) return null; } return best;
+        }
+
         // ---- those who are there
         protected Actor Of(Folk.Person f) { foreach (var a in Actors) if (a.H == null && a.F == f) return a; return null; }
         protected Actor Of(Kids.Kid h) { foreach (var a in Actors) if (a.H == h) return a; return null; }

@@ -27,7 +27,7 @@ namespace TerraMir
         {
             int c = View.PickedCell; if (c < 0) return;
             if (selB != null || View.Picked != null || View.PickedKid != null || View.Touch != null && View.Touch.K >= 0 || earthMode || clearMode || buildMode) { ClosePlace(); return; }
-            if (pcardOf != c || Event.current.type == EventType.Layout && Time.unscaledTime >= pcardNext) { pcardOf = c; pcardNext = Time.unscaledTime + .4f; var now = View.Decor.Lifted == c ? pcard : PlaceCard.Of(c, View.Land, View.Folk, View.Decor, View.Sites, View.Beds); if (now == null) { ClosePlace(); return; } pcard = now; }
+            if (pcardOf != c || Event.current.type == EventType.Layout && Time.unscaledTime >= pcardNext) { pcardOf = c; pcardNext = Time.unscaledTime + .4f; var now = View.Decor.Lifted == c ? pcard : PlaceCard.Of(c, View.Land, View.Folk, View.Decor, View.Sites, View.Beds, View.Berrylife != null && !double.IsNaN(View.Berrylife.Side(c))); if (now == null) { ClosePlace(); return; } pcard = now; }
             if (pcard == null) return; if (Dyeing(c)) { In(Slot.Card, "dye", c, 0, LIFT * u); DrawDyeing(c, u, left, right, gap, ref above); Out(); return; }
             var p = pcard; bool moving = carry == c; faceActs.Clear(); if (moving) faceActs.Add(("Не переставлять", false)); else foreach (var a in p.Acts) faceActs.Add((a.Text, a.First));
             In(Slot.Card, "place", c, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(DyedKey(p.Pic, c)) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note); Out();
@@ -41,6 +41,7 @@ namespace TerraMir
             {
                 case PlaceCard.Do.Mark: case PlaceCard.Do.Unmark: SoundView.Now?.Sounds.Tap(); View.Folk.ToggleMark(c); break;
                 case PlaceCard.Do.Move: carry = c; break;
+                case PlaceCard.Do.Pick: PlayBerries(c); break;      // step U1264
                 case PlaceCard.Do.Make: SitAtWheel(c); break;      // step U1234
                 case PlaceCard.Do.Plant: TendBed(c); break;      // step U1238
                 case PlaceCard.Do.Turn: if (View.Decor.Turn(c)) { SoundView.Now?.Sounds.Set(); Uncover(c); View.SaveNow(); } break;      // step U862

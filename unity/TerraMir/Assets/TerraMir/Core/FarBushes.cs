@@ -80,6 +80,17 @@ namespace TerraMir.Core
             }
         }
 
+        // step U1264: where its pods hang (Core/Berrying), as Cacao puts them from close by
+        public static List<Berrying.Berry> Pods()
+        {
+            var all = new List<Berrying.Berry>(); const int STEMS = 5; for (int k = 0; k < STEMS; k++)
+            {
+                double w = 2 * Math.PI * k / STEMS + .5 * (Sculpt.Dice(k, 61) - .5), lean = k == 0 ? .07 : .17 + .05 * Sculpt.Dice(k, 62), high = (k == 0 ? .50 : .40) + .05 * (Sculpt.Dice(k, 63) - .5), c = Math.Cos(w), s = Math.Sin(w);
+                for (int q = 0; q < 3; q++) { double t = q == 0 ? .74 : q == 1 ? .52 : .30, r = .035 + (lean - .035) * Math.Pow(t, 1.2) + .010 * Math.Sin(t * 6 + k), side = w + Math.PI / STEMS * (q % 2 == 0 ? 1.05 : -.95), size = .036 * (1.05 - .13 * q), off = q == 0 ? .115 : .070; all.Add(new Berrying.Berry { X = c * r + Math.Cos(side) * off + c * .03, Y = high * t - .004, Z = s * r + Math.Sin(side) * off + s * .03, R = size, Nx = Math.Cos(side), Nz = Math.Sin(side), Colour = PODS[(k + q * 2) % PODS.Length] }); }
+            }
+            return all;
+        }
+
         // a pod: twice as long as wide, ribbed, with a point below
         static void Pod(Sculpt m, double[] at, double turn, double r, double[] c, bool far)
         {

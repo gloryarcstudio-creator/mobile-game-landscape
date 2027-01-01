@@ -29,7 +29,7 @@ try()
   grep -q "rehearsal: .* steps, " "$out/$1.said" || { echo "::error title=Проверка игры::$1: игра не дошла до конца (код $code)"; tail -20 "$out/$1.txt"; bad=1; }
   if grep -q "rehearsal: MISTAKE" "$out/$1.said"; then grep "rehearsal: MISTAKE" "$out/$1.said" | head -20 | sed "s/^rehearsal: MISTAKE/::warning title=Проверка игры::$1:/"; bad=1; fi
 }
-try new
+try new walls
 saves=$(sed -n 's/.*saves in //p' "$out/new.said" | head -1)
 if [ -n "$saves" ]; then
   # left two hours ago with an expedition and three boats under way: the game opens with «С возвращением!»

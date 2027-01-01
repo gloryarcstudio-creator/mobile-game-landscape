@@ -7,14 +7,14 @@ namespace TerraMir.Core
 {
     public sealed class PlaceCard
     {
-        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn, Dye, Make, Plant }
+        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn, Dye, Make, Plant, Pick }
         public struct Act { public Do What; public string Text; public bool First; }
 
         public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there; "&3" an old place of the archipelago
         public readonly List<Act> Acts = new List<Act>();
 
         // what is on the cell, or null: nothing
-        public static PlaceCard Of(int c, LandShape land, Folk folk, Decor decor, Construction town, Ownbed beds = null)
+        public static PlaceCard Of(int c, LandShape land, Folk folk, Decor decor, Construction town, Ownbed beds = null, bool berries = false)
         {
             int k = land.Obj[c]; if (k == 0) return null; var p = new PlaceCard();
             if (k >= 10)
@@ -32,6 +32,7 @@ namespace TerraMir.Core
             if (marked) p.Line = folk.Reserved.Contains(c) ? "Житель уже занялся этим местом." : folk.FreeFolk() == 0 ? "Отмечено, но свободных жителей нет: освободите кого-нибудь от работы." : "Отмечено: свободный житель скоро придёт.";
             else p.Line = tree ? "Житель срубит " + (TreeNames.She(p.Name) ? "её" : "его") + " и принесёт дерево: +" + Folk.GAIN_TREE + "." : rock ? "Житель расколет его и принесёт камень: +" + Folk.GAIN_ROCK + "." : k == Flora.T_BUSH ? "Собиратели берут здесь еду. Когда всё собрано, она поспевает снова." : "Плоды скоро поспеют снова.";
             p.Note = (have >= cap ? "Склад полон: " : "На складе: ") + (tree ? "дерево " : rock ? "камень " : "еда ") + have + " из " + cap + ". Место освободится для стройки.";
+            if (berries && !marked && k == Flora.T_BUSH) p.Add(Do.Pick, "Собрать ягоды", true);      // step U1264
             if (marked) p.Add(Do.Unmark, "Снять отметку"); else p.Add(Do.Mark, tree ? "Срубить" : rock ? "Расколоть" : "Убрать куст", tree || rock); return p;
         }
 

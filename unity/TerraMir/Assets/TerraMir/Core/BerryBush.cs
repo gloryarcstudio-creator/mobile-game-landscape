@@ -26,6 +26,15 @@ namespace TerraMir.Core
             return ways;
         }
 
+        // step U1264: for somebody who picks them (Core/Berrying) it hangs full of them, all round
+        public const int LADEN = 48;
+        public static MeshData Laden(MeshData bush)
+        {
+            var body = Sprigs.Body(bush); var idx = new List<int>(); for (int t = 0; t + 2 < bush.idx.Length; t += 3) if (body[bush.idx[t]]) for (int q = 0; q < 3; q++) idx.Add(bush.idx[t + q]); var skin = new MeshData { pos = bush.pos, idx = idx.ToArray() };      // not on what stands off the leaves, it would hang in the air
+            var ways = new List<double[]>(); for (int k = 0; k < LADEN; k++) { double y = .93 - 1.06 * (k + .5) / LADEN, f = Math.Sqrt(1 - y * y), a = k * 2.399963; var d = new[] { f * Math.Cos(a), y, f * Math.Sin(a) }; double r = Skin(skin, d); if (r > 0 && Skin(bush, d) < r + .012) ways.Add(d); }
+            return Make(bush, ways, false);
+        }
+
         // where a way from the heart leaves the bush
         static double Skin(MeshData t, double[] d)
         {

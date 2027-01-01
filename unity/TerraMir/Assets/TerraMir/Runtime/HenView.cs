@@ -3505,6 +3505,15 @@ namespace TerraMir
             float now = Time.time; int n = dinner.Steams(dinnerSteam); for (int k = 0; k < n; k++) for (int q = 0; q < 3; q++) { var s = dinnerSteam[k]; float t = Mathf.Repeat(now * .36f + q / 3f + k * .37f, 1), sway = Mathf.Sin(now * 1.1f + q * 2.1f + k) * .010f * t; Draws.Puffs.Soft(s[0] + sway, s[1] + .070f * t, s[2] + sway * .6, .006f + .013f * t, t, new Color(.96f, .97f, 1), .28f * (float)s[3] * Mathf.Min(1, t * 6), 900 + dinner.Nth * 40 + k * 3 + q); }
         }
         TentView tentmap;
+        // step U1264: an elephant before the berry bush: who stood there when the player came is left out of the picture as long as the player is there; afterwards nobody walks in (LandShape.Kept)
+        double[] alone; float aloneSince; readonly HashSet<object> gone = new HashSet<object>();
+        bool Gone(object herd, double x, double z) { if (View.Land.Alone == null) return false; Alone(); if (gone.Contains(herd)) return true; var a = alone; if ((x - a[0]) * (x - a[0]) + (z - a[1]) * (z - a[1]) > (a[2] + .8) * (a[2] + .8)) return false; gone.Add(herd); return true; }      // the large ones of the page
+        void Alone() { var a = View.Land.Alone; if (!ReferenceEquals(a, alone)) { alone = a; aloneSince = Time.time; gone.Clear(); } }
+        bool Gone(WildScene herd)
+        {
+            Alone(); var a = alone; if (a == null) return false; if (gone.Contains(herd)) return true; if (Time.time - aloneSince > .8f) return false;
+            foreach (var p in herd.Parts) for (int k = 0; k < p.N; k++) { double x = p.M[k][12] - a[0], z = p.M[k][14] - a[1]; if (x * x + z * z < a[2] * a[2]) { gone.Add(herd); return true; } } return false;
+        }
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
@@ -3521,6 +3530,7 @@ namespace TerraMir
                 if (scene is Freesail own && own.On) View.Land.Around.Tell(null, own.Me.Bx, LandShape.WATER, own.Me.Bz, System.Math.Sin(own.Me.Helm.Yaw), System.Math.Cos(own.Me.Helm.Yaw), .55, .55, thing: true);      // step U1258
                 if (scene is Regatta race && race.On) foreach (var r in race.All) View.Land.Around.Tell(null, r.Bx, LandShape.WATER, r.Bz, System.Math.Sin(r.Helm.Yaw), System.Math.Cos(r.Helm.Yaw), .55, .55, thing: true);      // step U1257
                 if (scene is Kiteflight kite && kite.On) (EarthTool.Sailpaper ??= new Kitepaper()).Draw(kite);      // step U1239
+                if (scene is WildScene wild && Gone(wild)) continue;      // step U1264
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !Found(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms
@@ -4771,7 +4781,7 @@ namespace TerraMir
             var el = View.Elephants;
             if (el == null || eleBodyMesh == null || eleEarMesh == null || eleLegMesh == null || eleTrunkMesh == null || eleTuskMesh == null || eleDropMesh == null) return;
             el.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (!el.Shown) return;
+            if (!el.Shown || Gone(el, el.M.X, el.M.Z) || Gone(el, el.C.X, el.C.Z)) return;
             for (int a = 0; a < 2; a++)
             {
                 var body = YxzPose(el.BodyAt[a]);
@@ -4804,7 +4814,7 @@ namespace TerraMir
             var zb = View.Zebras;
             if (zb == null || zbrBodyMesh == null || zbrHeadMesh == null || zbrLegMesh == null || zbrTailMesh == null || zbrDustMesh == null) return;
             zb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (!zb.Shown || zb.NShown == 0) return;
+            if (!zb.Shown || zb.NShown == 0) return; if (View.Land.Alone != null) for (int n = 0; n < zb.NShown; n++) if (Gone(zb, zb.ZebraAt[n][0], zb.ZebraAt[n][2])) return;
             for (int n = 0; n < zb.NShown; n++)
             {
                 var o = zb.ZebraAt[n];
@@ -4836,7 +4846,7 @@ namespace TerraMir
             var gf = View.Giraffes;
             if (gf == null || grfBodyMesh == null || grfNeckMesh == null || grfLegMesh == null || grfLeafMesh == null) return;
             gf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (!gf.Shown) return;
+            if (!gf.Shown || Gone(gf, gf.BodyAt[0][0], gf.BodyAt[0][2]) || Gone(gf, gf.BodyAt[1][0], gf.BodyAt[1][2])) return;
             for (int a = 0; a < 2; a++)
             {
                 var body = ArmPose(gf.BodyAt[a]);
@@ -4938,7 +4948,7 @@ namespace TerraMir
             var rh = View.Rhino;
             if (rh == null || rhnBodyMesh == null || rhnHeadMesh == null || rhnLegMesh == null || rhnPoolMesh == null || rhnBirdMesh == null || rhnDropMesh == null || mzvMat == null) return;
             rh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (!rh.Shown) return;
+            if (!rh.Shown || Gone(rh, rh.BodyAt[0], rh.BodyAt[2])) return;
             var p = rh.PoolAt;
             Draws.One(rhnPoolMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var w = ArmPose(rh.BodyAt);

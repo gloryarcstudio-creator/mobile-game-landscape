@@ -111,7 +111,7 @@ namespace TerraMir
         {
             MeshData Of(string name) { foreach (var d in grove) if (d.name == name) return d; return null; } var full = Of(BerryBush.FULL); if (full == null) return; var ways = BerryBush.Ways(full);
             var distant = Of(BerryBush.FULL + "__lod"); if (kinds.TryGetValue(BerryBush.FULL, out var old)) { Destroy(old.Mesh); if (old.LowMesh != null) Destroy(old.LowMesh); }
-            kinds[BerryBush.FULL] = new Kind { Mesh = ToMesh(BerryBush.Make(full, ways, false), gamma), LowMesh = distant != null ? ToMesh(BerryBush.Make(distant, ways, true), gamma) : null, Mat = low };
+            Berrying.Grove = full; /* step U1264 */ kinds[BerryBush.FULL] = new Kind { Mesh = ToMesh(BerryBush.Make(full, ways, false), gamma), LowMesh = distant != null ? ToMesh(BerryBush.Make(distant, ways, true), gamma) : null, Mat = low };
             // step U1018: the picked one wears the same leaves
             var bare = Of(BerryBush.BARE); if (bare != null && kinds.TryGetValue(BerryBush.BARE, out var picked)) { Destroy(picked.Mesh); picked.Mesh = ToMesh(BerryBush.Make(bare, null, false), gamma); }
         }
