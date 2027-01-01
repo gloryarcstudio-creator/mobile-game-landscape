@@ -128,6 +128,17 @@ namespace TerraMir
                 yield return new Trial { Name = "tea-house", Do = () => { if (!View.Tealife.On) Debug.LogError("rehearsal: the tea house stays shut: " + View.Tealife.Why); }, Frames = 60, Shot = true }; yield return new Trial { Name = "tea-table", Do = () => YardStep(0), Frames = 300, Shot = true }; yield return new Trial { Name = "tea-urn", Do = () => YardStep(Teaview.URN), Frames = 300, Shot = true };
                 yield return T("tea-evening", () => { EveningView.Hold = 1; SeeYard(teas); }, 500); EveningView.Hold = -1;
             }
+            // step U1231: the trip under sail, past its first two places; the station is built when there is none
+            Building jetty = View.Sites.List.Find(b => b.T == Cruise.KIND && b.Done && !b.Ruin); if (jetty == null && View.Cruise != null)
+            {
+                if (View.Sites.SuggestSpot(Cruise.KIND, out int si, out int sj)) { jetty = new Building { T = Cruise.KIND, I = si, J = sj, Prog = 1, Lvl = 1, Rot = View.Sites.YardRot(si, sj) }; View.Sites.List.Add(jetty); View.Sites.IndexBuildings(); View.Sites.Finish(jetty); } else Debug.Log("rehearsal: no place for the boat station");
+            }
+            if (jetty != null && View.Cruise != null && View.Cruise.Can(jetty))
+            {
+                var trip = View.Cruise; yield return new Trial { Name = "cruise", Do = () => { Shut(); Sky("clear"); EveningView.Hold = 0; SetOff(jetty); if (!trip.On) Debug.LogError("rehearsal: the boat does not leave"); else Debug.Log("rehearsal: " + trip.Long.ToString("0") + " cells, " + trip.Sights.Count + " sights, " + trip.Guests.Count + " guests"); }, Frames = 150, Shot = true };
+                yield return new Trial { Name = "cruise-sight", Do = () => { if (trip.On && trip.Sights.Count > 0) trip.Skip(trip.Sights[0].S - 3); }, Frames = 330, Shot = true }; yield return new Trial { Name = "cruise-shore", Do = () => { if (trip.On && trip.Sights.Count > 2) trip.Skip(trip.Sights[trip.Sights.Count / 2].S - 3); }, Frames = 330, Shot = true };
+                yield return new Trial { Name = "cruise-home", Do = () => { if (trip.On) trip.Skip(trip.Long - 1); }, Frames = 900, Blind = true, Until = () => !trip.On }; yield return T("cruise-evening", () => { EveningView.Hold = 1; SetOff(jetty); }, 420); EveningView.Hold = -1;
+            }
             // step U1229: the explorers' camp; it is built when there is none, and all lands have sent something home as long as these steps last
             Building tent = View.Sites.List.Find(b => b.T == Wayboard.KIND && b.Done && !b.Ruin); if (tent == null && View.Camplife != null)
             {

@@ -12,7 +12,7 @@ namespace TerraMir
         readonly Dictionary<Mesh, Rooms.Plan> rooms = new Dictionary<Mesh, Rooms.Plan>();
         public static bool Long(Building b) => b.T == "school" || b.T == "inn" || b.T == "nhall" || b.T == "stable";      // a room twice as long as those of the houses
         public bool CanLook(Building b) => clads && b != null && (b.T == "house" || b.T == "school" || b.T == "museum" || b.T == "inn" || b.T == "hall" || b.T == "nhall" || Crafts(b) || High(b)) && b.Done && !b.Ruin && Called(b) != null;
-        public bool Yards(Building b) => clads && b != null && b.Done && !b.Ruin && (b.T == Teahouse.KIND && View.Tealife != null || b.T == Wayboard.KIND && View.Camplife != null);      // steps U1228, U1229 (Runtime/YardPanel)
+        public bool Yards(Building b) => clads && b != null && b.Done && !b.Ruin && (b.T == Teahouse.KIND && View.Tealife != null || b.T == Wayboard.KIND && View.Camplife != null || b.T == Cruise.KIND && View.Cruise != null);      // steps U1228, U1229 (Runtime/YardPanel)
         public string RoomKind(Building b) => (CanLook(b) || Yards(b)) && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)) ? Peeks.Kind(b, b.T == "house" && HutWindows.Is(Called(b))) : null;      // step U1199 (Core/Peeks)
         // step U1193: the hall is drawn by BuildingView with a model of its own; looked into, that takes the material and the mesh of the house that is cut
         const string HALL = "bld_hall"; string Called(Building b) => b.T == "hall" ? hall != null ? HALL : null : NameOf(b); BuildingView stood;

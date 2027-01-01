@@ -39,7 +39,7 @@ namespace TerraMir.Core
         // each scene: what they go to do (null: they do it on the way as well), what they do there
         public static readonly Dictionary<string, string[]> SCENE = new Dictionary<string, string[]>
         {
-            { "Housewarming", new[] { "праздновать новоселье", "празднует новоселье" } }, { "BirthdayFeast", new[] { "праздновать день рождения", "празднует день рождения" } }, { "Landfall", new[] { "встречать лодку", "встречает новосёлов" } }, { "MushroomString", new[] { "нанизывать грибы", "нанизывает грибы на нитку, чтобы высушить" } }, { "TreeHammock", new[] { "вешать гамак", "отдыхает в гамаке между деревьями" } },
+            { "Housewarming", new[] { "праздновать новоселье", "празднует новоселье" } }, { "BirthdayFeast", new[] { "праздновать день рождения", "празднует день рождения" } }, { "Landfall", new[] { "встречать лодку", "встречает новосёлов" } }, { "Cruise", new[] { "кататься под парусом", "катается под парусом" } }, { "MushroomString", new[] { "нанизывать грибы", "нанизывает грибы на нитку, чтобы высушить" } }, { "TreeHammock", new[] { "вешать гамак", "отдыхает в гамаке между деревьями" } },
             { "Tealife", new[] { "посидеть в чайной", "сидит в чайной" } },
             { "Camplife", new[] { "зайти в лагерь исследователей", "в лагере исследователей" } },
             { "Smithcall", new[] { "украсить дом кованой обновкой", "несёт в дом обновку от кузнеца" } },
@@ -83,6 +83,7 @@ namespace TerraMir.Core
                 case Conjurer c when c.Band.IndexOf(f) == 0: return walks ? "идёт показывать фокусы" : "показывает фокусы";
                 case Photographer p when p.Band.IndexOf(f) == 0: return walks ? "идёт фотографировать соседей" : "фотографирует соседей";
                 case Landfall l: return l.Says(f);
+                case Cruise l: return l.Says(f);
                 case Housewarming h: return h.Says(f);
                 case Smithcall s: return s.Says(f);
                 case Tealife t: return t.Says(f);

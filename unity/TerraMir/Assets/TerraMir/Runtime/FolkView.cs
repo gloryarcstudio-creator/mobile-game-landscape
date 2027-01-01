@@ -263,6 +263,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
+                if (inScene[k] is Cruise trip && trip.Holds(f)) { trip.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1231
                 if (inScene[k] is Landfall boat && boat.Holds(f)) { boat.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1202
                 var feast = inScene[k] as Housewarming; if (feast != null && !feast.Holds(f)) feast = null; if (feast != null) { feast.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1209
                 var party = inScene[k] as BirthdayFeast; if (party != null && !party.Holds(f)) party = null; if (party != null) { party.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1213

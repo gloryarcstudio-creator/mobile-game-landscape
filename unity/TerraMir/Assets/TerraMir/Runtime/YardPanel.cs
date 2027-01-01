@@ -43,17 +43,22 @@ namespace TerraMir
         {
             if (afar != null) return; if (yard is Campview && yard.Sight == Campview.BOARD && TapBoard(screen)) return; float best = 34 * U * 34 * U; Folk.Person who = null;
             foreach (var f in yard.People(-1)) { Folk.Drawn(f, out double x, out double y, out double z); float d = Offscreen(screen, x, View.Land.StandY(f.X, f.Z) + f.SitY + .30, z); if (d < best) { best = d; who = f; } } if (who != null) { AnswerView.Now?.Greet(View.Folk.People.IndexOf(who), false); SoundView.Now?.Sounds.Tap(); return; }
-            var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); int set = -1; best = 60 * U * 60 * U; for (int k = 0; k < yard.Names.Length; k++) { var s = yard.Seen(k); float d = Offscreen(screen, o[0] + s[0], o[1] + s[1], o[2] + s[2]); if (d < best) { best = d; set = k; } } if (yard is Campview && set == Campview.TUBE && yard.Sight == Campview.TUBE) { OpenAfar(); return; } YardStep(set == yard.Sight ? -1 : set);
+            if (yard is Cruiseview) return; var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); int set = -1; best = 60 * U * 60 * U; for (int k = 0; k < yard.Names.Length; k++) { var s = yard.Seen(k); float d = Offscreen(screen, o[0] + s[0], o[1] + s[1], o[2] + s[2]); if (d < best) { best = d; set = k; } } if (yard is Campview && set == Campview.TUBE && yard.Sight == Campview.TUBE) { OpenAfar(); return; } YardStep(set == yard.Sight ? -1 : set);
         }
 
         void DrawYard(float u, float left, float right, float top, float bottom)
         {
-            bool lays = Event.current.type == EventType.Layout; if (!View.Sites.List.Contains(yard.At) || !yard.At.Done) { if (lays) EndYard(); return; } if (afar != null) { DrawAfar(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
+            if (yard is Cruiseview) { DrawCruise(u, left, right, top, bottom); return; } bool lays = Event.current.type == EventType.Layout; if (!View.Sites.List.Contains(yard.At) || !yard.At.Done) { if (lays) EndYard(); return; } if (afar != null) { DrawAfar(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
             float s = 44 * u, w = 178 * u; int at = yard.Sight, next = at < 0 ? 0 : at == yard.Names.Length - 1 ? -1 : at + 1; if (Key(new Rect(right - w, bottom - s, w, s), next < 0 ? "home" : "next", next < 0 ? yard.All : yard.Goes[next])) { YardStep(next); return; } if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
             if (yard is Campview && DrawBoard(u, new Rect(right - w, bottom - 2 * s - 8 * u, w, s))) return; string name = campLand > 0 ? BoardName() : yard.Name(at);
+            YardWords(u, left, right - w - 24 * u - s, bottom, lays, name, at);
+        }
+        // the card below: who is there, what the place is called and what is said of it
+        void YardWords(float u, float left, float right, float bottom, bool lays, string name, int at)
+        {
             CardStyles(u); if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (lays && Time.unscaledTime >= yardNext) { yardNext = Time.unscaledTime + .5f; yardSays = campLand > 0 ? BoardSays() : yard.Says(at); }
             var faces = new List<Texture>(); if (campLand == 0) foreach (var f in yard.People(at)) if (faces.Count < 4 && folkView != null && folkView.Face(View.Folk.People.IndexOf(f)) is Texture face) faces.Add(face);
-            float pic = 42 * u, pad = 7 * u, most = right - w - 24 * u - s - left - 3 * pad - 6 * u, side = faces.Count * (pic + 3 * u); while (faces.Count > 0 && side > most * .5f) { faces.RemoveAt(faces.Count - 1); side = faces.Count * (pic + 3 * u); } float tw = Mathf.Min(most - side, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(yardSays)).x + 2 * u)), lh = bcardLine.CalcHeight(new GUIContent(yardSays), tw), h = Mathf.Max(pic, 22 * u + lh) + 2 * pad;
+            float pic = 42 * u, pad = 7 * u, most = right - left - 3 * pad - 6 * u, side = faces.Count * (pic + 3 * u); while (faces.Count > 0 && side > most * .5f) { faces.RemoveAt(faces.Count - 1); side = faces.Count * (pic + 3 * u); } float tw = Mathf.Min(most - side, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(yardSays)).x + 2 * u)), lh = bcardLine.CalcHeight(new GUIContent(yardSays), tw), h = Mathf.Max(pic, 22 * u + lh) + 2 * pad;
             var bar = new Rect(left, bottom - h, side + tw + 2 * pad + (faces.Count > 0 ? pad : 0) + 6 * u, h); drawn.Add(bar); IslandUI.Lay(bar, box); for (int k = 0; k < faces.Count; k++) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), faces[k]);
             float x = left + side + (faces.Count > 0 ? 2 * pad : pad) + 2 * u, y = bar.y + (h - 22 * u - lh) * .5f - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(x, y, tw, Lettering.High(titleStyle, 22 * u)), name, titleStyle); GUI.Label(new Rect(x, y + 22 * u, tw, lh), yardSays, bcardLine);
         }
