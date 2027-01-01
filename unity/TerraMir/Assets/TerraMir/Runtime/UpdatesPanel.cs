@@ -33,6 +33,7 @@ namespace TerraMir
                 case Updates.Go.How: howOpen = true; howNew = false; jScroll = Vector2.zero; break;
                 case Updates.Go.Build: SetBuild(true); break;
                 case Updates.Go.Decor: SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; break;   // step U910
+                case Updates.Go.Wheel: int wheel = PotterWheel(); if (wheel >= 0) SitAtWheel(wheel); else { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; foreach (var s in Shelves.Of(View.Decor, 0, false)) if (s.Things.Exists(d => d.t == Folk.T_POTTER)) decorShelf = s.Name; } break;      // step U1234
                 case Updates.Go.Journal: OpenJournal(); break;
                 case Updates.Go.Birthdays: OpenCampaign(3); rosterWho = Roster.Who.Days; rosterNext = 0; break;      // step U1215
                 case Updates.Go.History: OpenJournal(); if (View.Chronicle != null) { chronOpen = true; naming = histFirsts = false; histBig = null; chronScroll = jScroll = Vector2.zero; } break;      // step U1211

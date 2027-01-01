@@ -60,6 +60,15 @@ namespace TerraMir
 
         void Strung(Mesh line, Material with, Vector3 a, Vector3 b) => Draws.One(line, Matrix4x4.TRS((a + b) * .5f, Quaternion.LookRotation(b - a), new Vector3(1, 1, (b - a).magnitude)), with, gameObject.layer);
         DecorView wares; bool told, spun; Material yarnMat; static readonly string[] POT = Enumerable.Range(0, Herds.POTS).Select(g => "potjug" + g).ToArray(); readonly Matrix4x4[][] pots = Enumerable.Range(0, Herds.POTS).Select(g => new Matrix4x4[40]).ToArray(); readonly int[] potN = new int[Herds.POTS];
+        // step U1234: what the player has made stands on the shelf; which places it takes
+        int Shelved(int c, double rot)
+        {
+            var own = View.Crafts.Lesson; if (own == null || View.Potware == null) return 0; int taken = 0; foreach (var (pot, slot) in own.Shelf()) if (View.Potware.Fired(pot, out var form, out var with))
+                {
+                    taken |= 1 << slot; var s = Crafts.POT_SLOT[slot]; View.Decor.Local(c, s[0], s[1] + .0005, s[2], out double x, out double y, out double z); Draws.One(form, Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot + slot * 1.9), Vector3.one * (float)Pottery.Fits(pot)), with, gameObject.layer);
+                }
+            return taken;
+        }
         void LateUpdate()
         {
             var folk = View.Folk; var cr = View.Crafts; var decor = View.Decor;
@@ -76,10 +85,11 @@ namespace TerraMir
                 decor.Pose(c, out _, out _, out _, out double rot);
                 bool busy = cr.PotBusy(c);
                 cr.PotS.TryGetValue(c, out var q);
-                var spun = Turn(rot + Crafts.DiscTurn(busy, t));
+                bool lent = made && cr.Lent(c); var spun = Turn(rot + (lent ? cr.Lesson.Angle : Crafts.DiscTurn(busy, t)));
                 double x, y, z;
                 if (a < discM.Length) { decor.Local(c, 0, .2, .08, out x, out y, out z); discM[a++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), spun, Vector3.one); }
-                if (q != null && busy && b < clayM.Length)
+                if (lent && View.Potware.Wheel(cr.Lesson, out var pot1, out var skin1)) { decor.Local(c, 0, Pottery.HEAD, Pottery.MIDDLE, out x, out y, out z); Draws.One(pot1, Matrix4x4.TRS(LandView.ToWorld(x, y, z), spun, Vector3.one), skin1, gameObject.layer); }      // step U1234
+                int taken = made ? Shelved(c, rot) : 0; if (q != null && busy && !lent && b < clayM.Length)
                 {
                     double g = Crafts.ClayG(q.P);
                     decor.Local(c, 0, .21, .08, out x, out y, out z);
@@ -88,7 +98,7 @@ namespace TerraMir
                 if (q == null) continue;
                 for (int k = 0; k < q.N && d < jugM.Length; k++)
                 {
-                    var s = Crafts.POT_SLOT[k];
+                    if ((taken >> k & 1) != 0) continue; var s = Crafts.POT_SLOT[k];
                     decor.Local(c, s[0], s[1], s[2], out x, out y, out z);
                     if (made) { int g = Crafts.GlazeOf(q, k, c); if (potN[g] < pots[g].Length) pots[g][potN[g]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot + c * 1.7 + k * 2.1), Vector3.one); continue; }
                     jugM[d] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);

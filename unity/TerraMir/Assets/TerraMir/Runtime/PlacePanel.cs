@@ -41,6 +41,7 @@ namespace TerraMir
             {
                 case PlaceCard.Do.Mark: case PlaceCard.Do.Unmark: SoundView.Now?.Sounds.Tap(); View.Folk.ToggleMark(c); break;
                 case PlaceCard.Do.Move: carry = c; break;
+                case PlaceCard.Do.Make: SitAtWheel(c); break;      // step U1234
                 case PlaceCard.Do.Turn: if (View.Decor.Turn(c)) { SoundView.Now?.Sounds.Set(); Uncover(c); View.SaveNow(); } break;      // step U862
                 case PlaceCard.Do.Remove: if (View.Decor.Remove(c)) { ClosePlace(); View.SaveNow(); } break;
                 case PlaceCard.Do.More:

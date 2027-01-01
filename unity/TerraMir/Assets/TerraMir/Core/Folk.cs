@@ -1671,6 +1671,12 @@ namespace TerraMir.Core
         }
 
         // unseat(c): whoever sits at a decoration being moved or removed gets up
+        // step U1234: somebody sits down at this decoration at once: whoever is there already, or the nearest one with nothing to do; null: nobody has time
+        public Person Invite(int c)
+        {
+            Person best = People.Find(f => f.Rest && f.RestC == c); if (best != null) return best; double least = 45; int by = -1; foreach (int d in new[] { 1, -1, land.W, -land.W }) if (by < 0 && c + d >= 0 && c + d < land.N && Walkable(c + d)) by = c + d; foreach (var f in People) if (SceneFree(f) && !f.Away) { double d = Math.Sqrt((f.X - c % land.W) * (f.X - c % land.W) + (f.Z - c / land.W) * (f.Z - c / land.W)); if (d < least && !(by >= 0 && CutOff(CellOf(f), by))) { least = d; best = f; } }
+            if (best == null) return null; best.Path = null; best.State = "idle"; best.Next = "idle"; best.RestC = c; Resting.TryGetValue(c, out int m); Resting[c] = m + 1; Sit(best); return best.Rest ? best : null;
+        }
         public void Unseat(int c) { foreach (var f in People) if (f.RestC == c && f.Rest) f.Wait = 0; }
 
         // updateFolk(dt,t), the parts a new game uses

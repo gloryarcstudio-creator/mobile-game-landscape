@@ -100,7 +100,8 @@ namespace TerraMir.Core
             else if (f.Wb && Bench != null) { var P = Bench.Get(c); right = Spot(f, c, P.Px - .035, BENCH + P.Py + .060, PLANE_Z); left = Spot(f, c, P.Px + .045, BENCH + P.Py + .058, PLANE_Z); }
             else if (f.Potter && Crafts != null)      // round the clay, higher as it grows
             {
-                double g = Crafts.PotS.TryGetValue(c, out var q) ? Crafts.ClayG(q.P) : .25, y = .222 + .080 * g + .008 * Math.Sin(t * 2.1), w = .053 + .003 * Math.Sin(t * 3.3); right = Spot(f, c, -w, y, .055); left = Spot(f, c, w, y, .055);
+                if (Crafts.Lent(c)) { Crafts.Lesson.Hands(t, out var r, out var l); right = Spot(f, c, r[0], r[1], r[2]); left = Spot(f, c, l[0], l[1], l[2]); }
+                else { double g = Crafts.PotS.TryGetValue(c, out var q) ? Crafts.ClayG(q.P) : .25, y = .222 + .080 * g + .008 * Math.Sin(t * 2.1), w = .053 + .003 * Math.Sin(t * 3.3); right = Spot(f, c, -w, y, .055); left = Spot(f, c, w, y, .055); }
             }
             else if (f.Spin) { double w = Math.Sin(t * 1.7 + f.Ph); var p = Thread(f, t); right = Spot(f, c, p[0], p[1], p[2]); left = Spot(f, c, .092, .420 - .010 * w, -.108); }      // the thread between the wool and the spool
             else if (f.Loom && Weaving != null && Weaving.LoomS.TryGetValue(c, out var L))      // the reed in both hands, or the shuttle in the hand on its side and the other one on the beam

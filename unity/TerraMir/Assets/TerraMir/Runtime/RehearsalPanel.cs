@@ -149,6 +149,14 @@ namespace TerraMir
                 yield return T("shorecast", () => { CastOff(cabin); if (!strand.On) Debug.Log("rehearsal: nobody fishes there"); }, 160); yield return new Trial { Name = "shorecast-bite", Do = () => strand.Lure(5), Frames = 500, Blind = true, Until = () => !strand.On || strand.Fishing == Angling.Bout.Bite };
                 yield return new Trial { Name = "shorecast-show", Do = () => strand.Strike(), Frames = 150, Shot = true }; yield return T("shorecast-over", () => { }, 20, false); yield return T("shorecast-evening", () => { EveningView.Hold = 1; CastOff(cabin); }, 260); EveningView.Hold = -1;
             }
+            // step U1234: a pot is shaped, painted, fired
+            int clay = PotterWheel(); if (clay < 0 || View.Pottery == null) Debug.Log("rehearsal: no potter's wheel");
+            else
+            {
+                var pots = View.Pottery; yield return T("pottery", () => SitAtWheel(clay), 60); yield return new Trial { Name = "pottery-shape", Do = () => { for (int k = 0; k < 20; k++) { pots.Draw(.9, -.0011, .0034); pots.Draw(.35, .0006, 0); } }, Frames = 60, Shot = true };
+                yield return new Trial { Name = "pottery-paint", Do = () => { pots.Ready(); pots.Glaze(3); pots.Motif(4); }, Frames = 60, Shot = true }; yield return new Trial { Name = "pottery-kiln", Do = () => pots.Fire(), Frames = 34, Shot = true };
+                yield return new Trial { Name = "pottery-fired", Do = () => { }, Frames = 200, Shot = true, Until = () => pots.St == Pottery.Stage.Done && pots.Since > .5 }; yield return new Trial { Name = "pottery-pots", Do = () => potsOpen = true, Frames = 30, Shot = true }; yield return T("pottery-over", () => { }, 20, false); yield return T("pottery-evening", () => { EveningView.Hold = 1; SitAtWheel(clay); }, 90); EveningView.Hold = -1;
+            }
             // step U1229: the explorers' camp; it is built when there is none, and all lands have sent something home as long as these steps last
             Building tent = View.Sites.List.Find(b => b.T == Wayboard.KIND && b.Done && !b.Ruin); if (tent == null && View.Camplife != null)
             {

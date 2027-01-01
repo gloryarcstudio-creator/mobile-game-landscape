@@ -40,8 +40,11 @@ namespace TerraMir.Core
         void PotSat(int c) { if (!PotS.ContainsKey(c)) PotS[c] = new Pot(); }
 
         // potFolk(f): bent over the wheel, rocking a little; a jug every 30 s of work
+        public Pottery Lesson;      // step U1234: at this wheel the player shapes a pot; null: nowhere
+        public bool Lent(int c) => Lesson != null && Lesson.On && Lesson.C == c;
         public void PotFolk(Folk.Person f, double dt, double t)
         {
+            if (Lent(f.RestC)) { f.RotX = .13 + Math.Sin(t * 1.6 + f.Ph) * .02; return; }
             if (!PotS.TryGetValue(f.RestC, out var q)) return;
             f.RotX = .15 + Math.Sin(t * 1.6 + f.Ph) * .04; q.P += dt / 30;
             if (q.P >= 1)
@@ -51,7 +54,7 @@ namespace TerraMir.Core
             }
         }
 
-        public bool PotBusy(int c) => folk.People.Exists(f => f.Rest && f.Potter && f.RestC == c);
+        public bool PotBusy(int c) => Lent(c) || folk.People.Exists(f => f.Rest && f.Potter && f.RestC == c);
 
         // updatePottery: the disc turns (7 a second) while someone works at it
         public static double DiscTurn(bool busy, double t) => busy ? t * 7 : 0;

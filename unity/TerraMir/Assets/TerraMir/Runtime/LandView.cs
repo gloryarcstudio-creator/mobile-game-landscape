@@ -63,6 +63,7 @@ namespace TerraMir
             bool By(double a, double b, double r) => TerraMath.JsHypot(a - x, b - z) < r; if (Ship != null && Ship.St != "away" && By(Ship.X, Ship.Z, 1.9) || Voyage != null && Voyage.St != "none" && By(Voyage.X, Voyage.Z, 1.9) || Landfall != null && Landfall.Boat != "" && By(Landfall.Bx, Landfall.Bz, 1.4) || Sailboat != null && Sailboat.K > .1 && By(Sailboat.X, Sailboat.Z, 1.4)) return true;
             if (Rowing != null) foreach (var b in Rowing.B) if (Rowing.On(b) && By(b.X, b.Z, .95)) return true; return false;
         }
+        public Pottery Pottery { get; private set; } public Potware Potware { get; private set; }     // step U1234: the player's own pots at the potter's wheel
         public Cruise Cruise { get; private set; }     // step U1231: the trip under sail from the boat station
         public Shorecast Shorecast { get; private set; }     // step U1233: fishing by the fishers' hut
         System.Collections.Generic.List<double[]> Moored() { var all = new List<double[]>(); if (Fairway != null) foreach (var b in Fairway.Buoys) all.Add(new[] { b.X, b.Z, .72 }); if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor") all.Add(new[] { b.X, b.Z, .85 }); return all; }      // what lies at anchor: x, z, how far one keeps off
@@ -536,6 +537,7 @@ namespace TerraMir
 
         void OnDestroy()
         {
+            Potware?.Destroy();
             if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap); if (inlandMap != null) Destroy(inlandMap);
             if (seaMap != null) Destroy(seaMap);
             if (waterMat != null) Destroy(waterMat);
@@ -672,6 +674,7 @@ namespace TerraMir
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
             FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind, Rain = () => Weather.IsRain && Weather.K >= .3 };   // step U53
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
+            if (Land.ArtRevision >= 455) { Pottery = new Pottery(); Pottery.Read(PlayerPrefs.GetString(EarthTool.POTS, "")); Crafts.Lesson = Pottery; Potware = new Potware(); }      // step U1234
             Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Workbench = new Workbench(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam };                // step U56
             Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Weaving.Season = () => UnityEngine.Random.Range(0, 3);   // step U910: flowers, berries, apples
@@ -1186,6 +1189,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
+            if (Pottery != null) Scenes.Add(new Potlamp(Land, Lands, Sites, Folk, Decor, Pottery));      // step U1234
             if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); Scenes.Add(Cruise = new Cruise(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Home = Landfall.Home, Before = Sails, Posts = Moored }); Scenes.Add(Shorecast = new Shorecast(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Posts = Moored }); Scenes.Add(Housewarming = new Housewarming(Land, Lands, Sites, Folk, Kids) { Home = Landfall.Home }); Folk.Welcomes = Housewarming.Welcome; Birthdays = new Birthdays(); Scenes.Add(Birthday = new BirthdayFeast(Land, Lands, Sites, Folk, Kids) { Home = Landfall.Home, Calendar = Birthdays }); }   // steps U1202, U1209, U1213
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);
