@@ -23,13 +23,17 @@ namespace TerraMir.Core
         // ---- the yard
         // the two cells before the steps (0), on the right (1) or on the left (2) of a house at i, j: free, level with it. a: the one to the left of somebody who comes out there, e: the one to the right
         protected static void Yards(int i, int j, int side, out int ai, out int aj, out int ei, out int ej) { if (side == 0) { ai = i; ei = i + 1; aj = ej = j + 2; } else if (side == 1) { ai = ei = i + 2; aj = j + 1; ej = j; } else { ai = ei = i - 1; aj = j; ej = j + 1; } }
-        bool Free(int i, int j, int high) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] == high && folk.Walkable(c) && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c); }
+        bool Free(int i, int j, int high) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] == high && folk.Walkable(c) && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c) && (Crowd == null || !Crowd(i + .5, j + .5)); }
+        public Func<double, double, bool> Crowd;                  // step U1265: other people are busy with something there just now; null: it does not matter
         bool Room(int i, int j, int side, int high) { Yards(i, j, side, out int ai, out int aj, out int ei, out int ej); return Free(ai, aj, high) && Free(ei, ej, high); }
         // level: only a yard whose ground does not fall away
         public int Side(Building b, bool level = false)
         {
             int high = land.Heights[land.Idx(b.I, b.J)], second = -1; for (int side = 0; side < 3; side++) if (Room(b.I, b.J, side, high)) { if (Even(b.I, b.J, side, high)) return side; if (second < 0) second = side; } return level ? -1 : second;
         }
+        // step U1265: how much worse a yard is because one does not see well what goes on there, in cells of way; the yard on the right or on the left of a building, level; −1: neither
+        protected virtual double Blind(int i, int j, int side, int high) => 0;
+        protected int Flank(Building b, out double worse) { int high = land.Heights[land.Idx(b.I, b.J)], best = -1; worse = 1e9; for (int side = 1; side < 3; side++) if (Room(b.I, b.J, side, high) && Even(b.I, b.J, side, high)) { double w = Blind(b.I, b.J, side, high); if (w < worse) { worse = w; best = side; } } return best; }
         // whether the ground does not fall away under the ring: a terrace is rounded at its edge
         static readonly double[][] RIM = { new[] { -.36, 1.46 }, new[] { -.25, 1.75 }, new[] { .09, 1.88 }, new[] { .42, 1.75 }, new[] { .52, 1.46 } };
         bool Even(int i, int j, int side, int high) { double y = high * LandShape.STEP; foreach (var q in RIM) { double x = i + 1 + (side == 0 ? q[0] : side == 1 ? q[1] : -q[1]), z = j + 1 + (side == 0 ? q[1] : side == 1 ? -q[0] : q[0]); if (Math.Abs(land.StandY(x, z) - y) > .12 || Stone(x, z)) return false; } return true; }
@@ -51,7 +55,7 @@ namespace TerraMir.Core
         {
             i = j = -1; double best = double.PositiveInfinity; int ci = (int)Math.Floor(x), cj = (int)Math.Floor(z); for (int di = -far; di <= far; di++) for (int dj = -far; dj <= far; dj++)
             {
-                int a = ci + di, b = cj + dj; double d = Hyp(di + .5, dj); if (d >= best || !land.Inb(a, b)) continue; int high = land.Heights[land.Idx(a, b)]; if (high < 2 || !Room(a, b - 2, 0, high) || !Even(a, b - 2, 0, high) || land.Path[land.Idx(a, b)] != 0) continue; if ((d += Spoilt(a, b - 2, high)) >= best) continue; best = d; i = a; j = b - 2;
+                int a = ci + di, b = cj + dj; double d = Hyp(di + .5, dj); if (d >= best || !land.Inb(a, b)) continue; int high = land.Heights[land.Idx(a, b)]; if (high < 2 || !Room(a, b - 2, 0, high) || !Even(a, b - 2, 0, high) || land.Path[land.Idx(a, b)] != 0) continue; if ((d += Spoilt(a, b - 2, high)) >= best || (d += Blind(a, b - 2, 0, high)) >= best) continue; best = d; i = a; j = b - 2;
             }
             return i >= 0;
         }

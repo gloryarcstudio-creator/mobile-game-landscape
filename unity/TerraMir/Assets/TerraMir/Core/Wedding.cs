@@ -44,7 +44,7 @@ namespace TerraMir.Core
             // in front of the town hall, as on the page, or anywhere round it. Step U979: on a lawn and not in the flower beds, if need be some cells further; in beds only when there is no lawn
             bool before = true, clear = folk.Zones && land.Kerbs != null, wide = false;
             bool Near(int x, bool front) => !wide ? Folk.FestNear(land, hb, x, front) : land.Bld[x] == 0 && Math.Abs(x % land.W - hb.I - .5) < WIDE && Math.Abs(x / land.W - hb.J - .5) < WIDE;
-            bool Front(int x) => Near(x, before) && land.Heights[x] >= 2 && !Blocked(land, x) && !(clear && land.Planted(x));
+            bool Front(int x) => Near(x, before) && !land.Taken(x) && land.Heights[x] >= 2 && !Blocked(land, x) && !(clear && land.Planted(x));
             // The page sends the bride to the nearest free cell and then asks everybody to come and stand beside her. In a town that has grown up to
             // its hall there may be no two free cells side by side: no wedding ever, and every six seconds forty residents looked for a way that is
             // not there. In the game she goes only where there is room for two, on one level, if need be at the side of the hall or behind it (U698)

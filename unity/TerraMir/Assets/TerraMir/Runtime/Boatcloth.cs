@@ -47,7 +47,7 @@ namespace TerraMir
             if (hull.N == 0 || mast.N == 0) return; var m = ThreeM(hull.M[0]); const float LOW = (float)Ownboat.LOW; Draws.One(small, m, cloth, 0, null, 0, null, ShadowCastingMode.On, false); Draws.One(boards, m, name, 0, null, 0, null, ShadowCastingMode.Off, false);
             Draws.One(large, ThreeM(mast.M[0]) * Matrix4x4.Translate(new Vector3(0, LOW, 0)) * Matrix4x4.Scale(new Vector3(1, up, 1)) * Matrix4x4.Translate(new Vector3(0, -LOW, 0)), cloth, 0, null, 0, null, ShadowCastingMode.On, false);
         }
-        static Matrix4x4 ThreeM(double[] s)
+        internal static Matrix4x4 ThreeM(double[] s)
         {
             var m = Matrix4x4.identity; m.m00 = (float)s[0]; m.m10 = (float)s[1]; m.m20 = -(float)s[2]; m.m01 = (float)s[4]; m.m11 = (float)s[5]; m.m21 = -(float)s[6]; m.m02 = -(float)s[8]; m.m12 = -(float)s[9]; m.m22 = (float)s[10]; m.m03 = (float)s[12]; m.m13 = (float)s[13]; m.m23 = -(float)s[14]; return m;
         }

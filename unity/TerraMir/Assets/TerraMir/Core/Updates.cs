@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1265, "own_toy_jam", "Сварить варенье", "Из собранных ягод: медный таз, сахар, пенка и три банки под пёстрой тканью.", Go.Jam, "Варить"),
             New(1264, "own_toy_berries", "По ягоды", "Проведите пальцем по кусту, и спелые ягоды запрыгают в корзину. В каждом краю растут свои.", Go.Berries, "Собирать"),
             New(1263, "own_toy_wall", "Помочь на стройке", "Пока строится дом, подберите доски к стене и забейте гвозди вместе с жителями. Стройка закончится раньше.", Go.Walls, "Помочь"),
             New(1262, "own_toy_shoal", "Рыбы дальних берегов", "Порыбачьте со своей лодки. У каждого далёкого берега живёт своя рыба, а вода там так и кипит.", Go.Freesail, "Отчалить"),
