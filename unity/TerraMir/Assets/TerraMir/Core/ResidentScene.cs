@@ -118,7 +118,7 @@ namespace TerraMir.Core
         protected double Wet => WetK != null ? WetK() : 0;
         protected double Wind => WindS != null ? WindS() : 0;
         protected double Summer => Phase != null ? Phase() : .5;
-        protected bool Held(int c) => Busy != null && Busy(c);
+        protected bool Held(int c) => Busy != null && Busy(c) || land.Taken(c);
         protected void Next(string st, double dur) { St = st; U = 0; Dur = dur; }
         protected void Tell(string chron, string say) { if (ChronOnce == null || ChronOnce(chron)) Say(say); }
         protected void Say(string say) => Toast?.Invoke(say, 3.2f);

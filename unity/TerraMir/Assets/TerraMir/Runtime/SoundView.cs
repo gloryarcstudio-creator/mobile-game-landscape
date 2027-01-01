@@ -104,7 +104,7 @@ namespace TerraMir
             // step U1188: within a house one hears the house, and the valley only from outside
             within = Mathf.MoveTowards(within, View.AtHome != null ? 1 : 0, Time.deltaTime * 1.2f); if (within > .5f && View.AtHome != null && on) { homely ??= new Homely { Tone = Play, Rustle = Hiss, Say = (voice, high, loud) => throats?.Say(voice, high, loud) }; homely.Update(Mathf.Min(Time.deltaTime, .1f), View.AtHome); }
             // step U1194: in the people's hall the game's music is what is played on its stage
-            if (Sounds.Songs != null) { var show = View.AtHome?.Show; Sounds.Songs.Held = show != null; if (show == null) numbers = -1; else if (show.Is == HouseLife.Scene.Playing && numbers != show.Played) { numbers = show.Played; if (Sounds.MusicOn()) Sounds.Songs.Perform(Songbook.CONCERT[show.Act]); } }
+            if (Sounds.Songs != null) { var show = View.AtHome?.Show; Sounds.Songs.Held = show != null || Solo; if (show == null) numbers = -1; else if (show.Is == HouseLife.Scene.Playing && numbers != show.Played) { numbers = show.Played; if (Sounds.MusicOn()) Sounds.Songs.Perform(Songbook.CONCERT[show.Act]); } }
             if (on) { talk?.Update(Time.time); bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
         }
 
@@ -114,6 +114,9 @@ namespace TerraMir
         public void Call(string key) { if (Calls.Of(key, out string voice, out double high)) Voice(voice, high); }
         public void Voice(string voice, double high = 1) { var w = throats; if (w == null || !Throats.Has(voice)) Calls.Voice(voice, high, Play, Hiss); else if (on) w.Say(voice, high, .9); }
         public void Greet(int who, bool child) { var w = throats; if (w == null) Calls.Greet(who, child, Play); else if (on) w.Say(Throats.Greeting(who, child, out double high), high, .55); }      // step U933
+
+        // step U1244: what the player plays on the table harp, and who goes along; At: seconds from now. As long as it lasts the game's own players are silent
+        public bool Solo; public void Ring(Played p) { if (!on) return; var b = bells; if (b == null) { if (p.By == Instrument.Gusli) Play(p.F, .5, .10 * p.Loud, "triangle", 0, p.At); return; } p.At += b.Now; b.Send(p); }
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
         public void Hiss(double f, double to, double dur, double vol, double q) { if (on) synth?.Hiss(f, to, dur, vol, q); }

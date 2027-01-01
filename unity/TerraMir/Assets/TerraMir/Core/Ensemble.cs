@@ -7,7 +7,7 @@ using System;
 
 namespace TerraMir.Core
 {
-    public enum Instrument { Guitar, Bass, Kalimba, Marimba, Celesta, Flute, Reed, Strings, Shaker, Drum, Tambourine }
+    public enum Instrument { Guitar, Bass, Kalimba, Marimba, Celesta, Flute, Reed, Strings, Shaker, Drum, Tambourine, Gusli }      // step U1244: the strings of the player's table harp
 
     // F: hertz; At and Long: seconds; Loud: 0…1; Side: −1 left … 1 right
     public struct Played { public Instrument By; public double At, F, Long; public float Loud, Side; }
@@ -17,8 +17,8 @@ namespace TerraMir.Core
         const int VOICES = 56, WAITING = 1024, BLOCK = 256, BARS = 5, TABLE = 2048, ROOM = 8; const double MASTER = .36;
 
         // how loud a player is beside the others, and how much of it the room gives back
-        static readonly float[] GAIN = { .54f, .40f, .28f, .34f, .15f, .19f, .165f, .068f, .20f, .34f, .30f };
-        static readonly float[] WET = { .20f, .06f, .34f, .28f, .50f, .42f, .30f, .55f, .12f, .14f, .20f };
+        static readonly float[] GAIN = { .54f, .40f, .28f, .34f, .15f, .19f, .165f, .068f, .20f, .34f, .30f, .50f };
+        static readonly float[] WET = { .20f, .06f, .34f, .28f, .50f, .42f, .30f, .55f, .12f, .14f, .20f, .34f };
 
         // struck bars: overtone, its strength, how long it takes to fall to a third (seconds at 440 hertz)
         static readonly double[][] KALIMBA = { new[] { 1, 1, .62 }, new[] { 2.0, .16, .40 }, new[] { 3.01, .05, .22 }, new[] { 5.42, .11, .07 }, new[] { 8.9, .05, .03 } };
@@ -84,7 +84,7 @@ namespace TerraMir.Core
             v.On = true; v.By = p.By; v.Start = Math.Max(p.At, done / Rate); v.F = p.F; v.Long = p.Long; v.Loud = p.Loud; v.Left = (float)Math.Cos(pan) * g; v.Right = (float)Math.Sin(pan) * g; v.Wet = WET[by];
             v.P1 = v.P2 = v.Env = v.Low = v.Band = v.Tick = v.Was = v.InWas = v.OutWas = 0; v.Fade = 1;
             if (p.By == Instrument.Kalimba) Strike(v, KALIMBA, .45); else if (p.By == Instrument.Marimba) Strike(v, MARIMBA, .7); else if (p.By == Instrument.Celesta) Strike(v, CELESTA, .5);
-            else if (p.By == Instrument.Guitar || p.By == Instrument.Bass) Pluck(v);
+            else if (p.By == Instrument.Guitar || p.By == Instrument.Bass || p.By == Instrument.Gusli) Pluck(v);
             else if (p.By <= Instrument.Strings) { v.P2 = .37; v.End = p.Long + (p.By == Instrument.Strings ? 1.4 : .25); }
             else v.End = p.By == Instrument.Drum ? .9 : .4;
         }
@@ -104,9 +104,9 @@ namespace TerraMir.Core
         // a string: a breath of noise runs round a line as long as one swing, and loses its edges at every turn
         void Pluck(Voice v)
         {
-            bool bass = v.By == Instrument.Bass; double soft = .5 * Math.Min(1, Math.Pow((bass ? 90 : 210) / v.F, .6)), period = Rate / v.F, whole = period - soft; int n = Math.Min(v.Line.Length, Math.Max(4, (int)(whole - .2)));
-            double rest = whole - n; v.Turn = (1 - rest) / (1 + rest); v.Size = n; v.At = 0; v.Soft = soft; double t60 = bass ? 3.2 : 4.2 * Math.Pow(110 / v.F, .45); v.Keep = Math.Pow(10, -3 * period / (Rate * t60)); v.End = Math.Min(t60, v.Long + .8);
-            double dull = Math.Exp(-2 * Math.PI * (bass ? 700 : 1700 + 2300 * v.Loud) / Rate), a = 0, b = 0, mean = 0; int from = dice.Next(noise.Length - n - 1), pick = Math.Max(1, (int)(n * (bass ? .31 : .22)));
+            bool bass = v.By == Instrument.Bass, wire = v.By == Instrument.Gusli; double soft = .5 * Math.Min(1, Math.Pow((bass ? 90 : wire ? 130 : 210) / v.F, .6)), period = Rate / v.F, whole = period - soft; int n = Math.Min(v.Line.Length, Math.Max(4, (int)(whole - .2)));
+            double rest = whole - n; v.Turn = (1 - rest) / (1 + rest); v.Size = n; v.At = 0; v.Soft = soft; double t60 = bass ? 3.2 : wire ? 5.6 * Math.Pow(220 / v.F, .5) : 4.2 * Math.Pow(110 / v.F, .45); v.Keep = Math.Pow(10, -3 * period / (Rate * t60)); v.End = Math.Min(t60, v.Long + .8);
+            double dull = Math.Exp(-2 * Math.PI * (bass ? 700 : wire ? 2600 + 2600 * v.Loud : 1700 + 2300 * v.Loud) / Rate), a = 0, b = 0, mean = 0; int from = dice.Next(noise.Length - n - 1), pick = Math.Max(1, (int)(n * (bass ? .31 : wire ? .14 : .22)));
             for (int i = 0; i < n; i++) { a = a * dull + noise[from + i] * (1 - dull); b = b * dull + a * (1 - dull); v.Line[i] = (float)b; mean += b; }
             mean /= n; for (int i = n - 1; i >= 0; i--) v.Line[i] -= (float)mean + .85f * (i >= pick ? v.Line[i - pick] - (float)mean : 0);      // not where the finger plucks
             double power = 0; for (int i = 0; i < n; i++) power += v.Line[i] * v.Line[i]; float up = (float)(.5 / Math.Sqrt(power / n + 1e-12)); for (int i = 0; i < n; i++) v.Line[i] *= up;
@@ -121,7 +121,7 @@ namespace TerraMir.Core
                 for (int b = 0; b < v.Bars; b++) { double c = v.C[b], d = v.D[b], y1 = v.Y1[b], y2 = v.Y2[b]; for (int i = from; i < n; i++) { double y = c * y1 - d * y2; y2 = y1; y1 = y; one[i] += (float)y; } v.Y1[b] = y1; v.Y2[b] = y2; }
                 if (t < .02) { double k = v.By == Instrument.Marimba ? .30 : v.By == Instrument.Kalimba ? .16 : .05; for (int i = from; i < n; i++, t += step) { v.Low += .22 * (Hiss() - v.Low); one[i] += (float)(v.Low * k * Math.Exp(-t / .0035)); } }      // the mallet, the thumb
             }
-            else if (v.By <= Instrument.Bass)
+            else if (v.By <= Instrument.Bass || v.By == Instrument.Gusli)
             {
                 var line = v.Line; int at = v.At, size = v.Size; double soft = v.Soft, keep = v.Keep, turn = v.Turn, was = v.Was, inWas = v.InWas, outWas = v.OutWas, fade = v.Fade, off = Math.Exp(-step / .09);
                 for (int i = from; i < n; i++, t += step)

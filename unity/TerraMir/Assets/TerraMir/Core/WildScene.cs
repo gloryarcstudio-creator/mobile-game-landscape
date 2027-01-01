@@ -29,6 +29,7 @@ namespace TerraMir.Core
             return Mine(c) && !land.Thorny(c) && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && (o == 0 || land.ArtRevision < 455 && (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) || trees && o == Flora.T_TREE)   // round the bushes, not through them (step U867)
                 && land.Protected[c] == 0          // nor between the stones of a monument (step U950)
+                && !land.Taken(c)                  // nor among those who dance (step U1244)
                 && !(land.Acre != null && land.Acre.Contains(c))   // nor through the rye of a ploughed field (step U921)
                 && !lands.Hidden(c) && !land.Drowned(c);
         }

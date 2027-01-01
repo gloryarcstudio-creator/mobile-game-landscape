@@ -72,6 +72,7 @@ namespace TerraMir
                 case Freetime.What.Stars: LookIn(at); if (Rig.Walk != null && lookedIn == at) OpenScope(); break;
                 case Freetime.What.Horses: LookIn(at); break;
                 case Freetime.What.Bake: PlayAt(Amusements.Do.Bake, at); break;
+                case Freetime.What.Harp: PlayAt(Amusements.Do.Harp, null); break;
                 case Freetime.What.Rooms: if (NextRoom() is Building room) LookIn(room); else Toast("Заглянуть пока некуда", false, 2.5f); break;
                 default: if (Homely(at) is Building home) { styleOpen = true; LookIn(home); } else Toast("Домов, куда можно войти, пока нет", false, 3); break;
             }

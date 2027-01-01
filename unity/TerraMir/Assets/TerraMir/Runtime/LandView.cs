@@ -102,7 +102,7 @@ namespace TerraMir
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
         public Skyride Skyride { get; private set; }      // step U1240: the flight in the balloon
-        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake };      // in the order of Freetime.What
+        static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake, Amusements.Do.Harp };      // in the order of Freetime.What
         int Freecount(Freetime.What w)
         {
             switch (w)
@@ -111,6 +111,7 @@ namespace TerraMir
                 case Freetime.What.Fish: return Fishmet();
                 case Freetime.What.Kite: return Kite != null ? Kite.Book.Count : 0;
                 case Freetime.What.Bake: return Bakehour != null ? Bakehour.Ever : 0;
+                case Freetime.What.Harp: return Tunes != null ? Tunes.Count : 0;
                 case Freetime.What.Clay: return Pottery != null ? Pottery.Ever : 0;
                 case Freetime.What.Stars: return new Eyepiece(PlayerPrefs.GetInt(EarthTool.HEAVENS, 0)).Count;
                 case Freetime.What.Horses: return Stablemates.Hearts(0) + Stablemates.Hearts(1) + Stablemates.Hearts(2);
@@ -120,7 +121,9 @@ namespace TerraMir
             }
         }
         public Freetime Freetime { get; private set; }      // step U1241: everything the player can do with own hands
+        IEnumerable<int> Lairs() { foreach (var s in Scenes) if (s is Dweller d) foreach (int c in d.Homes) yield return c; }      // step U1244
         public Kiteflight Kite { get; private set; }      // step U1239: the player's kite
+        public Songlawn Songlawn { get; private set; } public Tunebook Tunes { get; private set; }      // step U1244: the player at the table harp, and what has been played
         public Ownbed Beds { get; private set; } public Bedplay Bedside { get; set; }      // step U1238: the flower beds the player has planted, and the one being looked at
         public Amusements Plays { get; private set; } string fishes; int fishmet;      // step U1236: what the player can do with own hands
         public int Fishmet() { string s = PlayerPrefs.GetString(EarthTool.CAUGHT, ""); if (s != fishes) { fishes = s; fishmet = Catch.Read(s).Met; } return fishmet; }
@@ -1217,6 +1220,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
+            if (Land.ArtRevision >= 455) { Tunes = Tunebook.Read(PlayerPrefs.GetString(EarthTool.TUNES, "")); Scenes.Add(Songlawn = new Songlawn(Land, Lands, Sites, Folk) { Flat = (x, z, cos, sin, deep, wide, round) => Draws.Spread?.Tell(x, 0, z, cos, sin, deep, wide, round), Lairs = Lairs }); }      // step U1244
             if (Land.ArtRevision >= 455) Scenes.Add(Kite = new Kiteflight(Land, Lands, Sites, Folk, Kids, Tables.Wind) { Craft = Kitecraft.Read(PlayerPrefs.GetString(EarthTool.KITE, "")), Book = Kitebook.Read(PlayerPrefs.GetString(EarthTool.KITEBOOK, "")) });      // step U1239
             if (Beds != null) Scenes.Add(new Bedlamp(Land, Lands, Sites, Folk, Decor, () => Bedside));      // step U1238
             if (Pottery != null) Scenes.Add(new Potlamp(Land, Lands, Sites, Folk, Decor, Pottery));      // step U1234
@@ -1610,11 +1614,11 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
-            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, News = () => EarthTool.Lognews(Voyage), Beds = Bedcalls, Kites = () => Kite != null && !(Weather.IsRain && Weather.K > .3) && Kite.Whom() != null }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
+            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, News = () => EarthTool.Lognews(Voyage), Beds = Bedcalls, Lawn = () => Songlawn != null && !(Weather.IsRain && Weather.K > .3), Kites = () => Kite != null && !(Weather.IsRain && Weather.K > .3) && Kite.Whom() != null }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             if (Land.ArtRevision >= 455 && Sites.Campaign.Active) Freetime = new Freetime(Sites, PlayerPrefs.GetInt(EarthTool.FREETIME, 0))      // step U1241
             {
-                Count = Freecount, Most = w => w == Freetime.What.Fly ? Skylog.LANDS : w == Freetime.What.Fish ? Catch.Of : w == Freetime.What.Kite ? Kitebook.TRICKS.Length : w == Freetime.What.Stars ? Eyepiece.KINDS : w == Freetime.What.Horses ? 3 * Barnfriends.HEARTS : w == Freetime.What.Rooms ? Peeks.ROOMS : 0,
-                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log || w == Freetime.What.Bake ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
+                Count = Freecount, Most = w => w == Freetime.What.Fly ? Skylog.LANDS : w == Freetime.What.Fish ? Catch.Of : w == Freetime.What.Kite ? Kitebook.TRICKS.Length : w == Freetime.What.Stars ? Eyepiece.KINDS : w == Freetime.What.Horses ? 3 * Barnfriends.HEARTS : w == Freetime.What.Rooms ? Peeks.ROOMS : w == Freetime.What.Harp ? Guslitune.ALL.Length : 0,
+                Dry = () => !(Weather.IsRain && Weather.K > .3), Child = () => Kite != null && Kite.Whom() != null, Aboard = () => Voyage.Exploring && Voyage.St != "none", Wheel = Potterswheel, Shown = b => !Lands.Hidden(Land.Idx(b.I, b.J)), Tried = w => w == Freetime.What.Style ? false : w < Freetime.What.Stars || w == Freetime.What.Log || w == Freetime.What.Bake || w == Freetime.What.Harp ? Plays.Tried(FREEPLAYS[(int)w]) : Freecount(w) > 0,
                 Beds = () => { if (Beds == null) return (-1, 0); int call = Beds.Calls(out int c); return c < 0 ? (-1, 0) : call > 0 ? (call, 0) : Beds.At(c) is Ownbed.Bed own ? (3, Beds.Left(own)) : (0, 0); }
             };
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;

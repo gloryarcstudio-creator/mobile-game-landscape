@@ -62,6 +62,7 @@ namespace TerraMir
                     ? FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.02f, .24f, -.11f), AboutX(-.25) * AboutZ(.8 + System.Math.Sin(t * 38) * .03), Vector3.one)
                     : Base(decor, c) * Matrix4x4.TRS(new Vector3(.31f, .16f, .39f), AboutX(-.2) * AboutZ(.35), Vector3.one);
             }
+            if (View.Songlawn?.Strummer is Folk.Person plays && n < balM.Length) balM[n++] = FolkView.InHand(plays, Handwork.Balalaika(View.Songlawn.Play.Goes ? t : 0));      // step U1244
             if (n > 0) Draws.Instanced(bal, 0, mat, balM, n, null, ShadowCastingMode.On, true);
 
             double foot = View.Land.ArtRevision >= 455 ? Nooks.Lit(EveningView.Eve) : 0;      // step U1028: the candles of the footlights

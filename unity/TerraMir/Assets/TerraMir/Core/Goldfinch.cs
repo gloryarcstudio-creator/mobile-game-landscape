@@ -79,7 +79,7 @@ namespace TerraMir.Core
         // thFree(c) (the page's decoration cell aside: none here yet)
         public bool Free(int c)
         {
-            if (c < 0 || land.Heights[c] < 2 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Rock[c] != 0 || land.Path[c] != 0 || sites.WaterAt(c) || folk.IsShore(c)
+            if (c < 0 || land.Taken(c) || land.Heights[c] < 2 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Rock[c] != 0 || land.Path[c] != 0 || sites.WaterAt(c) || folk.IsShore(c)
                 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0 || lands.Hidden(c) || !land.Green(c)) return false;
             int i = c % land.W, j = c / land.W;
             for (int d = 0; d < 4; d++) if (!land.Inb(i + DX[d], j + DZ[d]) || land.Bld[land.Idx(i + DX[d], j + DZ[d])] != 0) return false;

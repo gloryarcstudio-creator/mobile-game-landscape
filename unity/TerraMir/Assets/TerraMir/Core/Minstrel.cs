@@ -105,10 +105,10 @@ namespace TerraMir.Core
         }
 
         static Song.Chord Sounding(Song.Part p, double b) { var c = p.Chords[0]; foreach (var q in p.Chords) if (q.At <= b + 1e-9) c = q; return c; }
-        static int Low(int pitch, int from) => from + ((pitch - from) % 12 + 12) % 12;      // the lowest one from there on
+        public static int Low(int pitch, int from) => from + ((pitch - from) % 12 + 12) % 12;      // the lowest one from there on
 
         // four strings of the chord round the middle, as near to the last hold as can be
-        static int[] Voicing(Song.Chord c, int[] was)
+        public static int[] Voicing(Song.Chord c, int[] was)
         {
             int[] best = null; double least = 1e9; for (int from = 50; from <= 57; from++)
             {
@@ -118,6 +118,6 @@ namespace TerraMir.Core
             return best;
         }
         // the note of the chord a third to a sixth under the tune
-        static int Under(Song.Chord c, int midi) { for (int m = midi - 3; m >= midi - 9; m--) if (c.Has(m)) return m; return 0; }
+        public static int Under(Song.Chord c, int midi) { for (int m = midi - 3; m >= midi - 9; m--) if (c.Has(m)) return m; return 0; }
     }
 }

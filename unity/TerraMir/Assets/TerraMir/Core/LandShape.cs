@@ -18,6 +18,8 @@ namespace TerraMir.Core
         public int ArtRevision;
         public HashSet<int> Acre;                      // step U900: the cells of the ploughed field (Core/Ploughing), or null: no dandelions there
         public BrookBed.Wets Stream;                   // step U891: where the mountain brook runs, or null
+        public double[] Kept;                                   // step U1244: x, z and how far round: wild herds and other scenes keep away from here while neighbours dance (Core/Songlawn); null: nowhere
+        public bool Taken(int c) => Kept != null && TerraMath.JsHypot(c % W + .5 - Kept[0], c / W + .5 - Kept[1]) <= Kept[2];
         public readonly Bystanders Around = new Bystanders();   // step U890: where every animal and resident is drawn
         public int[] PreviousCells = Array.Empty<int>(), CoastObjects = Array.Empty<int>();
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
