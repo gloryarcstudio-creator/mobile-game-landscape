@@ -16,12 +16,12 @@ namespace TerraMir.Core
         public static readonly string[] NAMES = { "Чайка", "Ласточка", "Волна", "Удача", "Бриз", "Жемчужина", "Звёздочка", "Улитка", "Мечта", "Дельфин", "Кувшинка", "Светлячок", "Пёрышко", "Калинка", "Заря", "Ракушка" };
         public const int LONGEST = 12; public const string FIRST = "Чайка";
 
-        public int Hue, Motif, Hull; public string Name = FIRST; public bool Own;      // Own: the player has chosen something
-        public string Saved => Own ? Hue + "," + Motif + "," + Hull + "," + Name : "";
+        public int Hue, Motif, Hull, Prow = -1; public string Name = FIRST; public bool Own;      // Own: the player has chosen something
+        public string Saved => Own ? Hue + "," + Motif + "," + (Hull + TENS * (Prow + 1)) + "," + Name : ""; const int TENS = 10;      // step U1259: Prow: the carved figure at the bow (Core/Figureheads), −1: none; it is kept together with the colour of the side
         public static Ownboat Read(string s)
         {
-            var o = new Ownboat(); var q = (s ?? "").Split(new[] { ',' }, 4); if (q.Length < 4 || !int.TryParse(q[0], out int h) || !int.TryParse(q[1], out int m) || !int.TryParse(q[2], out int b) || h < 0 || m < 0 || b < 0 || h >= CLOTHS.Length || m >= MOTIFS.Length || b >= SIDES.Length) return o;
-            o.Hue = h; o.Motif = m; o.Hull = b; o.Own = true; o.Name = Clean(q[3]); if (o.Name.Length == 0) o.Name = FIRST; return o;
+            var o = new Ownboat(); var q = (s ?? "").Split(new[] { ',' }, 4); if (q.Length < 4 || !int.TryParse(q[0], out int h) || !int.TryParse(q[1], out int m) || !int.TryParse(q[2], out int b) || h < 0 || m < 0 || b < 0) return o; int w = b / TENS - 1; b %= TENS; if (h >= CLOTHS.Length || m >= MOTIFS.Length || b >= SIDES.Length || w >= Figureheads.Count) return o;
+            o.Hue = h; o.Motif = m; o.Hull = b; o.Prow = w; o.Own = true; o.Name = Clean(q[3]); if (o.Name.Length == 0) o.Name = FIRST; return o;
         }
         // what can be painted: letters, figures, a hyphen, single spaces
         public static string Clean(string s)

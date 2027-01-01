@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public abstract class Undersail : ResidentScene
     {
-        public class Vessel { public Helm Helm = new Helm(); public Ownboat Craft; public bool Mine; public double Bx, By, Bz, Phase; public Part Hull, Sail, Man; internal Light Pool; public readonly double[] M = new double[16]; }      // Bx …: where it is drawn
+        public class Vessel { public Helm Helm = new Helm(); public Ownboat Craft; public bool Mine; public double Bx, By, Bz, Phase; public Part Hull, Sail, Man, Prow; internal Light Pool; public readonly double[] M = new double[16]; }      // Bx …: where it is drawn
         public Func<List<double[]>> Posts; public Func<double, double, bool> Before; public Action<double, double> Ripple; public Action<string> Heard;      // what lies at anchor; what sails there just now; rings on the water; what happens
         public Building Quay { get; protected set; } public bool Auto;      // from where one has set sail; Auto: the boat finds its way by itself, for the rehearsal
         protected readonly List<Vessel> Fleet = new List<Vessel>(); protected Seaway sea; readonly List<double[]> moors = new List<double[]>(); readonly Part lamps, flames; readonly Light glow; double rip;
@@ -17,11 +17,11 @@ namespace TerraMir.Core
         {
             lamps = NewPart("own_stl_lamp", boats, true); flames = NewPart("rs_wm_core", boats, false, 0xffd27a); glow = NewLight(0xffa840, false); glow.Far = 3.6; glow.Walks = true; X = Z = -1e3;
         }
-        protected T Launch<T>(bool mine) where T : Vessel, new() { var v = new T { Mine = mine, Phase = Fleet.Count * 1.7, Hull = NewPart("own_boat_hull0", 1, true), Sail = NewPart(Ownboat.BOOM, 1, true), Man = NewPart("own_ferry_man", 1, true), Pool = NewLight(0xffb850, true) }; Fleet.Add(v); return v; }
+        protected T Launch<T>(bool mine) where T : Vessel, new() { var v = new T { Mine = mine, Phase = Fleet.Count * 1.7, Hull = NewPart("own_boat_hull0", 1, true), Sail = NewPart(Ownboat.BOOM, 1, true), Man = NewPart("own_ferry_man", 1, true), Prow = NewPart(Figureheads.Model(0), 1, true), Pool = NewLight(0xffb850, true) }; Fleet.Add(v); return v; }
         public override bool Takes(int c) => false;
 
         // ---- the water
-        bool Open(int c)
+        protected bool Open(int c)
         {
             if (!sites.Navigable(c) || land.Obj[c] != 0 || land.Planked(c) || lands.Hidden(c)) return false; double x = c % land.W + .5, z = c / land.W + .5; foreach (var q in moors) if (Hyp(x - q[0], z - q[1]) < q[2]) return false; return true;
         }
@@ -61,7 +61,7 @@ namespace TerraMir.Core
         // man: the boatman is at the helm
         protected void Shows(Vessel v, bool man, double t)
         {
-            v.Hull.Mesh = v.Craft.Hullmodel; v.Hull.Add(v.M); v.Sail.Put(v.M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(v.Helm.Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); if (man) v.Man.Put(v.M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2]));
+            v.Hull.Mesh = v.Craft.Hullmodel; v.Hull.Add(v.M); if (v.Craft.Prow >= 0) { v.Prow.Mesh = Figureheads.Model(v.Craft.Prow); v.Prow.Add(v.M); } v.Sail.Put(v.M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(v.Helm.Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); if (man) v.Man.Put(v.M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2]));
             double lx = Skiffs.FERRYLAMP[0], lz = Skiffs.FERRYLAMP[2]; var at = At(v.M, lx, Skiffs.FERRYLAMP[1], lz); int n = lamps.N; M4.Yxz(at[0], at[1], at[2], 0, v.Helm.Yaw, Reduced ? 0 : Math.Sin(t * 2.6 + v.Phase) * .10, 1.15, lamps.Next()); if (EveNow <= .30) return; flames.Add(lamps.M[n]); double e = Evening.Sstep(.30, .55, EveNow); var over = At(v.M, lx, 0, lz - .20); var p = v.Pool; p.On = true; p.X = over[0]; p.Y = WaterY() + .012; p.Z = over[2]; p.Ry = v.Helm.Yaw; p.Wide = .8; p.Long = 1.5; p.Alpha = .32 * e;
             if (v.Mine) { glow.On = true; glow.X = at[0]; glow.Y = at[1] - .06; glow.Z = at[2]; glow.Size = .85; glow.Alpha = .45 * e; glow.Power = 1.5 * e; }
         }

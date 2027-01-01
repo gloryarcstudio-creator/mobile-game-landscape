@@ -50,6 +50,7 @@ namespace TerraMir.Core
                 if (s != 0 && i < land.W && j < land.H && land.Heights[land.Idx(i, j)] == 2 && Grows(land.Idx(i, j))) unchecked { s = s * 31 + 3; }      // step U983: grass, or the beach since somebody has dug a pond beside it
                 if (s != 0 && land.Heights[land.Idx(i, j)] == 2 && Bare != null && Bare.Lies(land.Idx(i, j)) && Bare.Alpine(land.Idx(i, j))) unchecked { s = s * 31 + 7; }      // step U1114
                 if (s != 0 && Rim != null && land.Heights[land.Idx(i, j)] <= 3) unchecked { s = s * 31 + Rim.Key(land.Idx(i, j)); }      // step U1128
+                if (s != 0 && land.Swept != null && land.Swept(land.Idx(i, j))) unchecked { s = s * 31 + 9; }      // step U1259
                 if (s != 0 && land.Stream != null) unchecked { s = s * 31 + land.Stream.Key(land.Idx(i, j)); }   // step U891
                 if (s != 0 && land.Lava != null) unchecked { s = s * 31 + land.Lava.Key(land.Idx(i, j)); }       // step U972
                 if (s != 0 && Under != null && Under.Thorny(land.Idx(i, j))) unchecked { s = s * 31 + 1; }          // step U956
@@ -67,7 +68,7 @@ namespace TerraMir.Core
             into.Clear(); int i0 = patch % Wide * SIDE, j0 = patch / Wide * SIDE;
             for (int j = j0; j < Math.Min(land.H, j0 + SIDE); j++) for (int i = i0; i < Math.Min(land.W, i0 + SIDE); i++)
             {
-                int c = land.Idx(i, j); if (!Grows(c)) { Bare?.Fill(c, (j - j0) * SIDE + i - i0, into); if (Under != null && Bare != null && Bare.Lies(c)) Under.Fill(c, (j - j0) * SIDE + i - i0, into); continue; } bool low = Rim != null && land.Heights[c] <= 3; if (low) Rim.Look(c);
+                int c = land.Idx(i, j); if (land.Swept != null && !Grows(c) && land.Swept(c)) continue; if (!Grows(c)) { Bare?.Fill(c, (j - j0) * SIDE + i - i0, into); if (Under != null && Bare != null && Bare.Lies(c)) Under.Fill(c, (j - j0) * SIDE + i - i0, into); continue; } bool low = Rim != null && land.Heights[c] <= 3; if (low) Rim.Look(c);
                 double sun = Sunny(i + .5, j + .5), family = Noise(i * .27 + 61, j * .27 + 23); LandSurface.BayWeights(i + .5, j + .5, weights, land.ArtRevision); double wood = weights[1];
                 int tufts = 4 + (int)Math.Round((1 - sun) * 7 + Own(c, 1) * 2), flowers = family > .46 && wood < .5 && !(Under != null && Under.Jungle(c)) ? (int)(Own(c, 2) * 3 + sun * 4) : 0, kind = DAISY + (int)(Noise(i * .11 + 5, j * .11 + 88) * 15.99) % 4;
                 double rich = Glades.Rich(land, c, out int field); if (rich > 0) { flowers = Math.Max(flowers, (int)Math.Round(rich * MANY)); kind = field; }      // step U983

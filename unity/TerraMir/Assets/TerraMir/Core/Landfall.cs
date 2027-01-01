@@ -23,7 +23,7 @@ namespace TerraMir.Core
         public sealed class Rider { public Folk.Person F; public string Bag, St = "aboard"; public double T, X0, Y0, Z0; public int Seat, Goal = -1; public Building House; }
         public readonly List<Rider> Riders = new List<Rider>();                                 // aboard, stepping out, walking to the hall
         public readonly List<Folk.Person> Waiting = new List<Folk.Person>();                    // for the next trip
-        public readonly Part Hull, Sail, Man, Case, Carpet, Lamp, Flame; public readonly Light Glow, Pool;
+        public readonly Part Hull, Prow, Sail, Man, Case, Carpet, Lamp, Flame; public readonly Light Glow, Pool;
         public Func<Folk.Person, Building> Home;                                                 // where somebody lives (Core/HomeWalks), null: nobody asks
         public string Message = "";                                                              // what was said of the last boat
         public Action<double, double> Ripple;
@@ -37,7 +37,7 @@ namespace TerraMir.Core
         protected override string Hook => "landfall";
         public Landfall(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1202)
         {
-            Hull = NewPart("own_ferry_hull", 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Case = NewPart("own_suitcase", SEATS + CREW, true); Carpet = NewPart("own_carpetbag", SEATS + CREW, true); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.6; Glow.Walks = true; Pool = NewLight(0xffb850, true); X = Z = -1e3;
+            Hull = NewPart("own_ferry_hull", 1, true); Prow = NewPart(Figureheads.Model(0), 1, true); Sail = NewPart("own_ferry_sail", 1, true); Man = NewPart("own_ferry_man", 1, true); Case = NewPart("own_suitcase", SEATS + CREW, true); Carpet = NewPart("own_carpetbag", SEATS + CREW, true); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.6; Glow.Walks = true; Pool = NewLight(0xffb850, true); X = Z = -1e3;
         }
 
         // Folk.Arrivals: somebody has just joined; false: no boat can come, it stands by the hall as before
@@ -243,7 +243,7 @@ namespace TerraMir.Core
 
         void Shows(double t)
         {
-            if (Craft != null) { Hull.Mesh = Craft.Dressed ? Craft.Hullmodel : "own_ferry_hull"; Sail.Mesh = Craft.Dressed ? Ownboat.BOOM : "own_ferry_sail"; } if (Boat != "") { Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); }
+            if (Craft != null) { Hull.Mesh = Craft.Dressed ? Craft.Hullmodel : "own_ferry_hull"; Sail.Mesh = Craft.Dressed ? Ownboat.BOOM : "own_ferry_sail"; } if (Boat != "") { Hull.Add(M); if (Craft != null && Craft.Dressed && Craft.Prow >= 0) { Prow.Mesh = Figureheads.Model(Craft.Prow); Prow.Add(M); } Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); }
             bool lit = Boat != "" && EveNow > .30 && K > .5; Glow.On = Pool.On = lit; if (Boat != "")
             {
                 var at = On(LANTERN[0], LANTERN[1], LANTERN[2]); double swing = Reduced ? 0 : Math.Sin(t * 2.6) * .10; Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, swing, Math.Max(.001, K * 1.15), Lamp.Next())); if (lit) { Flame.Add(Lamp.M[0]); double e = Evening.Sstep(.30, .55, EveNow); var over = On(LANTERN[0], 0, LANTERN[2] - .20); Glow.X = at[0]; Glow.Y = at[1] - .06; Glow.Z = at[2]; Glow.Size = .85; Glow.Alpha = .45 * e; Glow.Power = 1.5 * e; Pool.X = over[0]; Pool.Y = WaterY() + .012; Pool.Z = over[2]; Pool.Ry = Yaw; Pool.Wide = .8; Pool.Long = 1.5; Pool.Alpha = .32 * e; }

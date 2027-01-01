@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Freesail : Undersail
+    public sealed partial class Freesail : Undersail
     {
         public const double SEEN = 9, WITHIN = 7.5, TELLS = 7.5, GAP = 2.4; public const int SEATS = 3;      // as far as one sees from the boat; how far off something is told of; for how long; the silence between two tales
         static readonly double[][] SEAT = { new[] { -.115, .075, -.110 }, new[] { .115, .075, -.110 }, new[] { 0, .075, .150 } };
@@ -15,7 +15,7 @@ namespace TerraMir.Core
         public bool On => St == "sail"; bool[] goal = new bool[0]; int goals, known; double since, eyes, keeps, laps, strays; bool full, held; readonly double[] turns = new double[SEATS];
 
         protected override string Hook => "freesail";
-        public Freesail(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1258, 1) { Me = Launch<Vessel>(true); Chart = new Seachart(land.W, land.H); }
+        public Freesail(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1258, 1) { Me = Launch<Vessel>(true); Ware(); Chart = new Seachart(land.W, land.H); }
         public override bool Holds(Folk.Person f) => f != null && Guests.Contains(f);
 
         // ---- the sea and what one sees from it
@@ -23,7 +23,7 @@ namespace TerraMir.Core
         public bool Begin(Building quay, double x, double z, Ownboat mine)
         {
             if (On) End(); Survey(); int berth = sea.Berth(x, z); if (berth < 0) return false; if (!sea.Free(x, z)) { x = berth % land.W + .5; z = berth / land.W + .5; } Quay = quay; Me.Craft = mine; Me.Helm = new Helm { X = x, Z = z, Yaw = Outwards(berth, x, z) };
-            Guests.Clear(); Guests.AddRange(Call(x, z, SEATS)); Track.Clear(); Track.Add(new[] { x, z }); Now = null; Way = null; Halts = Steered = held = looks = false; Found = 0; Sailed = since = eyes = keeps = strays = 0; Array.Clear(turns, 0, SEATS); Survey(berth); Look(); full = Share >= 1 && Charted == Count; X = x; Z = z; C = -1; Next("sail", 999); Afloat(Me, 0); Seat(0, 0); return true;
+            Settle(); Guests.Clear(); Guests.AddRange(Call(x, z, SEATS)); if (Guests.Count == 0) Guests.AddRange(Called(x, z)); Track.Clear(); Track.Add(new[] { x, z }); Now = null; Way = null; Halts = Steered = held = looks = false; Found = 0; Sailed = since = eyes = keeps = strays = 0; Array.Clear(turns, 0, SEATS); Survey(berth); Look(); full = Share >= 1 && Charted == Count; X = x; Z = z; C = -1; Next("sail", 999); Afloat(Me, 0); Seat(0, 0); return true;
         }
         // the bow points to where it goes out to the far waters
         double Outwards(int berth, double x, double z)
@@ -35,6 +35,7 @@ namespace TerraMir.Core
         {
             var cost = sea.From(berth, null, null); int w = land.W, h = land.H; var near = new List<int>(); for (int c = 0; c < land.N; c++) if (cost[c] < 1e8 && sea.Near[c] >= 2) near.Add(c); bool Reach(int c) => cost[c] < 1e8 && sea.Near[c] >= 2;
             goal = new bool[land.N]; var disc = Seachart.Disc(SEEN); foreach (int c in near) { int i = c % w, j = c / w; foreach (var (a, b) in disc) if (land.Inb(i + a, j + b)) goal[(j + b) * w + i + a] = true; } goals = known = 0; for (int c = 0; c < land.N; c++) { if (goal[c] && lands.Hidden(c)) goal[c] = false; if (!goal[c]) continue; goals++; if (Chart.Has(c)) known++; }
+            Hoards.Rand = Rand; Hoards.Bury(land, lands, sites, folk, cost, (x, z) => land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Open(land.Idx((int)Math.Floor(x), (int)Math.Floor(z))));
             // what is seen from some place where the boat gets to, of every kind only the one that is nearest to the water
             Spots.Clear(); var best = new Dictionary<string, (double d, Cruise.Sight p)>(); void Add(Cruise.Sight p)
             {
@@ -54,14 +55,14 @@ namespace TerraMir.Core
 
         // ---- who steers
         // the player: to where the finger is on the water; null: nobody
-        public void Steer(double? x, double? z) { if (!On) return; held = x != null; if (!held) return; Steered = true; Way = null; Halts = false; To(Me, x, z); }
+        public void Steer(double? x, double? z) { if (!On || Ph != "") return; held = x != null; if (!held) return; Steered = true; bound = null; Way = null; Halts = false; To(Me, x, z); }
         // by itself to this place of the chart; false: no way leads there
-        public bool Sails(double x, double z) { if (!On) return false; var way = sea.Passage(Me.Helm.X, Me.Helm.Z, x, z); if (way == null || way.Count < 8) return false; Way = way; Along = 0; Halts = false; strays = 0; return true; }
+        public bool Sails(double x, double z) { if (!On || Ph != "") return false; bound = null; var way = sea.Passage(Me.Helm.X, Me.Helm.Z, x, z); if (way == null || way.Count < 8) return false; Way = way; Along = 0; Halts = false; strays = 0; return true; }
         public double[] Goal => Way?[Way.Count - 1];
         void Follows(double dt)
         {
             var h = Me.Helm; int from = (int)(Along / Seaway.STEP), till = Math.Min(Way.Count - 1, from + 14), best = from; double least = 1e9; for (int k = from; k <= till; k++) { double d = Hyp(Way[k][0] - h.X, Way[k][1] - h.Z); if (d < least - 1e-9) { least = d; best = k; } } Along = best * Seaway.STEP; var p = Way[Math.Min(Way.Count - 1, best + 7)]; h.Goal = Math.Atan2(p[0] - h.X, p[1] - h.Z);
-            if (Way.Count - 1 - best < 4) { Way = null; Halts = true; h.Goal = double.NaN; Heard?.Invoke("there"); return; } strays = least > 1.6 || h.V < .15 ? strays + dt : 0; if (strays > 5) { var end = Goal; if (!Sails(end[0], end[1])) { Way = null; h.Goal = double.NaN; } }
+            if (Way.Count - 1 - best < 4) { Way = null; Halts = true; h.Goal = double.NaN; if (bound != null && Slides(bound) && Lands(bound)) return; bound = null; Heard?.Invoke("there"); return; } strays = least > 1.6 || h.V < .15 ? strays + dt : 0; if (strays > 5) { var end = Goal; var b0 = bound; bool goes = Sails(end[0], end[1]); bound = goes ? b0 : null; if (!goes) { Way = null; h.Goal = double.NaN; } }
         }
         // nobody steers: straight on, and round before the shore
         void Keeps(double dt)
@@ -71,9 +72,9 @@ namespace TerraMir.Core
 
         public override void Update(double dt, double t)
         {
-            Hide(); Dark(); if (!On) return; Guests.RemoveAll(f => !folk.People.Contains(f)); U += dt; since += dt; var h = Me.Helm; double wind = WindA(), x = h.X, z = h.Z; if (Halts) h.Goal = double.NaN; else if (Way != null) Follows(dt); else if (!held) Keeps(dt);
+            Hide(); Dark(); if (!On) return; Guests.RemoveAll(f => !folk.People.Contains(f)); U += dt; motes.N = 0; if (Ph != "") { since = 0; Unearths(dt, t); return; } Marks(); since += dt; var h = Me.Helm; double wind = WindA(), x = h.X, z = h.Z; if (Halts) h.Goal = double.NaN; else if (Way != null) Follows(dt); else if (!held) Keeps(dt);
             h.Sail(dt, wind, Wind, Free, Halts ? 0 : 1, Watery); h.Trim(dt, wind, Wind, t); double far = Hyp(h.X - x, h.Z - z); Sailed += far; if (Hyp(h.X - Track[Track.Count - 1][0], h.Z - Track[Track.Count - 1][1]) > .7) { Track.Add(new[] { h.X, h.Z }); if (Track.Count > 900) Track.RemoveAt(0); }
-            if ((eyes -= dt) <= 0) { eyes = .3; Look(); Tells(); if (!full && Share >= 1 && Charted == Count) { full = true; Heard?.Invoke("full"); } } if (Now != null && (since > TELLS || since > 2 && Hyp(Now.X - h.X, Now.Z - h.Z) > Now.Far + 3)) { Now = null; since = 0; }
+            if ((eyes -= dt) <= 0) { eyes = .3; Look(); Hints(); Tells(); if (!full && Share >= 1 && Charted == Count) { full = true; Heard?.Invoke("full"); } } if (Now != null && (since > TELLS || since > 2 && Hyp(Now.X - h.X, Now.Z - h.Z) > Now.Far + 3)) { Now = null; since = 0; }
             if ((laps -= dt) <= 0) { laps = 1.9 + Rand() * 1.3; Hiss(420 + 160 * Rand(), 260, .8, .004 + .005 * Math.Min(1, h.V), 1.1); } Afloat(Me, t); Seat(dt, t); Shows(Me, true, t); Wakes(dt);
         }
         // one of them has seen something: first what is not on the chart yet, then the nearest
@@ -85,21 +86,31 @@ namespace TerraMir.Core
             }
             if (best == null) return; if (best.Key.StartsWith("land")) { int c = Coast(best.Key[4] - '0', h.X, h.Z); best.X = c % land.W + .5; best.Z = c / land.W + .5; best.Y = land.StandY(best.X, best.Z) + .5; } best.Told = true; Now = best; since = 0; if (best.Who < 0) best.Who = Guests.Count == 0 ? -1 : (int)(Rand() * Guests.Count) % Guests.Count; if (Charts(best) && Chart.Enter(best.Key)) { Found++; Heard?.Invoke("place"); } else Heard?.Invoke("sight");
         }
-        public bool Idle => On && Now == null && since > 1.5;      // there is time for somebody else
+        // enough of a shore is on the chart: a cross appears there
+        void Hints() { if (Sailed < 2 || Hoards.Crosses(land, Chart, goal) is not Hoards.Hoard h) return; Now = new Cruise.Sight { Key = "hoard", Name = "Крестик на карте", Says = "Там что-то закопано! Откройте карту и коснитесь крестика", X = h.X, Y = land.StandY(h.X, h.Z), Z = h.Z, Far = 99, Told = true, Who = Guests.Count == 0 ? -1 : (int)(Rand() * Guests.Count) % Guests.Count }; since = 0; Heard?.Invoke("cross"); }
+        // everybody is at work: one of them leaves it for the trip
+        List<Folk.Person> Called(double x, double z)
+        {
+            var who = new List<Folk.Person>(); Folk.Person best = null; double least = 1e9; foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < least && folk.Spares(f)) { least = d; best = f; } } if (best == null || !folk.Leaves(best)) return who; best.Path = null; best.State = "idle"; best.Next = "idle"; best.Wait = 99; who.Add(best); return who;
+        }
+        public bool Idle => On && Ph == "" && Now == null && since > 1.5;      // there is time for somebody else
         public double Bearing(Cruise.Sight p) => Math.Atan2(p.X + TerraMath.Wdx(p.X, p.Z) - Me.Bx, p.Z + TerraMath.Wdz(p.X, p.Z) - Me.Bz);
 
         // ---- the neighbours on their benches: whoever tells turns to what they tell of, the others look there too
         void Seat(double dt, double t) { for (int k = 0; k < Guests.Count; k++) { double look = Now != null ? Math.Max(-1.15, Math.Min(1.15, Wrap(Bearing(Now) - Me.Helm.Yaw))) * (k == Now.Who ? 1 : .7) : .16 * Math.Sin(t * .31 + k * 2.2); turns[k] += (look - turns[k]) * Math.Min(1, dt * 2.6); Sits(Guests[k], Me, SEAT[k], turns[k]); } }
         public Folk.Person Teller => Now != null && Now.Who >= 0 && Now.Who < Guests.Count ? Guests[Now.Who] : null;
-        public string Says(Folk.Person f) => !Guests.Contains(f) ? null : f == Teller ? "рассказывает, что видно с воды" : "плывёт с вами под парусом";
-        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) { stance = Figure.Stance.Sit; hands = f == Teller ? since < 1.4 ? Figure.Hands.Wave : Figure.Hands.Talk : Figure.Hands.Knees; }
+        public string Says(Folk.Person f) => !Guests.Contains(f) ? null : Ph != "" ? f == Guests[0] && Ph == "dig" ? "откапывает клад" : "ищет клад на берегу" : f == Teller ? "рассказывает, что видно с воды" : "плывёт с вами под парусом";
+        public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands)
+        {
+            int k = Guests.IndexOf(f); if (Ph != "" && k >= 0 && gs[k] != "aboard") { stance = Figure.Stance.Stand; hands = gs[k] == "there" && (Ph is "figure" or "show" || Ph == "fly" && k != 1) ? Figure.Hands.Up : gs[k] == "there" && k > 0 && Ph == "dig" && Math.Sin(PhT * .9 + k * 2.4) > .3 ? Figure.Hands.Talk : Figure.Hands.Down; return; }
+            stance = Figure.Stance.Sit; hands = f == Teller ? since < 1.4 ? Figure.Hands.Wave : Figure.Hands.Talk : Figure.Hands.Knees; }
 
         // over the stern; where nobody steers, a little towards what is told of; about: how far the player has turned the view while the boat lies still
         public void Eye(double dt, float[] g, double about)
         {
-            double on = 0; if (Way != null) { var p = Way[Math.Min(Way.Count - 1, (int)(Along / Seaway.STEP) + 11)]; on = Wrap(Math.Atan2(p[0] - Me.Helm.X, p[1] - Me.Helm.Z) - Me.Helm.Yaw); } double to = about; if (!held && Now != null && Math.Abs(about) < .01) to = Math.Max(-.75, Math.Min(.75, Wrap(Bearing(Now) - Me.Helm.Yaw) * .6)); Stern(Me, on, false, dt, g, to);
+            double on = 0; if (Way != null) { var p = Way[Math.Min(Way.Count - 1, (int)(Along / Seaway.STEP) + 11)]; on = Wrap(Math.Atan2(p[0] - Me.Helm.X, p[1] - Me.Helm.Z) - Me.Helm.Yaw); } double to = about; if (!held && Now != null && Math.Abs(about) < .01) to = Math.Max(-.75, Math.Min(.75, Wrap(Bearing(Now) - Me.Helm.Yaw) * .6)); Stern(Me, on, false, dt, g, to); Beholds(dt, g);
         }
 
-        public void End() { if (!On) return; Ashore(Guests); Guests.Clear(); St = "off"; Quay = null; Now = null; Way = null; Spots.Clear(); Hide(); Dark(); X = Z = -1e3; C = -1; }
+        public void End() { if (!On) return; Settle(); Ashore(Guests); Guests.Clear(); St = "off"; Quay = null; Now = null; Way = null; Spots.Clear(); Hide(); Dark(); X = Z = -1e3; C = -1; }
     }
 }

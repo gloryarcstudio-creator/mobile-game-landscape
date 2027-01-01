@@ -78,6 +78,11 @@ namespace TerraMir.Core
             ["on"] = "line teal 11 7 12 17 12 | disc white 17 12 4.3", ["off"] = "line sand 11 7 12 17 12 | disc white 7 12 4.3",
             ["help"] = "disc teal 12 12 9.8 | ring white 2.3 12 9.3 3.2 180 415 | line white 2.3 13.7 12 12 13.2 12 14.2 | disc white 12 17.7 1.4",
             ["chart"] = "poly cream 1 2.4 5.6 8.8 3.2 15.2 5.6 21.6 3.2 21.6 18.4 15.2 20.8 8.8 18.4 2.4 20.8 | poly glass .4 3.6 11.6 8.8 9.4 15.2 12 20.4 10 20.4 17.4 15.2 19.4 8.8 17 3.6 19 | line wood 1.1 8.8 3.6 8.8 18 | line wood 1.1 15.2 6 15.2 20.4 | poly green .8 4.6 8.2 7.4 7 7.2 10.6 4.8 12 | poly green .8 16.8 13 19.4 12 19.2 15.4 17.2 16 | line red 1.9 10.4 7.6 13.4 10.6 | line red 1.9 13.4 7.6 10.4 10.6",      // step U1258: a folded sea chart
+            ["none"] = "ring ink 2 12 12 7.4 | line ink 2 6.9 17.1 17.1 6.9",
+            ["spade"] = "line wood 2.3 18 5.2 10.4 13.6 | line wood 2.3 15.4 3.2 20.4 7.4 | poly steel 1.2 13 14.6 9.2 11.4 4.8 14.8 3.4 20.8 9.4 19.4",      // step U1259: a spade, the cross of a hoard, a chest, a swan for the bow
+            ["cross"] = "line red 3.6 5 5.4 19 18.6 | line red 3.6 18.6 5 5.4 19",
+            ["chest"] = "poly deep 1.4 3.2 10.2 4.2 6.4 7 4.4 17 4.4 19.8 6.4 20.8 10.2 | poly wood 1.2 3.2 11.4 20.8 11.4 20.8 19.8 3.2 19.8 | line amber 1.7 3.2 10.8 20.8 10.8 | poly gold .8 10 9 14 9 14 14.2 10 14.2",
+            ["swan"] = "poly cream 1.6 8.4 13 14 11.4 21 8.6 19 16.4 13.6 18.4 9 17.2 | line cream 2.9 7.4 5.8 9.6 5.2 10.6 7.8 9.2 11.2 9.2 15 | line amber 2 6.8 6.2 4 7.4 | disc ink 8.8 5.9 .7 | line wood 2.2 3.4 21 20.6 21",
             ["race"] = "line wood 2.3 6.4 2.8 6.4 19 | poly red .6 7.6 3.4 20.8 7.5 7.6 11.8 | poly cream .5 7.6 6.2 14.2 7.6 7.6 9.1 | line glass 2.5 2.8 20.2 7.4 18.4 12 20.2 16.6 18.4 21.2 20.2",      // step U1257: a pennant over the water
             ["plate"] = "poly wood 1.6 2.2 6 21.8 6 21.8 18 2.2 18 | poly cream .5 4.2 8 19.8 8 19.8 16 4.2 16 | line teal 1.7 6.4 14.7 8.7 9.3 11 14.7 | line teal 1.3 7.4 12.9 10 12.9 | line teal 1.7 13.6 9.3 13.6 14.7 | line teal 1.7 17.6 9.3 17.6 14.7 | line teal 1.5 13.6 12 17.6 12",      // step U1256: a board with a name
             ["letter"] = "poly cream 1 3 6 21 6 21 18.8 3 18.8 | line wood 1.5 3.8 7 12 13.6 20.2 7 | disc red 12 14 2.7",

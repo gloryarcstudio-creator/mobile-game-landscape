@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1259, "own_toy_hoard", "Клады на берегах", "На морской карте появляются крестики. Там в сундуках лежат резные фигуры для носа вашей лодки.", Go.Freesail, "Отчалить"),
             New(1258, "own_toy_freesail", "Под своим парусом", "Плывите на своей лодке куда захочется. Всё, что видно с воды, появится на вашей морской карте.", Go.Freesail, "Отчалить"),
             New(1257, "own_toy_regatta", "Регата", "Гонка на вашей лодке с двумя соседями: ведите её пальцем по воде через ворота и ловите ветер.", Go.Regatta, "На старт"),
             New(1256, "own_toy_boat", "Ваша лодка", "Она стоит на якоре у причала. Выберите парус с картинкой, цвет борта и имя: на ней приплывают новосёлы.", Go.Boat, "К лодке"),

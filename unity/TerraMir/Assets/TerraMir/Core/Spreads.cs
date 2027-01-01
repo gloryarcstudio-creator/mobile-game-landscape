@@ -27,7 +27,7 @@ namespace TerraMir.Core
         // step U1174: poppies stood in the fire by the hall. A hearth is no flat thing, it stands on its stones, but nothing grows in it either, nor so near that it leans over it: PAST times as wide as the model
         static readonly HashSet<string> HEARTHS = new HashSet<string> { "rs_dec_fire", "rs_uha_stones", "rs_smb_fire" }; public const double PAST = 1.35;
         public static bool Hearth(string model) => HEARTHS.Contains(model);
-        public static bool Is(string model, out bool round) => KINDS.TryGetValue(model, out round);
+        public static bool Is(string model, out bool round) { if (model == "own_hd_pit") { round = true; return true; } return KINDS.TryGetValue(model, out round); }      // step U1259: the hole for a chest, which is no model of the page
         public static IEnumerable<string> Names => KINDS.Keys;
         public static bool Lies(string model) => KINDS.ContainsKey(model) && model != "rs_thr_canvas" && model != "tkl_pool";      // step U1101: it follows the ground (Carpet); the canvas of the threshers stays flat, for the sheaves and the grain lie on it as on a table, and so does the bowl of the warm spring (Core/Hotspring)
 

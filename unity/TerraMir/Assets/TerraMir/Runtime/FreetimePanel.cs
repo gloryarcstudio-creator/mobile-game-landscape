@@ -9,7 +9,7 @@ namespace TerraMir
     public sealed class Toyshelf
     {
         readonly Pictures pictures; Material plain; Mesh last;
-        public Toyshelf() { pictures = new Pictures(key => { if (plain == null) plain = Pictures.Paint(null, false); if (last != null) Object.Destroy(last); last = HeadlandArt.Shape(key, QualitySettings.activeColorSpace == ColorSpace.Gamma, (p, n, c, t) => Herds.Shape(key, p, n, c, t)); return (last, plain); }, 0, 22, 256, false); }
+        public Toyshelf(float turn = 0, float down = 22) { pictures = new Pictures(key => { if (plain == null) plain = Pictures.Paint(null, false); if (last != null) Object.Destroy(last); last = HeadlandArt.Shape(key, QualitySettings.activeColorSpace == ColorSpace.Gamma, (p, n, c, t) => Herds.Shape(key, p, n, c, t)); return (last, plain); }, turn, down, 256, false); }
         public static bool Has(string key) => key.StartsWith("own_toy_");
         public Texture Of(string key) => pictures.Get(key);
         public void Update() { pictures.Update(); if (last != null) { Object.Destroy(last); last = null; } }

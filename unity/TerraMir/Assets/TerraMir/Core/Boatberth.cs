@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public sealed class Boatberth : ResidentScene
     {
         public static readonly string[] KINDS = { "pier", "boats", "shipyard" };
-        public readonly Ownboat Craft; public readonly Part Hull, Sail, Rope, Lamp, Flame; public readonly Light Glow, Pool;
+        public readonly Ownboat Craft; public readonly Part Hull, Prow, Sail, Rope, Lamp, Flame; public readonly Light Glow, Pool;
         public Func<bool> Away = () => false;                        // it is under way
         public Func<IEnumerable<List<int>>> Ways = () => null;       // where the ships go: cells
         public Func<List<double[]>> Posts = () => null;              // what else floats at anchor: x, z, how far one keeps off
@@ -27,7 +27,7 @@ namespace TerraMir.Core
         protected override string Hook => "boatberth";
         public Boatberth(LandShape land, Lands lands, Construction sites, Folk folk, Ownboat craft) : base(land, lands, sites, folk, 1256)
         {
-            Craft = craft; Cloth = craft.Sailcloth; Hull = NewPart(craft.Hullmodel, 1, true); Sail = NewPart(Ownboat.BOOM, 1, true); Rope = NewPart("own_boat_rope", 1, false); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.2; Pool = NewLight(0xffb850, true); X = Z = -1e3;
+            Craft = craft; Cloth = craft.Sailcloth; Hull = NewPart(craft.Hullmodel, 1, true); Prow = NewPart(Figureheads.Model(0), 1, true); Sail = NewPart(Ownboat.BOOM, 1, true); Rope = NewPart("own_boat_rope", 1, false); Lamp = NewPart("own_stl_lamp", 1, true); Flame = NewPart("rs_wm_core", 1, false, 0xffd27a); Glow = NewLight(0xffa840, false); Glow.Far = 3.2; Pool = NewLight(0xffb850, true); X = Z = -1e3;
         }
         public override bool Takes(int c) => false;
         public override bool Holds(Folk.Person f) => false;
@@ -95,7 +95,7 @@ namespace TerraMir.Core
         }
         void Shows(double t)
         {
-            Hull.Mesh = Craft.Hullmodel; Hull.Add(M); Rope.Add(M); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom)); bool lit = EveNow > .30; double lx = Skiffs.FERRYLAMP[0], ly = Skiffs.FERRYLAMP[1], lz = Skiffs.FERRYLAMP[2]; var at = At(M, lx, ly, lz); Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, Reduced ? 0 : Math.Sin(t * 2.6) * .10, 1.15 * K, Lamp.Next())); if (!lit || K < .5) return;
+            Hull.Mesh = Craft.Hullmodel; Hull.Add(M); if (Craft.Prow >= 0) { Prow.Mesh = Figureheads.Model(Craft.Prow); Prow.Add(M); } Rope.Add(M); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom)); bool lit = EveNow > .30; double lx = Skiffs.FERRYLAMP[0], ly = Skiffs.FERRYLAMP[1], lz = Skiffs.FERRYLAMP[2]; var at = At(M, lx, ly, lz); Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, Reduced ? 0 : Math.Sin(t * 2.6) * .10, 1.15 * K, Lamp.Next())); if (!lit || K < .5) return;
             Flame.Add(Lamp.M[0]); Glow.On = Pool.On = true; double e = Evening.Sstep(.30, .55, EveNow); var over = At(M, lx, 0, lz - .20); Glow.X = at[0]; Glow.Y = at[1] - .06; Glow.Z = at[2]; Glow.Size = .80; Glow.Alpha = .42 * e; Glow.Power = 1.3 * e; Pool.X = over[0]; Pool.Y = WaterY() + .012; Pool.Z = over[2]; Pool.Ry = Yaw; Pool.Wide = .8; Pool.Long = 1.4; Pool.Alpha = .30 * e;
         }
         // a point of the boat (Ownboat's frame) in the world; of the sail when it hangs there
