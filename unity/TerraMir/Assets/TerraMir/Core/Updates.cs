@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1270, "own_cu_j0", "Коллекции", "Камни, улов, ягоды, варенье, резные фигуры и сказки стоят на полках. Чего ещё нет, то подскажет, где его искать.", Go.Curios, "Открыть"),
             New(1269, "own_gd_h0a", "Что внутри камня", "Удар по светлой жилке, и камень открывается. Внутри кристаллы и древние жители моря, всего двенадцать находок.", Go.Stones, "Открыть"),
             New(1268, "own_toy_hay", "На сенокос", "Коса идёт за пальцем, солнце сушит траву, грабли собирают стог. А в траве кто-то живёт: его не тронем.", Go.Mow, "Косить"),
             New(1267, "own_jt_plate", "Угостить вареньем", "Баночку вашего варенья можно отнести соседям. К ней напекут оладий, и за столом соберётся вся семья.", Go.Jam, "Сварить"),

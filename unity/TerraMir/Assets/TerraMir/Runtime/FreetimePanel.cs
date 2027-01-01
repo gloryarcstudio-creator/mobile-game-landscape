@@ -23,23 +23,23 @@ namespace TerraMir
         // each frame: the pictures, and now and then what can be begun
         void FreeStep()
         {
-            toys?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
+            toys?.Update(); curioPics?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
             freeRows = View.Freetime.Rows(); freeWorth |= Freetime.Worth(freeRows); freeNew = 0; foreach (var r in freeRows) if (r.Fresh) freeNew++;
         }
         bool Freely => freeWorth && View.Freetime != null && Pictured;
 
         void OpenFreetime()
         {
-            if (View.Freetime == null) return; freeNext = 0; FreeStep(); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); PlayerPrefs.Save(); } freeNew = 0;
+            if (View.Freetime == null) return; freeNext = 0; FreeStep(); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); PlayerPrefs.Save(); } freeNew = 0; curios = ReadCurios(); curioLooks = false; curioNew = curios.Fresh(PlayerPrefs.GetString(CURIOS, "")).Count > 0;
             howOpen = howPlay = true; howNew = settingsOpen = false; jScroll = Vector2.zero;
         }
 
         void DrawFreetime(float u, float left, float right, float top, float bottom)
         {
             const float TALL = 110, LEAST = 246; int can = 0; if (freeRows != null) foreach (var q in freeRows) if (q.Way == Freetime.Way.Go) can++;
-            JournalStyles(u); if (!(SheetOf("Занятия", 860 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen, "Можно начать сейчас: " + can + " из " + Freetime.ALL) is Rect view) || freeRows == null) return;
+            JournalStyles(u); if (!(SheetOf("Занятия", 860 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen, freeTab == Freetime.GROUPS && curios != null ? "Собрано: " + curios.Found + " из " + curios.All : "Можно начать сейчас: " + can + " из " + Freetime.ALL) is Rect view) || freeRows == null) return;
             if (freeName == null || freeU != u) { freeU = u; freeName = new GUIStyle(rowText) { wordWrap = false, alignment = TextAnchor.MiddleLeft }; freeWords = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(12.5f * u) }; freeHead = new GUIStyle(titleBeside) { wordWrap = false }; freeCaps = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(11.5f * u), fontStyle = FontStyle.Bold, wordWrap = false }; }
-            FreeTabs(ref view, u); var shown = freeRows; int first = freeTab < 0 ? Freetime.Offer(freeRows, View.Freetime.Tried, View.Plays.Day()) : -1; if (freeTab >= 0) shown = freeRows.FindAll(r => Freetime.Group(r.What) == freeTab); else if (first >= 0) { shown = new List<Freetime.Row>(freeRows); shown.RemoveAt(first); }      // step U1266
+            FreeTabs(ref view, u); if (freeTab == Freetime.GROUPS) { if (DrawCurios(view, u) is Freetime.Row way) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(way); freeBack = way.Way == Freetime.Way.Go && (yard != null || lookedIn != null); } return; } var shown = freeRows; int first = freeTab < 0 ? Freetime.Offer(freeRows, View.Freetime.Tried, View.Plays.Day()) : -1; if (freeTab >= 0) shown = freeRows.FindAll(r => Freetime.Group(r.What) == freeTab); else if (first >= 0) { shown = new List<Freetime.Row>(freeRows); shown.RemoveAt(first); }      // step U1266
             float w = Inner(view, jHigh, u), gap = 8 * u; int across = Mathf.Clamp(Mathf.FloorToInt((w + gap) / (LEAST * u + gap)), 1, 3); float wide = (w - gap * (across - 1)) / across, high = TALL * u, under = first >= 0 ? 132 * u + gap : 0; Freetime.Row? go = null;
             Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh));
             if (first >= 0 && jScroll.y < under && FreeOffer(freeRows[first], new Rect(0, 0, w, under - gap), u)) go = freeRows[first];
@@ -50,10 +50,10 @@ namespace TerraMir
         // step U1266: all of them, or those on the water, at a craft … ; an amber dot: something there is new
         void FreeTabs(ref Rect view, float u)
         {
-            float gap = 6 * u, tw = (view.width - gap * Freetime.GROUPS) / (Freetime.GROUPS + 1), th = 36 * u; for (int k = -1; k < Freetime.GROUPS; k++)
+            float gap = 6 * u, tw = (view.width - gap * (Freetime.GROUPS + 1)) / (Freetime.GROUPS + 2), th = 36 * u; for (int k = -1; k <= Freetime.GROUPS; k++)      // the last one: step U1270, Runtime/CuriosPanel
             {
-                int can = 0; bool fresh = false; foreach (var r in freeRows) if (k < 0 || Freetime.Group(r.What) == k) { if (r.Way == Freetime.Way.Go) can++; fresh |= k >= 0 && freeFresh.Contains(r.What); } var at = new Rect(view.x + (k + 1) * (tw + gap), view.y, tw, th); var s = k == freeTab ? tabOn : tabStyle; string text = (k < 0 ? "Все" : Freetime.GROUP[k]) + " " + can; int size = Lettering.Fit(s, text, tw - 8 * u); bool hit = GUI.Button(at, text, s); s.fontSize = size;
-                if (fresh && k != freeTab && Event.current.type == EventType.Repaint) { var was = GUI.color; foreach (var (wide, hex) in new[] { (11f, 0xa5742a), (8.5f, 0xf3b93f) }) { GUI.color = new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f, was.a); GUI.DrawTexture(new Rect(at.xMax - 10 * u - wide * u / 2, at.y + 9 * u - wide * u / 2, wide * u, wide * u), Swatch()); } GUI.color = was; } if (hit && k != freeTab) { freeTab = k; jScroll = Vector2.zero; SoundView.Now?.Sounds.Tap(); }
+                int can = 0; bool fresh = false; foreach (var r in freeRows) if (k < 0 || Freetime.Group(r.What) == k) { if (r.Way == Freetime.Way.Go) can++; fresh |= k >= 0 && freeFresh.Contains(r.What); } var at = new Rect(view.x + (k + 1) * (tw + gap), view.y, tw, th); var s = k == freeTab ? tabOn : tabStyle; string text = k == Freetime.GROUPS ? "Коллекции" : (k < 0 ? "Все" : Freetime.GROUP[k]) + " " + can; int size = Lettering.Fit(s, text, tw - 8 * u); bool hit = GUI.Button(at, text, s); s.fontSize = size;
+                if (k == Freetime.GROUPS) fresh = curioNew; if (fresh && k != freeTab && Event.current.type == EventType.Repaint) { var was = GUI.color; foreach (var (wide, hex) in new[] { (11f, 0xa5742a), (8.5f, 0xf3b93f) }) { GUI.color = new Color((hex >> 16 & 255) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f, was.a); GUI.DrawTexture(new Rect(at.xMax - 10 * u - wide * u / 2, at.y + 9 * u - wide * u / 2, wide * u, wide * u), Swatch()); } GUI.color = was; } if (hit && k != freeTab) { freeTab = k; if (k == Freetime.GROUPS) OpenCurios(); jScroll = Vector2.zero; SoundView.Now?.Sounds.Tap(); }
             }
             view = new Rect(view.x, view.y + th + 8 * u, view.width, view.height - th - 8 * u);
         }

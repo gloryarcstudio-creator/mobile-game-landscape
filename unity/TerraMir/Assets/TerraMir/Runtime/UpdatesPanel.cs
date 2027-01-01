@@ -38,6 +38,7 @@ namespace TerraMir
                 case Updates.Go.Bake: var oven = View.Plays?.Where(Amusements.Do.Bake); if (oven != null) PlayAt(Amusements.Do.Bake, oven); else GoalPlace("bakery"); break;      // step U1242
                 case Updates.Go.Harp: PlayHarp(); break;      // step U1244
                 case Updates.Go.Owntune: PlayHarp(-1); break;      // step U1245
+                case Updates.Go.Curios: OpenFreetime(); freeTab = Freetime.GROUPS; break;      // step U1270
                 case Updates.Go.Free: OpenFreetime(); break;      // step U1241
                 case Updates.Go.Freesail: if (CanRace) PlayFreesail(); else GoalPlace("pier"); break;      // step U1258
                 case Updates.Go.Regatta: if (CanRace) PlayRegatta(); else GoalPlace("pier"); break;      // step U1257
