@@ -30,7 +30,7 @@ namespace TerraMir
         {
             var r = View.Regatta; var b = View.Boatberth; if (!CanRace) { Toast("Лодке пока негде встать на якорь", false, 3); return; } if (View.Cruise != null && View.Cruise.On || View.Landfall != null && View.Landfall.Boat != "") { Toast("Лодка в пути. Подождите, пока она вернётся", false, 3); return; }
             var quay = b.Quay; ClosePlace(); HushStroll(); selB = null; View.Picked = null; View.PickedKid = null; if (!r.Begin(quay, b.Px, b.Pz, View.Ownboat)) { Toast("Здесь мало открытой воды для гонки", false, 3); return; }
-            SoundView.Now?.Sounds.Tap(); Played(Amusements.Do.Regatta); walker = null; walkerKid = null; beast = null; Draws.Mate = null; var y = new Regattaview(View, quay); yard = y; yardNext = 0; campLand = 0; raceFrom = Time.unscaledTime; raceOver = 0; raceTells = null; raceHeld = false; View.Lantern?.With(null, null, null); r.Heard = Raced;
+            View.Homecoming?.Vanish(); SoundView.Now?.Sounds.Tap(); Played(Amusements.Do.Regatta); walker = null; walkerKid = null; beast = null; Draws.Mate = null; var y = new Regattaview(View, quay); yard = y; yardNext = 0; campLand = 0; raceFrom = Time.unscaledTime; raceOver = 0; raceTells = null; raceHeld = false; View.Lantern?.With(null, null, null); r.Heard = Raced;
             yardSeat = new Company { Perched = true, Aside = 0, Least = .9, Closes = true }; Rig.WalkWith(RaceAlong, View.Open, yardSeat); Rig.Scope = _ => { }; Rig.Sudden(); int n = PlayerPrefs.GetInt(y.Times, 0); if (n < 2) { PlayerPrefs.SetInt(y.Times, n + 1); y.Fresh = true; }
         }
         void LeaveRace() { if (!(yard is Regattaview)) return; View.Regatta.Heard = null; View.Regatta.End(); Rig.Glass = null; Rig.Lensing = 0; Rig.Scope = null; raceHeld = false; }

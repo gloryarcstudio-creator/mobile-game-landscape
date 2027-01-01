@@ -37,6 +37,8 @@ namespace TerraMir.Core
         }
         // a part with a colour for each instance; alpha under 1: drawn see-through, without light
         protected Part NewTinted(string mesh, int max, bool shadow, double alpha = 1) { var p = NewPart(mesh, max, shadow, -1, alpha); p.Tint = new double[max][]; return p; }
+        // one of something, for what several scenes draw alike (step U1261: Core/Shiprig)
+        internal Part Extra(string mesh, bool shadow, bool tinted = false, int unlit = -1) => tinted ? NewTinted(mesh, 1, shadow) : NewPart(mesh, 1, shadow, unlit);
         protected Part NewPicture(string mesh, int max) { var p = NewPart(mesh, max, false); p.Clear = new double[max]; return p; }
         protected Part NewSheet(string mesh, int max) { var p = NewTinted(mesh, max, false); p.Sheet = true; return p; }
         // a soft glow (glowTex, added to what is behind): facing the camera, Size as the three.js point's; or flat on the water, Wide by Long,

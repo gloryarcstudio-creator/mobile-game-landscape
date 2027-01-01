@@ -38,7 +38,7 @@ namespace TerraMir
         void Touched(bool found)
         {
             if (earthMode || clearMode || buildMode || View.Picked != null || View.PickedKid != null) { View.Touch.Close(); return; }   // something else was begun in the meantime
-            if (Rig.Walk != null || seeking) { Met(found); return; } ClosePlace(); if (!found) { View.Touch.Close(); if (touchedB == null && TouchBoat(touchedAt)) return; selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Place(touchedC); } else if (touchedB != null) AnswerView.Now?.House(touchedB); else TouchPlace(touchedAt); return; }
+            if (Rig.Walk != null || seeking) { Met(found); return; } ClosePlace(); if (!found) { View.Touch.Close(); if (touchedB == null && (TouchBoat(touchedAt) || TouchShipback(touchedAt))) return; selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Place(touchedC); } else if (touchedB != null) AnswerView.Now?.House(touchedB); else TouchPlace(touchedAt); return; }
             SoundView.Now?.Sounds.Tap(); selB = null; if (Rig.Follow != null) Rig.FollowOn(null); int k = View.Touch.K; touchNew = View.Notebook.When[k] < 0; View.Notebook.Mark(k, false); AnswerView.Now?.Sight();
         }
 
