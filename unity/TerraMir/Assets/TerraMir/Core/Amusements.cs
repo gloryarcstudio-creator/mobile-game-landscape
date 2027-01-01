@@ -1,0 +1,46 @@
+// Step U1236: what the player can do with own hands while something is built or sails by the clock: a trip under sail, a cast of the rod, a pot at the wheel, a look through the explorers' telescope (steps U1230 to U1235).
+// Each is behind a building's card, and who never opens that card never finds it. The lines «Пока ждёте» (Core/Meanwhile) and, after the great festival, the next-step card (Core/Onward) offer them by turns: first what
+// was never tried, then what was not done today. What has been done is kept by the day.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Amusements
+    {
+        public enum Do { Sail, Fish, Clay, Tube }
+        public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer" }, PICTURES = { "boats", "fisher", "potwheel", "explorer" };
+
+        readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
+        public Func<int> Day = () => 0;
+        public Func<int> Wheel = () => -1;                 // the cell of a potter's wheel one can sit down at, −1: none
+        public Func<string, bool> Seen = kind => true;      // whether the player has been there: before, the line «Загляните» (Core/Peeks) names the place
+        public Func<int> Met = () => 0;                    // kinds of fish that were caught
+        public Amusements(Construction town, string saved = "") { this.town = town; var q = (saved ?? "").Split(','); for (int k = 0; k < ALL && k < q.Length; k++) last[k] = int.TryParse(q[k], out int d) ? Math.Max(0, d) : 0; }
+        public string Saved => string.Join(",", last);
+
+        public bool Tried(Do what) => last[(int)what] > 0;
+        // false: it was done today already
+        public bool Done(Do what) { int d = Day() + 1; if (last[(int)what] == d) return false; last[(int)what] = d; return true; }
+
+        // where it is done; null: nowhere (the wheel is not a building: see Wheel)
+        public Building Where(Do what) => KINDS[(int)what] == "" ? null : town.List.Find(b => b.T == KINDS[(int)what] && b.Done && !b.Ruin);
+        public bool Can(Do what) => last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : Seen(KINDS[(int)what]) && Where(what) != null);
+
+        // those that can be offered now: what was never tried comes first, then what was done longest ago
+        public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
+
+        public string Picture(Do what) => PICTURES[(int)what];
+        public string Line(Do what)
+        {
+            switch (what)
+            {
+                case Do.Sail: return "Прокатиться под парусом";
+                case Do.Fish: return Met() is int met && met > 0 && met < Catch.Of ? "Порыбачить: поймано " + met + " из " + Catch.Of : "Порыбачить с берега";
+                case Do.Clay: return Tried(what) ? "Слепить горшок в подарок" : "Слепить свой горшок";
+                default: return "Посмотреть в подзорную трубу";
+            }
+        }
+    }
+}

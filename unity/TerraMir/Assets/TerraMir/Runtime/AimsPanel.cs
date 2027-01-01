@@ -44,10 +44,19 @@ namespace TerraMir
 
         void OpenBook() { OpenJournal(); if (View.Notebook == null) return; bookOpen = true; View.Notebook.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; }
 
+        // step U1236: where the lines «Пока ждёте» and «На досуге» lead: a trip, a cast, a pot, a look through the telescope
+        public const string PLAYS = "TerraMir.Amusements";
+        void Played(Amusements.Do what) { if (View.Plays != null && View.Plays.Done(what)) { PlayerPrefs.SetString(PLAYS, View.Plays.Saved); PlayerPrefs.Save(); } }
+        void PlayAt(Amusements.Do what, Building at)
+        {
+            if (what == Amusements.Do.Clay) { int c = PotterWheel(); if (c >= 0) SitAtWheel(c); return; }
+            if (at == null) return; if (what == Amusements.Do.Sail) SetOff(at); else if (what == Amusements.Do.Fish) CastOff(at); else { SeeYard(at); if (yard == null) return; YardStep(Campview.TUBE); OpenAfar(); }
+        }
+
         // step U853: the next-step card after the feast leads to a goal, an old place, a deed or the notebook
         void DoOnward()
         {
-            var o = View.Onward; if (o.Now == Onward.What.Goal) ShowGoal(o.K); else if (o.Now == Onward.What.Place) ToPlace(o.K); else if (o.Now == Onward.What.Deed) ShowDeed(o.Way); else if (o.Now == Onward.What.Book) OpenBook(); else if (o.Now == Onward.What.Letter) OpenLetters(); else if (o.Now == Onward.What.Peek || o.Now == Onward.What.Treat) LookIn(o.At); else OpenJournal();
+            var o = View.Onward; if (o.Now == Onward.What.Goal) ShowGoal(o.K); else if (o.Now == Onward.What.Place) ToPlace(o.K); else if (o.Now == Onward.What.Deed) ShowDeed(o.Way); else if (o.Now == Onward.What.Book) OpenBook(); else if (o.Now == Onward.What.Letter) OpenLetters(); else if (o.Now == Onward.What.Peek || o.Now == Onward.What.Treat) LookIn(o.At); else if (o.Now == Onward.What.Play) PlayAt((Amusements.Do)o.K, o.At); else OpenJournal();
         }
 
         void AimRow(CampaignAim a, Rect r, float u)

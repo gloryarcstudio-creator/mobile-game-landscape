@@ -28,7 +28,7 @@ namespace TerraMir
 
         void OpenAfar()
         {
-            if (yard == null) return; var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); afar = new Longview(View.Land, o[0] + Wayboard.EYE[0], o[2] + Wayboard.EYE[2], View.Lands.LandOpen, View.Voyage.NextLand()) { Open = View.Open }; int k = PlayerPrefs.GetInt(AFARLAND, 0); if (!afar.Shores.Contains(k) || !View.Lands.LandOpen(k)) { k = 0; foreach (int q in afar.Shores) if (View.Lands.LandOpen(q) && (k == 0 || q < k)) k = q; if (k == 0) k = afar.Shores[0]; }
+            if (yard == null) return; Played(Amusements.Do.Tube); var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); afar = new Longview(View.Land, o[0] + Wayboard.EYE[0], o[2] + Wayboard.EYE[2], View.Lands.LandOpen, View.Voyage.NextLand()) { Open = View.Open }; int k = PlayerPrefs.GetInt(AFARLAND, 0); if (!afar.Shores.Contains(k) || !View.Lands.LandOpen(k)) { k = 0; foreach (int q in afar.Shores) if (View.Lands.LandOpen(q) && (k == 0 || q < k)) k = q; if (k == 0) k = afar.Shores[0]; }
             afar.Begin(k); afarBy = Vector2.zero; afarAsk = .35f; afarFirst = 2; afarStill = 0; afarWants = afarGone = -1; toastUntil = 0; Tubering.Begin(View); Rig.Scope = d => afarBy += d; if (View.Touch != null) { View.Touch.Close(); View.Touch.Answer = AfarFound; } SoundView.Now?.Sounds.Tap(); AfarStep();
         }
         void CloseAfar() { if (afar == null) return; afar = null; Rig.Scope = null; Rig.Glass = null; NotebookView.Afar = false; if (View.Touch != null) { View.Touch.Close(); View.Touch.Answer = Touched; } }
@@ -38,7 +38,8 @@ namespace TerraMir
         {
             if (afar == null) return; float dt = Mathf.Min(Time.unscaledDeltaTime, .1f); var t = View.Touch; afarHeld = Rig.Pressed; if (afarHeld) afarStill = 0; else afarStill += dt; if (afarBy.sqrMagnitude > .5f) { afar.Drag(afarBy.x / afarR, afarBy.y / afarR); afarBy = Vector2.zero; afarStill = 0; afarFirst = 0; afarGone = -1; if (t != null && t.K >= 0 && Off(t) > 1.8) t.Close(); }
             if ((afarTold -= dt) <= 0) afarGone = -1; bool was = afar.Turning; afar.Update(dt); if (was && !afar.Turning) { afarAsk = .35f; afarStill = 1; afarFirst = 2; PlayerPrefs.SetInt(AFARLAND, afar.K); }
-            if (t != null && !afar.Turning)
+            if (afar.Clouded) { if (t != null && t.K >= 0) t.Close(); afarFirst = 0; }      // step U1236: who lives under the clouds is not told yet, and the lens stays above them
+            else if (t != null && !afar.Turning)
             {
                 if (t.K >= 0 && t.Lost) { t.Close(); afar.Free(); } if (t.K >= 0 && t.Gone == 0 && !afarHeld && (afarStill > .5f || afar.Waits)) afar.Keep(t.X, t.Y, t.Z, t.Size); if ((afarAsk -= dt) <= 0 && afarWants < 0 && afarGone < 0 && !afarHeld && afarStill > .35f && t.K < 0) { afarAsk = afar.Waits ? .25f : .7f; if (afarFirst == 2 && View.Lands.LandOpen(afar.K)) { var all = Newfound.DWELLERS[afar.K]; t.Another(k => System.Array.IndexOf(all, View.Notebook.List[k].k) >= 0); } else t.Another(k => Company.Stays(View.Notebook.List[k].k)); }
             }
@@ -47,7 +48,7 @@ namespace TerraMir
         double Off(SightTouch t) => TerraMath.JsHypot(t.X - afar.X, t.Z - afar.Z);
         void AfarFound(bool found)
         {
-            var t = View.Touch; if (afar == null || t == null) return; bool asked = afarWants >= 0, first = afarFirst > 0; if (!asked && first) { if (!afar.Waits || afarFirst == 1) afarFirst--; } else afarFirst = 0; if (found && !afar.Within(t.X, t.Z)) { t.Close(); found = false; } if (found && !asked && !first && Off(t) > afar.Reach * .42) { t.Close(); return; } if (found) { afarFirst = 0; afarGone = -1; } if (!found) { if (asked) { afarGone = afarWants; afarTold = 9; SoundView.Now?.Sounds.Tap(); } afarWants = -1; return; }
+            var t = View.Touch; if (afar == null || t == null) return; bool asked = afarWants >= 0, first = afarFirst > 0; if (afar.Clouded) { t.Close(); afarWants = -1; return; } if (!asked && first) { if (!afar.Waits || afarFirst == 1) afarFirst--; } else afarFirst = 0; if (found && !afar.Within(t.X, t.Z)) { t.Close(); found = false; } if (found && !asked && !first && Off(t) > afar.Reach * .42) { t.Close(); return; } if (found) { afarFirst = 0; afarGone = -1; } if (!found) { if (asked) { afarGone = afarWants; afarTold = 9; SoundView.Now?.Sounds.Tap(); } afarWants = -1; return; }
             afarWants = -1; bool fresh = View.Notebook.When[t.K] < 0; View.Notebook.Mark(t.K, false); if (fresh) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Tap(); afarStill = 1;
         }
         void AfarTurn(int k) { if (!afar.Turn(k)) return; View.Touch?.Close(); afarWants = afarGone = -1; toastUntil = 0; SoundView.Now?.Sounds.Tap(); }

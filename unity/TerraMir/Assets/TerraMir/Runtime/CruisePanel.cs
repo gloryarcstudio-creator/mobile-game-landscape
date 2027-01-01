@@ -25,7 +25,7 @@ namespace TerraMir
 
         void SetOff(Building b)
         {
-            var c = View.Cruise; HushStroll(); if (c == null || !c.Begin(b)) { Toast("Отсюда лодке не выйти в море", false, 3); return; }
+            var c = View.Cruise; HushStroll(); if (c == null || !c.Begin(b)) { Toast("Отсюда лодке не выйти в море", false, 3); return; } Played(Amusements.Do.Sail);
             walker = null; walkerKid = null; beast = null; Draws.Mate = null; var y = new Cruiseview(View, b); yard = y; yardNext = 0; campLand = 0; sailFrom = Time.unscaledTime; sailLooks = 0; sailNext = 0; sailSight = null; sailAsks = 3; sailHad.Clear(); BeginAngling(c); if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null);
             sailYaw = sailGoal = c.From(c.Yaw + System.Math.PI - .42, 1.4, double.NaN); sailFinds = 0; sailSeat = new Company { Perched = true, Aside = 0, Least = .9, Closes = true }; yardSeat = sailSeat; Rig.WalkWith(SailAlong, View.Open, sailSeat); Rig.Sudden(); if (Rig.Walk != null) Rig.Walk.Turn(Stroll.Wrap(sailYaw - Rig.Walk.Yaw), .17 - Rig.Walk.Pitch);
             int n = PlayerPrefs.GetInt(y.Times, 0); if (n < 2) { PlayerPrefs.SetInt(y.Times, n + 1); Toast(y.Hint, false, 5); }

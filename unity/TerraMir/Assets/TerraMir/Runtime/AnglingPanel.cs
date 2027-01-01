@@ -7,7 +7,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        const string CAUGHT = "TerraMir.Catch"; double angNear, angX, angY, angZ, angWide, angGoal = double.NaN; float angLooks; int angCaught; Angling.Bout angLast; bool creelOpen; Creel creel;
+        public const string CAUGHT = "TerraMir.Catch"; double angNear, angX, angY, angZ, angWide, angGoal = double.NaN; float angLooks; int angCaught; Angling.Bout angLast; bool creelOpen; Creel creel;
 
         void BeginAngling(Angling c) { c.Log = Catch.Read(PlayerPrefs.GetString(CAUGHT, "")); angNear = 0; angCaught = c.Caught; angLast = Angling.Bout.None; creelOpen = false; }
         void EndAngling() { creelOpen = false; creel?.Destroy(); creel = null; }

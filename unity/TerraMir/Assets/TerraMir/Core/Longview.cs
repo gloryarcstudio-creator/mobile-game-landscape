@@ -50,7 +50,7 @@ namespace TerraMir.Core
             var e = ends[K]; wantX = Math.Max(e[0] - EDGE, Math.Min(e[2] + EDGE, wantX + s * far + c * side)); wantZ = Math.Max(e[1] - EDGE, Math.Min(e[3] + EDGE, wantZ + c * far - s * side)); wantY = Floor(wantX, wantZ);
         }
         // to keep something in the middle: where it is and how large
-        public void Keep(double x, double y, double z, double size) { if (Turning) return; if (!Kept) { slow = 2.2; look = 0; } Kept = true; wantX = x; wantY = y; wantZ = z; wide = Math.Max(NEAR, Math.Min(WIDE, 2 * Math.Atan(Math.Max(.45, size) * 2.3 / FAR) * 180 / Math.PI)); if (look <= 0) { look = 1.5; wantYaw = Side(x, y, z); }
+        public void Keep(double x, double y, double z, double size) { if (Turning || Clouded) return; if (!Kept) { slow = 2.2; look = 0; } Kept = true; wantX = x; wantY = y; wantZ = z; wide = Math.Max(NEAR, Math.Min(WIDE, 2 * Math.Atan(Math.Max(.45, size) * 2.3 / FAR) * 180 / Math.PI)); if (look <= 0) { look = 1.5; wantYaw = Side(x, y, z); }
             if (waits > 0) { waits = 0; X = x; Y = y; Z = z; Yaw = wantYaw; Angle = wide; Pitch = Clear(x, y, z, Yaw); }      // it is still dark
         }
         // from which side one sees it best: from the camp, or where something stands before it, a little from the left or the right

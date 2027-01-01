@@ -100,6 +100,10 @@ namespace TerraMir
         public Groundwork Groundwork { get; private set; }         // step U885: a place made ready for a building; null on the page
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
+        public Amusements Plays { get; private set; } string fishes; int fishmet;      // step U1236: what the player can do with own hands
+        public int Fishmet() { string s = PlayerPrefs.GetString(EarthTool.CAUGHT, ""); if (s != fishes) { fishes = s; fishmet = Catch.Read(s).Met; } return fishmet; }
+        int wheelCell = -1; float wheelNext;      // the first potter's wheel that can be seen, or −1; looked for anew every other second
+        public int Potterswheel() { if (wheelCell >= 0 && Land.Obj[wheelCell] == Folk.T_POTTER && !Lands.Hidden(wheelCell)) return wheelCell; if (Time.unscaledTime < wheelNext) return -1; wheelNext = Time.unscaledTime + 2; wheelCell = -1; for (int c = 0; c < Land.N && wheelCell < 0; c++) if (Land.Obj[c] == Folk.T_POTTER && !Lands.Hidden(c)) wheelCell = c; return wheelCell; }
         public Peeks Peeks { get; private set; }                   // step U1199: the houses seen from within
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public Meetings Meets { get; private set; }                // step U694: they come up to each other to talk
@@ -1580,10 +1584,10 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
-            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
+            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
             Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) { Bridge = b => Crossing.Toward(Bridges, Land, Lands, Sites.Reach(), Crossing.Doorstep(Sites, b).Contains, out int all) is BridgeCheck way ? Bridges.Cost(way.Br) * all : 0 } : null;   // step U887
-            Meanwhile = new Meanwhile(Sites) { Party = () => FeastNow is Gathering g ? g is BirthdayFeast b ? "День рождения: " + (b.StarKid ? Doings.KidName(b.StarK) : Folk.Name(b.StarK)) : "Новоселье: заглянуть на праздник" : null, Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
+            Meanwhile = new Meanwhile(Sites) { Plays = Plays, Party = () => FeastNow is Gathering g ? g is BirthdayFeast b ? "День рождения: " + (b.StarKid ? Doings.KidName(b.StarK) : Folk.Name(b.StarK)) : "Новоселье: заглянуть на праздник" : null, Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Sites.MarketInfo = Ship.MarketLine;   // step U517

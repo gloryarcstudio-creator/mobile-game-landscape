@@ -21,7 +21,7 @@ namespace TerraMir.Tests
             var v = Tube(); CollectionAssert.AreEquivalent(Enumerable.Range(1, 8), v.Shores); v.Begin(1); Assert.AreEqual(1, v.K); Assert.AreEqual(1, v.Dark); Rest(v); Assert.AreEqual(0, v.Dark, 1e-9); double yaw = v.Yaw, turned = 0; var seen = new List<int>();
             for (int n = 0; n < 8; n++) { int to = v.After(); Assert.AreEqual(n < 7, v.Turn(to) && !seen.Contains(to) && to != 1 || n == 7 && to != 1, "land " + to); bool dark = false; for (double t = 0; t < 3; t += .05) { v.Update(.05); dark |= v.Dark > .95; } Assert.AreEqual(to, v.K); Assert.IsTrue(dark, "for a moment nothing is seen"); Assert.AreEqual(0, v.Dark, 1e-9); double by = v.Yaw - yaw; by -= 2 * Math.PI * Math.Ceiling(by / (2 * Math.PI) - 1e-9); turned += by; yaw = v.Yaw; seen.Add(to); }
             Assert.AreEqual(-2 * Math.PI, turned, 1e-6, "once round, always to the right"); Assert.AreEqual(1, v.K); Assert.IsFalse(v.Turn(1), "it is there"); Assert.IsFalse(v.Turn(12));
-            var few = Tube(k => k is 1 or 3, 2); CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, few.Shores); few.Begin(3); Assert.IsFalse(few.Clouded); few.Turn(2); Rest(few); Assert.IsTrue(few.Clouded); Assert.Greater(few.Y, 2.5, "it looks at the clouds"); few.Turn(1); Rest(few); Assert.Less(few.Y, 2.5);
+            var few = Tube(k => k is 1 or 3, 2); CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, few.Shores); few.Begin(3); Assert.IsFalse(few.Clouded); few.Turn(2); Rest(few); Assert.IsTrue(few.Clouded); Assert.Greater(few.Y, 2.5, "it looks at the clouds"); few.Keep(few.X + 1, 1.2, few.Z, .4); Rest(few); Assert.IsFalse(few.Kept, "nobody is shown under them"); Assert.Greater(few.Y, 2.5); few.Turn(1); Rest(few); Assert.Less(few.Y, 2.5);
         }
 
         [Test]

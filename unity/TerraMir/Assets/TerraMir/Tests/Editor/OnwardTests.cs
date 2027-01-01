@@ -77,5 +77,13 @@ namespace TerraMir.Tests
         {
             var L = CampaignAims.After(town, journal, null); CollectionAssert.AreEqual(new[] { "goals", "places", "deeds", "finds" }, L.Select(a => a.Kind)); Assert.AreEqual(journal.GoalsDone(), L[0].Have); Assert.AreEqual(14, L[0].Need); Assert.AreEqual(town.Campaign.Places.Count, L[1].Need); Assert.AreEqual(37, L[2].Need); foreach (var a in L) Assert.IsNull(a.Site);
         }
+
+        // step U1236: after the festival the card offers them as well
+        [Test]
+        public void SomethingForTheOwnHands()
+        {
+            int day = 9; on.Plays = new Amusements(town) { Day = () => day, Wheel = () => 11 }; int seen = 0; for (int n = 0; n < 60; n++) if (Look(Onward.STAY + 1) == Onward.What.Play) { seen++; Assert.AreEqual("Слепить свой горшок", on.Line); Assert.AreEqual("potwheel", on.Picture); Assert.AreEqual((int)Amusements.Do.Clay, on.K); }
+            Assert.Greater(seen, 1); on.Plays.Done(Amusements.Do.Clay); journal.Version++; for (int n = 0; n < 60; n++) Assert.AreNotEqual(Onward.What.Play, Look(Onward.STAY + 1));
+        }
     }
 }

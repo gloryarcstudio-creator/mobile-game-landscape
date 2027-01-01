@@ -57,7 +57,7 @@ namespace TerraMir.Core
             {
                 town.Settle(); c.Who.AddRange(town.HomeFolk(b)); if (kids != null) foreach (var h in kids) if (h.B == b && h.Ok) c.Children.Add(h); int all = 2 * b.Lvl, left = Math.Max(0, all - c.Who.Count);
                 c.Line = c.Who.Count == 0 ? "Пока никто не живёт" : left == 0 ? "Все места заняты: " + all : "Занято мест: " + c.Who.Count + " из " + all;
-                c.Note = left == 0 ? "" : "Новосёл стоит " + town.FolkPrice() + " еды"; if (look) c.Add(Do.Peek, "Заглянуть", true);
+                c.Note = left == 0 ? Adorned(b) : "Новосёл стоит " + town.FolkPrice() + " еды"; if (look) c.Add(Do.Peek, "Заглянуть", true);
             }
             else if (b.T == "hall")
             {
@@ -80,6 +80,15 @@ namespace TerraMir.Core
             }
             if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (up != null) c.Offer(town, up); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Paintwork.Can(b)) c.Add(Do.Paint, "Покрасить", true); if (c.Line == "") c.Line = d.Desc; return Told();      // steps U847, U856
         }
+
+        // step U1236: what makes this house a little different from the next one: a pot of the player's (step U1235), what the smith has put up (step U1227)
+        static readonly string[] IRONS = { "подкова на счастье", "флюгер", "фонарь" };
+        public static string Adorned(Building b)
+        {
+            if (Claypot.Read(b.Pot) is Claypot pot) return "В доме ваш подарок: " + char.ToLowerInvariant(pot.Name[0]) + pot.Name.Substring(1); var L = new List<string>(); for (int k = 0; k < IRONS.Length; k++) if ((b.Iron >> k & 1) != 0) L.Add(IRONS[k]); return L.Count == 0 ? "" : "От кузнеца: " + string.Join(", ", L);
+        }
+        // a number with its picture on a button that has no price: how many kinds of fish were caught
+        public void Tally(Do what, string glyph, string text) { int k = Acts.FindIndex(a => a.What == what); if (k < 0) return; var it = Acts[k]; it.Word = it.Text; it.Price = new List<Sum> { new Sum { Glyph = glyph, Text = text } }; Acts[k] = it; }
 
         static void Workplace(BuildingCard c, Building b, Construction town)
         {

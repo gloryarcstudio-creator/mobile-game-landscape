@@ -109,5 +109,13 @@ namespace TerraMir.Tests
             var isle = town.List.Find(q => q.T == "obs"); var c = Card(isle); Assert.AreEqual("Руины · строителям сюда не дойти", c.Line); Assert.AreEqual((BuildingCard.Do.Bridge, true, true), (c.Acts[0].What, c.Acts[0].Can, c.Acts[0].First)); Assert.AreEqual((BuildingCard.Do.Restore, false, false), (c.Acts[1].What, c.Acts[1].Can, c.Acts[1].First));
             isle.Ruin = false; isle.Done = false; c = Card(isle); if (town.Folk != null && town.Folk.FreeFolk() > 0) { StringAssert.Contains("не дойти", c.Note); Assert.AreEqual(BuildingCard.Do.Bridge, c.Acts[0].What); }
         }
+
+        // step U1236: a full house tells what the smith and the player have brought; the button that leads to the rod, how many fishes are known
+        [Test]
+        public void WhatMakesAHouseDifferent()
+        {
+            var b = Add("house"); folk.Spawn(9); Assert.AreEqual("", Card(b).Note); b.Iron = 5; Assert.AreEqual("От кузнеца: подкова на счастье, фонарь", Card(b).Note); var wheel = new Pottery(); wheel.Begin(0, null); b.Pot = wheel.Now.Saved; StringAssert.StartsWith("В доме ваш подарок: ", Card(b).Note); Assert.Less(Card(b).Note.Length, 60);
+            var hut = Add("fisher"); var c = BuildingCard.Of(hut, town, look: true); Assert.IsNull(Act(c, BuildingCard.Do.Peek).Price); c.Tally(BuildingCard.Do.Peek, "fish", "5 из 13"); var a = Act(c, BuildingCard.Do.Peek); Assert.AreEqual("Порыбачить", a.Word); Assert.AreEqual("5 из 13", a.Price.Single().Text); Assert.IsFalse(a.Price[0].Lack); c.Tally(BuildingCard.Do.Seals, "fish", "1");
+        }
     }
 }

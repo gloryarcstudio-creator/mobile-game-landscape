@@ -115,5 +115,24 @@ namespace TerraMir.Tests
             string on = null; m.Party = () => on; Rich(); Assert.IsTrue(town.SuggestSpot("house", out int i, out int j)); var b = town.Place(i, j, "house"); b.BuildSince = now; Rich(); m.Update(0, "house"); Assert.AreEqual(Meanwhile.What.Build, m.Now); on = "День рождения: Савва"; m.Update(1, "house"); Assert.AreEqual(Meanwhile.What.Party, m.Now); Assert.AreEqual(on, m.Line); Assert.AreEqual("bunting", m.Picture);
             on = null; m.Update(2, "house"); Assert.AreEqual(Meanwhile.What.Build, m.Now); on = "x"; b.BuildSince = 0; m.Update(3, "house"); Assert.AreEqual(Meanwhile.What.None, m.Now, "the card's own step can be done");
         }
+
+        // step U1236: what the player can do with own hands: first what was never tried, and not twice a day
+        [Test]
+        public void ATripACastAPotAndTheTelescope()
+        {
+            for (int n = 0; n < 3; n++) Done("house"); int day = 40, wheel = -1, met = 0; bool seen = false; var plays = m.Plays = new Amusements(town) { Day = () => day, Wheel = () => wheel, Met = () => met, Seen = kind => seen }; double t = 0; var did = new HashSet<Amusements.Do>();
+            HashSet<Amusements.Do> Offered() { var all = new HashSet<Amusements.Do>(); for (int n = 0; n < 40; n++) { m.Update(t += Meanwhile.TURN + 1, "campaign"); if (m.Now == Meanwhile.What.Play) { var it = (Amusements.Do)m.K; all.Add(it); Assert.AreEqual(plays.Line(it), m.Line); Assert.AreEqual(plays.Picture(it), m.Picture); Assert.AreSame(plays.Where(it), m.At); plays.Done(it); did.Add(it); } } return all; }
+            Assert.AreEqual(0, Offered().Count, "nothing of it is there"); wheel = 7; CollectionAssert.AreEqual(new[] { Amusements.Do.Clay }, Offered()); var hut = new Building { T = "fisher", I = 11, J = 20, Done = true, Prog = 1 }; town.List.Add(hut); Assert.AreEqual(0, Offered().Count, "the place itself is shown first"); seen = true; CollectionAssert.AreEqual(new[] { Amusements.Do.Fish }, Offered()); Assert.AreEqual(0, Offered().Count, "all of it was done today");
+            day++; Assert.AreEqual(2, Offered().Count, "the next day again"); day++; wheel = -1; town.List.Remove(hut); Assert.AreEqual(0, Offered().Count, "the hut is gone and the wheel as well");
+        }
+
+        [Test]
+        public void WhatIsKeptOfThem()
+        {
+            int day = 5, met = 0; var a = new Amusements(town) { Day = () => day, Wheel = () => 3, Met = () => met }; Assert.IsFalse(a.Tried(Amusements.Do.Clay)); string first = a.Line(Amusements.Do.Clay); Assert.IsTrue(a.Done(Amusements.Do.Clay)); Assert.IsFalse(a.Done(Amusements.Do.Clay), "once a day is enough to keep"); Assert.IsFalse(a.Can(Amusements.Do.Clay)); Assert.AreNotEqual(first, a.Line(Amusements.Do.Clay));
+            var b = new Amusements(town, a.Saved) { Day = () => day, Wheel = () => 3 }; Assert.IsTrue(b.Tried(Amusements.Do.Clay)); Assert.IsFalse(b.Can(Amusements.Do.Clay)); day = 6; Assert.IsTrue(b.Can(Amusements.Do.Clay)); foreach (string bad in new[] { null, "", "x,,-4", "1,2,3,4,5,6,7" }) Assert.AreEqual(Amusements.ALL, new Amusements(town, bad).Saved.Split(',').Length);
+            var hut = new Building { T = "fisher", I = 11, J = 20, Done = true, Prog = 1 }; town.List.Add(hut); CollectionAssert.AreEqual(new[] { Amusements.Do.Fish, Amusements.Do.Clay }, a.Offers(), "what was never tried comes first"); string none = a.Line(Amusements.Do.Fish); met = 5; StringAssert.Contains("5 из 13", a.Line(Amusements.Do.Fish)); met = Catch.Of; Assert.AreEqual(none, a.Line(Amusements.Do.Fish)); hut.Ruin = true; Assert.IsFalse(a.Can(Amusements.Do.Fish));
+            for (int k = 0; k < Amusements.ALL; k++) { Assert.Less(a.Line((Amusements.Do)k).Length, 34); Assert.IsNotEmpty(a.Picture((Amusements.Do)k)); }
+        }
     }
 }

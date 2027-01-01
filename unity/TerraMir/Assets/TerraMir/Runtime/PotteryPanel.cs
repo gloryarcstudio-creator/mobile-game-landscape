@@ -23,10 +23,10 @@ namespace TerraMir
         public const string POTS = "TerraMir.Pots"; const float POTFAR = 1.25f, POTSEES = 23; readonly float[] potGlass = new float[8]; double potTurn, potShift, potHigh; float potFrom, potSide, potT; bool potHeld, potsOpen, giftOpen; List<Building> giftTo; Vector2 potAt; Pictures potPictures; Material potPaint; Texture2D[] potBelts; int potGlaze = -1;
 
         // the first wheel that can be seen, or −1
-        int PotterWheel() { for (int c = 0; c < View.Land.N; c++) if (View.Land.Obj[c] == Folk.T_POTTER && !View.Lands.Hidden(c)) return c; return -1; }
+        int PotterWheel() => View.Potterswheel();
         void SitAtWheel(int c)
         {
-            var p = View.Pottery; if (p == null || View.Land.Obj[c] != Folk.T_POTTER) return; HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; var who = View.Folk.Invite(c); p.Begin(c, who); var y = new Potview(View, c); yard = y; yardNext = 0; campLand = 0; potFrom = Time.unscaledTime; potHeld = potsOpen = giftOpen = false; potShift = 0; potHigh = .07;
+            var p = View.Pottery; if (p == null || View.Land.Obj[c] != Folk.T_POTTER) return; HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; var who = View.Folk.Invite(c); p.Begin(c, who); Played(Amusements.Do.Clay); var y = new Potview(View, c); yard = y; yardNext = 0; campLand = 0; potFrom = Time.unscaledTime; potHeld = potsOpen = giftOpen = false; potShift = 0; potHigh = .07;
             View.Lantern?.With(null, null, null); View.Decor.Pose(c, out _, out _, out _, out double rot); potTurn = Before(c, rot); yardSeat = new Company { Perched = true, Aside = 0, Least = .9, Closes = true }; Rig.WalkWith(WheelAlong, View.Open, yardSeat); Rig.Sudden(); Rig.Scope = _ => { }; int n = PlayerPrefs.GetInt(y.Times, 0); if (n < 3) { PlayerPrefs.SetInt(y.Times, n + 1); Toast(y.Hint, false, 6); }
         }
         // from which side: from before the wheel, or past what stands there
