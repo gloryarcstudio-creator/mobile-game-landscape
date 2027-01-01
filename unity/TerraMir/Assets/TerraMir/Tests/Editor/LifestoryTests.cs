@@ -80,5 +80,13 @@ namespace TerraMir.Tests
         {
             lives.Feasted(2, false); Assert.AreEqual(Lifestory.FEASTED, lives.Days(2, false)[0].Text); lives.Greeted(2, false); var d = lives.Days(2, false); Assert.AreEqual(Lifestory.GREETED, d[0].Text); Assert.AreEqual(1, d.FindAll(n => Lifestory.Feast(n.Text)).Count); lives.Greeted(2, false); lives.Greeted(3, false); Assert.AreEqual(0, lives.Days(3, false).FindAll(n => Lifestory.Feast(n.Text)).Count);
         }
+
+        // step U1235
+        [Test]
+        public void AGivenPotIsRemembered()
+        {
+            var L = New(); var home = new Building { T = "house", Done = true }; var other = new Building { T = "house", Done = true }; homes[rig.folk.People[0]] = homes[rig.folk.People[2]] = home; homes[rig.folk.People[1]] = other; var pot = new Pottery(); pot.Begin(1, null); L.Potted(home, pot.Now); L.Potted(other, null);
+            foreach (int k in new[] { 0, 2 }) StringAssert.StartsWith(Lifestory.POTTED, L.Days(k, false)[0].Text); Assert.IsFalse(L.Days(1, false).Any(n => n.Text.StartsWith(Lifestory.POTTED)));
+        }
     }
 }

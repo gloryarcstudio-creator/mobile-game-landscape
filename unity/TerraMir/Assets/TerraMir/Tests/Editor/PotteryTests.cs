@@ -85,5 +85,27 @@ namespace TerraMir.Tests
             var r = new SceneRig(); var decor = new Decor(JsonUtility.FromJson<DecorSet>(Resources.Load<TextAsset>("TerraMir/decor").text), r.land, r.lands, r.sites); int c = r.land.Idx(14, 15); r.land.Obj[c] = Folk.T_POTTER; var w = new Pottery(); var lamp = new Potlamp(r.land, r.lands, r.sites, r.folk, decor, w); r.Wire(lamp, 1234); double eve = .9, t = 0; lamp.Eve = () => eve; void Go(double s) { for (double q = 0; q < s; q += .05) { t += .05; lamp.Update(.05, t); } }
             Go(1); Assert.AreEqual(0, lamp.Parts.Sum(p => p.N), "nobody is at the wheel"); w.Begin(c, null); Go(1.5); Assert.Greater(lamp.Shown, .9); Assert.AreEqual(2, lamp.Parts.Sum(p => p.N)); eve = .1; Go(.1); Assert.AreEqual(0, lamp.Parts.Sum(p => p.N), "by day there is none"); eve = .9; Go(1); w.End(); Go(.1); Assert.AreEqual(0, lamp.Parts.Sum(p => p.N));
         }
+
+        // step U1235: the pot goes to a house and stays there
+        [Test]
+        public void APotAsAPresent()
+        {
+            var r = new SceneRig(); var town = r.sites; var near = new Building { T = "house", I = 18, J = 13, Done = true, Prog = 1, Lvl = 1 }; var far = new Building { T = "house", I = 26, J = 13, Done = true, Prog = 1, Lvl = 1 }; var shop = new Building { T = "tools", I = 22, J = 13, Done = true, Prog = 1, Lvl = 1 }; var ruin = new Building { T = "house", I = 22, J = 16, Done = true, Ruin = true, Prog = 1, Lvl = 1 }; town.List.Clear(); town.List.AddRange(new[] { far, near, shop, ruin }); town.IndexBuildings();
+            var w = new Pottery(); Assert.IsFalse(w.Give(near)); w.Begin(7, null); void Fire() { w.Draw(.9, .004, .003); w.Ready(); w.Glaze(3); w.Motif(4); w.Fire(); for (int k = 0; k < 400 && w.St == Pottery.Stage.Kiln; k++) w.Update(.02); } Assert.IsFalse(w.Give(near), "not while it is soft"); Fire(); string pot = w.Now.Saved; int living = 1; List<Building> To() => w.Neighbours(town, b => living, b => true, 17, 13);
+            CollectionAssert.AreEqual(new[] { near, far }, To()); living = 0; Assert.AreEqual(0, To().Count, "nobody lives there"); living = 1; Assert.AreEqual(0, w.Neighbours(town, b => 1, b => false, 17, 13).Count); Assert.IsFalse(w.Give(null)); Assert.IsTrue(w.Give(near)); Assert.AreEqual(pot, near.Pot); Assert.AreEqual(0, w.Made.Count, "it is theirs now"); Assert.IsFalse(w.Give(far), "only once");
+            CollectionAssert.AreEqual(new[] { far, near }, To(), "first who has none"); Assert.IsTrue(w.Again()); Fire(); Assert.AreEqual(1, w.Made.Count); Assert.AreEqual(2, w.Ever); Assert.AreEqual(1, w.Now.Nth, "the next one keeps its own number"); var back = new Pottery(); back.Read(w.Saved); Assert.AreEqual(1, back.Made[0].Nth); var old = new Pottery(); old.Read("3;" + pot + ";" + pot); CollectionAssert.AreEqual(new[] { 0, 1 }, old.Made.Select(p => p.Nth), "pots kept before they had numbers");
+            foreach (bool open in new[] { false, true }) { var p = open ? Pot(.050, .030, .040, .050, .056, .060, .062, .064, .066, .068) : Claypot.Read(pot); Assert.AreEqual(open, p.Open); for (int k = 0; k < 8; k++) { string says = Pottery.Thanks(p, k); Assert.Less(says.Length, 60); if (open) StringAssert.DoesNotContain("цветы", says); else StringAssert.DoesNotContain("яблок", says); } StringAssert.Contains(open ? "яблок" : "цветы", Pottery.Given(p)); }
+        }
+
+        [Test]
+        public void ThePotStandsOnTheChest()
+        {
+            var b = new Building { T = "house", I = 18, J = 13, Done = true, Prog = 1, Lvl = 1 }; var r = new SceneRig(); var plan = Rooms.Sample("bld_house_v0"); Assert.IsNull(Rooms.Furnished(plan, r.sites, b).Pot);
+            foreach (var p in new[] { Pot(.120, .034, .045, .052, .055, .052, .044, .036, .034, .038), Pot(.050, .030, .040, .050, .056, .060, .062, .064, .066, .068) })
+            {
+                b.Pot = p.Saved; var q = Rooms.Furnished(plan, r.sites, b); Assert.IsNotNull(q.Pot); Assert.AreEqual(b.Pot, q.Pot.Saved); double k = Rooms.Potsize(q.Pot); Assert.LessOrEqual(q.Pot.Wide * k, .0530, "no wider than the chest"); Assert.LessOrEqual(q.Pot.H * k, .1240); var at = Rooms.Potplace(q); Assert.Less(Math.Abs(at[0]) + q.Pot.Wide * k, q.A, "not in the wall");
+            }
+            Assert.IsNull(plan.Pot, "another plan"); b.Pot = "nonsense"; Assert.IsNull(Rooms.Furnished(plan, r.sites, b).Pot);
+        }
     }
 }

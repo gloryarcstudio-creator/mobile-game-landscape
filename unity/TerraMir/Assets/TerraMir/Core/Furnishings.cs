@@ -70,7 +70,14 @@ namespace TerraMir.Core
         {
             double x = p.X * (p.A - .062), z = Rooms.ChestW(p); int seed = p.Seed + 600; var dye = Roompaint(p.Seed + 1); Beam(m, C(x, .070, z), C(.054, .056, .105), dye, seed, 3, .12); Beam(m, C(x, .137, z), C(.058, .012, .110), Lit(dye, 1.25), seed + 1, 2, .3);
             foreach (int e in new[] { -1, 1 }) { Beam(m, C(x, .078, z + e * .072), C(.0555, .065, .0060), WROUGHT, seed + 2, 1); foreach (int s in new[] { -1, 1 }) Beam(m, C(x + s * .042, .008, z + e * .088), C(.010, .008, .012), Lit(DARKWOOD, 1.6), seed + 4, 1); } double face = x - p.X * .0548; for (int k = 0; k < 6; k++) { double a = Math.PI * k / 3; Dab(m, C(face - p.X * .0006, .074 + .017 * Math.Sin(a), z + .017 * Math.Cos(a)), C(-p.X, 0, 0), .0085, ROOMROSE); } Dab(m, C(face - p.X * .0010, .074, z), C(-p.X, 0, 0), .0075, GILDING);
-            Beam(m, C(x, .1505, z), C(.040, .0016, .070), CHINA, seed + 6, 1, .4); if (p.Given(1)) { Ornaments.Put(m, HwFlowers, C(x, .1520, z + .018), .92, -p.X * .6); return; } Ornaments.Put(m, q => Potjug(q, 1), C(x, .1520, z + .018), .52); for (int k = 0; k < 7; k++) { double a = k * 2.4, r = .010 + .0044 * k; Keepflower(m, x + r * Math.Cos(a), .262 + .020 * Sculpt.Dice(k, seed), z + .018 + r * Math.Sin(a), .0140, k % 3 == 0 ? PETALMILK : k % 3 == 1 ? PETALSUN : C(.120, .200, .720), seed + k); }
+            Beam(m, C(x, .1505, z), C(.040, .0016, .070), CHINA, seed + 6, 1, .4); if (p.Pot != null) { Potfilling(m, p, seed); return; } if (p.Given(1)) { Ornaments.Put(m, HwFlowers, C(x, .1520, z + .018), .92, -p.X * .6); return; } Ornaments.Put(m, q => Potjug(q, 1), C(x, .1520, z + .018), .52); for (int k = 0; k < 7; k++) { double a = k * 2.4, r = .010 + .0044 * k; Keepflower(m, x + r * Math.Cos(a), .262 + .020 * Sculpt.Dice(k, seed), z + .018 + r * Math.Sin(a), .0140, k % 3 == 0 ? PETALMILK : k % 3 == 1 ? PETALSUN : C(.120, .200, .720), seed + k); }
+        }
+
+        // step U1235: what is in the player's pot on the chest (the pot itself is drawn by Runtime/Potware): meadow flowers, or apples in a bowl
+        static void Potfilling(Sculpt m, Rooms.Plan p, int seed)
+        {
+            var at = Rooms.Potplace(p); double k = Rooms.Potsize(p.Pot), high = p.Pot.H * k, mouth = (p.Pot.At(1) - Claypot.WALL) * k; if (!p.Pot.Open) { double r = Math.Max(.030, Math.Min(.048, mouth * 1.55)); Nosegay(m, C(at[0], at[1] + high + .012, at[2]), r, r, .050, 1, seed + 40); return; }
+            double inner = (p.Pot.At(.72) - Claypot.WALL) * k, size = Math.Min(.0185, inner * .46), y = at[1] + high * .72 - size * .1; for (int q = 0; q < 4; q++) { double a = q * 2.1 + .4, far = q == 3 ? 0 : inner - size * 1.02; Apple(m, C(at[0] + far * Math.Cos(a), y + (q == 3 ? size * 1.15 : 0), at[2] + far * Math.Sin(a)), size, q % 2 == 0 ? C(.62, .045, .030) : C(.70, .36, .050), C(.86, .44, .10), seed + 50 + q); }
         }
 
         // an oil lamp on the chest: a brass foot, a glass that shines in the evening (SiteView.Kindle knows it by its colour, one of Quayside's lanterns)
@@ -99,6 +106,9 @@ namespace TerraMir.Core
         internal static double BedU(Plan p) => -p.X * (p.A - BedHalf(p) - .014);
         internal static double TableU(Plan p) => -p.X * (p.A - .400);
         internal static double TableW(Plan p) => p.B - .205;
+        // where the player's pot stands, and how large it is there
+        public static double[] Potplace(Plan p) => new[] { p.X * (p.A - .062), .1521, ChestW(p) + .018 };
+        public static double Potsize(Claypot pot) => .88 * Math.Min(1, Math.Min(.0600 / pot.Wide, .1400 / pot.H));
         internal static double ChestW(Plan p) => Math.Abs(p.Door - p.X * (p.A - .062)) < .17 ? p.B - .260 : p.B - .150;
         public static double[] Lamp(Plan p) => p.Irons ? new[] { FORGEAT[0] + .010, .275, FORGEAT[1] - .020 } : p.Horses ? new[] { BOXES[3] + .056, .440, BOXFRONT + .090 } : p.Carves ? new[] { .400, .425, -p.B + .060 } : p.Weaves ? new[] { -.130, .395, -p.B + .060 } : p.Bakes ? Ovenpoint(0, .270, .330) : p.Stars ? new[] { .060, .560, .090 } : p.Mill ? new[] { .150, MILLUP + .340, .100 } : p.Tower ? new[] { .100, LIGHTUP + .300, .030 } : p.Plays ? new[] { 0, .300, -.120 } : p.Rule ? new[] { CLERK[0] + .070, .306, CLERK[1] + .034 } : p.Tap ? new[] { FIREAT[0], .150, FIREAT[2] + .200 } : p.Show ? new[] { DESK[0] + .034, .306, DESK[1] - .070 } : p.Class ? new[] { MASTER[0] + .010, .312, MASTER[1] - .104 } : p.Round ? new[] { BOARD[0] + .060, BOARD[1] + .082, BOARD[2] + .010 } : p.Small ? null : new[] { p.X * (p.A - .062), .232, ChestW(p) - .062 };      // the flame of the lamp on the chest
         internal static double RugU(Plan p) => p.Round ? -.170 : p.Small ? 0 : p.X * (p.A - .215);

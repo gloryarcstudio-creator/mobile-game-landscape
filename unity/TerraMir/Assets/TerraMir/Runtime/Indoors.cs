@@ -136,7 +136,8 @@ namespace TerraMir
                 if (o.P.Rule) { Stood()?.Cut(o.Bare != null && o.Roof <= tall + .02f ? o.Bare : o.Shell, o.Painted != null ? o.Painted : o.House); Ticks(o); }
                 if (o.P.Plays) Stages(o); if (o.P.Bakes) Breads(o); if (o.P.Weaves) Looms(o); if (o.P.Carves) Joins(o); if (o.P.Horses) Barns(o); if (o.P.Irons) Irons(o);
                 void Lay(Mesh m, Material with, Matrix4x4 at) => Draws.One(m, at, with, 0, null, 0, null, ShadowCastingMode.On, true);
-                Lay(o.Floor, o.Things, o.At); Lay(o.In, o.Things, o.At); if (o.P.Tap && Draws.Flames != null) Draws.Flames.Burn(o.At.MultiplyPoint3x4(LandView.ToWorld(Rooms.FIREAT[0], Rooms.FIREAT[1], Rooms.FIREAT[2])), .21f, .16f); for (int k = 0; k < 4; k++) { Lay(o.Side[k], o.Wall[k], o.At); if (o.High[k] < o.Top - .02f && o.Roof <= tall + .4f) Lay(o.Cap[k], o.Things, o.At * Matrix4x4.Translate(new Vector3(0, Mathf.Min(o.High[k], tall), 0))); }
+                Lay(o.Floor, o.Things, o.At); Lay(o.In, o.Things, o.At); if (o.P.Pot != null && View.Potware != null && View.Potware.Fired(o.P.Pot, out var pot, out var fired)) { var stands = Rooms.Potplace(o.P); Lay(pot, fired, o.At * Matrix4x4.TRS(LandView.ToWorld(stands[0], stands[1], stands[2]), Quaternion.AngleAxis(25, Vector3.up), Vector3.one * (float)Rooms.Potsize(o.P.Pot))); }      // step U1235
+                if (o.P.Tap && Draws.Flames != null) Draws.Flames.Burn(o.At.MultiplyPoint3x4(LandView.ToWorld(Rooms.FIREAT[0], Rooms.FIREAT[1], Rooms.FIREAT[2])), .21f, .16f); for (int k = 0; k < 4; k++) { Lay(o.Side[k], o.Wall[k], o.At); if (o.High[k] < o.Top - .02f && o.Roof <= tall + .4f) Lay(o.Cap[k], o.Things, o.At * Matrix4x4.Translate(new Vector3(0, Mathf.Min(o.High[k], tall), 0))); }
             }
         }
         // step U1189: the same for a hut with ten walls
@@ -179,10 +180,12 @@ namespace TerraMir
         {
             var o = InsideOf(b); if (o == null) return; bool wide = o.P.Class || o.P.Tap || o.P.Plays || o.P.Tower || o.P.Horses, along = wide && !o.P.Tower && Screen.height > Screen.width; var to = !wide || o.P.Tower ? o.Mid : along ? o.Mid + o.U * .12f : o.Mid + o.W * .16f; var ahead = along ? o.U : o.W; p[0] = to.x; p[1] = to.y + (o.P.Tower ? TowerMid(o.P) : .07); p[2] = -to.z; p[3] = System.Math.Atan2(ahead.x, -ahead.z);      // the class is long: on an upright screen one looks along it, to the blackboard
         }
+        // step U1235: where the player's own pot stands in the house (its middle); null: none
+        public double[] PotAt(Building b) { if (b == null || b.Pot == null || !(InsideOf(b) is Inside o) || o.P.Pot == null) return null; var at = Rooms.Potplace(o.P); at[1] += o.P.Pot.H * Rooms.Potsize(o.P.Pot) * .6 + .012; return at; }
         // step U1191: the same for one of the cases of the museum; false: it has none
         public bool CaseAt(Building b, int set, double[] p)
         {
-            var o = InsideOf(b); if (o == null || !o.P.Show && !o.P.Rule && !o.P.Plays && !o.P.Tower && !o.P.Bakes && !o.P.Weaves && !o.P.Carves && !o.P.Horses && !o.P.Irons || set < 0) return false; var c = o.P.Irons ? Rooms.IRONSIGHTS[set] : o.P.Horses ? Rooms.BARNSIGHTS[set] : o.P.Carves ? Rooms.JOINSIGHTS[set] : o.P.Weaves ? Rooms.LOOMSIGHTS[set] : o.P.Bakes ? Rooms.BREADSIGHTS[set] : o.P.Stars ? Rooms.SKYSIGHTS[set] : o.P.Mill ? Rooms.MILLSIGHTS[set] : o.P.Tower ? Rooms.TOWERSIGHTS[set] : o.P.Plays ? Rooms.STAGESIGHTS[set] : o.P.Rule ? Rooms.SIGHTS[set] : Rooms.Case(set); var to = o.At.MultiplyPoint3x4(LandView.ToWorld(c[0], c[1], c[2])); p[0] = to.x; p[1] = to.y; p[2] = -to.z; p[3] = System.Math.Atan2(o.W.x, -o.W.z); return true;
+            var o = InsideOf(b); var gift = PotAt(b); if (o == null || gift == null && !o.P.Show && !o.P.Rule && !o.P.Plays && !o.P.Tower && !o.P.Bakes && !o.P.Weaves && !o.P.Carves && !o.P.Horses && !o.P.Irons || set < 0) return false; var c = gift != null ? gift : o.P.Irons ? Rooms.IRONSIGHTS[set] : o.P.Horses ? Rooms.BARNSIGHTS[set] : o.P.Carves ? Rooms.JOINSIGHTS[set] : o.P.Weaves ? Rooms.LOOMSIGHTS[set] : o.P.Bakes ? Rooms.BREADSIGHTS[set] : o.P.Stars ? Rooms.SKYSIGHTS[set] : o.P.Mill ? Rooms.MILLSIGHTS[set] : o.P.Tower ? Rooms.TOWERSIGHTS[set] : o.P.Plays ? Rooms.STAGESIGHTS[set] : o.P.Rule ? Rooms.SIGHTS[set] : Rooms.Case(set); var to = o.At.MultiplyPoint3x4(LandView.ToWorld(c[0], c[1], c[2])); p[0] = to.x; p[1] = to.y; p[2] = -to.z; p[3] = System.Math.Atan2(o.W.x, -o.W.z); return true;
         }
         // how far the camera has room round the house: what stands on its own place is in nobody's way
         public System.Func<double, double, double, double, double, double, double, double> Round(Building b)

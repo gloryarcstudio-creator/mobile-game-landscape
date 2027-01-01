@@ -10,7 +10,8 @@ namespace TerraMir.Core
     public sealed class Claypot
     {
         public const int RINGS = 9; public const double LEAST = .0140, MOST = .0780, LOW = .0420, HIGH = .1650, WALL = .0055;
-        public readonly double[] R = new double[RINGS]; public double H; public int Glaze, Motif;
+        public readonly double[] R = new double[RINGS]; public double H; public int Glaze, Motif, Nth;      // Nth: which of the player's it is
+       
         public double Wide { get { double w = 0; foreach (double r in R) w = Math.Max(w, r); return w; } }
 
         public struct Paint { public string Name; public int Hex, With; }      // With: what is painted on it
@@ -55,6 +56,9 @@ namespace TerraMir.Core
                 string end = how == "широк" ? she ? "ая" : "ий" : she ? "ая" : "ый"; return char.ToUpperInvariant(how[0]) + how.Substring(1) + end + " " + what;
             }
         }
+
+        // a bowl: one sees what is in it
+        public bool Open => H / (2 * Wide) < .62 && R[RINGS - 1] > .80 * Wide;
 
         // ---- kept: tenths of a millimetre, then the glaze and the pattern
         public string Saved => string.Join(".", R.Concat(new[] { H }).Select(v => ((int)Math.Round(v * 1e4)).ToString(CultureInfo.InvariantCulture))) + "." + Glaze + "." + Motif;

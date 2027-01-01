@@ -21,7 +21,7 @@ namespace TerraMir.Core
         public void Begin(int c, Folk.Person who) { C = c; Who = who; Angle = 0; speed = 0; Fresh(); }
         void Fresh() { Now = Claypot.Lump(); if (Made.Count > 0) { Now.Glaze = (Made[Made.Count - 1].Glaze + 1) % Claypot.GLAZES.Length; Now.Motif = (Made[Made.Count - 1].Motif + 1) % Claypot.MOTIFS.Length; } else { Now.Glaze = 3; Now.Motif = 4; } Go(Stage.Shape); Hand = .45; held = 0; Touched = false; Shape++; }
         void Go(Stage s) { St = s; Since = 0; }
-        void Keep() { Made.Add(Now); Ever++; while (Made.Count > KEPT) Made.RemoveAt(0); }
+        void Keep() { Now.Nth = Ever++; Made.Add(Now); while (Made.Count > KEPT) Made.RemoveAt(0); }
         public void End() { if (St == Stage.Kiln) Keep(); if (Who != null && Who.Rest && Who.RestC == C) Who.Wait = Math.Min(Who.Wait, 2.5); Who = null; Now = null; C = -1; St = Stage.Off; }
 
         // the finger on the wall: how high up, and how far it has gone outwards and upwards
@@ -41,7 +41,15 @@ namespace TerraMir.Core
         }
 
         // what stands on the shelf: the last ones, each in the place it has had from the beginning; the newest as soon as it is off the wheel
-        public IEnumerable<(Claypot pot, int slot)> Shelf() { for (int k = Math.Max(0, Made.Count - SHELF); k < Made.Count - (St == Stage.Done ? 1 : 0); k++) yield return (Made[k], (Ever - Made.Count + k) % SHELF); }
+        public IEnumerable<(Claypot pot, int slot)> Shelf() { int taken = 0; for (int k = Made.Count - 1; k >= 0; k--) { if (St == Stage.Done && Made[k] == Now) continue; int slot = Made[k].Nth % SHELF; if ((taken >> slot & 1) != 0) continue; taken |= 1 << slot; yield return (Made[k], slot); } }
+
+        // step U1235: the pot on the wheel goes to a house; it is no longer among the player's own
+        public bool Give(Building b) { if (St != Stage.Done || b == null || !Made.Remove(Now)) return false; b.Pot = Now.Saved; return true; }
+        // who could be given one: houses with a room one can look into where somebody lives, first those that have none yet, then the nearer ones
+        public List<Building> Neighbours(Construction town, Func<Building, int> living, Func<Building, bool> room, double x, double z, int most = 6) => town.List.Where(b => b.T == "house" && b.Done && !b.Ruin && living(b) > 0 && room(b)).OrderBy(b => b.Pot != null ? 1 : 0).ThenBy(b => (b.I + 1 - x) * (b.I + 1 - x) + (b.J + 1 - z) * (b.J + 1 - z)).Take(most).ToList();
+        public static string Given(Claypot p) => p == null ? "" : p.Open ? "Ваш подарок. Хозяева насыпали сюда яблок" : "Ваш подарок. Хозяева поставили сюда луговые цветы";
+        static readonly string[] THANKS = { "Какая красота! Поставим сюда цветы", "Спасибо! Самое место на нашем сундуке", "Вот это подарок! Гости будут завидовать", "Спасибо! Такого больше ни у кого нет" };
+        public static string Thanks(Claypot p, int k) => p.Open && k % THANKS.Length == 0 ? "Какая красота! Насыплем сюда яблок" : THANKS[k % THANKS.Length];
         // so much smaller on the shelf, that it fits between the boards and beside its neighbour
         public static double Fits(Claypot p) => Math.Min(1, Math.Min(.0740 / p.Wide, .1560 / p.H));
 
@@ -65,7 +73,7 @@ namespace TerraMir.Core
             return "";
         }
 
-        public string Saved => Ever + (Made.Count > 0 ? ";" + string.Join(";", Made.Select(p => p.Saved)) : "");
-        public void Read(string s) { Made.Clear(); Ever = 0; var q = (s ?? "").Split(';'); for (int k = 1; k < q.Length; k++) if (Claypot.Read(q[k]) is Claypot p) Made.Add(p); while (Made.Count > KEPT) Made.RemoveAt(0); int.TryParse(q[0], out Ever); Ever = Math.Max(Made.Count, Ever); }
+        public string Saved => Ever + (Made.Count > 0 ? ";" + string.Join(";", Made.Select(p => p.Saved + ":" + p.Nth)) : "");
+        public void Read(string s) { Made.Clear(); Ever = 0; var q = (s ?? "").Split(';'); for (int k = 1; k < q.Length; k++) { var two = q[k].Split(':'); if (!(Claypot.Read(two[0]) is Claypot p)) continue; if (two.Length < 2 || !int.TryParse(two[1], out p.Nth) || p.Nth < 0) p.Nth = k - 1; Made.Add(p); } while (Made.Count > KEPT) Made.RemoveAt(0); int.TryParse(q[0], out Ever); foreach (var p in Made) Ever = Math.Max(Ever, p.Nth + 1); }
     }
 }
