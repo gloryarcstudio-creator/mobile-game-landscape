@@ -201,7 +201,7 @@ namespace TerraMir.Tests
         {
             foreach (string key in new[] { "bld_market", "bld_market2" })
             {
-                var h = Of(key); Assert.IsTrue(Fittings.Own(key), key); Assert.That(h.Faces, Is.InRange(4000, 17500), key); Assert.IsFalse(h.Pos.Concat(h.Nor).Concat(h.Col).Any(double.IsNaN), key); Assert.AreEqual(h.Rest.Count, h.Rest.Distinct().Count(), key); Assert.AreEqual(0, h.Rest.Count % 3, key);
+                var h = Of(key); Assert.IsTrue(Fittings.Own(key), key); Assert.That(h.Faces, Is.InRange(4000, 27000), key); Assert.IsFalse(h.Pos.Concat(h.Nor).Concat(h.Col).Any(double.IsNaN), key); Assert.AreEqual(h.Rest.Count, h.Rest.Distinct().Count(), key); Assert.AreEqual(0, h.Rest.Count % 3, key);
                 Assert.Greater(Many(h, Evening.ToLinear(0xED / 255.0), Evening.ToLinear(0x72 / 255.0), Evening.ToLinear(0x56 / 255.0), .85, 1.25), 100, key + ": the red stripes of its awning");
                 Assert.Greater(Many(h, .900, .330, .040, .3, 1.1), 7, key + ": the carrot of its sign"); double top = 0; for (int k = 0; k < h.Pos.Count; k += 3) if (Math.Abs(h.Pos[k + 1] - .49) < .02 && Math.Abs(h.Pos[k]) < .6) top = Math.Max(top, h.Pos[k + 1]); Assert.Greater(top, .47, key + ": the top of its counter");
             }

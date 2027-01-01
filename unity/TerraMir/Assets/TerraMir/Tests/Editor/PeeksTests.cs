@@ -13,11 +13,11 @@ namespace TerraMir.Tests
         [Test]
         public void EachKindOnce()
         {
-            var list = new List<Building> { House("house", 1), House("house", 2), House("house", 3), House("inn", 4), House("hall", 5), House("market", 6) }; var p = new Peeks { Inside = b => Peeks.Kind(b, b.I == 3) };
+            var list = new List<Building> { House("house", 1), House("house", 2), House("house", 3), House("inn", 4), House("hall", 5), House("farm", 6) }; var p = new Peeks { Inside = b => Peeks.Kind(b, b.I == 3) };
             Assert.AreEqual("hut", p.Inside(list[2])); Assert.IsNull(p.Inside(list[5])); Assert.IsNull(Peeks.Kind(null, true)); var seen = new List<string>();
             while (p.Next(list, out string kind) is Building b) { Assert.AreEqual(kind, p.Inside(b)); Assert.Greater(p.Draw(b), 0); Assert.IsTrue(p.Note(kind)); Assert.IsFalse(p.Note(kind)); Assert.AreEqual(0, p.Draw(b)); seen.Add(kind); Assert.LessOrEqual(seen.Count, 4); }
-            CollectionAssert.AreEqual(new[] { "hall", "house", "inn", "hut" }, seen); Assert.AreEqual(4, p.Count); Assert.AreEqual("hall,house,inn,hut", p.Saved); Assert.IsFalse(p.Note(null)); Assert.IsFalse(p.Note("market"));
-            var again = new Peeks(p.Saved + ",market,") { Inside = p.Inside }; Assert.AreEqual(4, again.Count); Assert.IsNull(again.Next(list, out _)); Assert.AreEqual(0, new Peeks(null).Count);
+            CollectionAssert.AreEqual(new[] { "hall", "house", "inn", "hut" }, seen); Assert.AreEqual(4, p.Count); Assert.AreEqual("hall,house,inn,hut", p.Saved); Assert.IsFalse(p.Note(null)); Assert.IsFalse(p.Note("farm"));
+            var again = new Peeks(p.Saved + ",farm,") { Inside = p.Inside }; Assert.AreEqual(4, again.Count); Assert.IsNull(again.Next(list, out _)); Assert.AreEqual(0, new Peeks(null).Count);
         }
 
         [Test]

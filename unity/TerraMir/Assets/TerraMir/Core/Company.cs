@@ -33,7 +33,7 @@ namespace TerraMir.Core
         public bool Closes;      // step U1213: the camera goes nearer and farther as its Size does (a party, Runtime/FeastPanel)
         public double Least = LEAST;      // step U1229: how near the camera comes at most
         public double Room;      // step U1187: over 0: a house without its roof, looked into from that far, over the walls
-        public double Dist => Room > 0 ? Room : Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(Least, Math.Min(MOST, 2.5 * Size + .6));
+        public double Dist => Room > 0 ? Room : Snug && Size < TINY ? Math.Max(CLOSEST, 4.2 * Size + .175) : Math.Max(Least, Math.Min(MOST, Far(Size))); public static double Far(double size) => 2.5 * size + .6;
         // step U1182: half the height of one that small flowers hide as well (Shaders/Lawn); 0: it stands above them, or flies, or swims
         public const double LOW = .70;
         public double Low => Size < LOW && !High && !Under && Above < PERCH ? Math.Max(.04, .5 * Size) : 0;

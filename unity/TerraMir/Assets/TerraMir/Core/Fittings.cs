@@ -58,7 +58,7 @@ namespace TerraMir.Core
             {
                 case "blades": if (q.Faces == 12 && q.Half(0) < .07 && q.Half(1) < .07) Sails(m, 1.0, .19, .055, 7); return true;
                 case "wm_sails": if (q.Faces == 32) Sails(m, 1.36, .27, .08, 9); return true;
-                case "market": if (q.Faces != 18 || Math.Abs(q.Half(0) - .043) > .004 || Math.Abs(q.Half(1) - .035) > .003 || q.Lo[1] < .4) return false; Goods(m, q); return true;
+                case "market": if (q.Faces != 18 || Math.Abs(q.Half(0) - .043) > .004 || Math.Abs(q.Half(1) - .035) > .003 || q.Lo[1] < .4) return false; Stallgoods(m, q); return true;
                 case "explorer":
                     if (q.Faces == 18 && q.Hi[1] > .9) { Herds.CampTent(m); Herds.Travelboard(m); return false; }                    // steps U995: what is on the canvas, U1229: the travellers' board
                     if (q.Faces == 32 && At(.62, .529, .455)) { Telescope(m); return true; }
@@ -160,18 +160,11 @@ namespace TerraMir.Core
         }
 
         // what lies on a counter where one lump lay: red ones are apples, yellow ones a pumpkin, green ones a cabbage
-        static void Goods(Sculpt m, Sculpt.Part q)
+        // step U1255: each kind has its own place on the counters, and there is room for the scales in the middle
+        static void Stallgoods(Sculpt m, Sculpt.Part q)
         {
-            double x = q.Mid(0), y = q.Lo[1], z = q.Mid(2), s = q.Mid(0) * 31 + q.Mid(2) * 17; double[] c = q.Col;
-            if (c[1] > c[0])
-            {
-                Cabbage(m, x, y, z, s);
-            }
-            else if (c[0] > 2.6 * c[1])
-            {
-                for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * k / 4 + s; bool top = k == 4; Apple(m, C(x + (top ? 0 : Math.Cos(w) * .031), y + (top ? .060 : .021), z + (top ? 0 : Math.Sin(w) * .031)), .0225, Sculpt.Dice(k, s) > .72 ? GREENISH : APPLE, s + k); }
-            }
-            else Gourd(m, C(x, y, z), .050, s);
+            double x = q.Mid(0), z = q.Mid(2), a = Marketstall.SLANT, u = x * Math.Cos(a) - z * Math.Sin(a), y = Marketstall.TOP - .001, s = q.Mid(0) * 31 + q.Mid(2) * 17; int kind = Marketstall.Kind(u); if (kind < 0) return; if (kind == Weighing.APPLE) { for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * k / 4 + s; bool top = k == 4; Ornaments.Put(m, p => Herds.Stallgood(p, kind), C(x + (top ? 0 : Math.Cos(w) * .030), y + (top ? .034 : 0), z + (top ? 0 : Math.Sin(w) * .030)), 1, s + k * 1.7); } return; }
+            if (kind == Weighing.CARROT) { for (int k = 0; k < 3; k++) Ornaments.Put(m, p => Herds.Stallgood(p, kind), C(x + .004 * k, y + (k == 2 ? .030 : 0), z + (k == 2 ? 0 : k * .054 - .027)), .95, a + .12 * (k - 1) + Math.PI * (k == 2 ? 0 : 0)); return; } Ornaments.Put(m, p => Herds.Stallgood(p, kind), C(x, y, z), 1.06, s);
         }
         internal static void Cabbage(Sculpt m, double x, double y, double z, double s, double big = 1)
         {

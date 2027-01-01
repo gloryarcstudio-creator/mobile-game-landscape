@@ -78,11 +78,12 @@ namespace TerraMir.Tests
             // a lump of the market (18 triangles) and the board it lies on
             var p = new List<float>(); var c = new List<float>(); void Tri(double[] rgb, params double[][] q) { foreach (var v in q) { foreach (double x in v) p.Add((float)x); foreach (double x in rgb) c.Add((float)x); } }
             void Lump(double x, double z, double[] rgb) { const int N = 9; double[] On(int k, double y) => new[] { x + (Math.Abs(Math.Cos(2 * Math.PI * k / N)) > .99 ? .043 : .043 * Math.Cos(2 * Math.PI * (k % N) / N)), y, z + .043 * Math.Sin(2 * Math.PI * (k % N) / N) }; for (int k = 0; k < N; k++) { Tri(rgb, new[] { x, .48, z }, On(k, .515), On(k + 1, .515)); Tri(rgb, new[] { x, .55, z }, On(k + 1, .515), On(k, .515)); } }
-            Lump(.1, .1, new[] { .7, .09, .1 }); Lump(.3, .1, new[] { .9, .46, .06 }); Lump(.5, .1, new[] { .12, .41, .14 }); int lumps = p.Count / 3; Tri(new[] { .9, .7, .4 }, new[] { -.5, .47, -.5 }, new[] { -.5, .47, .5 }, new[] { -.4, .47, .5 });
+            // (step U1255: every kind has its place on the counters, and the middle is left to the scales)
+            double[] Raw(double u) { double a = Marketstall.SLANT; return new[] { u * Math.Cos(a) + .1 * Math.Sin(a), .1 * Math.Cos(a) - u * Math.Sin(a) }; } double[] apples = Raw(.49), roots = Raw(.26), heads = Raw(-.26), round = Raw(-.49), none = Raw(.14); foreach (var q in new[] { apples, roots, heads, round, none }) Lump(q[0], q[1], new[] { .7, .09, .1 }); int lumps = p.Count / 3; Tri(new[] { .9, .7, .4 }, new[] { -.5, .47, -.5 }, new[] { -.5, .47, .5 }, new[] { -.4, .47, .5 });
             var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip("bld_market2", p, c, rest, pos, nor, col, tri)); Assert.AreEqual(3, rest.Count, "the board stays"); Assert.IsTrue(rest.All(k => k >= lumps));
-            for (int k = 0; k < pos.Count; k += 3) { Assert.Greater(pos[k + 1], .465); Assert.Less(pos[k + 1], .62); Assert.IsTrue(new[] { .1, .3, .5 }.Any(x => Math.Abs(pos[k] - x) < .085)); }
-            double[] Mean(double x) { var at = Enumerable.Range(0, pos.Count / 3).Where(k => Math.Abs(pos[k * 3] - x) < .085).ToArray(); return new[] { at.Average(k => col[k * 3]), at.Average(k => col[k * 3 + 1]) }; }
-            Assert.Greater(Mean(.1)[0], 2 * Mean(.1)[1], "red apples"); Assert.Greater(Mean(.5)[1], Mean(.5)[0], "a green cabbage"); Assert.Greater(Mean(.3)[0], Mean(.3)[1], "a pumpkin");
+            for (int k = 0; k < pos.Count; k += 3) { Assert.Greater(pos[k + 1], .465); Assert.Less(pos[k + 1], .62); Assert.IsTrue(new[] { apples, roots, heads, round }.Any(q => Math.Abs(pos[k] - q[0]) < .095 && Math.Abs(pos[k + 2] - q[1]) < .085), pos[k] + " " + pos[k + 2]); }
+            double[] Mean(double[] q) { var at = Enumerable.Range(0, pos.Count / 3).Where(k => Math.Abs(pos[k * 3] - q[0]) < .095).ToArray(); return new[] { at.Average(k => col[k * 3]), at.Average(k => col[k * 3 + 1]) }; }
+            Assert.Greater(Mean(apples)[0], 2 * Mean(apples)[1], "red apples"); Assert.Greater(Mean(heads)[1], Mean(heads)[0], "a green cabbage"); Assert.Greater(Mean(round)[0], Mean(round)[1], "a pumpkin"); Assert.Greater(Mean(roots)[0], Mean(roots)[1] * 1.1, "carrots");
         }
 
         [Test]

@@ -13,7 +13,7 @@ namespace TerraMir.Core
         protected readonly Kids kids; protected readonly int[] gates; protected readonly Actor[] seats; protected double next, tick; readonly List<Building> courts = new List<Building>();
 
         // the kind of the place, where one steps up (from the building's middle), the way over the boards from there to a place (−1: the one in front), how high the floor is
-        protected abstract string Kind { get; } protected abstract double[][] Ins { get; } protected abstract double[][] Road(int gate, int place, out double far); protected virtual int Youngest => 4;      // Youngest: so many children at most
+        protected abstract string Kind { get; } protected abstract double[][] Ins { get; } protected abstract double[][] Road(int gate, int place, out double far); protected virtual double Aslant => 0; protected virtual int Youngest => 4;      // Aslant: how the building is turned on its cells; Youngest: so many children at most
         // somebody stands at its place at once; what is set back when it begins, and when it is over; where there is room (−1: nowhere)
         protected abstract void Put(Actor a); protected abstract void Begins(); protected abstract void Ends(); protected abstract int Vacant(bool kid);
         protected virtual bool Fronts => false;                 // one of them has a part of its own (place −1): without that one nothing begins
@@ -32,7 +32,7 @@ namespace TerraMir.Core
         protected bool Fine => Wet < .3; public bool On => St == "on"; public double Yard => y0; protected bool Open => C >= 0;
         public override bool Takes(int c) => On && c >= 0 && Array.IndexOf(gates, c) >= 0;
 
-        void Settle(Building b) { House = b; var o = Evening.Origin(land, b.I, b.J); cx = o[0]; y0 = o[1]; cz = o[2]; dir = 0; X = b.I + 1; Z = b.J + 1; Gy = y0; C = -1; for (int k = 0; k < gates.Length; k++) { gates[k] = Spot(b, Ins[k][0], Ins[k][1], 1); if (C < 0) C = gates[k]; } }
+        void Settle(Building b) { House = b; var o = Evening.Origin(land, b.I, b.J); cx = o[0]; y0 = o[1]; cz = o[2]; dir = Aslant; X = b.I + 1; Z = b.J + 1; Gy = y0; C = -1; for (int k = 0; k < gates.Length; k++) { gates[k] = Spot(b, Ins[k][0], Ins[k][1], 1); if (C < 0) C = gates[k]; } }
         public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Ins) if (Spot(b, g[0], g[1], 1) >= 0) return true; return false; }
 
         // somebody begins: the free one who lives nearest. now: the player waits for it, all of them are there at once
@@ -90,7 +90,7 @@ namespace TerraMir.Core
         {
             Stand(a, Seated(a) + hop); double x = a.H != null ? a.H.X : a.F.X, z = a.H != null ? a.H.Z : a.F.Z, ground = land.StandY(x, z), up = a.H != null ? a.H.Hop : a.F.SitY, y = ground + up; if (a.St is "come" or "out" && !double.IsNaN(a.High)) y = a.High + Math.Max(-CLIMBS * tick, Math.Min(CLIMBS * tick, y - a.High)); a.High = y; if (a.H != null) a.H.Hop = y - ground; else a.F.SitY = y - ground;
         }
-        double[] Ground(int g) { double x = gates[g] % land.W + .5, z = gates[g] / land.W + .5; return new[] { x + TerraMath.Wdx(x, z) - cx, z + TerraMath.Wdz(x, z) - cz }; }
+        double[] Ground(int g) { double x = gates[g] % land.W + .5, z = gates[g] / land.W + .5; double u = x + TerraMath.Wdx(x, z) - cx, v = z + TerraMath.Wdz(x, z) - cz; if (dir == 0) return new[] { u, v }; double co = Math.Cos(dir), si = Math.Sin(dir); return new[] { u * co - v * si, u * si + v * co }; }
         // along its way, forwards or back; true: at the end of it
         protected bool Along(Actor a, double dt, bool back)
         {
