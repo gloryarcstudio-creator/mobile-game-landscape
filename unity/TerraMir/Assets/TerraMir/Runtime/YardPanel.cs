@@ -20,12 +20,12 @@ namespace TerraMir
         Yardview yard; float yardNext; string yardSays = ""; Company yardSeat; double yardX, yardY, yardZ, yardWide, yardAims;
 
         // the place this building is, or null
-        Yardview YardOf(Building b) => b == null || !b.Done || b.Ruin ? null : b.T == Teahouse.KIND && View.Tealife != null ? new Teaview(View, b) : b.T == Wayboard.KIND && View.Camplife != null ? new Campview(View, b) : (Yardview)null;
+        Yardview YardOf(Building b) => b == null || !b.Done || b.Ruin ? null : b.T == Teahouse.KIND && View.Tealife != null ? new Teaview(View, b) : b.T == Wayboard.KIND && View.Camplife != null ? new Campview(View, b) : b.T == Fableyard.KIND && View.Fables != null ? new Fableview(View, b) : (Yardview)null;
 
         void SeeYard(Building b)
         {
-            var y = YardOf(b); if (y == null) { Toast("Сюда пока не заглянуть", false, 2.5f); return; } HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; yard = y; yardNext = 0; campLand = 0; y.Watched(true); if (y is Campview) Tubering.Begin(View);
-            if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null); yardSeat = new Company { Tower = true, Perched = true, Aside = y.Sides[0], Tilt = y.Tilts[0], Closes = true, Least = .85 }; yardAims = 0; YardGoal(out yardX, out yardY, out yardZ, out yardWide);
+            var y = YardOf(b); if (y == null) { Toast("Сюда пока не заглянуть", false, 2.5f); return; } HushStroll(); walker = null; walkerKid = null; beast = null; Draws.Mate = null; yard = y; yardNext = 0; campLand = 0; if (y is Fableview tales) SeeFables(tales); y.Watched(true); if (y is Campview) Tubering.Begin(View);
+            if (View.Peeks.Note(View.Peeks.Inside(b))) { PlayerPrefs.SetString(INSIDES, View.Peeks.Saved); PlayerPrefs.Save(); } View.Lantern?.With(null, null, null); yardSeat = new Company { Tower = true, Perched = true, Aside = y.Sides[y.Sight + 1], Tilt = y.Tilts[y.Sight + 1], Closes = true, Least = .85 }; yardAims = 0; YardGoal(out yardX, out yardY, out yardZ, out yardWide);
             Rig.WalkWith(p =>
             {
                 YardGoal(out double x, out double h, out double z, out double wide); double k = 1 - System.Math.Exp(-3.2 * Time.deltaTime); yardX += (x - yardX) * k; yardY += (h - yardY) * k; yardZ += (z - yardZ) * k; yardWide += (wide - yardWide) * k; if (yardAims > 0 && Rig.Walk != null) { yardAims -= Time.deltaTime; Rig.Walk.Turn(Stroll.Wrap(yard.Sides[yard.Sight + 1] - Rig.Walk.Yaw) * k, (yard.Tilts[yard.Sight + 1] - Rig.Walk.Pitch) * k); } else if (Rig.Walk != null && yard.Stays(yard.Sight)) Rig.Walk.Turn(0, 0); yardSeat.Set(yardX, yardY, yardZ, yardWide, yardY - .4, 0, 0, Time.deltaTime); p[0] = yardSeat.X; p[1] = yardSeat.Y; p[2] = yardSeat.Z; p[3] = 0;
@@ -34,7 +34,7 @@ namespace TerraMir
         }
         // what the camera looks at: all of it or a part
         void YardGoal(out double x, out double y, out double z, out double wide) { var o = Evening.Origin(View.Land, yard.At.I, yard.At.J); var at = yard.Seen(yard.Sight); x = o[0] + at[0]; y = o[1] + at[1]; z = o[2] + at[2]; wide = yard.Wide(yard.Sight, Screen.height > Screen.width); }
-        void LeaveYard() { if (yard == null) return; EndAngling(); LeaveWheel(); LeaveBed(); LeaveKite(); LeaveHarp(); LeaveSky(); CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
+        void LeaveYard() { if (yard == null) return; EndAngling(); LeaveWheel(); LeaveBed(); LeaveKite(); LeaveHarp(); LeaveFables(); LeaveSky(); CloseAfar(); Tubering.Clear(); yard.Watched(false); if (toastMsg == yard.Hint) toastUntil = 0; yard = null; yardSeat = null; campLand = 0; }
         void EndYard() { var b = yard.At; int c = (yard as Potview)?.C ?? (yard as Bedview)?.C ?? -1; var kid = (yard as Kiteview)?.H; LeaveYard(); Rig.WalkEnd(); selB = b; if (c >= 0) View.PickedCell = c; if (kid != null) { View.PickedKid = kid; rcardNext = 0; } BackToFree(); }
         void YardStep(int k) { if (k == yard.Sight) return; yard.Sight = k; yardAims = 1.3; Tells(0); SoundView.Now?.Sounds.Tap(); }
 
@@ -50,7 +50,7 @@ namespace TerraMir
         {
             if (yard is Potview) { DrawPottery(u, left, right, top, bottom); return; } if (yard is Bedview) { DrawBed(u, left, right, top, bottom); return; } if (yard is Kiteview) { DrawKite(u, left, right, top, bottom); return; } if (yard is Harpview) { DrawHarp(u, left, right, top, bottom); return; } if (yard is Skyview) { DrawSky(u, left, right, top, bottom); return; } if (yard is Aboardview) { DrawAboard(u, left, right, top, bottom); return; } if (yard is Cruiseview) { DrawCruise(u, left, right, top, bottom); return; } if (yard is Castview) { DrawCasting(u, left, right, top, bottom); return; } bool lays = Event.current.type == EventType.Layout; if (!View.Sites.List.Contains(yard.At) || !yard.At.Done) { if (lays) EndYard(); return; } if (afar != null) { DrawAfar(u, left, right, top, bottom); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
             float s = 44 * u, w = 178 * u; int at = yard.Sight, next = at < 0 ? 0 : at == yard.Names.Length - 1 ? -1 : at + 1; if (Key(new Rect(right - w, bottom - s, w, s), next < 0 ? "home" : "next", next < 0 ? yard.All : yard.Goes[next])) { YardStep(next); return; } if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; }
-            if (yard is Campview && DrawBoard(u, new Rect(right - w, bottom - 2 * s - 8 * u, w, s))) return; string name = campLand > 0 ? BoardName() : yard.Name(at);
+            if (yard is Campview && DrawBoard(u, new Rect(right - w, bottom - 2 * s - 8 * u, w, s))) return; if (yard is Fableview && DrawFables(new u_(u, left, right, top + 46 * u, new Rect(right - 178 * u, top, 178 * u, 38 * u)))) return; string name = campLand > 0 ? BoardName() : yard.Name(at);
             YardWords(u, left, right - w - 24 * u - s, bottom, lays, name, at);
         }
         // the card below: who is there, what the place is called and what is said of it
@@ -59,7 +59,7 @@ namespace TerraMir
             CardStyles(u); if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (lays && Time.unscaledTime >= yardNext) { yardNext = Time.unscaledTime + .5f; yardSays = campLand > 0 ? BoardSays() : yard.Says(at); }
             var faces = new List<Texture>(); if (campLand == 0) foreach (var f in yard.People(at)) if (faces.Count < 4 && folkView != null && folkView.Face(View.Folk.People.IndexOf(f)) is Texture face) faces.Add(face);
             float pic = 42 * u, pad = 7 * u, most = right - left - 3 * pad - 6 * u, side = faces.Count * (pic + 3 * u); while (faces.Count > 0 && side > most * .5f) { faces.RemoveAt(faces.Count - 1); side = faces.Count * (pic + 3 * u); } float tw = Mathf.Min(most - side, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(yardSays)).x + 2 * u)), lh = bcardLine.CalcHeight(new GUIContent(yardSays), tw), h = Mathf.Max(pic, 22 * u + lh) + 2 * pad;
-            var bar = new Rect(left, bottom - h, side + tw + 2 * pad + (faces.Count > 0 ? pad : 0) + 6 * u, h); drawn.Add(bar); IslandUI.Lay(bar, box); for (int k = 0; k < faces.Count; k++) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), faces[k]);
+            var bar = new Rect(left, bottom - h, side + tw + 2 * pad + (faces.Count > 0 ? pad : 0) + 6 * u, h); fableCard = bar; drawn.Add(bar); IslandUI.Lay(bar, box); for (int k = 0; k < faces.Count; k++) GUI.DrawTexture(new Rect(left + pad + k * (pic + 3 * u), bar.y + (h - pic) * .5f, pic, pic), faces[k]);
             float x = left + side + (faces.Count > 0 ? 2 * pad : pad) + 2 * u, y = bar.y + (h - 22 * u - lh) * .5f - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(x, y, tw, Lettering.High(titleStyle, 22 * u)), name, titleStyle); GUI.Label(new Rect(x, y + 22 * u, tw, lh), yardSays, bcardLine);
         }
     }

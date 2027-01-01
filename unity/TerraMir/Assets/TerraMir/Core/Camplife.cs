@@ -37,15 +37,15 @@ namespace TerraMir.Core
         // somebody comes to the camp: the free one who lives nearest
         public bool Start()
         {
-            Why = "no camp"; var b = Stand; if (On || b == null) return false; Why = "no way"; int at = -1; for (gate = 0; at < 0 && gate < Wayboard.GATE.Length; gate++) at = Spot(b, Wayboard.GATE[gate][0], Wayboard.GATE[gate][1]); if (at < 0) return false; gate--;
+            Why = "no camp"; var b = Stand; if (On || b == null) return false; Why = "no way"; int at = -1; for (gate = 0; at < 0 && gate < Wayboard.GATE.Length; gate++) at = Spot(b, Wayboard.GATE[gate][0], Wayboard.GATE[gate][1], 1); if (at < 0) return false; gate--;
             C = at; Camp = b; Placed(b); Why = "nobody free"; if (!Invite(true)) { C = -1; Camp = null; return false; } Why = ""; St = "on"; Left = OPEN + Rand() * MORE; next = 3 + Rand() * 4; clock = 0; Teller = null; rest = 3; Tales = 0; K++; return true;
         }
         // step U1246: would somebody get from the land to a camp at this place?
-        public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Wayboard.GATE) if (Spot(b, g[0], g[1]) >= 0) return true; return false; }
+        public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Wayboard.GATE) if (Spot(b, g[0], g[1], 1) >= 0) return true; return false; }
         public bool Invite(bool first = false)
         {
             if (Camp == null) return false; int post = Vacant(); if (post < 0) return false; if (!first) { int free = 0; foreach (var f in folk.People) if (folk.SceneFree(f)) free++; if (Actors.Count >= Math.Max(2, Math.Min(Wayboard.POSTS, (free + Actors.Count + 1) / 2))) return false; }
-            var who = Nearest(Camp.I + 1, Camp.J + 1, 32, false); if (who == null) return false; var path = folk.PathTo(folk.CellOf(who), C, 120); if (path == null) return false; Actors.Add(new Actor { F = who, Post = post }); folk.Send(who, path, Hook); return true;
+            var who = Watched && Actors.Count < 2 ? Summon(Camp.I + 1, Camp.J + 1, 60) : Nearest(Camp.I + 1, Camp.J + 1, 32, false); if (who == null) return false; var path = folk.PathTo(folk.CellOf(who), C, 120); if (path == null) return false; Actors.Add(new Actor { F = who, Post = post }); folk.Send(who, path, Hook); return true;
         }
         // a place nobody has: first those at the board, where there is something to tell
         int Vacant() { bool Free(int p) => !Actors.Exists(a => a.Post == p && a.St != "out"); if (Free(Wayboard.LEFT) && Free(Wayboard.RIGHT)) return Actors.Count == 0 || Rand() < .7 ? Wayboard.LEFT + (Rand() < .5 ? 1 : 0) : Free(Wayboard.SCOPE) ? Wayboard.SCOPE : Wayboard.LEFT; if (Free(Wayboard.LEFT)) return Wayboard.LEFT; if (Free(Wayboard.RIGHT)) return Wayboard.RIGHT; int k = Rand() < .5 ? Wayboard.SCOPE : Wayboard.LOG; return Free(k) ? k : Free(5 - k) ? 5 - k : -1; }
@@ -192,7 +192,7 @@ namespace TerraMir.Core
         // the line under the name of the camp (−1), of the board (0), the telescope (1) or the log (2) while the player looks at it
         public string Says(int at)
         {
-            string Named(Actor a) => Folk.Name(folk.People.IndexOf(a.F)); string Line(Actor a) => Named(a) + ": " + Says(a.F); if (!On) return Wet >= .3 ? "В дождь путешественники сидят по домам" : "Путешественники разошлись по делам"; var here = Actors.FindAll(a => a.St is not ("way" or "out"));
+            string Named(Actor a) => Folk.Name(folk.People.IndexOf(a.F)); string Line(Actor a) => Named(a) + " " + Says(a.F); if (!On) return Wet >= .3 ? "В дождь путешественники сидят по домам" : "Путешественники разошлись по делам"; var here = Actors.FindAll(a => a.St is not ("way" or "out"));
             if (at == 1 || at == 2) { var a = here.Find(q => q.Post == (at == 1 ? Wayboard.SCOPE : Wayboard.LOG)); return a != null ? Line(a) : at == 1 ? "Труба свободна" : "Дневник пока закрыт"; } if (Teller != null) return Line(Teller); if (here.Count == 0) return "Кто-то уже идёт в лагерь"; return Line(here[(int)(clock / 6) % here.Count]);
         }
         // what the card says of them

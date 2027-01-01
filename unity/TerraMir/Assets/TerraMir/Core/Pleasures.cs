@@ -40,7 +40,7 @@ namespace TerraMir.Core
         internal static bool Court(Sculpt m, Sculpt.Part q)
         {
             if (Poles(m, q)) return true;
-            if (q.Faces == 30) { if (q.Half(1) > .05) Drum(m, q.Mid(0), q.Lo[1], q.Mid(2), q.Half(0), q.Hi[1] + .022, q.Mid(0) < 0 ? RED : TEAL, q.Mid(0) < 0); return true; }
+            if (q.Faces == 30) { if (q.Half(1) > .05) { Drum(m, q.Mid(0), q.Lo[1], q.Mid(2), q.Half(0), q.Hi[1] + .022, q.Mid(0) < 0 ? RED : TEAL, q.Mid(0) < 0); if (q.Mid(0) < 0) Herds.Fablescreen(m); } return true; }      // step U1249: the screen of the painted figures stands between the drums
             if (q.Faces == 12 && Math.Abs(q.Half(0) - .295) < .01 && q.Half(2) < .06) for (int s = -1; s <= 1; s += 2) Cushion(m, q.Mid(0) + s * .135, q.Hi[1], q.Mid(2), .105, .050, new[] { RED, OCHRE, TEAL }[((int)Math.Round((q.Mid(2) + 1) / .23) + (s > 0 ? 1 : 0) + (q.Mid(0) > 0 ? 2 : 0)) % 3], q.Mid(0) * 9 + q.Mid(2) * 5 + s);
             return false;
         }

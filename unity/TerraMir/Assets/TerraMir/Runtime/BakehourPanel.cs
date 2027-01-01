@@ -85,7 +85,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var m = h.Made[n - 1 - k]; var at = new Rect(bar.x + pad + k % EACH * cell, bar.y + pad + head + k / EACH * high, cell, high); if (bakePictures.Get(m.Saved) is Texture t) GUI.DrawTexture(new Rect(at.x + (cell - pic) * .5f, at.y, pic, pic), t, ScaleMode.ScaleToFit, true); string all = m.Name; int cut = all.IndexOf(' '); string first = cut > 0 ? all.Substring(0, cut) : all, rest = cut > 0 ? all.Substring(cut + 1) : "";
-                for (int q = 0; q < 2; q++) { string word = q == 0 ? first : rest; if (word == "") continue; int size = Lettering.Fit(bcardLine, word, cell - 4 * u, .6f); GUI.Label(new Rect(at.x, at.y + pic + q * (name - 2 * u), cell, name), word, bcardLine); bcardLine.fontSize = size; }
+                for (int q = 0; q < 2; q++) { string word = q == 0 ? first : rest; if (word == "") continue; int size = Lettering.Fit(bcardLine, word, cell - 4 * u, .6f); GUI.Label(new Rect(at.x, at.y + pic + q * (name - 2 * u) - 2 * u, cell, name + 4 * u), word, bcardLine); bcardLine.fontSize = size; }
             }
             bcardLine.alignment = was; bcardLine.wordWrap = wrap;
         }

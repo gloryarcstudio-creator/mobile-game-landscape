@@ -60,7 +60,8 @@ namespace TerraMir
             float rest = (w - first - gap * (cells - 1)) / Mathf.Max(1, cells - 1);
             bool Purse(int k, string text, bool on) { var r = new Rect(k == 0 ? 0 : first + gap + (k - 1) * (rest + gap), 0, k == 0 ? first : rest, 40 * u); if (!Pictured) return GUI.Button(r, text, on ? btnOn : btn); GlyphStyles(u); bool hit = GUI.Button(r, text, on ? wideBtnOn : wideBtn); if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.x + 9 * u, r.y + 8 * u, SIDE * u, SIDE * u), k == 0 ? "coin" : k == 1 ? "seal" : "amber"); return hit; }
             if (Purse(0, coins, till > 0) && active) { stocksOpen = false; OpenCampaign(1); return; }
-            if (Purse(1, "Марки " + st.Seals + (seals > 0 ? " · +" + seals : ""), seals > 0)) { var bank = town.List.Find(b => b.T == "portbank" && b.Done); if (bank != null) { stocksOpen = false; selB = bank; Rig.FlyTo(bank.I + 1, bank.J + 1, 18); return; } Toast("Марки даёт портовый банк и памятники", false, 3f); }
+            string marks = "Марки " + st.Seals + (seals > 0 ? " · +" + seals : ""); if (Pictured && seals > 0) { GlyphStyles(u); if (wideBtnOn.CalcSize(new GUIContent(marks)).x > rest) marks = st.Seals + " · +" + seals; }      // step U1249: the picture says what they are
+            if (Purse(1, marks, seals > 0)) { var bank = town.List.Find(b => b.T == "portbank" && b.Done); if (bank != null) { stocksOpen = false; selB = bank; Rig.FlyTo(bank.I + 1, bank.J + 1, 18); return; } Toast("Марки даёт портовый банк и памятники", false, 3f); }
             if (active && Purse(2, "Янтарь " + st.Amber, false)) { stocksOpen = false; shopOpen = true; return; }
             y = 46 * u; bool sold = Pictured && active; if (sold) y = ForCoins(y, w, gap, u);
             foreach (var s in Supplies.Of(town))

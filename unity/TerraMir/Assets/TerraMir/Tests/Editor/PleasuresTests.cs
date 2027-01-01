@@ -30,9 +30,9 @@ namespace TerraMir.Tests
             return all[want];
         }
 
-        // gone: the triangles of the old things, since U1063 also the floor, the stage and the benches, since U1065 the awnings with their poles, since U1069 the two planks of the yard for rings
-        [TestCase("bld_songcourt", 4 * 30 + 8 * 12 + 126, 10800)]
-        [TestCase("bld_songcourt2", 4 * 30 + 8 * 12 + 126 + 4 * 24 + 2, 14400)]
+        // gone: the triangles of the old things, since U1063 also the floor, the stage and the benches, since U1065 the awnings with their poles, since U1069 the two planks of the yard for rings; since U1249 the storytellers have a painted screen
+        [TestCase("bld_songcourt", 4 * 30 + 8 * 12 + 126, 13200)]
+        [TestCase("bld_songcourt2", 4 * 30 + 8 * 12 + 126 + 4 * 24 + 2, 16700)]
         [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 4 * 12 + 126, 16500)]
         [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 4 * 12 + 126 + 4 * 24 + 2, 20000)]
         [TestCase("bld_teahouse", 3 * 36 + 3 * 24 + 6 * 12, 7600)]

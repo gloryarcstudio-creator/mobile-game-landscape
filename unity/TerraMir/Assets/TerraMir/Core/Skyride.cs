@@ -43,7 +43,7 @@ namespace TerraMir.Core
         double Base(double x, double z) => Math.Max(LandShape.WATER, land.StandY(x, z));
 
         // ---- the lawn it rises from: open round about, near the camp
-        bool Bare(int i, int j) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.BridgeAt[c] == 0 && !land.Drowned(c); }
+        bool Bare(int i, int j) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.BridgeAt[c] == 0 && !land.Drowned(c) && !folk.Antique(c); }
         public int Pad(Building b)
         {
             int best = -1; double most = -1e9; for (int dj = -9; dj <= 10; dj++) for (int di = -9; di <= 10; di++)

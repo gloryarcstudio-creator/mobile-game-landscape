@@ -11,7 +11,8 @@ namespace TerraMir.Core
         // St: way (over the map), come (to its place), and what the scene calls the rest; U, V: where it is in the frame
         public sealed class Actor
         {
-            public Folk.Person F; public Kids.Kid H; public string St = "way"; public double T, U, V; public int K; public bool Host;
+            public Folk.Person F; public Kids.Kid H; public string St = "way"; public double T, U, V; public int K; public bool Host; public int Gate, At, Stays; public int From = -1; public double Rise, High = double.NaN; public double[][] Via;      // (Gate … Via: step U1249, Core/Fablelife)
+           
             public double Rot { get => H != null ? H.Rot : F.Rot; set { if (H != null) H.Rot = value; else F.Rot = value; } } public double Ph => H != null ? H.Ph : F.Ph;
         }
         public const double CHILD = .6;                                                          // a child's body by a resident's

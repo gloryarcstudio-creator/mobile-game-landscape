@@ -130,14 +130,14 @@ namespace TerraMir.Core
             return new[] { dx / l, dz / l };
         }
 
-        // step U1227: the cell by a building from which one gets straight to a point beside it (from its origin): as high as it, not through the house nor another one; a flower bed is only better than nothing. −1: none
-        protected int Spot(Building b, double x, double z)
+        // step U1227: the cell by a building from which one gets straight to a point beside it (from its origin): as high as it, not through the house nor another one; a flower bed is only better than nothing. step 1 (step U1249): in a crowded village also one a step higher or lower, or with somebody's plants on it, where there is no other. −1: none
+        protected int Spot(Building b, double x, double z, int step = 0)
         {
             int best = -1, high = land.Heights[land.Idx(b.I, b.J)]; double least = 1e9; for (int dj = -2; dj < 4; dj++) for (int di = -2; di < 4; di++)
             {
-                int i = b.I + di, j = b.J + dj; if (!land.Inb(i, j) || di >= 0 && di < 2 && dj >= 0 && dj < 2) continue; int c = land.Idx(i, j), o = land.Obj[c]; if (land.Bld[c] != 0 || o != 0 && o < 10 || land.Heights[c] != high || lands.Hidden(c) || Held(c) || sites.WaterAt(c) || !folk.Walkable(c)) continue;
-                double cx = di - .5, cz = dj - .5, l = Hyp(cx - x, cz - z), cost = l + (o != 0 ? 1.5 : 0); if (cost >= least) continue; bool open = true;
-                for (double t = 0; open && t < 1; t += .1 / Math.Max(.1, l)) { double u = cx + (x - cx) * t, w = cz + (z - cz) * t; int q = land.Idx(b.I + 1 + (int)Math.Floor(u), b.J + 1 + (int)Math.Floor(w)); bool own = u >= -1 && u < 1 && w >= -1 && w < 1; open = own ? Math.Max(Math.Abs(u), Math.Abs(w)) > .70 : land.Bld[q] == 0 && land.Heights[q] == high; }
+                int i = b.I + di, j = b.J + dj; if (!land.Inb(i, j) || di >= 0 && di < 2 && dj >= 0 && dj < 2) continue; int c = land.Idx(i, j), o = land.Obj[c]; if (land.Bld[c] != 0 || o != 0 && o < 10 || Math.Abs(land.Heights[c] - high) > step || lands.Hidden(c) || (step > 0 ? land.Taken(c) : Held(c)) || sites.WaterAt(c) || !folk.Walkable(c)) continue;
+                double cx = di - .5, cz = dj - .5, l = Hyp(cx - x, cz - z), cost = l + (o != 0 ? 1.5 : 0) + 1.2 * Math.Abs(land.Heights[c] - high) + (step > 0 && Held(c) ? 2.5 : 0); if (cost >= least) continue; bool open = true;
+                for (double t = 0; open && t < 1; t += .1 / Math.Max(.1, l)) { double u = cx + (x - cx) * t, w = cz + (z - cz) * t; int q = land.Idx(b.I + 1 + (int)Math.Floor(u), b.J + 1 + (int)Math.Floor(w)); bool own = u >= -1 && u < 1 && w >= -1 && w < 1; open = own ? Math.Max(Math.Abs(u), Math.Abs(w)) > .70 : land.Bld[q] == 0 && Math.Abs(land.Heights[q] - high) <= step; }
                 if (open) { least = cost; best = c; }
             }
             return best;
@@ -362,6 +362,11 @@ namespace TerraMir.Core
             Folk.Person w = null; double least = 0;
             foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < within && (w == null || d - least < 0) && Comes(f, x, z, look) && folk.SceneFree(f)) { w = f; least = d; } }
             return w;
+        }
+        // step U1249: the player waits for somebody: when nobody has time, whoever can leave their work for a while
+        protected Folk.Person Summon(double x, double z, double within)
+        {
+            var w = Nearest(x, z, within, false); if (w != null) return w; double least = within; foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < least && f.Role != null && Comes(f, x, z, false) && folk.Spares(f)) { w = f; least = d; } } return w != null && folk.Leaves(w) ? w : null;
         }
         // its way to a cell, null when it is longer than 40 steps
         protected List<int> WayTo(Folk.Person f, int goal) { var p = folk.PathTo(folk.CellOf(f), goal, 40); return p == null || p.Count > 40 ? null : p; }

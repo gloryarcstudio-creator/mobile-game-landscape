@@ -430,9 +430,10 @@ namespace TerraMir.Core
         }
 
         // step U1233: whoever is at the work of their place, with empty hands, leaves it for a while; false: they can't just now
+        public bool Spares(Person f) => !(f.Role == null || f.CarryR != null || f.Load || f.Away || f.Rest || f.Hw || f.Ham || f.JobKind == "build" || SceneHolds != null && SceneHolds(f));
         public bool Leaves(Person f)
         {
-            if (f.Role == null || f.CarryR != null || f.Load || f.Away || f.Rest || f.Hw || f.Ham || f.JobKind == "build" || SceneHolds != null && SceneHolds(f)) return false;
+            if (!Spares(f)) return false;
             if (f.JobKind != null) Abort(f); return true;
         }
 
@@ -1817,7 +1818,9 @@ namespace TerraMir.Core
         }
 
         // step U867: where no tree of the wood comes up: on a path, at a bridge or a stair, on a monument or an old place of the archipelago
-        public bool Kept(int c) => land.Path[c] != 0 || land.BridgeEnd[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || IslandCampaign.WonderAt(c % land.W, c / land.W) >= 0 || Sites?.Campaign?.Places != null && Sites.Campaign.Places.At(c) >= 0;
+        public bool Kept(int c) => land.Path[c] != 0 || land.BridgeEnd[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || Antique(c);
+        // step U1249: an old monument stands on that cell: it is no building and no decoration, so whoever looks for a lawn has to ask
+        public bool Antique(int c) => IslandCampaign.WonderAt(c % land.W, c / land.W) >= 0 || Sites?.Campaign?.Places != null && Sites.Campaign.Places.At(c) >= 0;
         // those that had grown on a monument before are gone; returns how many
         public int ClearMonuments()
         {

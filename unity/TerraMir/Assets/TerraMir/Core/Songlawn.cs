@@ -25,7 +25,7 @@ namespace TerraMir.Core
         public int Dancing { get { int n = 0; foreach (var a in Actors) if (a.Does == Part0.Dances && a.W > .5) n++; return n; } }
 
         // ---- where: an open level lawn not far from the hall, with room for them, nothing before the eye, and houses behind them
-        bool Bare(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && folk.Walkable(c); }
+        bool Bare(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && folk.Walkable(c) && !folk.Antique(c); }
         void To(double x, double z, double face, double l, double d, out double px, out double pz) { double s = Math.Sin(face), c = Math.Cos(face); px = x + s * d + c * l; pz = z + c * d - s * l; }
         public Func<IEnumerable<int>> Lairs;      // where animals are at home: nobody dances on top of them
         bool Find()

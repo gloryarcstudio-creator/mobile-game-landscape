@@ -58,9 +58,9 @@ namespace TerraMir.Core
         public bool Can(Kids.Kid h) => h != null && Free(h) && !lands.Hidden(land.Idx(h.B.I, h.B.J));
         // the child nobody has asked for: one who is out of doors first
         public Kids.Kid Whom() { Kids.Kid best = null; int rank = 9; foreach (var h in kids.List) { if (!Can(h)) continue; int r = kids.Idle(h) ? 0 : h.Ok ? 1 : 2; if (r < rank) { rank = r; best = h; } } return best; }
-        bool Open(int i, int j, out int c) { c = -1; if (!land.Inb(i, j)) return false; c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] != Flora.T_TREE && land.Obj[c] != Flora.T_ORCHARD && land.Obj[c] != Flora.T_FRUIT; }
+        bool Open(int i, int j, out int c) { c = -1; if (!land.Inb(i, j)) return false; c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] != Flora.T_TREE && land.Obj[c] != Flora.T_ORCHARD && land.Obj[c] != Flora.T_FRUIT && !folk.Antique(c); }
         // an open meadow near the house, and from which side the wind shall blow there: nothing behind, where the eye is, and low ahead, with the village farther on
-        bool Bare(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0; }
+        bool Bare(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Bld[c] == 0 && land.Obj[c] == 0 && land.BridgeAt[c] == 0 && land.Rock[c] == 0 && !folk.Antique(c); }
         // the child of those who look on stands there: to the left (1) or the right of the one with the kite
         void Side(double x, double z, double face, int e, out double sx, out double sz) { double s = Math.Sin(face), c = Math.Cos(face); sx = x + c * .52 * e + s * .16; sz = z - s * .52 * e + c * .16; }
         bool Stands(double x, double z, double y) { int q = CellAt(x, z); if (land.Obj[q] != 0 || land.Rock[q] != 0) return false; for (int k = 0; k < 5; k++) { double px = x + (k == 1 ? .2 : k == 2 ? -.2 : 0), pz = z + (k == 3 ? .2 : k == 4 ? -.2 : 0); if (!folk.Walkable(CellAt(px, pz)) || Math.Abs(land.StandY(px, pz) - y) > .16) return false; } return true; }      // not at the very edge of the bank
