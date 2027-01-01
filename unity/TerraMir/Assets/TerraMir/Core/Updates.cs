@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1233, "fisher", "Рыбалка с берега", "У рыбацкой хижины появилась кнопка «Порыбачить»: следите за поплавком и подсекайте вовремя.", Go.Peek, "Удить", false, "fisher"),
             New(1232, "boats", "Рыбалка с лодки", "На прогулке под парусом остановите лодку и нажмите «Порыбачить»: в проливе водится тринадцать рыб.", Go.Peek, "В путь", false, "boats"),
             New(1231, "boats", "Прогулка под парусом", "От лодочной станции можно отправиться вокруг берегов: соседи плывут с вами и рассказывают, что видно с воды.", Go.Peek, "В путь", false, "boats"),
             Look(1230, "explorer", "explorer", "В подзорную трубу", "В лагере исследователей посмотрите в трубу: она находит зверей на других островах и называет их."),

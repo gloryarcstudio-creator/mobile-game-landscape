@@ -6,16 +6,16 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed partial class Cruise : ResidentScene
+    public sealed class Cruise : Angling
     {
         public const string KIND = "boats"; public const int SEATS = 3;
         public const double SPEED = 1.10, GAZES = .62, MOST = 190, WITHIN = 7.5, APART = 7, AHEAD = 1.8, AFTER = 4, AROUND = 45;      // cells a second, and so much of it before a sight; what a trip may cost (Seaway); how far off something is still told of; so far apart at least; so long before the nearest point it begins, and after it it ends; from how far the guests are called
         const double DRAUGHT = .060, PATIENCE = 9, LETS = 7;                                   // how deep the boat lies; so long it waits for another one, then for so long it does not look
         static readonly double[][] SEAT = { new[] { -.115, .075, -.110 }, new[] { .115, .075, -.110 }, new[] { 0, .075, .150 } };
         public sealed class Sight { public string Key, Name, Says; public double X, Y, Z, S, Worth, Far; public bool Told; public int Who; }
-        public readonly List<Folk.Person> Guests = new List<Folk.Person>(); public readonly List<Sight> Sights = new List<Sight>();
+        public readonly List<Sight> Sights = new List<Sight>();
         public readonly Part Hull, Sail, Man, Lamp, Flame; public readonly Light Glow, Pool;
-        public Func<Folk.Person, Building> Home; public Func<List<double[]>> Posts; public Func<double, double, bool> Before; public Action<double, double> Ripple;      // where somebody lives; what lies at anchor: x, z, how far one keeps off; what sails there just now
+        public Func<Folk.Person, Building> Home; public Func<List<double[]>> Posts; public Func<double, double, bool> Before;      // where somebody lives; what lies at anchor: x, z, how far one keeps off; what sails there just now
         public Building Quay { get; private set; } public Sight Now { get; private set; } public List<double[]> Line { get; private set; }
         public double Bx, By, Bz, Yaw, Boom, Heel, S, V, Long; public bool Halts, Waits; public int Trips, Seen;
         double since, held, lets, rip, laps; readonly double[] M = new double[16];
@@ -106,6 +106,22 @@ namespace TerraMir.Core
             double l = Hyp(p.X - x, p.Z - z), y = LandShape.WATER + .7; for (double d = .6; d < l - 1.4; d += .4) { double t = d / l; if (land.StandY(x + (p.X - x) * t, z + (p.Z - z) * t) > y + (p.Y + .3 - y) * t) return false; } return true;
         }
 
+        // ---- somebody fishes from it (Core/Angling), over the side where the sail is not; the others keep their seats
+        const double FLOOR = .066; bool away; Folk.Person stood; double sits;      // the boat's floor; stood: who has just laid the cane down and sits down again
+        public override bool Crewed => On && !Over && Guests.Count > 0; protected override string Called => "Рыбалка с лодки"; protected override double[] Base => Point(S); protected override double[] Seat => new[] { Bx, Bz }; protected override bool Still => V < .14;
+        int Edge => Math.Sin(side - Yaw) > 0 ? 1 : -1; protected override double[] Sides() { double to = (Boom > 0 ? 1 : -1) * Math.PI / 2; return new[] { Yaw + to, Yaw - to }; } protected override Folk.Person Whom(double yaw) => Guests[Math.Min(Edge < 0 ? 0 : 1, Guests.Count - 1)];
+        protected override bool Wets(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); return land.Inb(i, j) && sea.Near[j * land.W + i] != 0; } protected override bool Opens(double x, double z) => sea.Free(x, z); protected override int Near { get { var p = Point(S); int i = (int)Math.Floor(p[0]), j = (int)Math.Floor(p[1]); return land.Inb(i, j) ? sea.Near[j * land.W + i] : 1; } }
+        protected override double Dislike(double yaw) => -.45 * Math.Cos(yaw - Yaw);      // from behind, the back of the one who steers fills the picture
+        protected override IEnumerable<double[]> Heads() { var man = At(M, Skiffs.FERRYMANS[0], 0, Skiffs.FERRYMANS[2]); yield return new[] { man[0], man[2] }; foreach (var f in Guests) yield return new[] { f.X, f.Z }; }
+        protected override void Begun() { away = false; Halts = true; Now = null; } protected override void Laid() { stood = Angler; sits = .6; if (away) Halts = away = false; }
+        // the cane is laid down, and they sail on
+        public void Away() { away = true; if (Fishing == Bout.None) Halts = away = false; else Lay(); }
+        double[] Standing(double[] s, double up) => At(M, s[0] + (Edge * .105 - s[0]) * up, s[1] + (FLOOR - s[1]) * up, s[2] + (.022 - s[2]) * up);
+        protected override void Stands(Folk.Person f, double dt)
+        {
+            var p = Standing(SEAT[Guests.IndexOf(f)], Fishing == Bout.Rise ? Ease01(Bouts / .55) : 1); double turn = Wrap(Aims(p[0], p[2]) - f.Rot); f.X = p[0]; f.Z = p[2]; f.Y = p[1]; f.SitY = p[1] - land.StandY(f.X, f.Z); f.Rot = Wrap(f.Rot + turn * Math.Min(1, dt * 5)); f.RotX = Leans; f.RotZ = 0;
+        }
+
         // ---- the boat
         double[] Point(double s) { double q = Math.Max(0, Math.Min(Line.Count - 1.001, s / Seaway.STEP)); int k = (int)q; double t = q - k; return new[] { Line[k][0] + (Line[k + 1][0] - Line[k][0]) * t, Line[k][1] + (Line[k + 1][1] - Line[k][1]) * t }; }
         double[] Course(double s) { var a = Drawn(Point(Math.Max(0, s - .35))); var b = Drawn(Point(Math.Min(Long, s + .55))); return new[] { b[0] - a[0], b[1] - a[1] }; }
@@ -131,14 +147,14 @@ namespace TerraMir.Core
 
         public override void Update(double dt, double t)
         {
-            Hide(); Glow.On = Pool.On = false; if (St == "off") return; Guests.RemoveAll(f => !folk.People.Contains(f)); if (!sites.List.Contains(Quay) || !Quay.Done) { End(); return; } U += dt; since += dt; Sails(dt, t); Angles(dt, t); Seats(dt, t); Shows(t); Rigs(t); Spray(dt);
+            Hide(); Glow.On = Pool.On = false; if (St == "off") return; Guests.RemoveAll(f => !folk.People.Contains(f)); if (!sites.List.Contains(Quay) || !Quay.Done) { End(); return; } U += dt; since += dt; Sails(dt, t); if (Fishing != Bout.None) { Halts = true; Now = null; } Angles(dt, t); Seats(dt, t); Shows(t); Rigs(t); Spray(dt);
         }
         void Sails(double dt, double t)
         {
             foreach (var p in Sights) if (!p.Told && S >= p.S - AHEAD) { p.Told = true; Now = p; Seen++; since = 0; } if (Now != null && S > Now.S + AFTER) { Now = null; since = 0; } double pace = Halts || Over ? 0 : SPEED * (Now != null ? GAZES : 1) * Math.Min(1, .35 + (Long - S) / 3);
             lets -= dt; bool way = lets > 0 || Before == null; if (!way) { way = true; for (double d = 1.2; way && d < 2.8; d += .5) { var q = Drawn(Point(S + d)); if (Before(q[0], q[1])) way = false; } } Waits = !way && !Halts; if (Waits) { pace = 0; if ((held += dt) > PATIENCE) { held = 0; lets = LETS; } } else held = Math.Max(0, held - dt);
             var to = Course(S); double turn = Wrap(Math.Atan2(to[0], to[1]) - Yaw); pace *= Math.Max(.12, Math.Cos(Math.Min(1.45, Math.Abs(turn)))); V += (pace - V) * Math.Min(1, dt * (pace < V ? 1.6 : .7)); S = Math.Min(Long, S + V * dt); Yaw = Wrap(Yaw + turn * Math.Min(1, dt * (.5 + 1.6 * V))); if (S >= Long - .02 && St == "sail") { St = "home"; Now = null; }
-            double wind = WindA() - Yaw, rel = Math.Atan2(Math.Sin(wind), Math.Cos(wind)), off = Math.PI - Math.Abs(rel), side = rel >= 0 ? 1 : -1; bool slack = Halts || Over; double boom = Fishing != Bout.None ? edge * (1.0 + .05 * Math.Sin(t * 1.7)) : slack ? -side * (.95 + .16 * Math.Sin(t * 2.1)) : -side * (.25 + off * .30), heel = slack ? 0 : -side * Math.Sin(Math.Min(off, Math.PI - .3)) * (.030 + Wind * .070); Boom += (boom - Boom) * Math.Min(1, dt * (Fishing != Bout.None ? 2.4 : 1.2));      // the sail goes to the other side of whoever fishes
+            double wind = WindA() - Yaw, rel = Math.Atan2(Math.Sin(wind), Math.Cos(wind)), off = Math.PI - Math.Abs(rel), side = rel >= 0 ? 1 : -1; bool slack = Halts || Over; double boom = Fishing != Bout.None ? Edge * (1.0 + .05 * Math.Sin(t * 1.7)) : slack ? -side * (.95 + .16 * Math.Sin(t * 2.1)) : -side * (.25 + off * .30), heel = slack ? 0 : -side * Math.Sin(Math.Min(off, Math.PI - .3)) * (.030 + Wind * .070); Boom += (boom - Boom) * Math.Min(1, dt * (Fishing != Bout.None ? 2.4 : 1.2));      // the sail goes to the other side of whoever fishes
             Heel += (heel - Heel) * Math.Min(1, dt * 1.2);
             if ((laps -= dt) <= 0) { laps = 1.9 + Rand() * 1.3; Hiss(420 + 160 * Rand(), 260, .8, .004 + .005 * Math.Min(1, V), 1.1); }      // the water along the planks
             Place(t); if (V > .15 && (rip -= dt) <= 0) { rip = .42; Ripple?.Invoke(Bx - Math.Sin(Yaw) * .7, Bz - Math.Cos(Yaw) * .7); }

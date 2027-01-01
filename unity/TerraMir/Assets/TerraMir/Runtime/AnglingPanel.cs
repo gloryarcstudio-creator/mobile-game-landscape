@@ -7,27 +7,30 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        const string CAUGHT = "TerraMir.Catch"; double angNear, angX, angY, angZ, angWide, angGoal = double.NaN; float angLooks; int angCaught; Cruise.Bout angLast; bool creelOpen; Creel creel;
+        const string CAUGHT = "TerraMir.Catch"; double angNear, angX, angY, angZ, angWide, angGoal = double.NaN; float angLooks; int angCaught; Angling.Bout angLast; bool creelOpen; Creel creel;
 
-        void BeginAngling(Cruise c) { c.Log = Catch.Read(PlayerPrefs.GetString(CAUGHT, "")); angNear = 0; angCaught = c.Caught; angLast = Cruise.Bout.None; creelOpen = false; }
+        void BeginAngling(Angling c) { c.Log = Catch.Read(PlayerPrefs.GetString(CAUGHT, "")); angNear = 0; angCaught = c.Caught; angLast = Angling.Bout.None; creelOpen = false; }
         void EndAngling() { creelOpen = false; creel?.Destroy(); creel = null; }
 
         // where the camera looks: at the boat; while somebody fishes at the cane and the float, or at what hangs on the line
-        void Anglers(Cruise c, float dt, out double x, out double y, out double z, out double wide)
+        void Anglers(Angling c, double bx, double by, double bz, double far, float dt, out double x, out double y, out double z, out double wide)
         {
-            creel?.Update(); bool on = c.Fishing != Cruise.Bout.None; double bx = c.Bx, by = LandShape.WATER + .46, bz = c.Bz; if (on)
+            creel?.Update(); bool on = c.Fishing != Angling.Bout.None; if (on)
             {
                 c.Aimed(out double ax, out double ay, out double az, out double aw); double k = angNear <= 0 ? 1 : 1 - System.Math.Exp(-3.0 * dt); angX += (ax - angX) * k; angY += (ay - angY) * k; angZ += (az - angZ) * k; angWide += (aw - angWide) * k;
             }
-            angNear = Mathf.MoveTowards((float)angNear, on ? 1 : 0, dt * .9f); double e = Mathf.SmoothStep(0, 1, (float)angNear); x = bx + (angX - bx) * e; y = by + (angY - by) * e; z = bz + (angZ - bz) * e; wide = 1.62 + (angWide - 1.62) * e; if (angNear <= 0) { x = bx; y = by; z = bz; wide = 1.62; }
+            angNear = Mathf.MoveTowards((float)angNear, on ? 1 : 0, dt * .9f); double e = Mathf.SmoothStep(0, 1, (float)angNear); x = bx + (angX - bx) * e; y = by + (angY - by) * e; z = bz + (angZ - bz) * e; wide = far + (angWide - far) * e; if (angNear <= 0) { x = bx; y = by; z = bz; wide = far; }
         }
         // from which side, and what happens there
-        void Watching(Cruise c, float dt)
+        void Watching(Angling c, float dt)
         {
-            if (c.Fishing != angLast) { if (c.Fishing == Cruise.Bout.Rise) angGoal = double.NaN; if (c.Fishing == Cruise.Bout.Bite) creelOpen = false; angLast = c.Fishing; angLooks = 0; yardNext = 0; if (c.Fishing == Cruise.Bout.Show) { if (c.Fresh) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Tap(); } }
+            if (c.Fishing != angLast) { if (c.Fishing == Angling.Bout.Rise) angGoal = double.NaN; if (c.Fishing == Angling.Bout.Bite) creelOpen = false; angLast = c.Fishing; angLooks = 0; yardNext = 0; if (c.Fishing == Angling.Bout.Show) { if (c.Fresh) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Tap(); } }
             if (c.Caught != angCaught) { angCaught = c.Caught; PlayerPrefs.SetString(CAUGHT, c.Log.Saved); PlayerPrefs.Save(); } sailSight = null; sailAsks = 3; if (sailLooks > 0) { sailYaw = Rig.Walk.Yaw; return; }
-            if ((angLooks -= dt) <= 0) { angLooks = .5f; angGoal = c.Watches(angGoal); } bool up = c.Fishing == Cruise.Bout.Show || c.Fishing == Cruise.Bout.Toss; double tilt = up ? .10 : .24, k = 1 - System.Math.Exp(-1.6 * dt), most = 1.1 * dt, turn = Stroll.Wrap(angGoal - sailYaw); sailYaw = Stroll.Wrap(sailYaw + System.Math.Max(-most, System.Math.Min(most, turn * k))); Rig.Walk.Turn(Stroll.Wrap(sailYaw - Rig.Walk.Yaw), (tilt - Rig.Walk.Pitch) * k);
+            if ((angLooks -= dt) <= 0) { angLooks = .5f; angGoal = c.Watches(angGoal); } bool up = c.Fishing == Angling.Bout.Show || c.Fishing == Angling.Bout.Toss; double tilt = up ? .10 : .24, k = 1 - System.Math.Exp(-1.6 * dt), most = 1.1 * dt, turn = Stroll.Wrap(angGoal - sailYaw); sailYaw = Stroll.Wrap(sailYaw + System.Math.Max(-most, System.Math.Min(most, turn * k))); Rig.Walk.Turn(Stroll.Wrap(sailYaw - Rig.Walk.Yaw), (tilt - Rig.Walk.Pitch) * k);
         }
+
+        // who fishes in what one looks at just now: from the boat or on the shore
+        Angling Casts => yard is Cruiseview ? View.Cruise : yard is Castview ? View.Shorecast : (Angling)null;
 
         // while the boat sails or lies still: «Порыбачить», and what has been caught so far; true: pressed
         bool CastKeys(Cruise c, float u, float left, float right, float bottom, float w, float s)
@@ -36,12 +39,12 @@ namespace TerraMir
             if (c.Log.Met > 0 && CreelKey(u, right, bottom, w, s)) return true; if (!creelOpen) return false; DrawCreel(c.Log, u, left, right - w - 24 * u - s, bottom); return true;
         }
         bool CreelKey(float u, float right, float bottom, float w, float s) { if (!Key(new Rect(right - w - 8 * u - s, bottom - 2 * s - 8 * u, s, s), "fish", "", creelOpen, true, false, "Улов")) return false; creelOpen = !creelOpen; SoundView.Now?.Sounds.Tap(); return true; }
-        void AngleKeys(Cruise c, float u, float left, float right, float bottom, float w, float s, bool lays)
+        void AngleKeys(Angling c, float u, float left, float right, float bottom, float w, float s, bool lays)
         {
-            var b = c.Fishing; bool waits = b == Cruise.Bout.Wait || b == Cruise.Bout.Bite, more = b == Cruise.Bout.Show || b == Cruise.Bout.Rest || b == Cruise.Bout.Miss; var main = new Rect(right - w, bottom - s, w, s);
-            if (waits) { if (Key(main, "angle", "Подсекай!", b == Cruise.Bout.Bite)) { c.Strike(); return; } } else if (Key(main, "angle", more ? "Закинуть ещё" : b == Cruise.Bout.Pull ? "Тянем!" : b == Cruise.Bout.Toss ? "Отпускаем" : "Закидываем", false, more)) { creelOpen = false; c.Again(); SoundView.Now?.Sounds.Tap(); return; }
-            if (Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "next", "Плыть дальше", false, b != Cruise.Bout.Toss && b != Cruise.Bout.Pull)) { creelOpen = false; c.Away(); yardNext = 0; SoundView.Now?.Sounds.Tap(); return; }
-            if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (CreelKey(u, right, bottom, w, s)) return;
+            var b = c.Fishing; bool waits = b == Angling.Bout.Wait || b == Angling.Bout.Bite, more = b == Angling.Bout.Show || b == Angling.Bout.Rest || b == Angling.Bout.Miss; var main = new Rect(right - w, bottom - s, w, s);
+            if (waits) { if (Key(main, "angle", "Подсекай!", b == Angling.Bout.Bite)) { c.Strike(); return; } } else if (Key(main, "angle", more ? "Закинуть ещё" : b == Angling.Bout.Pull ? "Тянем!" : b == Angling.Bout.Toss ? "Отпускаем" : "Закидываем", false, more)) { creelOpen = false; c.Again(); SoundView.Now?.Sounds.Tap(); return; }
+            bool boat = c is Cruise; if (boat && Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "next", "Плыть дальше", false, b != Angling.Bout.Toss && b != Angling.Bout.Pull)) { creelOpen = false; View.Cruise.Away(); yardNext = 0; SoundView.Now?.Sounds.Tap(); return; }
+            if (Key(new Rect(right - w - 8 * u - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (boat ? CreelKey(u, right, bottom, w, s) : Key(new Rect(right - w, bottom - 2 * s - 8 * u, w, s), "fish", "Улов", creelOpen)) { if (!boat) { creelOpen = !creelOpen; SoundView.Now?.Sounds.Tap(); } return; }
             if (creelOpen) DrawCreel(c.Log, u, left, right - w - 24 * u - s, bottom); else YardWords(u, left, right - w - 24 * u - s, bottom, lays, yard.Name(0), 0);
         }
 

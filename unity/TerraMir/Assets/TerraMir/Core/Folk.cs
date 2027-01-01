@@ -429,6 +429,13 @@ namespace TerraMir.Core
             f.JobKind = null; f.JobC = -1; f.JobB = null; f.JobPr = null; f.Path = null; f.State = "idle"; f.Wait = .4;
         }
 
+        // step U1233: whoever is at the work of their place, with empty hands, leaves it for a while; false: they can't just now
+        public bool Leaves(Person f)
+        {
+            if (f.Role == null || f.CarryR != null || f.Load || f.Away || f.Rest || f.Hw || f.Ham || f.JobKind == "build" || SceneHolds != null && SceneHolds(f)) return false;
+            if (f.JobKind != null) Abort(f); return true;
+        }
+
         // demolish(k): whoever builds the building stops, its workers go free, and a housewarming there ends
         public void Forget(Building b)
         {
