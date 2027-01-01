@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static partial class Herds
     {
-        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta" };      // in the order of Freetime.What
+        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta", "freesail" };      // in the order of Freetime.What
         static double[] Toyhex(int c) => Evening.Lin(c);
 
         // another model of the game set into the scene: turned, leant, in its own colours or dyed
@@ -21,6 +21,14 @@ namespace TerraMir.Core
         // ---- the stands: half a unit wide, what stands on them stands at 0
 
         // step U1256: the player's boat from the side, the sun on its sail
+        // step U1258: the sea chart, unrolled, with the boat upon it
+        static void Toyfreesail(Sculpt m)
+        {
+            Toyplanks(m, 17); double Lift(double x) { double a = Math.Abs(x); return .016 + (a > .285 ? .045 * (1 - Math.Cos(Math.Min(Math.PI * .9, (a - .285) * 24))) : 0); } var sea = C(.60, .80, .77); var paper = C(.95, .88, .72); var ink = C(.42, .31, .20); var green = C(.60, .74, .44); double Isle(double x, double z, double a, double b, double r, double q) => Math.Sqrt((x - a) * (x - a) + (z - b) * (z - b) * q * q) + .020 * Math.Sin(3 * Math.Atan2(z - b, x - a) + a * 40) - r;
+            double[] Paint(double u, double v) { double x = .36 * (2 * u - 1), z = .25 * (2 * v - 1), rim = Math.Min(.345 - Math.Abs(x), .235 - Math.Abs(z)); if (rim < 0) return paper; if (rim < .008) return ink; double d = Math.Min(Isle(x, z, -.18, -.06, .085, 1), Math.Min(Isle(x, z, .12, .09, .070, .8), Isle(x, z, .20, -.11, .055, 1.1))); if (d < -.006) return green; if (d < .004) return ink; if (Math.Abs(d - .018) < .003) return C(.36, .60, .60); double way = z - .055 * Math.Sin(x * 11) - .02, dash = (x + 1) * 26; return Math.Abs(way) < .006 && dash - Math.Floor(dash) < .55 && x > -.10 ? C(.75, .30, .17) : x < .30 + .03 * Math.Sin(z * 40) ? sea : paper; }
+            Trinkets.Sheet(m, 72, 50, (u, v) => C(.36 * (2 * u - 1), Lift(.36 * (2 * u - 1)) + .004 * Math.Sin(v * 7 + u * 5), .25 * (2 * v - 1)), Paint, .9, 2); double[] On(double[] p, double turn = 0) { double x = p[0], y = p[1], z = p[2]; if (turn != 0) { double c = Math.Cos(turn), s = Math.Sin(turn); (x, z) = (x * c + z * s, -x * s + z * c); z += Skiffs.FERRYMAST - .008; } const double SIZE = .245, YAW = -Math.PI / 2 + .55; return C(-.035 + (x * Math.Cos(YAW) + z * Math.Sin(YAW)) * SIZE, .020 + y * SIZE, .030 + (-x * Math.Sin(YAW) + z * Math.Cos(YAW)) * SIZE); }
+            double yaw = -Math.PI / 2 + .55; Toy(m, "own_boat_hull0", On(C(0, 0, 0)), .245, yaw); Toy(m, "own_boat_boom", On(C(0, 0, Skiffs.FERRYMAST - .008)), .245, yaw - .24); Trinkets.Sheet(m, 40, 44, (u, v) => On(Skiffs.Sailat(u, v), -.24), (u, v) => Ownboat.Dye(1, 4, u * Ownboat.Chord(v), v * Ownboat.HIGH), .9, 2); Trinkets.Sheet(m, 5, 8, (u, v) => On(Skiffs.Jibat(u, v)), (u, v) => Ownboat.Dye(1, 4, .20, .20), .9, 2); Trinkets.Sheet(m, 6, 2, (u, v) => On(Skiffs.Pennantat(u, v)), (u, v) => Ownboat.Dye(1, 4, .003, .30), .9, 2);
+        }
         // step U1257: two boats and a gate
         static void Toyregatta(Sculpt m)
         {

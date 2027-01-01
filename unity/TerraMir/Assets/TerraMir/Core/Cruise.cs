@@ -90,7 +90,7 @@ namespace TerraMir.Core
         {
             Sights.Clear(); foreach (var p in all)
             {
-                double least = 1e9; if (p.Key.StartsWith("land")) Shore(p); for (int q = 8; q < Line.Count - 8; q += 2) { double d = Hyp(Line[q][0] - p.X, Line[q][1] - p.Z); if (d < least && d < p.Far && Clear(Line[q][0], Line[q][1], p)) { least = d; p.S = Line[q][2]; } } if (least > 1e8) p.Worth = 0; else p.Worth -= least * .06;
+                double least = 1e9; if (p.Key.StartsWith("land")) Shore(p); for (int q = 8; q < Line.Count - 8; q += 2) { double d = Hyp(Line[q][0] - p.X, Line[q][1] - p.Z); if (d < least && d < p.Far && Clear(land, Line[q][0], Line[q][1], p)) { least = d; p.S = Line[q][2]; } } if (least > 1e8) p.Worth = 0; else p.Worth -= least * .06;
             }
             all.Sort((a, b) => b.Worth != a.Worth ? b.Worth.CompareTo(a.Worth) : a.S.CompareTo(b.S)); foreach (var p in all) if (p.Worth > 0 && !Sights.Exists(q => Math.Abs(q.S - p.S) < APART || q.Key == p.Key && q.Says == p.Says)) Sights.Add(p);
             Sights.Sort((a, b) => a.S.CompareTo(b.S)); int next = 0; foreach (var p in Sights) if (p.Who < 0) p.Who = Guests.Count == 0 ? -1 : next++ % Guests.Count;
@@ -101,7 +101,7 @@ namespace TerraMir.Core
             int k = p.Key[4] - '0', best = -1; double least = p.Far; for (int q = 8; q < Line.Count - 8; q += 4) { int i0 = (int)Line[q][0], j0 = (int)Line[q][1], r = (int)p.Far; for (int j = Math.Max(0, j0 - r); j <= Math.Min(land.H - 1, j0 + r); j++) for (int i = Math.Max(0, i0 - r); i <= Math.Min(land.W - 1, i0 + r); i++) { int c = land.Idx(i, j); if (land.Region[c] != k || land.Heights[c] < 2) continue; double d = Hyp(i + .5 - Line[q][0], j + .5 - Line[q][1]); if (d < least) { least = d; best = c; } } } if (best < 0) return; p.X = best % land.W + .5; p.Z = best / land.W + .5; p.Y = land.StandY(p.X, p.Z) + .5;
         }
         // the ground does not hide it from the boat
-        bool Clear(double x, double z, Sight p)
+        internal static bool Clear(LandShape land, double x, double z, Sight p)
         {
             double l = Hyp(p.X - x, p.Z - z), y = LandShape.WATER + .7; for (double d = .6; d < l - 1.4; d += .4) { double t = d / l; if (land.StandY(x + (p.X - x) * t, z + (p.Z - z) * t) > y + (p.Y + .3 - y) * t) return false; } return true;
         }

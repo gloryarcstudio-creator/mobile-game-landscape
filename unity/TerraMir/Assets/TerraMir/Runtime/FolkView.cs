@@ -264,6 +264,7 @@ namespace TerraMir
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
                 if (inScene[k] is Cruise trip && trip.Holds(f)) { trip.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1231
+                if (inScene[k] is Freesail own && own.Holds(f)) { own.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1258
                 if (inScene[k] is Regatta race && race.Holds(f)) { race.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1257
                 if (inScene[k] is Skyride sky && sky.Holds(f)) { sky.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1240
                 var song = inScene[k] as Songlawn; if (song != null && !song.Holds(f)) song = null; if (song != null) { song.Pose(f, ref stance, ref hands); beat = hands == Figure.Hands.Wave ? t * 9 + f.Ph : song.Beat(f); }      // step U1244

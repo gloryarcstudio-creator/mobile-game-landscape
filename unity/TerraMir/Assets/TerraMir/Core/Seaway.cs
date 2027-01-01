@@ -82,6 +82,13 @@ namespace TerraMir.Core
             }
             ways.Sort((p, q) => p.good != q.good ? q.good.CompareTo(p.good) : p.way.Count.CompareTo(q.way.Count)); List<double[]> best = null; double top = -NONE; for (int k = 0; k < ways.Count && k < 4; k++) { var line = Midway(ways[k].way); double far = line.Count * STEP, score = ways[k].good - Bends(line); if (far >= least * .9 && far <= most && score > top) { top = score; best = line; } } return best;
         }
+        // step U1258: the shortest good way over the water from here to as near as one gets to there, as a line; null: there is none
+        public List<double[]> Passage(double x0, double z0, double x1, double z1, double within = 12)
+        {
+            int start = -1, end = -1; double least = NONE; for (int j = (int)z0 - 2; j <= (int)z0 + 2; j++) for (int i = (int)x0 - 2; i <= (int)x0 + 2; i++) if (land.Inb(i, j) && Near[j * w + i] > 0 && dear[j * w + i] < NONE) { double d = Hyp(i + .5 - x0, j + .5 - z0); if (d < least) { least = d; start = j * w + i; } } if (start < 0) return null;
+            var prev = new int[land.N]; var cost = From(start, null, prev); least = NONE; int r = (int)within + 1; for (int j = (int)z1 - r; j <= (int)z1 + r; j++) for (int i = (int)x1 - r; i <= (int)x1 + r; i++) { if (!land.Inb(i, j)) continue; int c = j * w + i; double d = Hyp(i + .5 - x1, j + .5 - z1); if (Near[c] >= OFF && dear[c] == 0 && cost[c] < NONE && d <= within && d < least - 1e-9) { least = d; end = c; } } if (end < 0) return null;
+            var way = new List<int>(); for (int c = end; c >= 0; c = prev[c]) way.Add(c); way.Reverse(); if (way.Count < 2) return null; return Midway(way);
+        }
         // how many sharp bends a line has, where a boat must come round faster than it can
         public static double Bends(List<double[]> line)
         {

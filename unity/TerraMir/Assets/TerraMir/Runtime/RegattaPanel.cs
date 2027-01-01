@@ -49,9 +49,10 @@ namespace TerraMir
             var r = View.Regatta; if (r == null || !r.On) return; float dt = Mathf.Min(Time.deltaTime, .1f); r.Eye(dt, raceGlass); Rig.Glass = raceGlass; Rig.Lensing = .8f; yardSeat.Set(r.Me.Bx, LandShape.WATER + .4, r.Me.Bz, .4, LandShape.WATER - 1, r.Me.Helm.Yaw, 0, dt); at[0] = yardSeat.X; at[1] = yardSeat.Y; at[2] = yardSeat.Z; at[3] = 0; if (raceHeld) RaceTo(raceAt); else r.Steer(null, null);
         }
         // the boat sails to where the finger lies on the water; over the horizon: that way
-        void RaceTo(Vector2 at)
+        void RaceTo(Vector2 at) { var p = Onwater(at); View.Regatta.Steer(p.x, p.y); }
+        Vector2 Onwater(Vector2 at)
         {
-            var ray = cam.ScreenPointToRay(new Vector3(at.x, Screen.height - at.y, 0)); double dx = ray.direction.x, dy = ray.direction.y, dz = -ray.direction.z, x = ray.origin.x, z = -ray.origin.z, far = dy < -.03 ? System.Math.Min(40, (LandShape.WATER - ray.origin.y) / dy) : 40; View.Regatta.Steer(x + dx * far, z + dz * far);
+            var ray = cam.ScreenPointToRay(new Vector3(at.x, Screen.height - at.y, 0)); double dx = ray.direction.x, dy = ray.direction.y, dz = -ray.direction.z, x = ray.origin.x, z = -ray.origin.z, far = dy < -.03 ? System.Math.Min(40, (LandShape.WATER - ray.origin.y) / dy) : 40; return new Vector2((float)(x + dx * far), (float)(z + dz * far));
         }
 
         void DrawRace(float u, float left, float right, float top, float bottom)

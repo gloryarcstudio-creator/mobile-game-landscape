@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed class Amusements
     {
-        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale, Rings, Dinner, Scarf, Stall, Boat, Regatta }
+        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale, Rings, Dinner, Scarf, Stall, Boat, Regatta, Freesail }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND, Ringyard.KIND, Grovetable.KIND, Vatyard.KIND, Marketstall.KIND, "pier", "pier" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND, Ringyard.KIND, Grovetable.KIND, Vatyard.KIND, Marketstall.KIND, "pier", "pier", "pier" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta", "freesail" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public Func<int> Heard = () => 0;                  // step U1249: fables heard to the end
         public Func<int> Hits = () => 0;                   // step U1250: the player's best score in the yard for rings
         public Func<string> Boat = () => null;             // step U1256: the name of the player's boat where it lies at anchor; "": it has none yet; null: no boat there
+        public Func<int> Chart = () => 0;                  // step U1258: how many places are on the player's sea chart
         public Func<int> Won = () => 0;                    // step U1257: how many regattas the player has won
         public Func<int> Weighed = () => 0;                // step U1255: so many buyers were served at the market
         public Func<int> Dyed = () => 0;                   // step U1252: so many kinds of scarves were dyed at the weavers' fair
@@ -37,7 +38,7 @@ namespace TerraMir.Core
 
         // where it is done; null: nowhere (the wheel is not a building: see Wheel)
         public Building Where(Do what) => KINDS[(int)what] == "" ? null : town.List.Find(b => b.T == KINDS[(int)what] && b.Done && !b.Ruin);
-        public bool Can(Do what) => what == Do.Log ? News() > 0 : what == Do.Bed ? Beds() is int call && (call > 0 || call == 0 && !Tried(what)) : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : what == Do.Kite ? Kites() : what == Do.Harp ? Lawn() : what == Do.Boat ? Boat() == "" : what == Do.Regatta ? Boat() != null : Seen(KINDS[(int)what]) && Where(what) != null);
+        public bool Can(Do what) => what == Do.Log ? News() > 0 : what == Do.Bed ? Beds() is int call && (call > 0 || call == 0 && !Tried(what)) : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : what == Do.Kite ? Kites() : what == Do.Harp ? Lawn() : what == Do.Boat ? Boat() == "" : what == Do.Regatta || what == Do.Freesail ? Boat() != null : Seen(KINDS[(int)what]) && Where(what) != null);
 
         // those that can be offered now: what was never tried comes first, then what was done longest ago
         public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
@@ -57,6 +58,7 @@ namespace TerraMir.Core
                 case Do.Harp: return Tried(what) ? "Сыграть соседям на гуслях" : "Сыграть на гуслях";
                 case Do.Tale: return Heard() is int h && h > 0 && h < Fables.ALL.Length ? "Послушать сказку: " + h + " из " + Fables.ALL.Length : "Послушать сказку";
                 case Do.Rings: return Hits() is int best && best > 0 ? "Побросать кольца: лучший счёт " + best : "Побросать кольца с соседями";
+                case Do.Freesail: return Chart() > 0 ? "Морская карта: мест " + Chart() : "Плыть под своим парусом";
                 case Do.Regatta: return Won() > 0 ? "Регата: побед " + Won() : "Обогнать соседей под парусом";
                 case Do.Boat: return "Выбрать парус и имя лодке";
                 case Do.Stall: return Weighed() > 0 ? "Встать за прилавок на рынке" : "Взвесить покупку на рынке";

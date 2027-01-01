@@ -3518,6 +3518,7 @@ namespace TerraMir
                 if (scene is Skyride sky && sky.On && Draws.Flames != null) Draws.Flames.Burn(LandView.ToWorld(sky.Flame[0], sky.Flame[1], sky.Flame[2]), (float)sky.Flame[3], (float)sky.Flame[4], true);      // step U1240
                 if (scene is Vatlife vats) View.Vatcloths?.Draw(View, vats, Camera.main);      // step U1252
                 if (scene is Boatberth mine) { (EarthTool.Boatcloths ??= new Boatcloth()).Draw(View); if (mine.Here) View.Land.Around.Tell(null, mine.Bx, LandShape.WATER, mine.Bz, System.Math.Sin(mine.Yaw), System.Math.Cos(mine.Yaw), .55, .55, thing: true); }      // step U1256
+                if (scene is Freesail own && own.On) View.Land.Around.Tell(null, own.Me.Bx, LandShape.WATER, own.Me.Bz, System.Math.Sin(own.Me.Helm.Yaw), System.Math.Cos(own.Me.Helm.Yaw), .55, .55, thing: true);      // step U1258
                 if (scene is Regatta race && race.On) foreach (var r in race.All) View.Land.Around.Tell(null, r.Bx, LandShape.WATER, r.Bz, System.Math.Sin(r.Helm.Yaw), System.Math.Cos(r.Helm.Yaw), .55, .55, thing: true);      // step U1257
                 if (scene is Kiteflight kite && kite.On) (EarthTool.Sailpaper ??= new Kitepaper()).Draw(kite);      // step U1239
                 Draws.Alien = scene.F == null; foreach (var p in scene.Parts)

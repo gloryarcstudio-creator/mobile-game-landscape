@@ -18,38 +18,33 @@ namespace TerraMir.Core
         public static string Clock(double secs) { int s = (int)Math.Round(Math.Max(0, secs)); return s / 60 + ":" + (s % 60).ToString("00"); }
     }
 
-    public sealed class Regatta : ResidentScene
+    public sealed class Regatta : Undersail
     {
-        public sealed class Racer { public Helm Helm = new Helm(); public Ownboat Craft; public Folk.Person F; public int K = -1; public bool Mine; public double S, Lane, Side, Skill, Fin = -1, Bx, By, Bz; public Part Hull, Sail, Man; public readonly double[] M = new double[16]; }      // S: how far along the course; Lane: how far beside it; Fin: when it came in
+        public sealed class Racer : Vessel { public Folk.Person F; public double S, Lane, Skill, Fin = -1; }      // S: how far along the course; Lane: how far beside it; Fin: when it came in
         public sealed class Gate { public double X, Z, Yaw, S, Taken = -9; public bool Was; }      // Taken: when the player sailed through; Was: behind the player already
         public sealed class Breeze { public double X, Z, Yaw, S, Taken = -9; }
 
         public const double HALF = 1.05, LONGEST = 92, SHORTEST = 34, READY = 3.4, GATEWIND = 1.5, LIGHTWIND = 2.3, CATCH = .62; public const int GATES = 7;      // half a gate's width; what a course may cost (Seaway); the count-down; seconds of wind for a gate and for a breeze
         static readonly double[][] GRID = { new[] { 0, 0.0 }, new[] { -1.12, -.35 }, new[] { 1.12, -.35 } };
         public readonly Racer[] All = new Racer[3]; public Racer Me => All[0]; public readonly List<Gate> Gates = new List<Gate>(); public readonly List<Breeze> Breezes = new List<Breeze>(); public List<double[]> Line { get; private set; } public double Long { get; private set; }
-        public Racebook Book = new Racebook(); public Func<List<double[]>> Posts; public Func<double, double, bool> Before; public Action<double, double> Ripple; public Action<string> Heard;      // what happens: count, start, gate, breeze, over, first, best
-        public double Clock { get; private set; } public int Passed { get; private set; } public bool Record { get; private set; } public Building Quay { get; private set; } public bool Auto;      // Auto: it finds its way by itself, for the rehearsal and after the finish
+        public Racebook Book = new Racebook();      // Heard: count, start, gate, breeze, over, first, best
+        public double Clock { get; private set; } public int Passed { get; private set; } public bool Record { get; private set; }
         public bool On => St == "ready" || St == "race" || St == "over"; public bool Sailing => St == "race"; public bool Over => St == "over";
-        readonly Part red, green, poles, garland, puff, arrow, lamps, flames, tops; readonly Light glow; readonly Light[] pools = new Light[3], halos = new Light[2]; /* in the evening: a lantern on every boat, a light on every buoy, the next gate's shine */ readonly List<double[]> moors = new List<double[]>(); Seaway sea; int told; double stray, rip; double[] start, finish;
+        readonly Part red, green, poles, garland, puff, arrow, tops; readonly Light[] halos = new Light[2]; /* in the evening: a light on every buoy, the next gate's shine */ int told; double stray; double[] start, finish;
 
         protected override string Hook => "regatta";
-        public Regatta(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1257)
+        public Regatta(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1257, 3)
         {
-            for (int k = 0; k < 3; k++) All[k] = new Racer { Mine = k == 0, Hull = NewPart("own_boat_hull0", 1, true), Sail = NewPart(Ownboat.BOOM, 1, true), Man = NewPart("own_ferry_man", 1, true) };
-            red = NewPart("own_rg_left", GATES, true); green = NewPart("own_rg_right", GATES, true); poles = NewPart("own_rg_pole", 2, true); garland = NewPart("own_rg_garland", 1, true); puff = NewPart("own_rg_breeze", GATES + 1, false); arrow = NewPart("own_rg_arrow", 1, false); lamps = NewPart("own_stl_lamp", 3, true); flames = NewPart("rs_wm_core", 3, false, 0xffd27a); tops = NewPart("rs_wm_core", 2 * GATES, false, 0xffd27a); glow = NewLight(0xffa840, false); glow.Far = 3.6; glow.Walks = true; for (int k = 0; k < 3; k++) pools[k] = NewLight(0xffb850, true); for (int k = 0; k < 2; k++) halos[k] = NewLight(0xffc060, false); X = Z = -1e3;
+            for (int k = 0; k < 3; k++) All[k] = Launch<Racer>(k == 0);
+            red = NewPart("own_rg_left", GATES, true); green = NewPart("own_rg_right", GATES, true); poles = NewPart("own_rg_pole", 2, true); garland = NewPart("own_rg_garland", 1, true); puff = NewPart("own_rg_breeze", GATES + 1, false); arrow = NewPart("own_rg_arrow", 1, false); tops = NewPart("rs_wm_core", 2 * GATES, false, 0xffd27a); for (int k = 0; k < 2; k++) halos[k] = NewLight(0xffc060, false);
         }
-        public override bool Takes(int c) => false; public override bool Holds(Folk.Person f) { if (f != null) foreach (var r in All) if (r.F == f) return true; return false; }
+        protected override void Dark() { base.Dark(); foreach (var l in halos) l.On = false; }
+        public override bool Holds(Folk.Person f) { if (f != null) foreach (var r in All) if (r.F == f) return true; return false; }
 
         // ---- the course
-        bool Open(int c)
-        {
-            if (!sites.Navigable(c) || land.Obj[c] != 0 || land.Planked(c) || lands.Hidden(c)) return false; double x = c % land.W + .5, z = c / land.W + .5; foreach (var q in moors) if (Hyp(x - q[0], z - q[1]) < q[2]) return false; return true;
-        }
-        bool Watery(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); return land.Inb(i, j) && sites.Navigable(land.Idx(i, j)); }
-        public bool Free(double x, double z) => sea != null && sea.Free(x, z) && !(Before != null && Before(x, z));
         bool Lay(double x, double z)
         {
-            moors.Clear(); foreach (var b in sites.List) if (b.T == "pier") { int q = sites.PierBerth(b.I, b.J, out _); if (q >= 0) moors.Add(new[] { q % land.W + .5, q / land.W + .5, 1.7 }); } sea = new Seaway(land, Open, Posts?.Invoke()); Line = sea.Course(x, z, SHORTEST, LONGEST); if (Line == null) return false;
+            Survey(); Line = sea.Course(x, z, SHORTEST, LONGEST); if (Line == null) return false;
             // the start is where three boats lie side by side, the finish where both poles stand in the water
             bool Broad(int k, double half) { var a = Line[Math.Max(0, k - 2)]; var b = Line[Math.Min(Line.Count - 1, k + 2)]; double yaw = Math.Atan2(b[0] - a[0], b[1] - a[1]); foreach (double q in new[] { -half, half }) if (!sea.Free(Line[k][0] + Math.Cos(yaw) * q, Line[k][1] - Math.Sin(yaw) * q)) return false; return true; }
             int from = 0, till = Line.Count - 1; for (int k = 2; k < 40 && k < Line.Count / 4; k++) if (Broad(k, 1.15) && Broad(k + 4, 1.15)) { from = k - 2; break; } for (int k = Line.Count - 6; k > Line.Count * 3 / 4; k--) if (Broad(k, POLES)) { till = Math.Min(Line.Count - 1, k + 5); break; } var cut = new List<double[]>(); for (int k = from; k <= till; k++) cut.Add(new[] { Line[k][0], Line[k][1], (k - from) * Seaway.STEP }); Line = cut;
@@ -64,43 +59,37 @@ namespace TerraMir.Core
         double[] At3(double s) { var p = Point(s); return new[] { p[0], p[1], Way(s) }; }
         public double[] Point(double s) { double q = Math.Max(0, Math.Min(Line.Count - 1.001, s / Seaway.STEP)); int k = (int)q; double t = q - k; return new[] { Line[k][0] + (Line[k + 1][0] - Line[k][0]) * t, Line[k][1] + (Line[k + 1][1] - Line[k][1]) * t }; }
         public double Way(double s) { var a = Point(Math.Max(0, s - .5)); var b = Point(Math.Min(Long, s + .7)); return Math.Atan2(b[0] - a[0], b[1] - a[1]); }
-        static double[] Drawn(double x, double z) => new[] { x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z) };
 
         // ---- the race
         // from this anchorage, with this boat; false: there is no water for it
         public bool Begin(Building quay, double x, double z, Ownboat mine)
         {
-            if (On) End(); if (!Lay(x, z)) { St = "off"; return false; } Quay = quay; Clock = 0; Passed = 0; looks = false; Record = false; Auto = false; told = 4; stray = 0; foreach (var g in Gates) { g.Was = false; g.Taken = -9; } Call(x, z); int hue = (mine.Hue + 2 + (int)(Rand() * 3)) % Ownboat.CLOTHS.Length, name = (int)(Rand() * Ownboat.NAMES.Length);
+            if (On) End(); if (!Lay(x, z)) { St = "off"; return false; } Quay = quay; Clock = 0; Passed = 0; looks = false; Record = false; Auto = false; told = 4; stray = 0; foreach (var g in Gates) { g.Was = false; g.Taken = -9; } var crew = Call(x, z, 3); for (int k = 0; k < 3; k++) All[(k + 1) % 3].F = k < crew.Count ? crew[k] : null; int hue = (mine.Hue + 2 + (int)(Rand() * 3)) % Ownboat.CLOTHS.Length, name = (int)(Rand() * Ownboat.NAMES.Length);
             for (int k = 0; k < 3; k++)
             {
-                var r = All[k]; double s = Math.Max(.3, .9 + GRID[k][1]), lane = GRID[k][0]; var p = Point(s); double yaw = Way(s); while (Math.Abs(lane) > .05 && !sea.Free(p[0] + Math.Cos(yaw) * lane, p[1] - Math.Sin(yaw) * lane)) lane *= .8; r.S = s; r.Lane = r.Side = lane; r.Fin = -1; r.Skill = k == 0 ? 1 : (k == 1 ? .980 : .955) * (Book.Wins == 0 ? .97 : 1);      // until the first win they take it easy
+                var r = All[k]; double s = Math.Max(.3, .9 + GRID[k][1]), lane = GRID[k][0]; var p = Point(s); double yaw = Way(s); while (Math.Abs(lane) > .05 && !sea.Free(p[0] + Math.Cos(yaw) * lane, p[1] - Math.Sin(yaw) * lane)) lane *= .8; r.S = s; r.Lane = lane; r.Fin = -1; r.Skill = k == 0 ? 1 : (k == 1 ? .980 : .955) * (Book.Wins == 0 ? .97 : 1);      // until the first win they take it easy
                  r.Helm = new Helm { X = p[0] + Math.Cos(yaw) * lane, Z = p[1] - Math.Sin(yaw) * lane, Yaw = yaw }; if (k == 0) { r.Craft = mine; continue; }
                 var c = new Ownboat { Hue = (hue + 3 * k) % Ownboat.CLOTHS.Length, Motif = (mine.Motif + 2 * k + (int)(Rand() * 2)) % Ownboat.MOTIFS.Length, Hull = (mine.Hull + k * 2 - 1) % Ownboat.SIDES.Length }; if (c.Hue == mine.Hue) c.Hue = (c.Hue + 1) % Ownboat.CLOTHS.Length; do c.Name = Ownboat.NAMES[name++ % Ownboat.NAMES.Length]; while (c.Name == mine.Name); r.Craft = c;
             }
             X = x; Z = z; Next("ready", READY); foreach (var r in All) { Afloat(r, 0); Seat(r); } return true;
         }
-        // those who are nearest and have time; where nobody has, the boatman steers
-        void Call(double x, double z)
-        {
-            var free = new List<(double d, Folk.Person f)>(); foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < Cruise.AROUND && Comes(f, x, z, false) && folk.SceneFree(f)) free.Add((d, f)); } free.Sort((p, q) => p.d != q.d ? p.d.CompareTo(q.d) : folk.People.IndexOf(p.f).CompareTo(folk.People.IndexOf(q.f)));
-            for (int k = 0; k < 3; k++) { var r = All[(k + 1) % 3]; r.F = k < free.Count ? free[k].f : null; r.K = r.F == null ? -1 : folk.People.IndexOf(r.F); if (r.F == null) continue; r.F.Path = null; r.F.State = "idle"; r.F.Next = "idle"; r.F.Wait = 99; }
-        }
+        // where nobody has time, the boatman steers
         public string Who(Racer r) => r.Mine ? "вы" : r.F != null ? Folk.Name(folk.People.IndexOf(r.F)) : "лодочник";
         // who is before whom: those who are in by their time, then the others by how far they are
         public int Place(Racer r) { int n = 1; foreach (var o in All) if (o != r && (o.Fin >= 0 ? r.Fin < 0 || o.Fin < r.Fin : r.Fin < 0 && o.S > r.S)) n++; return n; }
         public Gate Ahead { get { foreach (var g in Gates) if (!g.Was) return g; return null; } }
         // the player steers: the course from the boat to where the finger is on the water; null: straight on
-        public void Steer(double? x, double? z) { if (Auto || !On) return; if (x == null || z == null || Hyp(x.Value - Me.Bx, z.Value - Me.Bz) < .3) { Me.Helm.Goal = double.NaN; return; } Me.Helm.Goal = Math.Atan2(x.Value - Me.Bx, z.Value - Me.Bz); }
+        public void Steer(double? x, double? z) { if (!Auto && On) To(Me, x, z); }
 
         public override void Update(double dt, double t)
         {
-            Hide(); glow.On = false; foreach (var l in pools) l.On = false; foreach (var l in halos) l.On = false; if (!On) return; U += dt; double wind = WindA(), breeze = Wind; if (St == "ready")
+            Hide(); Dark(); if (!On) return; foreach (var r in All) if (r.F != null && !folk.People.Contains(r.F)) r.F = null; U += dt; double wind = WindA(), breeze = Wind; if (St == "ready")
             {
                 int left = (int)Math.Ceiling(READY - .4 - U); if (left < told && left > 0) { told = left; Heard?.Invoke("count"); } if (U >= READY) { Next("race", 999); Heard?.Invoke("start"); }
             }
             else Clock += St == "race" ? dt : 0;
             if (St != "ready") { Mine(dt, wind, breeze); for (int k = 1; k < 3; k++) Rival(All[k], dt, breeze, wind); Clear(dt); if (St == "over" && U > 1.5 && Me.Helm.V < .05 && All[1].Helm.V < .05 && All[2].Helm.V < .05) U = 1.6; }
-            foreach (var r in All) { r.Helm.Trim(dt, wind, breeze, t + r.Skill * 30); Afloat(r, t); Seat(r); Shows(r, t); } if ((rip -= dt) <= 0) { rip = .30; foreach (var r in All) if (r.Helm.V > .2) Ripple?.Invoke(r.Bx - Math.Sin(r.Helm.Yaw) * .7, r.Bz - Math.Cos(r.Helm.Yaw) * .7); } Marks(t);
+            foreach (var r in All) { r.Helm.Trim(dt, wind, breeze, t + r.Skill * 30); Afloat(r, t); Seat(r); Shows(r, r.Mine || r.F == null, t); } Wakes(dt); Marks(t);
         }
         void Mine(double dt, double wind, double breeze)
         {
@@ -132,21 +121,7 @@ namespace TerraMir.Core
         }
 
         // ---- what is drawn
-        void Afloat(Racer r, double t)
-        {
-            var h = r.Helm; var p = Drawn(h.X, h.Z); double k = r.Skill * 20; r.Bx = p[0]; r.Bz = p[1]; r.By = WaterY() - .035 + (Reduced ? 0 : Math.Sin(t * 1.7 + k) * .014); M4.Yxz(r.Bx, r.By, r.Bz, (Reduced ? 0 : Math.Sin(t * 1.3 + k) * .018) - .035 * Math.Min(1, h.V / Helm.FULL) - (h.Boost > 0 ? .03 : 0), h.Yaw, h.Heel, 1, r.M);
-        }
-        static readonly double[] STERN = { 0, .075, -.420 }, BENCH = { .060, .075, .150 };      // at the helm, and the player's companion
-        void Seat(Racer r)
-        {
-            var f = r.F; if (f == null) return; var s = r.Mine ? BENCH : STERN; var p = At(r.M, s[0], s[1], s[2]); f.State = "idle"; f.Next = "idle"; f.Wait = 99; f.Set = true; f.SetX = f.SetZ = 0; f.DX = f.DZ = f.DY = 0; f.X = p[0]; f.Z = p[2]; f.SitY = p[1] - land.StandY(f.X, f.Z); f.Y = p[1]; f.Rot = r.Helm.Yaw + (r.Mine && Clock % 9 > 7 ? .7 : 0); f.RotX = 0; f.RotZ = r.Helm.Heel;
-        }
-        void Shows(Racer r, double t)
-        {
-            r.Hull.Mesh = r.Craft.Hullmodel; r.Hull.Add(r.M); r.Sail.Put(r.M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(r.Helm.Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); if (r.Mine || r.F == null) r.Man.Put(r.M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2]));
-            double lx = Skiffs.FERRYLAMP[0], lz = Skiffs.FERRYLAMP[2]; var at = At(r.M, lx, Skiffs.FERRYLAMP[1], lz); int n = lamps.N; M4.Yxz(at[0], at[1], at[2], 0, r.Helm.Yaw, Reduced ? 0 : Math.Sin(t * 2.6 + r.Skill * 9) * .10, 1.15, lamps.Next()); if (EveNow <= .30) return; flames.Add(lamps.M[n]); double e = Evening.Sstep(.30, .55, EveNow); var over = At(r.M, lx, 0, lz - .20); var p = pools[Array.IndexOf(All, r)]; p.On = true; p.X = over[0]; p.Y = WaterY() + .012; p.Z = over[2]; p.Ry = r.Helm.Yaw; p.Wide = .8; p.Long = 1.5; p.Alpha = .32 * e;
-            if (r.Mine) { glow.On = true; glow.X = at[0]; glow.Y = at[1] - .06; glow.Z = at[2]; glow.Size = .85; glow.Alpha = .45 * e; glow.Power = 1.5 * e; }
-        }
+        void Seat(Racer r) { if (r.F != null) Sits(r.F, r, r.Mine ? BENCH : STERN, r.Mine && Clock % 9 > 7 ? .7 : 0); }
         void Marks(double t)
         {
             double y = WaterY(), rock = Reduced ? 0 : 1, lit = Evening.Sstep(.30, .55, EveNow); var next = Ahead; for (int k = 0; k < Gates.Count; k++)
@@ -161,28 +136,15 @@ namespace TerraMir.Core
         static double Ease01(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
         public const double POLES = 1.75;      // from the middle of the line to a pole
 
-        // ---- from where one looks: over the stern, a little towards where the course goes on; higher where something on the shore would stand before the boat (CameraRig.Glass)
-        public const double BACK = 4.3, WIDE = 50; static readonly double[] TILTS = { .36, .48, .62, .78, .96, 1.18 }, LOW = { .24, .36, .48, .62, .78, .96, 1.18 }; double gaze, tilt, seek, aside; bool looks;
-        public void Eye(double dt, float[] g)
-        {
-            var h = Me.Helm; double on = Wrap(Way(Math.Min(Long, Me.S + 2.5)) - h.Yaw), want = Over ? Wrap(h.Yaw + 2.55) : Wrap(h.Yaw + (Math.Abs(on) < 1.4 ? .30 * on : 0)); bool fresh = !looks; looks = true; if (fresh) { gaze = want; seek = 0; } gaze = Wrap(gaze + Wrap(want - gaze) * (1 - Math.Exp(-1.7 * dt))); // when it is over: round to the bows, to see who sits in the boats; they lie in the left half of the picture, the places stand in the right one
-            if (Over) { aside += (1 - aside) * (1 - Math.Exp(-1.3 * dt)); } else aside = 0; double ahead = 1.15 * (1 - aside), right = 1.25 * aside, tx = Me.Bx + Math.Sin(gaze) * ahead - Math.Cos(gaze) * right, tz = Me.Bz + Math.Cos(gaze) * ahead + Math.Sin(gaze) * right, ty = WaterY() + .62 - .08 * aside;
-            if ((seek -= dt) <= 0) { seek = .2; rise = TILTS[TILTS.Length - 1]; foreach (double a in Over ? LOW : TILTS) if (Clear(tx, ty, tz, gaze, a)) { rise = a; break; } } tilt = fresh ? rise : tilt + (rise - tilt) * (1 - Math.Exp(-(rise > tilt ? 3.2 : 1.1) * dt)); g[0] = (float)tx; g[1] = (float)ty; g[2] = (float)tz; double far = BACK - .75 * aside; g[3] = (float)far; g[4] = (float)tilt; g[5] = (float)gaze; g[6] = (float)WIDE; g[7] = (float)far - .55f;
-        }
-        double rise;
-        bool Clear(double tx, double ty, double tz, double yaw, double pitch)
-        {
-            double c = Math.Cos(pitch), s = Math.Sin(pitch); for (double d = 1.2; d <= BACK + .3; d += .35) { double x = tx - Math.Sin(yaw) * c * d, z = tz - Math.Cos(yaw) * c * d, y = ty + s * d; int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (i < 0 || j < 0 || i >= land.W || j >= land.H) continue; int q = land.Idx(i, j); if (sites.Navigable(q)) continue; if (land.StandY(x, z) + (land.Bld[q] != 0 ? 1.9 : land.Obj[q] != 0 ? 1.5 : .25) > y) return false; } return true;
-        }
+        // over the stern, and round to the bows when it is over
+        public void Eye(double dt, float[] g) => Stern(Me, Wrap(Way(Math.Min(Long, Me.S + 2.5)) - Me.Helm.Yaw), Over, dt, g);
 
         public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) { stance = Figure.Stance.Sit; hands = Figure.Hands.Knees;      // on the bench and at the helm; they wave before the start, and whoever has won is glad
             foreach (var r in All) if (r.F == f) { bool glad = St == "over" && (r.Fin >= 0 && Place(r) == 1 || r.Mine && Place(Me) == 1); hands = glad ? Figure.Hands.Up : St == "ready" && !r.Mine || St == "over" && r.Fin >= 0 ? Figure.Hands.Wave : r.Mine ? Me.Helm.Boost > .4 ? Figure.Hands.Up : Figure.Hands.Knees : Figure.Hands.Hold; } }
 
         public void End()
         {
-            if (St == "off" || St == "") return; var b = Quay; int c = -1; if (b != null && sites.List.Contains(b)) { double r = Rowing.Rot0(b); c = Spot(b, -1.4 * Math.Sin(r), -1.4 * Math.Cos(r)); if (c < 0) c = Spot(b, 1.4 * Math.Cos(r), -1.4 * Math.Sin(r)); } int n = 0;
-            foreach (var r in All) { var f = r.F; r.F = null; if (f == null) continue; if (c >= 0) { f.X = c % land.W + .5 + (n % 2 == 0 ? -.2 : .2); f.Z = c / land.W + .5 + (n - 1) * .22; } else { folk.HallSpot(folk.People.IndexOf(f) * 3 + 1, out double x, out double z); f.X = x; f.Z = z; } f.SitY = 0; f.Set = false; f.RotZ = 0; f.State = "idle"; f.Next = "idle"; f.Wait = .4 + .5 * n; n++; }
-            St = "off"; Quay = null; Line = null; Gates.Clear(); Breezes.Clear(); Hide(); glow.On = false; foreach (var l in pools) l.On = false; foreach (var l in halos) l.On = false; X = Z = -1e3; C = -1;
+            if (!On) return; var who = new List<Folk.Person>(); foreach (var r in All) { if (r.F != null) who.Add(r.F); r.F = null; } Ashore(who); St = "off"; Quay = null; Line = null; Gates.Clear(); Breezes.Clear(); Hide(); Dark(); X = Z = -1e3; C = -1;
         }
     }
 }

@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1258, "own_toy_freesail", "Под своим парусом", "Плывите на своей лодке куда захочется. Всё, что видно с воды, появится на вашей морской карте.", Go.Freesail, "Отчалить"),
             New(1257, "own_toy_regatta", "Регата", "Гонка на вашей лодке с двумя соседями: ведите её пальцем по воде через ворота и ловите ветер.", Go.Regatta, "На старт"),
             New(1256, "own_toy_boat", "Ваша лодка", "Она стоит на якоре у причала. Выберите парус с картинкой, цвет борта и имя: на ней приплывают новосёлы.", Go.Boat, "К лодке"),
             New(1255, "own_toy_market", "За прилавком", "На рынке взвесьте покупку соседу: гирьки на одну чашу, яблоки и тыквы на другую, пока не станет ровно.", Go.Peek, "Взвесить", false, Marketstall.KIND),

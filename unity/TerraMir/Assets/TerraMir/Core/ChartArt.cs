@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class ChartArt
+    public sealed partial class ChartArt
     {
         const int S = ArchipelagoMap.S; const float COAST = .42f;   // of the spread mask: a lone cell of land still stands out of the sea
         static readonly int[] SEA = { 0x2a6db1, 0x327bbb, 0x3f8ec6, 0x55a9d1, 0x74c5d6, 0x9adfd8 };       // −4 … 1
