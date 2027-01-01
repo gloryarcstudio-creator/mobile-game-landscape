@@ -121,7 +121,7 @@ namespace TerraMir
         // corners of its own; Leaf: after it, when the edges are round
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); public Barks.Coat Coat, Veins, Grain; public readonly Greenery Green = new Greenery(); public List<double> Sod; }
         // step U1125 (Core/Crisp): two paints meet in a line
-        static void Edged(Bushes b, string type) { if (Flowerbeds.Sort(type) < 0 && type != "dec_16") Crisp.Cut(b.Pos, b.Nor, b.Col, b.Tri, b.Coat, b.Veins, b.Grain); }      // petals keep their soft paint
+        static void Edged(Bushes b, string type) { if (Flowerbeds.Sort(type) < 0 && Flowerbeds.PieceOf(type) < 0 && type != "dec_16") Crisp.Cut(b.Pos, b.Nor, b.Col, b.Tri, b.Coat, b.Veins, b.Grain); }      // petals keep their soft paint
         // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
         internal static void Straighten(Sheet m)
         {

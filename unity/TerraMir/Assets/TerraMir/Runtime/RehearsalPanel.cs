@@ -150,12 +150,24 @@ namespace TerraMir
                 yield return new Trial { Name = "shorecast-show", Do = () => strand.Strike(), Frames = 150, Shot = true }; yield return T("shorecast-over", () => { }, 20, false); yield return T("shorecast-evening", () => { EveningView.Hold = 1; CastOff(cabin); }, 260); EveningView.Hold = -1;
             }
             // step U1234: a pot is shaped, painted, fired
-            int clay = PotterWheel(); if (clay < 0 || View.Pottery == null) Debug.Log("rehearsal: no potter's wheel");
+            int Laid(int kind) { for (int c = 0; c < View.Land.N; c++) if (View.Decor.Spot(c, kind) == "") { View.Land.Obj[c] = (byte)kind; View.Land.ObjVersion++; return c; } return -1; }      // a decoration for the rehearsal, where there is none
+            int clay = PotterWheel(); if (clay < 0) clay = Laid(Folk.T_POTTER); if (clay < 0 || View.Pottery == null) Debug.Log("rehearsal: no potter's wheel");
             else
             {
                 var pots = View.Pottery; yield return T("pottery", () => SitAtWheel(clay), 60); yield return new Trial { Name = "pottery-shape", Do = () => { for (int k = 0; k < 20; k++) { pots.Draw(.9, -.0011, .0034); pots.Draw(.35, .0006, 0); } }, Frames = 60, Shot = true };
                 yield return new Trial { Name = "pottery-paint", Do = () => { pots.Ready(); pots.Glaze(3); pots.Motif(4); }, Frames = 60, Shot = true }; yield return new Trial { Name = "pottery-kiln", Do = () => pots.Fire(), Frames = 34, Shot = true };
                 yield return new Trial { Name = "pottery-fired", Do = () => { }, Frames = 200, Shot = true, Until = () => pots.St == Pottery.Stage.Done && pots.Since > .5 }; yield return new Trial { Name = "pottery-pots", Do = () => potsOpen = true, Frames = 30, Shot = true }; yield return new Trial { Name = "pottery-gift", Do = () => OpenGift(pots), Frames = 30, Shot = true }; yield return new Trial { Name = "pottery-given", Do = () => { if (giftOpen && giftTo.Count > 0) GiveTo(pots, giftTo[0]); }, Frames = 150, Shot = true }; yield return T("pottery-over", () => { }, 20, false); yield return T("pottery-evening", () => { EveningView.Hold = 1; SitAtWheel(clay); }, 90); EveningView.Hold = -1;
+                // step U1238: a flower bed is planted, watered, blooms, and its nosegay goes to a house
+                if (View.Beds != null)
+                {
+                    View.Beds.Calls(out int plotted); if (plotted < 0) plotted = Laid(Flowerbeds.KIND);
+                    if (plotted < 0) Debug.Log("rehearsal: no place for a flower bed"); else
+                    {
+                        yield return T("bed-card", () => View.PickedCell = plotted, 40); yield return T("bed-plan", () => { TendBed(plotted); View.Bedside.Replan(); View.Bedside.Mix(4); }, 60); yield return new Trial { Name = "bed-sown", Do = () => { View.Bedside.Sow(); }, Frames = 50, Shot = true }; yield return new Trial { Name = "bed-water", Do = () => View.Bedside.Begin(), Frames = 40, Shot = true };
+                        yield return new Trial { Name = "bed-buds", Do = () => View.Bedside.Bed.Sown -= (long)(Pace.Bed * .6), Frames = 60, Shot = true }; yield return new Trial { Name = "bed-bloom", Do = () => View.Bedside.Bed.Sown -= Pace.Bed, Frames = 70, Shot = true }; yield return new Trial { Name = "bed-gift", Do = () => OpenPosy(View.Bedside), Frames = 30, Shot = true }; yield return new Trial { Name = "bed-given", Do = () => { if (giftOpen && giftTo.Count > 0) GivePosy(giftTo[0]); }, Frames = 120, Shot = true };
+                        yield return T("bed-evening", () => { EveningView.Hold = 1; TendBed(plotted); }, 90); yield return T("bed-after", () => EveningView.Hold = -1, 20, false);
+                    }
+                }
                 foreach (Amusements.Do play in System.Enum.GetValues(typeof(Amusements.Do))) yield return T("play-" + play.ToString().ToLowerInvariant(), () => PlayAt(play, View.Plays.Where(play)), 90, play == Amusements.Do.Tube);      // step U1236
             }
             // step U1229: the explorers' camp; it is built when there is none, and all lands have sent something home as long as these steps last

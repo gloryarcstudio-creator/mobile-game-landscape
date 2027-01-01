@@ -116,7 +116,7 @@ namespace TerraMir
         public void Greet(int who, bool child) { var w = throats; if (w == null) Calls.Greet(who, child, Play); else if (on) w.Say(Throats.Greeting(who, child, out double high), high, .55); }      // step U933
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
-        void Hiss(double f, double to, double dur, double vol, double q) { if (on) synth?.Hiss(f, to, dur, vol, q); }
+        public void Hiss(double f, double to, double dur, double vol, double q) { if (on) synth?.Hiss(f, to, dur, vol, q); }
 
         // what the residents and the player do
         void Events()

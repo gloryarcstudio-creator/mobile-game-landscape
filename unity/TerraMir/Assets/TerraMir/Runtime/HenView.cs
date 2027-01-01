@@ -315,7 +315,7 @@ namespace TerraMir
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
-        readonly Matrix4x4[] lvDM = new Matrix4x4[TerraMir.Core.BedWatering.ND], lvGM = new Matrix4x4[TerraMir.Core.BedWatering.NG];
+        readonly Matrix4x4[] lvBed = new Matrix4x4[Bedplay.DROPS]; readonly Matrix4x4[] lvDM = new Matrix4x4[TerraMir.Core.BedWatering.ND], lvGM = new Matrix4x4[TerraMir.Core.BedWatering.NG];
         Mesh gmkClothMesh, gmkRopeMesh;   // step U553: the hammock between two trees
         Mesh grbStumpMesh, grbRackMesh, grbMushMesh, grbLineMesh, grbNeedleMesh;   // step U552: drying mushrooms
         Mesh hlStoneMesh; readonly Matrix4x4[] hlM = new Matrix4x4[TerraMir.Core.Hail.N];   // step U550: hailstones
@@ -3625,6 +3625,12 @@ namespace TerraMir
         void BedWater()
         {
             var bw = View.BedWatering;
+            if (View.Bedside is Bedplay bed && bed.Pour >= 0 && lvCanMesh != null && lvDropMesh != null)      // step U1238: the can over the player's own bed, seen from where the camera stands
+            {
+                View.Decor.Pose(bed.C, out double ox, out double oy, out double oz, out _); double s = System.Math.Sin(bed.Side), c = System.Math.Cos(bed.Side); Vector3 In(double x, double y, double z) => LandView.ToWorld(ox + x * c + z * s, oy + y, oz - x * s + z * c);
+                bed.Can(bed.Pour, out double cx, out double cy, out double cz, out double tip); Draws.One(lvCanMesh, Matrix4x4.TRS(In(cx, cy, cz), Quaternion.AngleAxis(-(float)(System.Math.Atan2(-c, s) * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tip * Mathf.Rad2Deg), Vector3.right), Vector3.one * (float)Bedplay.BIG), mat, 0);
+                int n = 0; for (int k = 0; k < Bedplay.DROPS && n < lvBed.Length; k++) if (bed.Drop(k, out double x, out double y, out double z)) lvBed[n++] = Matrix4x4.TRS(In(x, y, z), Quaternion.identity, new Vector3(1, 1.9f, 1)); if (n > 0) Draws.Instanced(lvDropMesh, 0, lvDropMat != null ? lvDropMat : mat, lvBed, n, null, ShadowCastingMode.Off, false);
+            }
             if (bw == null || lvCanMesh == null || lvDropMesh == null || lvGlintMesh == null) return;
             bw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (bw.CanOn) Draws.One(lvCanMesh, ThreeM(bw.Can), mat, 0, null, 0, null, ShadowCastingMode.On, true);

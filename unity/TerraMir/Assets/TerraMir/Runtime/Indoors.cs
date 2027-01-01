@@ -181,7 +181,7 @@ namespace TerraMir
             var o = InsideOf(b); if (o == null) return; bool wide = o.P.Class || o.P.Tap || o.P.Plays || o.P.Tower || o.P.Horses, along = wide && !o.P.Tower && Screen.height > Screen.width; var to = !wide || o.P.Tower ? o.Mid : along ? o.Mid + o.U * .12f : o.Mid + o.W * .16f; var ahead = along ? o.U : o.W; p[0] = to.x; p[1] = to.y + (o.P.Tower ? TowerMid(o.P) : .07); p[2] = -to.z; p[3] = System.Math.Atan2(ahead.x, -ahead.z);      // the class is long: on an upright screen one looks along it, to the blackboard
         }
         // step U1235: where the player's own pot stands in the house (its middle); null: none
-        public double[] PotAt(Building b) { if (b == null || b.Pot == null || !(InsideOf(b) is Inside o) || o.P.Pot == null) return null; var at = Rooms.Potplace(o.P); at[1] += o.P.Pot.H * Rooms.Potsize(o.P.Pot) * .6 + .012; return at; }
+        public double[] PotAt(Building b) { if (b == null || b.Pot == null && b.Posy == null || !(InsideOf(b) is Inside o) || o.P.Pot == null && o.P.Posy == null) return null; var at = Rooms.Potplace(o.P); if (o.P.Pot == null) { at[1] += .125; return at; } at[1] += o.P.Pot.H * Rooms.Potsize(o.P.Pot) * .6 + .012; return at; }
         // step U1191: the same for one of the cases of the museum; false: it has none
         public bool CaseAt(Building b, int set, double[] p)
         {

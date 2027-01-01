@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1238, "flower", "Свой цветник", "На карточке клумбы: выберите цветы, поливайте их, а когда расцветут, подарите букет соседям.", Go.Bed, "Посадить"),
             New(1237, "shipyard", "На борту экспедиции", "Корабль в пути? На карточке верфи или причала есть «На борт»: команда, море и судовой журнал с новыми записями."),
             New(1236, "@clock", "Чем заняться", "Пока идёт стройка, строка «Пока ждёте» позовёт под парус, на рыбалку, к гончарному кругу или к подзорной трубе."),
             New(1235, "potwheel", "Горшок в подарок", "Обожжённый горшок можно подарить соседям: он встанет у них дома на сундуке, с цветами или яблоками.", Go.Wheel, "Лепить"),

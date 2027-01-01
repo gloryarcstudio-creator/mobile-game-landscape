@@ -85,7 +85,7 @@ namespace TerraMir.Core
         static readonly string[] IRONS = { "подкова на счастье", "флюгер", "фонарь" };
         public static string Adorned(Building b)
         {
-            if (Claypot.Read(b.Pot) is Claypot pot) return "В доме ваш подарок: " + char.ToLowerInvariant(pot.Name[0]) + pot.Name.Substring(1); var L = new List<string>(); for (int k = 0; k < IRONS.Length; k++) if ((b.Iron >> k & 1) != 0) L.Add(IRONS[k]); return L.Count == 0 ? "" : "От кузнеца: " + string.Join(", ", L);
+            if (Claypot.Read(b.Pot) is Claypot pot) return "В доме ваш подарок: " + char.ToLowerInvariant(pot.Name[0]) + pot.Name.Substring(1) + (Ownbed.Read(b.Posy) != null ? " с вашим букетом" : ""); if (Ownbed.Read(b.Posy) != null) return "В доме букет из вашего цветника"; var L = new List<string>(); for (int k = 0; k < IRONS.Length; k++) if ((b.Iron >> k & 1) != 0) L.Add(IRONS[k]); return L.Count == 0 ? "" : "От кузнеца: " + string.Join(", ", L);
         }
         // a number with its picture on a button that has no price: how many kinds of fish were caught
         public void Tally(Do what, string glyph, string text) { int k = Acts.FindIndex(a => a.What == what); if (k < 0) return; var it = Acts[k]; it.Word = it.Text; it.Price = new List<Sum> { new Sum { Glyph = glyph, Text = text } }; Acts[k] = it; }

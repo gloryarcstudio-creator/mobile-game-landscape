@@ -28,6 +28,9 @@ namespace TerraMir.Core
         // The letters of the neighbours (Core/Neighbours, step U896), in seconds, in the order of its list: when the first one comes, how long the boat is away, how long they are quiet afterwards
         public static int[] LetterFirst = { 0, 1800, 7200 }, LetterTrip = { 7200, 10800, 14400 }; public static int LetterRest = 10800;
 
+        // The player's own flower bed (Core/Ownbed, step U1238), in seconds: until it blooms, and how much sooner for each watering
+        public static int Bed = 7200, BedWater = 900;
+
         // What a coin buys, in seconds: at a building site and of an expedition. The leisure places of a grown settlement bring some fifteen coins a
         // minute, so at the site's price eight hours at sea would cost three minutes of play
         public static int SiteCoin = 600, TripCoin = 30;

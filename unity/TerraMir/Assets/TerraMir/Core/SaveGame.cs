@@ -36,6 +36,7 @@ namespace TerraMir.Core
         public int taste;             // step U1222: how the player likes its rooms
         public int iron;              // step U1227: what the smith has put up on it
         public string pot;            // step U1235: the pot of the player that stands in the house (Core/Claypot)
+        public string posy;           // step U1238: the nosegay from the player's flower bed (Core/Ownbed)
     }
 
     [Serializable]
@@ -105,6 +106,7 @@ namespace TerraMir.Core
         public Suit[] wd;          // the names and clothes given to residents and children (step U854), set by LandView
         public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
         public int[] nbS, nbW, nbF; public long[] nbU;           // the letters of the neighbours (step U896): how each stands, which letter it is, how many were answered, until when
+        public string[] gb;        // the flower beds the player has planted (step U1238, Core/Ownbed), none when there are none, set by LandView
         public Calendar bd;        // whose birthday is when (step U1213, Core/Birthdays), set by LandView
         public Life[] lv;          // what is remembered of the residents and children (step U1212, Core/Lifestory), set by LandView
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
@@ -134,7 +136,7 @@ namespace TerraMir.Core
             for (int k = 0; k < b.Length; k++)
             {
                 var x = sites.List[k];
-                b[k] = new SavedBuilding { buildSince=x.BuildSince, venueSince=x.VenueSince, localCrew=x.LocalCrew, gifts = x.Gifts, taste = x.Taste, iron = x.Iron, pot = x.Pot, wall = x.Wall, roof = x.Roof, look = x.Look, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
+                b[k] = new SavedBuilding { buildSince=x.BuildSince, venueSince=x.VenueSince, localCrew=x.LocalCrew, gifts = x.Gifts, taste = x.Taste, iron = x.Iron, pot = x.Pot, posy = x.Posy, wall = x.Wall, roof = x.Roof, look = x.Look, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
@@ -257,7 +259,7 @@ namespace TerraMir.Core
                 sites.List.Add(new Building
                 {
                     BuildSince=x.buildSince, VenueSince=x.venueSince, LocalCrew=x.localCrew, Wall = Math.Max(0, x.wall), Roof = Math.Max(0, x.roof), Look = x.look is > 0 and < 4 ? x.look : 0, T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
-                    Done = x.done, Ruin = x.ruin, Gifts = x.gifts, Taste = Math.Max(0, x.taste), Iron = Math.Max(0, x.iron) & 7, Pot = Claypot.Read(x.pot) != null ? x.pot : null, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
+                    Done = x.done, Ruin = x.ruin, Gifts = x.gifts, Taste = Math.Max(0, x.taste), Iron = Math.Max(0, x.iron) & 7, Pot = Claypot.Read(x.pot) != null ? x.pot : null, Posy = Ownbed.Read(x.posy), Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
                 });
             sites.IndexBuildings();
             foreach (var b in sites.List) if (b.T == "shipyard" || b.T == "boats") b.Rot = sites.YardRot(b.I, b.J);   // addBuildingMesh: b.rot = yardRot (steps U85, U98)

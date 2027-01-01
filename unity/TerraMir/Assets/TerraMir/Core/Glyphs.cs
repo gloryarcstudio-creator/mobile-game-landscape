@@ -62,6 +62,8 @@ namespace TerraMir.Core
             ["sound"] = "poly gold .8 3.4 9 7.4 9 12.6 4.6 12.6 19.4 7.4 15 3.4 15 | ring ink 1.9 12 12 5 -48 48 | ring ink 1.9 12 12 8.8 -48 48",
             ["music"] = "line ink 1.9 9.4 17.4 9.4 5.6 19 3.6 19 15.4 | line ink 2.6 9.6 7 18.8 5 | disc ink 7 17.6 2.9 | disc ink 16.6 15.6 2.9",
             ["dusk"] = "poly red 1 4.8 14.6 5.4 11 8 8.2 12 7.2 16 8.2 18.6 11 19.2 14.6 | poly gold .4 6.8 14.2 7.6 11.8 9.4 10.2 12 9.5 14.6 10.2 16.4 11.8 17.2 14.2 | line gold 2 12 1.8 12 4.4 | line gold 2 3.6 5.6 5.4 7.4 | line gold 2 20.4 5.6 18.6 7.4 | line teal 2 2.4 17.4 21.6 17.4 | line teal 2 6.4 21 17.6 21",      // step U904
+            ["pour"] = "ring green 1.8 15.6 9.6 4.4 | poly green 1.2 8.6 9.4 19.2 9.4 20 20.6 7.8 20.6 | line green 2.2 8.4 17 3.6 10 | line wood 2.2 2 11.4 5.4 8.6 | line cream 1.3 8.6 13.2 19.4 13.2 | disc blue 2.4 14.6 1.2 | disc blue 1.8 18.6 1.1 | disc blue 4.9 17 1.1",
+            ["posy"] = "line green 2 12 20 7.4 9.4 | line green 2 12 20 12 8 | line green 2 12 20 16.8 9.4 | poly cream 1 7.6 13.4 16.4 13.4 13.6 21.6 10.4 21.6 | line red 1.6 9.2 17 14.8 17 | disc red 6.4 8 3.3 | disc gold 6.4 8 1.2 | disc pink 17.6 8 3.3 | disc gold 17.6 8 1.2 | disc blue 12 5.2 3.3 | disc gold 12 5.2 1.2",
             ["leaf"] = "poly green 1.2 6 18.4 4 12.8 6 7.4 11.2 4.2 20.2 3.4 20.4 11.6 17.2 17.2 11.8 19.8 | line pale 1.4 6.4 17.8 11.2 12.4 16.6 7.4 | line wood 2 3 21.4 6.4 17.8",
             ["sun"] = "line gold 2 12 1.8 12 22.2 | line gold 2 1.8 12 22.2 12 | line gold 2 4.8 4.8 19.2 19.2 | line gold 2 19.2 4.8 4.8 19.2 | disc paper 12 12 7.2 | disc gold 12 12 5.4",
             ["pin"] = "poly red .4 6.4 11.6 17.6 11.6 12 21.8 | disc red 12 8.6 6 | disc white 12 8.6 2.5",

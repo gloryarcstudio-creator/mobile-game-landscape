@@ -7,14 +7,14 @@ namespace TerraMir.Core
 {
     public sealed class PlaceCard
     {
-        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn, Dye, Make }
+        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn, Dye, Make, Plant }
         public struct Act { public Do What; public string Text; public bool First; }
 
         public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there; "&3" an old place of the archipelago
         public readonly List<Act> Acts = new List<Act>();
 
         // what is on the cell, or null: nothing
-        public static PlaceCard Of(int c, LandShape land, Folk folk, Decor decor, Construction town)
+        public static PlaceCard Of(int c, LandShape land, Folk folk, Decor decor, Construction town, Ownbed beds = null)
         {
             int k = land.Obj[c]; if (k == 0) return null; var p = new PlaceCard();
             if (k >= 10)
@@ -22,7 +22,7 @@ namespace TerraMir.Core
                 if (decor == null || !decor.ByT.TryGetValue(k, out var d)) return null;
                 p.Name = d.name; p.Line = d.desc; p.Pic = d.k; string back = d.rare ? "Если убрать, вернётся в запас." : "Если убрать, вернётся: " + Low(Decor.CostText(d)) + ".";
                 p.Note = (Decor.ByHouse(c, land, town.List) ? "Уют +1: рядом стоит дом. " : "Уюта не добавляет: рядом нет дома. ") + back;
-                if (k == Folk.T_POTTER && land.ArtRevision >= 455) p.Add(Do.Make, "Слепить горшок", true); p.Add(Do.Move, "Переставить", p.Acts.Count == 0); if (land.ArtRevision >= 455 && Decor.CanTurn(k)) p.Add(Do.Turn, "Повернуть"); if (land.ArtRevision >= 455 && Dyes.Can(k)) p.Add(Do.Dye, "Цвет"); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
+                if (k == Folk.T_POTTER && land.ArtRevision >= 455) p.Add(Do.Make, "Слепить горшок", true); if (Ownbed.Can(land, c)) { var mine = beds?.At(c); p.Add(Do.Plant, mine == null ? "Посадить свои цветы" : beds.Stage(mine) == Ownbed.BLOOM ? "Срезать букет" : beds.Thirsty(mine) ? "Полить" : "К цветам", true); if (mine != null) { p.Name = "Ваш цветник"; p.Line = beds.Stage(mine) == Ownbed.BLOOM ? "Цветы раскрылись." : beds.Tells(mine) + "."; } } p.Add(Do.Move, "Переставить", p.Acts.Count == 0); if (land.ArtRevision >= 455 && Decor.CanTurn(k)) p.Add(Do.Turn, "Повернуть"); if (land.ArtRevision >= 455 && Dyes.Can(k)) p.Add(Do.Dye, "Цвет"); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
             }
             int place = town.Campaign.Places != null ? town.Campaign.Places.At(c) : -1; if (place >= 0) return Place(place, town.Campaign.Places, town);
             if (k == Flora.T_ORCHARD || k == Flora.T_FRUIT) { p.Name = "Старая яблоня"; p.Line = k == Flora.T_FRUIT ? "Яблоки созрели: собиратели придут за ними." : "Яблоки поспеют позже."; p.Note = "Старый сад не рубят."; return p; }

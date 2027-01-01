@@ -5,6 +5,7 @@
 // folk are not run, it is put on that cell at once and arrives; it walks round the corner, waters twice and is let go; the glints
 // twinkle on till 25 s. Every fifth frame (every 25th after frame 260) the scene and the resident's pose, every 20th (every 100th)
 // frame the three.js matrices of the can, the drops and the glints.
+using System.Collections.Generic;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -59,7 +60,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheWatering()
         {
-            double t = 20; int row = 0;
+            double t = 20; int row = 0; var drank = new List<int>(); lv.Watered = drank.Add;
             for (int q = 0; q < 901; q++)
             {
                 foreach (var p in folk.People) p.Y = land.StandY(p.X, p.Z) + p.SitY;   // as the folk's own frame leaves it
@@ -91,6 +92,7 @@ namespace TerraMir.Tests
             }
             Assert.AreEqual(Rows.Length, row);
             Assert.AreEqual(1, says, "the first watering near the view is told once");
+            CollectionAssert.AreEqual(new[] { 997 }, drank, "step U1238: once a visit");
         }
 
         static readonly double[][] Rows =

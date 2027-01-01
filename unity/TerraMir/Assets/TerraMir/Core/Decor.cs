@@ -188,6 +188,7 @@ namespace TerraMir.Core
         public static bool CanTurn(int t) => t >= 10 && t != FENCE && !Shore(t);
         const int FENCE = 14;
         public byte Way, Dye; public string WayOf = "";    // the next one of that kind put down stands so and has that colour; 0: as the cell has it, its own
+        public Action<int, int> Moved; public Action<int> Laid;      // step U1238: one was moved from a cell to another; a new one was laid down
         public bool Turn(int c)
         {
             if (c < 0 || c >= land.N || !CanTurn(land.Obj[c]) || lands.Hidden(c)) return false; Unseat?.Invoke(c);
@@ -203,7 +204,7 @@ namespace TerraMir.Core
             land.ObjVersion++;
             if (!commit || to == from || to < 0) return false;
             if (why.Length > 0) { Toast?.Invoke(why + MOVE_BACK, true); return false; }
-            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT; land.Turned[to] = land.Turned[from]; land.Turned[from] = 0; byte dye = land.Dye[from]; land.Dye[from] = 0; land.Dye[to] = dye;
+            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT; land.Turned[to] = land.Turned[from]; land.Turned[from] = 0; byte dye = land.Dye[from]; land.Dye[from] = 0; land.Dye[to] = dye; Moved?.Invoke(from, to);
             return true;
         }
 
@@ -215,7 +216,7 @@ namespace TerraMir.Core
             var d = Kinds[key];
             if (d.rare) { int n = Rare(key) - 1; if (n <= 0) RareN.Remove(key); else RareN[key] = n; }   // decorPay: one less in the store
             else { Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone; }
-            land.Obj[c] = (byte)d.t; land.Turned[c] = CanTurn(d.t) && WayOf == key ? Way : (byte)0; land.Dye[c] = !Dyes.Can(d.t) ? (byte)0 : d.t == FENCE ? Dyes.Beside(land, c) : WayOf == key ? Dye : (byte)0; land.ObjVersion++;
+            land.Obj[c] = (byte)d.t; land.Turned[c] = CanTurn(d.t) && WayOf == key ? Way : (byte)0; land.Dye[c] = !Dyes.Can(d.t) ? (byte)0 : d.t == FENCE ? Dyes.Beside(land, c) : WayOf == key ? Dye : (byte)0; land.ObjVersion++; Laid?.Invoke(c);
             return true;
         }
 

@@ -31,6 +31,7 @@ namespace TerraMir.Core
         public Func<double> Eve, WetK;                 // eve; weather.k in rain or a storm, else 0
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
         public Func<double, double, double, double[]> Project;   // a point to the screen
+        public Action<int> Watered;                    // step U1238: a bed has had its water: the player's own ones drink too (Core/Ownbed)
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -187,7 +188,7 @@ namespace TerraMir.Core
             {
                 var p = Spot(D1, Pours != 0 ? -.12 : .12, .45); px = p[0]; pz = p[1];
                 double k = SStep(0, .12, e) * (1 - SStep(.85, 1, e)); Tau = .55 * k; face = ToBed(px, pz) + (m ? .22 * Math.Sin(e * Math.PI * 3) : 0) * k; lean = .12 * k;
-                if (e >= 1) { Pours++; Next(Pours == 1 ? "move" : "done", Pours == 1 ? 1 : .8); }
+                if (e >= 1) { Pours++; if (Pours == 2) Watered?.Invoke(C); Next(Pours == 1 ? "move" : "done", Pours == 1 ? 1 : .8); }
             }
             else if (St == "move")
             {

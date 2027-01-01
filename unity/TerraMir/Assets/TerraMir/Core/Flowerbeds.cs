@@ -10,6 +10,9 @@ namespace TerraMir.Core
         public const int KIND = Kerbs.BED, SORTS = 3;
         public static string Name(int sort) => sort == 0 ? "dec_10" : sort == 1 ? "dec_10b" : "dec_10c";
         public static int Sort(string type) { for (int k = 0; k < SORTS; k++) if (Name(k) == type) return k; return -1; }
+        // step U1238: the pieces of the player's own bed (Core/Ownbed), each a model: the frame with dry or wet earth, a plant of one sort in one age
+        public const int PIECES = 2 + Ownbed.SORTS * 4; public static int Plant(int sort, int stage) => 2 + sort * 4 + stage; public static string Piece(int k) => "dec_10_" + k;
+        public static int PieceOf(string type) => type.StartsWith("dec_10_", StringComparison.Ordinal) && int.TryParse(type.Substring(7), out int k) && k >= 0 && k < PIECES ? k : -1;
         // which of them stands on a cell: neighbours differ
         public static int At(int cell, int wide) => (cell % wide + 2 * (cell / wide) + (int)(Sculpt.Dice(cell, 1066) * 1.6)) % SORTS;
     }
@@ -101,7 +104,7 @@ namespace TerraMir.Core
         static void Tulipcup(Sculpt m, double[] at, double[] d, double r, double[] c, double turn) => Posed(m, at, d, C(Math.Cos(turn), 0, Math.Sin(turn)), q =>
         {
             Turn(q, new[,] { { r * .30, 0 }, { r, r * .80 }, { r * .92, r * 1.70 } }, 6, (k, w) => Lit(c, k < 1 ? .88 : k == 1 ? 1.04 : 1.12)); Turn(q, new[,] { { r * .92, r * 1.70 }, { 0, r * .60 } }, 6, (k, w) => Lit(c, k == 0 ? .90 : .34));
-            for (int k = 0; k < 6; k++) { double a = Math.PI / 3 * k, b = a + Math.PI / 3, h = (a + b) / 2; double[] p = C(r * .92 * Math.Sin(a), r * 1.70, r * .92 * Math.Cos(a)), e = C(r * .92 * Math.Sin(b), r * 1.70, r * .92 * Math.Cos(b)), t = C(r * .86 * Math.Sin(h), r * 2.28, r * .86 * Math.Cos(h)), g = Sculpt.Unit(C(Math.Sin(h), .35, Math.Cos(h))); int f = q.Corner(p, g, c, 1.08); q.Corner(e, g, c, 1.08); q.Corner(t, g, c, 1.22); q.Face(f, f + 1, f + 2); q.Face(f, f + 2, f + 1); }
+            for (int k = 0; k < 6; k++) { double a = Math.PI / 3 * k, b = a + Math.PI / 3, h = (a + b) / 2; double[] p = C(r * .92 * Math.Sin(a), r * 1.70, r * .92 * Math.Cos(a)), e = C(r * .92 * Math.Sin(b), r * 1.70, r * .92 * Math.Cos(b)), t = C(r * .86 * Math.Sin(h), r * 2.28, r * .86 * Math.Cos(h)), g = Sculpt.Unit(C(Math.Sin(h), .35, Math.Cos(h))); int f = q.Corner(p, g, c, 1.08); q.Corner(e, g, c, 1.08); q.Corner(t, g, c, 1.22); q.Corner(C(t[0] * .985, t[1] - r * .02, t[2] * .985), g, c, 1.22); q.Face(f, f + 1, f + 2); q.Face(f, f + 3, f + 1); }
         });
     }
 }

@@ -55,7 +55,7 @@ namespace TerraMir
             mat = new Material(clad) { mainTexture = HeadlandArt.Woven, enableInstancing = true };
             // step U1066: a flower bed has three plantings; the other two are drawn like kinds of their own
             if (bed != null) { var on = new List<int>(); for (int k = 0; k < bed.Pos.Length / 3; k++) on.Add(k); for (int s = 1; s < Flowerbeds.SORTS; s++) { var m = BuildingView.ToMesh(BuildingView.Part(bed, on, Flowerbeds.Name(s)), gamma); kinds[BEDS - s] = new Kind { Mesh = m, Whole = m }; } }
-            houses = View.GetComponent<SiteView>(); foreach (var k in kinds.Values) { k.Raw = true; houses.Raw.Add(k.Mesh); houses.Raw.Add(k.Whole); } Order();
+            bedding = bed; houses = View.GetComponent<SiteView>(); foreach (var k in kinds.Values) { k.Raw = true; houses.Raw.Add(k.Mesh); houses.Raw.Add(k.Whole); } Order();
         }
 
         // step U1082: the kinds that stand somewhere, at the start: made beside the game (Hands) while everything else begins
@@ -126,6 +126,34 @@ namespace TerraMir
             SiteView.Leaf(m, bushes); SiteView.Leaf(m, made, Dooryard.Sway);
         }
 
+        // step U1238: the player's own flower beds (Core/Ownbed): the frame with its earth and up to nine plants, each of these pieces a kind like the others that all the beds share
+        const int PIECE = -20; BuildingMesh bedding; float bedsNext; int bedsSeen;
+        int Piece(int k)
+        {
+            int t = PIECE - k; if (kinds.ContainsKey(t)) return t; var on = new List<int>(); for (int q = 0; q < bedding.Pos.Length / 3; q++) on.Add(q); var m = BuildingView.ToMesh(BuildingView.Part(bedding, on, Flowerbeds.Piece(k)), QualitySettings.activeColorSpace == ColorSpace.Gamma); kinds[t] = new Kind { Mesh = m, Whole = m, Raw = true }; houses.Raw.Add(m); return t;
+        }
+        // where a plant stands in its bed, which way it is turned, how large it is
+        static Matrix4x4 Stands(int c, int plot, int sort, double size)
+        {
+            Ownbed.Plot(plot, out double x, out double z); x += .016 * (Sculpt.Dice(c * 9 + plot, 7461) - .5); z += .016 * (Sculpt.Dice(c * 9 + plot, 7462) - .5); double turn = (sort == 7 ? .9 : 6.28) * (Sculpt.Dice(c * 9 + plot, 7463) - .5), s = size * (.94 + .12 * Sculpt.Dice(c * 9 + plot, 7464)); return At(x, Herds.Obearth(x, z) - .003, z, turn, Vector3.one * (float)s);
+        }
+        void Bedded(Ownbed.Bed b, in Matrix4x4 at)
+        {
+            void Put(int piece, Matrix4x4 how) { int t = Piece(piece); if (!Ready(t)) waits.Add(t); else kinds[t].Mats.Add(how); }
+            int stage = View.Beds.Stage(b); Put(View.Beds.Thirsty(b) ? 0 : 1, at); for (int k = 0; k < Ownbed.PLOTS; k++) if (b.Kinds[k] != Ownbed.BARE) Put(Flowerbeds.Plant(b.Kinds[k], stage), at * Stands(b.C, k, b.Kinds[k], 1));
+        }
+        // the one the player stands at: its plants come up and go (Bedplay)
+        void Beside()
+        {
+            var p = View.Bedside; if (p == null || bedding == null || View.Land.Obj[p.C] != Flowerbeds.KIND) return; View.Decor.Pose(p.C, out double x, out double y, out double z, out double rot); var at = At(x, y, z, rot, Vector3.one); void Put(int piece, Matrix4x4 how) { int t = Piece(piece); if (Ready(t)) Draws.One(kinds[t].Mesh, how, mat, 0); }
+            Put(p.Wet ? 1 : 0, at); for (int k = 0; k < Ownbed.PLOTS; k++) { double s = p.Size(k); if (s > .02) Put(Flowerbeds.Plant(p.Kind[k], p.Stage[k]), at * Stands(p.C, k, p.Kind[k], s)); }
+        }
+        // the rain waters them; whether they have to be drawn anew
+        bool Growing()
+        {
+            if (bedding == null || View.Beds == null || Time.unscaledTime < bedsNext) return false; bedsNext = Time.unscaledTime + 1; if ((View.Weather.IsRain || View.Weather.Cur == "storm") && View.Weather.K > .6) View.Beds.Rain(); int now = View.Beds.Seen() * 31 + (View.Bedside?.C ?? -1); if (now == bedsSeen) return false; bedsSeen = now; return true;
+        }
+
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>
             Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -(float)(rot * Mathf.Rad2Deg), 0), scale);
 
@@ -146,7 +174,7 @@ namespace TerraMir
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; if (sort > 0) t = BEDS - sort; if (!Ready(t)) { waits.Add(t); continue; } if (t == 14 && !Ready(-1)) { waits.Add(-1); continue; } var k = Of(t, dye); if (k == null) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; if (clads && t == Flowerbeds.KIND && bedding != null && (View.Bedside?.C == c || View.Beds?.At(c) != null)) { if (View.Bedside?.C != c) { decor.Pose(c, out double bx, out double by, out double bz, out double br); Bedded(View.Beds.At(c), At(bx, by, bz, br, Vector3.one)); } continue; } int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; if (sort > 0) t = BEDS - sort; if (!Ready(t)) { waits.Add(t); continue; } if (t == 14 && !Ready(-1)) { waits.Add(-1); continue; } var k = Of(t, dye); if (k == null) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(land.Obj[c]); var mats = cold ? k.Cold : k.Mats;
                 if (t == 14)
                 {
@@ -210,11 +238,11 @@ namespace TerraMir
         {
             pictures?.Update();
             if (!begun) { Order(); foreach (var kv in kinds) if (kv.Value.Job != null) Land(kv.Key, kv.Value); } bool come = waits.Count > 0; if (come) { waits.RemoveWhere(t => Ready(t)); come = waits.Count == 0; }      // all are asked for before the first one is waited for
-            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen || come)
+            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen || come || Growing())
             { objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
             begun = true;
             foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
-            Rockers(); Swings();
+            Rockers(); Swings(); Beside();
             Ghost();
         }
         SiteView houses;

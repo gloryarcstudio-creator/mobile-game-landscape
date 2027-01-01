@@ -106,9 +106,9 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var b = giftTo[k]; var at = new Rect(bar.x + pad + k % across * (cell + gap), bar.y + pad + head + k / across * (high + gap), cell, high); var home = View.Lives.Household(b); if (GUI.Button(at, new GUIContent("", "Подарить"), btn)) to = b; float x = at.x + 7 * u; int faces = Mathf.Min(home.Count, 2); for (int q = 0; q < faces; q++) { if (folkView != null && folkView.Face(home[q]) is Texture face) GUI.DrawTexture(new Rect(x, at.y + (high - pic) * .5f - u, pic, pic), face); x += pic * .82f; }
-                x += 9 * u; float w = at.xMax - 6 * u - x; string names = home.Count == 1 ? Folk.Name(home[0]) : home.Count == 2 ? Folk.Name(home[0]) + " и " + Folk.Name(home[1]) : Folk.Name(home[0]) + " и ещё " + (home.Count - 1), note = b.Pot != null ? "вместо прежнего" : "ещё нет горшка"; foreach (var (word, row) in new[] { (names, 0), (note, 1) }) { int size = Lettering.Fit(bcardLine, word, w, .6f); GUI.Label(new Rect(x, at.y + 8 * u + row * 18 * u, w, 19 * u), word, bcardLine); bcardLine.fontSize = size; }
+                x += 9 * u; float w = at.xMax - 6 * u - x; string names = home.Count == 1 ? Folk.Name(home[0]) : home.Count == 2 ? Folk.Name(home[0]) + " и " + Folk.Name(home[1]) : Folk.Name(home[0]) + " и ещё " + (home.Count - 1), note = p == null ? b.Posy != null ? "вместо прежнего" : "ещё нет букета" : b.Pot != null ? "вместо прежнего" : "ещё нет горшка"; foreach (var (word, row) in new[] { (names, 0), (note, 1) }) { int size = Lettering.Fit(bcardLine, word, w, .6f); GUI.Label(new Rect(x, at.y + 8 * u + row * 18 * u, w, 19 * u), word, bcardLine); bcardLine.fontSize = size; }
             }
-            bcardLine.wordWrap = wrap; if (to != null) GiveTo(p, to);
+            bcardLine.wordWrap = wrap; if (to != null) { if (p == null) GivePosy(to); else GiveTo(p, to); }
         }
 
         // the last dozen, the newest first

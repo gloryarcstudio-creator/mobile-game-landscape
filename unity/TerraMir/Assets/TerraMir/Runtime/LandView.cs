@@ -100,9 +100,11 @@ namespace TerraMir
         public Groundwork Groundwork { get; private set; }         // step U885: a place made ready for a building; null on the page
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Barnfriends Stablemates { get; private set; }       // step U1221: the horses that know the player
+        public Ownbed Beds { get; private set; } public Bedplay Bedside { get; set; }      // step U1238: the flower beds the player has planted, and the one being looked at
         public Amusements Plays { get; private set; } string fishes; int fishmet;      // step U1236: what the player can do with own hands
         public int Fishmet() { string s = PlayerPrefs.GetString(EarthTool.CAUGHT, ""); if (s != fishes) { fishes = s; fishmet = Catch.Read(s).Met; } return fishmet; }
         int wheelCell = -1; float wheelNext;      // the first potter's wheel that can be seen, or −1; looked for anew every other second
+        int bedcalls = -1; float bedcallsNext; int Bedcalls() { if (Time.unscaledTime < bedcallsNext) return bedcalls; bedcallsNext = Time.unscaledTime + 2; if (Beds == null) return bedcalls = -1; int call = Beds.Calls(out int c); return bedcalls = c < 0 ? -1 : call > 0 || Beds.At(c) == null ? call : -1; }
         public int Potterswheel() { if (wheelCell >= 0 && Land.Obj[wheelCell] == Folk.T_POTTER && !Lands.Hidden(wheelCell)) return wheelCell; if (Time.unscaledTime < wheelNext) return -1; wheelNext = Time.unscaledTime + 2; wheelCell = -1; for (int c = 0; c < Land.N && wheelCell < 0; c++) if (Land.Obj[c] == Folk.T_POTTER && !Lands.Hidden(c)) wheelCell = c; return wheelCell; }
         public Peeks Peeks { get; private set; }                   // step U1199: the houses seen from within
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
@@ -678,7 +680,7 @@ namespace TerraMir
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
             FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind, Rain = () => Weather.IsRain && Weather.K >= .3 };   // step U53
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
-            if (Land.ArtRevision >= 455) { Pottery = new Pottery(); Pottery.Read(PlayerPrefs.GetString(EarthTool.POTS, "")); Crafts.Lesson = Pottery; Potware = new Potware(); }      // step U1234
+            if (Land.ArtRevision >= 455) { Pottery = new Pottery(); Pottery.Read(PlayerPrefs.GetString(EarthTool.POTS, "")); Crafts.Lesson = Pottery; Potware = new Potware(); Beds = new Ownbed(Land, () => Sites.NowSeconds()) { Open = c => !Lands.Hidden(c) }; Decor.Moved = Beds.Moved; Decor.Laid = Beds.Laid; }      // steps U1234, U1238
             Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Workbench = new Workbench(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam };                // step U56
             Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Weaving.Season = () => UnityEngine.Random.Range(0, 3);   // step U910: flowers, berries, apples
@@ -1070,6 +1072,7 @@ namespace TerraMir
             Nuthatch.Skip = c => TreeHammock.Holds(c) || TightRope.Holds(c);   // nbTree: their trees are taken, for each other too
             BedWatering = new BedWatering(Land, Lands, Sites, Folk)
             {
+                Watered = c => Beds?.Water(Beds.At(c)),      // step U1238
                 Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0,
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
@@ -1193,6 +1196,7 @@ namespace TerraMir
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
+            if (Beds != null) Scenes.Add(new Bedlamp(Land, Lands, Sites, Folk, Decor, () => Bedside));      // step U1238
             if (Pottery != null) Scenes.Add(new Potlamp(Land, Lands, Sites, Folk, Decor, Pottery));      // step U1234
             if (Land.ArtRevision >= 455) { Scenes.Add(Landfall = new Landfall(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Afloat = (x, z) => { if (Fairway != null) foreach (var b in Fairway.Buoys) if (TerraMath.JsHypot(b.X - x, b.Z - z) < .5) return true; if (Rowing != null) foreach (var b in Rowing.B) if (b.St == "moor" && TerraMath.JsHypot(b.X - x, b.Z - z) < 1) return true; return false; } }); Folk.Ferried = Landfall.Expect; Landfall.Home = f => Walks == null ? null : Walks.Home(f); Scenes.Add(Cruise = new Cruise(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Home = Landfall.Home, Before = Sails, Posts = Moored }); Scenes.Add(Shorecast = new Shorecast(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Posts = Moored }); Scenes.Add(Housewarming = new Housewarming(Land, Lands, Sites, Folk, Kids) { Home = Landfall.Home }); Folk.Welcomes = Housewarming.Welcome; Birthdays = new Birthdays(); Scenes.Add(Birthday = new BirthdayFeast(Land, Lands, Sites, Folk, Kids) { Home = Landfall.Home, Calendar = Birthdays }); }   // steps U1202, U1209, U1213
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
@@ -1584,7 +1588,7 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
-            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, News = () => EarthTool.Lognews(Voyage) }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
+            Stablemates = new Barnfriends(PlayerPrefs.GetString(EarthTool.STABLEMATES, "")); Peeks = new Peeks(PlayerPrefs.GetString(EarthTool.INSIDES, "")); Plays = new Amusements(Sites, PlayerPrefs.GetString(EarthTool.PLAYS, "")) { Day = EarthTool.Daynumber, Wheel = Potterswheel, Seen = kind => !Peeks.New(kind), Met = Fishmet, News = () => EarthTool.Lognews(Voyage), Beds = Bedcalls }; Onward = new Onward(Sites, Lands, Land) { Peeks = Peeks, Plays = Plays, Book = Notebook, Journal = Folk.Journal, Treats = () => Stablemates.Waits(EarthTool.Daynumber()), Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
             Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) { Bridge = b => Crossing.Toward(Bridges, Land, Lands, Sites.Reach(), Crossing.Doorstep(Sites, b).Contains, out int all) is BridgeCheck way ? Bridges.Cost(way.Br) * all : 0 } : null;   // step U887
             Meanwhile = new Meanwhile(Sites) { Plays = Plays, Party = () => FeastNow is Gathering g ? g is BirthdayFeast b ? "День рождения: " + (b.StarKid ? Doings.KidName(b.StarK) : Folk.Name(b.StarK)) : "Новоселье: заглянуть на праздник" : null, Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Peeks = Peeks, Docked = () => Onward.Docked() && Ship.Lack() == "", Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
@@ -1624,6 +1628,7 @@ namespace TerraMir
                 Wishes.Load(save);                                // step U644
                 Lives?.Load(save.lv);                             // step U1212
                 Birthdays?.Load(save.bd);                         // step U1213
+                Beds?.Load(save.gb);                              // step U1238
                 Walks.AtHome();                                   // step U677
                 clockSeen = Sites.NowSeconds(); long back = ClockBack.By(save.seen, clockSeen); ClockBack.Shift(Sites, Voyage, back); if (back > 0) PendingToast = ClockBack.SAID;   // step U860
                 if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
@@ -1907,6 +1912,7 @@ namespace TerraMir
             Wishes?.Save(data);                                            // step U644
             data.lv = Lives?.Save();                                       // step U1212
             data.bd = Birthdays?.Save();                                   // step U1213
+            data.gb = Beds?.Save();                                        // step U1238
             return data;
         }
 
