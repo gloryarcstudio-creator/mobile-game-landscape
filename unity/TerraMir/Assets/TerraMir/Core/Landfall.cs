@@ -32,6 +32,7 @@ namespace TerraMir.Core
         public int Trips;
         double dx, dz, wx, wz, gx, gz, rip, turnT, out0, metT, ready; bool met; List<int> way; readonly double[] M = new double[16];
 
+        public Ownboat Craft;                                                                    // step U1256: the player's boat; null on the page
         protected override string Hook => "landfall";
         public Landfall(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1202)
         {
@@ -131,7 +132,7 @@ namespace TerraMir.Core
             Boat = "come"; Trips++; int n = Math.Min(First ? CREW : SEATS, Waiting.Count); C = berth; dx = bux; dz = buz; Far = bfar; S = Far; double x = berth % land.W + .5, z = berth / land.W + .5; var w = Drawn(x + dx * bedge, z + dz * bedge); wx = w[0]; wz = w[2]; double g = Math.Max(0, bedge - .50); gx = x + dx * g; gz = z + dz * g;
             X = x; Z = z; Yaw = Math.Atan2(-dx, -dz); K = 0; Boom = .3; Heel = 0; U = 0; met = false; metT = 0; Place(0);
             if (Home != null) sites.Settle(); var names = new List<string>(); for (int k = 0; k < n; k++) { var f = Waiting[k]; f.Away = false; int who = folk.People.IndexOf(f); Riders.Add(new Rider { F = f, Seat = k, Bag = who % 2 == 0 ? "case" : "carpet" }); names.Add(Folk.Name(who)); }
-            Waiting.RemoveRange(0, n); Message = n == 1 ? "К острову плывёт новый житель: " + names[0] : "К острову плывут новые жители: " + string.Join(", ", names); if (First) Message = ""; else Say(Message);
+            Waiting.RemoveRange(0, n); Message = n == 1 ? "К острову плывёт новый житель: " + names[0] : "К острову плывут новые жители: " + string.Join(", ", names); if (Craft != null && Craft.Own) Message = "На лодке " + Craft.Called + (n == 1 ? " плывёт новый житель: " + names[0] : " плывут новые жители: " + string.Join(", ", names)); if (First) Message = ""; else Say(Message);
             // who meets them
             F = null; Arr = false; W = 0; if (!First && Nearest(X, Z, 16, false) is Folk.Person host && Stand() is int at && at >= 0 && WayTo(host, at) is List<int> path) { F = host; folk.Send(host, path, Hook); }
         }
@@ -241,7 +242,7 @@ namespace TerraMir.Core
 
         void Shows(double t)
         {
-            if (Boat != "") { Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); }
+            if (Craft != null) { Hull.Mesh = Craft.Dressed ? Craft.Hullmodel : "own_ferry_hull"; Sail.Mesh = Craft.Dressed ? Ownboat.BOOM : "own_ferry_sail"; } if (Boat != "") { Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); }
             bool lit = Boat != "" && EveNow > .30 && K > .5; Glow.On = Pool.On = lit; if (Boat != "")
             {
                 var at = On(LANTERN[0], LANTERN[1], LANTERN[2]); double swing = Reduced ? 0 : Math.Sin(t * 2.6) * .10; Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, swing, Math.Max(.001, K * 1.15), Lamp.Next())); if (lit) { Flame.Add(Lamp.M[0]); double e = Evening.Sstep(.30, .55, EveNow); var over = On(LANTERN[0], 0, LANTERN[2] - .20); Glow.X = at[0]; Glow.Y = at[1] - .06; Glow.Z = at[2]; Glow.Size = .85; Glow.Alpha = .45 * e; Glow.Power = 1.5 * e; Pool.X = over[0]; Pool.Y = WaterY() + .012; Pool.Z = over[2]; Pool.Ry = Yaw; Pool.Wide = .8; Pool.Long = 1.5; Pool.Alpha = .32 * e; }

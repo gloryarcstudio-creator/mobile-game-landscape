@@ -53,7 +53,8 @@ namespace TerraMir.Core
         static double Hyp(double x, double z) => Math.Sqrt(x * x + z * z);
         int CellAt(double x, double z) => land.Idx(Math.Min(Math.Max((int)Math.Floor(x), 0), land.W - 1), Math.Min(Math.Max((int)Math.Floor(z), 0), land.H - 1));
         double[] C(int c) => new[] { c % land.W + .5, c / land.W + .5 };   // rwC73
-        bool Nav(int c) => sites.Navigable(c);                                // navigableCell119
+        public Func<int, bool> Kept;    // step U1256: a cell where something lies at anchor; null on the page
+        bool Nav(int c) => sites.Navigable(c) && (Kept == null || !Kept(c));                                // navigableCell119
         public static double Rot0(Building s) => double.IsNaN(s.Rot) ? 0 : s.Rot;   // S.rot || 0
 
         public Building Station() => sites.Of70("boats");

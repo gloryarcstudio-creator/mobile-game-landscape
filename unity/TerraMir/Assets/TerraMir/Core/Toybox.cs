@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static partial class Herds
     {
-        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market" };      // in the order of Freetime.What
+        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat" };      // in the order of Freetime.What
         static double[] Toyhex(int c) => Evening.Lin(c);
 
         // another model of the game set into the scene: turned, leant, in its own colours or dyed
@@ -20,6 +20,13 @@ namespace TerraMir.Core
 
         // ---- the stands: half a unit wide, what stands on them stands at 0
 
+        // step U1256: the player's boat from the side, the sun on its sail
+        static void Toyboat(Sculpt m)
+        {
+            Toysea(m, 6); const double S = .455, yaw = -Math.PI / 2 + .34; double[] On(double[] p, double turn = 0) { double x = p[0], y = p[1], z = p[2]; if (turn != 0) { double c = Math.Cos(turn), s = Math.Sin(turn); (x, z) = (x * c + z * s, -x * s + z * c); z += Skiffs.FERRYMAST - .008; } return C((x * Math.Cos(yaw) + z * Math.Sin(yaw)) * S, y * S - .014, (-x * Math.Sin(yaw) + z * Math.Cos(yaw)) * S); }
+            const double boom = -.22; Toy(m, "own_boat_hull2", On(C(0, 0, 0)), S, yaw); Toy(m, "own_boat_boom", On(C(0, 0, Skiffs.FERRYMAST - .008)), S, yaw + boom); double[] Dye(double x, double v) => Ownboat.Dye(1, 0, x, v);
+            Trinkets.Sheet(m, 64, 72, (u, v) => On(Skiffs.Sailat(u, v), boom), (u, v) => Dye(u * Ownboat.Chord(v), v * Ownboat.HIGH), .9, 2); Trinkets.Sheet(m, 6, 10, (u, v) => On(Skiffs.Jibat(u, v)), (u, v) => Ownboat.Dye(1, 0, .20, .20), .9, 2); Trinkets.Sheet(m, 7, 2, (u, v) => On(Skiffs.Pennantat(u, v)), (u, v) => Ownboat.Dye(1, 0, .003, .30), .9, 2);
+        }
         static void Toylawn(Sculpt m, int seed)
         {
             double[] earth = C(.30, .165, .070), deep = C(.17, .090, .040), grass = C(.190, .420, .065), pale = C(.300, .540, .095); double Edge(double w) => 1 + .020 * Math.Sin(w * 5 + seed) + .014 * Math.Sin(w * 11 + seed * 2);

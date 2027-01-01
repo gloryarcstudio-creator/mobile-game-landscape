@@ -174,9 +174,10 @@ namespace TerraMir.Core
         public string Says(Folk.Person f) => !Guests.Contains(f) ? null : f == Angler && Fishing != Bout.None ? "ловит рыбу с лодки" : f == Teller ? "рассказывает, что видно с воды" : "катается под парусом";
         public void Pose(Folk.Person f, ref Figure.Stance stance, ref Figure.Hands hands) { if (Angled(f, ref stance, ref hands)) return; stance = Figure.Stance.Sit; hands = f == Teller ? since < 1.4 ? Figure.Hands.Wave : Figure.Hands.Talk : Figure.Hands.Knees; }
 
+        public Ownboat Craft;      // step U1256: the player's boat; null on the page
         void Shows(double t)
         {
-            Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); bool lit = EveNow > .30; Glow.On = Pool.On = lit; double lx = Skiffs.FERRYLAMP[0], ly = Skiffs.FERRYLAMP[1], lz = Skiffs.FERRYLAMP[2]; var at = At(M, lx, ly, lz);
+            if (Craft != null) { Hull.Mesh = Craft.Dressed ? Craft.Hullmodel : "own_ferry_hull"; Sail.Mesh = Craft.Dressed ? Ownboat.BOOM : "own_ferry_sail"; } Hull.Add(M); Man.Put(M, M4.T(Skiffs.FERRYMANS[0], Skiffs.FERRYMANS[1], Skiffs.FERRYMANS[2])); Sail.Put(M, M4.T(0, 0, Skiffs.FERRYMAST - .008), M4.RY(Boom + (Reduced ? 0 : Math.Sin(t * 2.3) * .02))); bool lit = EveNow > .30; Glow.On = Pool.On = lit; double lx = Skiffs.FERRYLAMP[0], ly = Skiffs.FERRYLAMP[1], lz = Skiffs.FERRYLAMP[2]; var at = At(M, lx, ly, lz);
             Lamp.Add(M4.Yxz(at[0], at[1], at[2], 0, Yaw, Reduced ? 0 : Math.Sin(t * 2.6) * .10, 1.15, Lamp.Next())); if (!lit) return; Flame.Add(Lamp.M[0]); double e = Evening.Sstep(.30, .55, EveNow); var over = At(M, lx, 0, lz - .20); Glow.X = at[0]; Glow.Y = at[1] - .06; Glow.Z = at[2]; Glow.Size = .85; Glow.Alpha = .45 * e; Glow.Power = 1.5 * e; Pool.X = over[0]; Pool.Y = WaterY() + .012; Pool.Z = over[2]; Pool.Ry = Yaw; Pool.Wide = .8; Pool.Long = 1.5; Pool.Alpha = .32 * e;
         }
 
