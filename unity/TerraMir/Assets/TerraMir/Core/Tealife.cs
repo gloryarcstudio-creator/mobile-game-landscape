@@ -37,6 +37,8 @@ namespace TerraMir.Core
         public override bool Takes(int c) => On && c == C;
 
         // somebody opens it: the free one who lives nearest
+        // step U1246: would somebody get from the land to a tea house at this place?
+        public bool Reached(int i, int j) { var b = new Building { I = i, J = j }; foreach (var g in Teahouse.GATES) if (Spot(b, g[0][0], g[0][1]) >= 0) return true; return false; }
         public bool Start()
         {
             Why = "no tea house"; var b = Stand; if (On || b == null) return false; Why = "no way"; int at = -1; for (gate = 0; at < 0 && gate < Teahouse.GATES.Length; gate++) at = Spot(b, Teahouse.GATES[gate][0][0], Teahouse.GATES[gate][0][1]); if (at < 0) return false; gate--;

@@ -637,7 +637,12 @@ namespace TerraMir
         public double Post(double x, double y, double z, out double px, out double pz) { px = pz = 0; var s = SightNow(); return s == null ? 9 : s.Post(x, y, z, out px, out pz); }
         public double Over(double x, double z, double r) { var s = SightNow(); return s == null ? LandShape.WATER : s.Over(x, z, r, Tallness()); }      // step U907
         // step U1090: how much of a place for a building is not seen from where the camera looks now
-        public System.Func<int, int, double> Covered(double yaw, double pitch) { var s = Sites.Campaign.Active ? SightNow() : null; if (s == null) return null; pitch = System.Math.Max(.6, pitch); return (i, j) => s.Covered(i, j, yaw, pitch); }
+        // (kind: what shall stand there; a camp or a tea house to which nobody finds a way counts as far off, step U1246)
+        public System.Func<int, int, double> Covered(double yaw, double pitch, string kind = null)
+        {
+            var s = Sites.Campaign.Active ? SightNow() : null; pitch = System.Math.Max(.6, pitch); System.Func<int, int, double> seen = null; if (s != null) seen = (i, j) => s.Covered(i, j, yaw, pitch);
+            System.Func<int, int, bool> way = null; if (s != null && kind == Wayboard.KIND && Camplife != null) way = Camplife.Reached; if (s != null && kind == Teahouse.KIND && Tealife != null) way = Tealife.Reached; if (way == null) return seen; return (i, j) => seen(i, j) + (way(i, j) ? 0 : 3);
+        }
         System.Func<int, double> Tallness()
         {
             if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();

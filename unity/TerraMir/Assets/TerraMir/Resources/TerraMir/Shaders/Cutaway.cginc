@@ -25,6 +25,6 @@ float Cutaway(float3 at)
     }
     float2 p = float2(dot(to.xz, _CutWay.xy), dot(to.xz, _CutWay.zw)), off = abs(p) - _CutHalf.xy, belt = step(-_CutHalf.zz, off);
     float wall = max(belt.x * (p.x > 0 ? _CutHigh.x : _CutHigh.y), belt.y * (p.y > 0 ? _CutHigh.z : _CutHigh.w)), beside = max(off.x, off.y), corner = min(off.x, off.y);
-    float high = belt.x + belt.y < .5 ? _CutRoof.x : beside < _CutRoof.y && (beside < .045 || corner > -_CutHalf.z) ? wall : beside < .17 ? min(_CutRoof.z, wall) : _CutYard.x < -.01 && off.y > .26 && p.x < _CutYard.x || _CutYard.y > .01 && off.y > _CutYard.y && p.y > 0 ? 1e4 : _CutHalf.w;
+    float high = belt.x + belt.y < .5 ? _CutRoof.x : _CutYard.z > .01 && off.y > _CutYard.z && p.y > 0 ? (off.y > .09 ? 1e4 : .150) : beside < _CutRoof.y && (beside < .045 || corner > -_CutHalf.z) ? wall : beside < .17 ? min(_CutRoof.z, wall) : _CutYard.x < -.01 && off.y > .26 && p.x < _CutYard.x || _CutYard.y > .01 && off.y > _CutYard.y && p.y > 0 ? 1e4 : _CutHalf.w;
     return high - to.y;
 }

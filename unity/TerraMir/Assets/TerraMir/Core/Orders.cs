@@ -19,10 +19,12 @@ namespace TerraMir.Core
 
         static readonly List1 IRON = new List1 { Glyph = "horseshoe", Asks = "Заказать", Title = "Что ковать", Names = new[] { "Разное", "Подковы", "Флюгеры", "Фонари" }, Now = new[] { "разное", "подковы", "флюгеры", "фонари" }, Says = new[] { "Кузнец снова куёт всё по очереди", "Заказ принят: дальше куют подковы на счастье", "Заказ принят: дальше куют флюгеры с петушком", "Заказ принят: дальше куют фонари" } };
 
+        static readonly List1 TIMBER = new List1 { Glyph = "planks", Asks = "Заказать", Title = "Что пилить", Names = new[] { "Всё подряд", "Сосна", "Берёза", "Дуб" }, Now = new[] { "всё подряд", "сосна", "берёза", "дуб" }, Says = new[] { "На лесопилке снова пилят всё подряд", "Заказ принят: дальше пилят сосну", "Заказ принят: дальше пилят берёзу", "Заказ принят: дальше пилят дуб" } };      // step U1246
+
         public static List1 Iron => IRON;      // step U1227
 
         // null: nothing can be asked for in this room
-        public static List1 Of(Rooms.Plan p) => p == null ? null : p.Carves ? CHAIRS : p.Weaves ? RUNNERS : p.Bakes ? BREAD : p.Plays ? STAGE : p.Class ? LESSON : p.Irons ? IRON : null;
+        public static List1 Of(Rooms.Plan p) => p == null ? null : p.Carves ? CHAIRS : p.Weaves ? RUNNERS : p.Bakes ? BREAD : p.Plays ? STAGE : p.Class ? LESSON : p.Irons ? IRON : p.Boards ? TIMBER : null;
         public static int Get(int taste, List1 of) { int n = taste & 7; return of == null || n >= of.Names.Length ? 0 : n; }
         // how the joiner and the weaver make their things now, as a house keeps its own wishes; the first of each that has an order
         public static int Fashion(Construction town)
@@ -41,6 +43,7 @@ namespace TerraMir.Core
             Ordered = n; if (n <= 0) return; int k = n - 1;
             if (Make != null) { if (Make.Coat <= 0) Make.Stain = k; if (before) for (int q = 0; q < 2; q++) Make.Chairs[q].Dye = k; }
             if (Web != null) { if (before) { Web.Dye = Web.SkeinDye = k; for (int q = 0; q < 3; q++) Web.Rugs[q].Dye = k; Web.Balls[0].Dye = k; } else if (Web.SkeinDye != k && Web.Held == null && Web.Renews <= 0) { Web.SkeinDye = k; Web.Skein = .02; Web.Renews = 2; } }
+            if (Gang != null) { for (int q = 0; q < 3; q++) if (Gang.Deck[q] != k) { Gang.Deck[q] = k; if (!before) Gang.Fresh[q] = 0; } if (before) for (int q = 0; q < 2; q++) { Gang.Boards[q].Dye = k; Gang.Boards[q].Slot = k * Rooms.BINFUL + 2 + q; } }
             if (Iron != null) { if (Iron.Shape <= 0) Iron.Kind = k; if (before) for (int q = 0; q < 2; q++) Iron.Wares[q].Dye = k; }
             if (Bakes != null && before) foreach (var b in Bakes.Loaves) if (b.At == Lies.Rack && b.Slot % 3 < 2 || b.At == Lies.Board) b.Shape = k;
             if (Show != null && Show.Is == Scene.Making) Nextact();

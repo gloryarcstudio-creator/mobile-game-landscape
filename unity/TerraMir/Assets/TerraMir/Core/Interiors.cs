@@ -18,14 +18,14 @@ namespace TerraMir.Core
             double a = p.A + .004, b = p.B + .004; int n = Math.Max(4, (int)Math.Round(2 * b / .078)); double half = b / n; int f = m.Count; foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) m.Corner(C(a * s, -.012, b * e), C(0, 1, 0), DARKWOOD, .5); m.Face(f, f + 1, f + 3); m.Face(f, f + 3, f + 2); if (p.Tap) Porchfloor(m, p);
             for (int k = 0; k < n; k++)
             {
-                double z = -b + half * (2 * k + 1), joint = -a + 2 * a * (.25 + .5 * Sculpt.Dice(p.Seed + k * 5, 3)); for (int e = 0; e < 2; e++) { double from = e == 0 ? -a : joint, to = e == 0 ? joint : a; Beam(m, C((from + to) / 2, -.009, z), C((to - from) / 2 - .0008, .009, half - .0009), Lit(p.Tap ? WALNUT : HONEYWOOD, .74 + .30 * Sculpt.Dice(p.Seed + k, e + 7)), p.Seed + k * 2 + e, 2, .16); }
+                double z = -b + half * (2 * k + 1), joint = -a + 2 * a * (.25 + .5 * Sculpt.Dice(p.Seed + k * 5, 3)); for (int e = 0; e < 2; e++) { double from = e == 0 ? -a : joint, to = e == 0 ? joint : a; Beam(m, C((from + to) / 2, -.009, z), C((to - from) / 2 - .0008, .009, half - .0009), Lit(p.Tap ? WALNUT : p.Boards ? Mix(HONEYWOOD, SAPWOOD, .18) : HONEYWOOD, .74 + .30 * Sculpt.Dice(p.Seed + k, e + 7)), p.Seed + k * 2 + e, 2, .16); }
             }
         }
 
         // the board on top of a wall that is cut: it lies at the height the wall has just now, a little wider than the wall and its boards
         public static void Roomcap(Sculpt m, Rooms.Plan p, int side)
         {
-            if (p.Irons) { Smithcap(m, p, side); return; } double half = (side < 2 ? p.B : p.A) + Rooms.THICK + .012, t = Rooms.THICK / 2; int n = side < 2 ? 2 : 3; for (int k = 0; k < n; k++) Wallbeam(m, p, side, -half + 2 * half * (k + .5) / n, 0, -t - .003, half / n - .0004, .0070, t + .010, p.Logs ? Lit(HONEYWOOD, .95) : Lit(LIMEWASH, 1.05), p.Seed + side * 7 + k);
+            if (p.Irons) { Smithcap(m, p, side); return; } if (p.Boards && side == 0) Wallbeam(m, p, 0, 0, 0, .0260, .1320, .0070, .0250, Lit(HONEYWOOD, .95), p.Seed + 91); double half = (side < 2 ? p.B : p.A) + Rooms.THICK + .012, t = Rooms.THICK / 2; int n = side < 2 ? 2 : 3; for (int k = 0; k < n; k++) Wallbeam(m, p, side, -half + 2 * half * (k + .5) / n, 0, -t - .003, half / n - .0004, .0070, t + .010, p.Logs ? Lit(HONEYWOOD, .95) : Lit(LIMEWASH, 1.05), p.Seed + side * 7 + k);
         }
 
         // a post for a corner of the house, one high
@@ -57,7 +57,7 @@ namespace TerraMir.Core
             {
                 // logs, one over the other, with moss between them
                 Roundholes(p, side, 0, tall, (s0, s1, y0, y1) => Wallpiece(m, p, side, s0, s1, y0, y1, 0, (s, y) => Lit(C(.150, .120, .045), Shade(s, y)))); int rows = 9; double high = tall / rows;
-                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), tinted ? Lit(lime, .74 + .20 * Sculpt.Dice(seed + row, 5)) : Lit(HONEYWOOD, (p.Tap ? .88 : .66) + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
+                for (int k = 0; k < rows; k++) { double y = high * (k + .5); int row = k; Roundholes(p, side, y - .001, y + .001, (s0, s1, y0, y1) => { if (s1 - s0 > .02 && !p.Holes[side].Exists(h => h[0] <= s0 + 1e-6 && h[1] >= s1 - 1e-6 && h[2] < y && h[3] > y)) m.Stick(new[] { Onwall(p, side, s0, y, -.012), Onwall(p, side, s0 + .3 * (s1 - s0), y, -.012), Onwall(p, side, s0 + .7 * (s1 - s0), y, -.012), Onwall(p, side, s1, y, -.012) }, Even(4, high * .53), tinted ? Lit(lime, .74 + .20 * Sculpt.Dice(seed + row, 5)) : Lit(HONEYWOOD, (p.Tap ? .88 : p.Boards ? .74 : .66) + .24 * Sculpt.Dice(seed + row, 5)), t => 1, 10); }); }
             }
             else
             {
@@ -72,7 +72,7 @@ namespace TerraMir.Core
                 }
             }
             foreach (var h in p.Holes[side]) Roomwindow(m, p, side, h, dye, seed);
-            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else if (p.Bakes) Breadhangings(m, p, side); else if (p.Weaves) Loomhangings(m, p, side); else if (p.Carves) Joinhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
+            if (side == 2 && !double.IsNaN(p.Door)) Roomdoor(m, p, dye); if (p.Class) Classhangings(m, p, side, dye); else if (p.Show) Showhangings(m, p, side); else if (p.Tap) Taphangings(m, p.Nearer(.024), side); else if (p.Rule) Councilhangings(m, p, side); else if (p.Plays) Concerthangings(m, p, side); else if (p.Bakes) Breadhangings(m, p, side); else if (p.Weaves) Loomhangings(m, p, side); else if (p.Carves) Joinhangings(m, p, side); else if (p.Boards) Sawhangings(m, p, side); else Roomhangings(m, p.Logs ? p.Nearer(.024) : p, side, dye);
         }
 
         // a window from within: the wall's thickness round it, a frame, a sill with a pot of flowers, two curtains on a rod
@@ -85,7 +85,7 @@ namespace TerraMir.Core
             {
                 foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, side, s + e * (hs + .008), y, .003, .0095, hy + .016, .0065, SHEETED, seed + 81 + e); Wallbeam(m, p, side, s, h[3] + .008, .004, hs + .022, .0095, .0075, SHEETED, seed + 83); Wallbeam(m, p, side, s, h[2] - .006, .014, hs + .028, .0060, .0200, SHEETED, seed + 84);
                 Wallbeam(m, p, side, s, y, pane + .0055, .0045, hy, .0045, SHEETED, seed + 85, 1); Wallbeam(m, p, side, s, y + hy * .25, pane + .0055, hs, .0045, .0045, SHEETED, seed + 86, 1);
-            }); Outlook(m, (a, b, d) => Onwall(p, side, a, b, d), h, pane, Inward(side), seed + (int)Math.Round(s * 50)); if (p.Horses || p.Irons) return;      // step U1225
+            }); Outlook(m, (a, b, d) => Onwall(p, side, a, b, d), h, pane, Inward(side), seed + (int)Math.Round(s * 50)); if (p.Horses || p.Irons || p.Boards) return;      // step U1225
             // (step U1225: before the logs, not in them)
             m.Stick(new[] { Onwall(p, side, h[0] - .040, h[3] + .030, .020 + off), Onwall(p, side, h[1] + .040, h[3] + .030, .020 + off) }, Even(2, .0032), GILDING, t => 1, 7); foreach (double e in new[] { h[0] - .042, h[1] + .042 }) Orb(m, Onwall(p, side, e, h[3] + .030, .020 + off), .0062, .0062, .0062, t => GILDING, 9, 6);
             var cloth = Liked(p, Homestyle.Part.Curtains, Owncurtain(p)); foreach (int e in new[] { -1, 1 })
@@ -102,11 +102,12 @@ namespace TerraMir.Core
         }
 
         // the door from within: five boards on two cross pieces, iron hinges, a handle; a mat before it is laid by the furniture
-        static void Roomdoor(Sculpt m, Rooms.Plan p, double[] dye)
+        static void Roomdoor(Sculpt m, Rooms.Plan p, double[] dye) => Roomdoor(m, p, dye, 2, p.Door);
+        static void Roomdoor(Sculpt m, Rooms.Plan p, double[] dye, int side, double at)
         {
-            const double HALF = .098, HIGH = .455; for (int k = 0; k < 5; k++) Wallbeam(m, p, 2, p.Door - HALF + HALF / 5 * (2 * k + 1), HIGH / 2, .010, HALF / 5 - .0008, HIGH / 2, .006, Lit(DOORWOOD, 1.25 + .5 * Sculpt.Dice(k, p.Seed)), 300 + k); foreach (double y in new[] { .10, .35 }) { Wallbeam(m, p, 2, p.Door, y, .019, HALF - .010, .017, .0045, Lit(DOORWOOD, 1.7), 310); Wallbeam(m, p, 2, p.Door - HALF * .45, y, .0245, HALF * .52, .0050, .0012, WROUGHT, 311, 1); }
-            Planks.White(() => { foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, 2, p.Door + e * (HALF + .014), HIGH / 2 + .008, .010, .0135, HIGH / 2 + .008, .011, SHEETED, 320 + e); Wallbeam(m, p, 2, p.Door, HIGH + .022, .011, HALF + .030, .0140, .0125, SHEETED, 323); });
-            m.Stick(new[] { Onwall(p, 2, p.Door + HALF * .72, .200, .016), Onwall(p, 2, p.Door + HALF * .72, .205, .034), Onwall(p, 2, p.Door + HALF * .72, .245, .034), Onwall(p, 2, p.Door + HALF * .72, .250, .016) }, Even(4, .0040), WROUGHT, t => 1.6, 7);
+            const double HALF = .098, HIGH = .455; for (int k = 0; k < 5; k++) Wallbeam(m, p, side, at - HALF + HALF / 5 * (2 * k + 1), HIGH / 2, .010, HALF / 5 - .0008, HIGH / 2, .006, Lit(DOORWOOD, 1.25 + .5 * Sculpt.Dice(k, p.Seed)), 300 + k); foreach (double y in new[] { .10, .35 }) { Wallbeam(m, p, side, at, y, .019, HALF - .010, .017, .0045, Lit(DOORWOOD, 1.7), 310); Wallbeam(m, p, side, at - HALF * .45, y, .0245, HALF * .52, .0050, .0012, WROUGHT, 311, 1); }
+            var trim = p.Boards ? Lit(HONEYWOOD, 1.3) : SHEETED; void Casing() { foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, side, at + e * (HALF + .014), HIGH / 2 + .008, .010, .0135, HIGH / 2 + .008, .011, trim, 320 + e); Wallbeam(m, p, side, at, HIGH + .022, .011, HALF + .030, .0140, .0125, trim, 323); } if (p.Boards) Casing(); else Planks.White(Casing);
+            m.Stick(new[] { Onwall(p, side, at + HALF * .72, .200, .016), Onwall(p, side, at + HALF * .72, .205, .034), Onwall(p, side, at + HALF * .72, .245, .034), Onwall(p, side, at + HALF * .72, .250, .016) }, Even(4, .0040), WROUGHT, t => 1.6, 7);
         }
 
         // what hangs on the walls: at the back between the stove and the bed a shelf with plates, by the table a clock, over the chest a picture of a ship, by the door a coat and a hat

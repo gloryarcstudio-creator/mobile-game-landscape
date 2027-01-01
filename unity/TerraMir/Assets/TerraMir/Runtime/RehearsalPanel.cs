@@ -112,6 +112,7 @@ namespace TerraMir
                 yield return new Trial { Name = "bake-whom", Frames = 30, Shot = true, Do = () => { if (Bakes) OpenTreat(View.Bakehour); } }; yield return new Trial { Name = "treat", Frames = 600, Shot = true, Do = () => { if (Bakes && giftOpen && giftTo != null && giftTo.Count > 0) GiveLoaf(View.Bakehour, giftTo[0]); else Debug.Log("rehearsal: nobody to treat"); } }; }      // steps U1196, U1242, U1243
             if (Open("carpenter") is Building joins) { yield return T("look-in-joiner", () => LookIn(joins), 600); yield return T("look-in-lathe", () => { LookIn(joins); Showcase(1); }, 400); }      // step U1198
             if (Open("tools") is Building irons) { yield return T("look-in-smithy", () => LookIn(irons), 700); yield return T("look-in-anvil", () => { LookIn(irons); Showcase(1); }, 420); yield return T("look-in-ironware", () => { LookIn(irons); Showcase(3); }, 300); }      // step U1226
+            if (Open("sawmill") is Building saws1) { yield return T("look-in-sawmill", () => LookIn(saws1), 700); yield return T("look-in-saw", () => { LookIn(saws1); Showcase(0); }, 500); yield return T("look-in-boards", () => { LookIn(saws1); Showcase(3); }, 300); }      // step U1246
             if (Open("stable") is Building stalls) { yield return T("look-in-stable", () => LookIn(stalls), 700); yield return T("look-in-mare", () => { LookIn(stalls); Showcase(0); }, 500); yield return T("look-in-grey", () => { LookIn(stalls); Showcase(2); }, 400); yield return T("apple-for-bay", () => { LookIn(stalls); Showcase(1); OfferApple(); }, 90); yield return T("foal-names", () => { LookIn(stalls); Showcase(0); foalNames = true; }, 200); }      // step U1220
             if (Open("weaver") is Building weaves) { yield return T("look-in-weaver", () => LookIn(weaves), 600); yield return T("look-in-loom", () => { LookIn(weaves); Showcase(0); }, 400); }      // step U1197
             if (Open("windmill") is Building grist) { yield return T("look-in-mill", () => LookIn(grist), 700); yield return T("look-in-wheels", () => { LookIn(grist); Showcase(0); }, 400); yield return T("look-in-millstones", () => { LookIn(grist); Showcase(1); }, 400); }      // step U1216
@@ -187,7 +188,7 @@ namespace TerraMir
             // step U1229: the explorers' camp; it is built when there is none, and all lands have sent something home as long as these steps last
             Building tent = View.Sites.List.Find(b => b.T == Wayboard.KIND && b.Done && !b.Ruin); if (tent == null && View.Camplife != null)
             {
-                if (View.Sites.SuggestSpot("house", out int ei, out int ej)) { tent = new Building { T = Wayboard.KIND, I = ei, J = ej, Prog = 1, Lvl = 1 }; View.Sites.List.Add(tent); View.Sites.IndexBuildings(); View.Sites.Finish(tent); } else Debug.Log("rehearsal: no place for the explorers");
+                if (View.Sites.SuggestSpot("house", (i, j) => View.Camplife.Reached(i, j) ? 0 : 20, out int ei, out int ej)) { tent = new Building { T = Wayboard.KIND, I = ei, J = ej, Prog = 1, Lvl = 1 }; View.Sites.List.Add(tent); View.Sites.IndexBuildings(); View.Sites.Finish(tent); } else Debug.Log("rehearsal: no place for the explorers");
             }
             if (tent != null && View.Camplife != null)
             {

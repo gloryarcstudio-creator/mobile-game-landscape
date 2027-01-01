@@ -96,6 +96,13 @@ namespace TerraMir.Tests
             Run(rig, s, ref t, 500, () => Assert.IsTrue(s.On, "while one looks they stay")); s.Watched = false; Run(rig, s, ref t, 400, null, () => !s.On); Assert.IsFalse(s.On);
         }
 
+        // step U1246: where no cell before the camp can be walked on nobody would come: the game offers another place
+        [Test]
+        public void AWalledInPlaceIsNotReached()
+        {
+            var rig = Village(out var s, 1); Assert.IsTrue(s.Reached(18, 13)); for (int dj = -3; dj < 5; dj++) for (int di = -3; di < 5; di++) { int c = rig.land.Idx(18 + di, 13 + dj); if (rig.land.Bld[c] == 0) rig.land.Obj[c] = 2; } Assert.IsFalse(s.Reached(18, 13)); Assert.IsFalse(s.Start()); Assert.AreEqual("no way", s.Why);
+        }
+
         [Test]
         public void AShipGoesOverTheMap()
         {
