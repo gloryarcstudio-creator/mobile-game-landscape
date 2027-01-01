@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static partial class Herds
     {
-        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat" };      // in the order of Freetime.What
+        public static readonly string[] TOYS = { "fly", "sail", "fish", "kite", "clay", "bed", "tube", "stars", "horse", "log", "rooms", "style", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta" };      // in the order of Freetime.What
         static double[] Toyhex(int c) => Evening.Lin(c);
 
         // another model of the game set into the scene: turned, leant, in its own colours or dyed
@@ -21,6 +21,16 @@ namespace TerraMir.Core
         // ---- the stands: half a unit wide, what stands on them stands at 0
 
         // step U1256: the player's boat from the side, the sun on its sail
+        // step U1257: two boats and a gate
+        static void Toyregatta(Sculpt m)
+        {
+            Toysea(m, 11); void Ship(double x0, double z0, double size, double yaw, double boom, int hue, int motif, string hull)
+            {
+                double[] On(double[] p, double turn = 0) { double x = p[0], y = p[1], z = p[2]; if (turn != 0) { double c = Math.Cos(turn), s = Math.Sin(turn); (x, z) = (x * c + z * s, -x * s + z * c); z += Skiffs.FERRYMAST - .008; } return C(x0 + (x * Math.Cos(yaw) + z * Math.Sin(yaw)) * size, y * size - .010, z0 + (-x * Math.Sin(yaw) + z * Math.Cos(yaw)) * size); }
+                Toy(m, hull, On(C(0, 0, 0)), size, yaw); Toy(m, "own_boat_boom", On(C(0, 0, Skiffs.FERRYMAST - .008)), size, yaw + boom); Trinkets.Sheet(m, 40, 44, (u, v) => On(Skiffs.Sailat(u, v), boom), (u, v) => Ownboat.Dye(hue, motif, u * Ownboat.Chord(v), v * Ownboat.HIGH), .9, 2); Trinkets.Sheet(m, 5, 8, (u, v) => On(Skiffs.Jibat(u, v)), (u, v) => Ownboat.Dye(hue, motif, .20, .20), .9, 2); Trinkets.Sheet(m, 6, 2, (u, v) => On(Skiffs.Pennantat(u, v)), (u, v) => Ownboat.Dye(hue, motif, .003, .30), .9, 2);
+            }
+            double yaw = -Math.PI / 2 + .42; Ship(-.085, .150, .315, yaw, -.24, 0, 0, "own_boat_hull0"); Ship(.175, -.165, .275, yaw + .10, -.30, 5, 4, "own_boat_hull3"); Toy(m, "own_rg_left", C(-.275, 0, .245), .32, yaw); Toy(m, "own_rg_right", C(-.300, 0, -.155), .32, yaw);
+        }
         static void Toyboat(Sculpt m)
         {
             Toysea(m, 6); const double S = .455, yaw = -Math.PI / 2 + .34; double[] On(double[] p, double turn = 0) { double x = p[0], y = p[1], z = p[2]; if (turn != 0) { double c = Math.Cos(turn), s = Math.Sin(turn); (x, z) = (x * c + z * s, -x * s + z * c); z += Skiffs.FERRYMAST - .008; } return C((x * Math.Cos(yaw) + z * Math.Sin(yaw)) * S, y * S - .014, (-x * Math.Sin(yaw) + z * Math.Cos(yaw)) * S); }

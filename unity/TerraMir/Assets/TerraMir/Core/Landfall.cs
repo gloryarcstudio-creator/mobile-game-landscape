@@ -28,6 +28,7 @@ namespace TerraMir.Core
         public string Message = "";                                                              // what was said of the last boat
         public Action<double, double> Ripple;
         public double Bx, By, Bz, Yaw, Boom, Heel, K, S, Far;                                    // the boat; how far it is from its landing, how far it goes out
+        public Func<bool> Taken;                                                                 // step U1257: the player is out with the boat; whoever wants to come waits for it
         public string Boat = "";                                                                 // "", come, land, back, turn, leave
         public int Trips;
         double dx, dz, wx, wz, gx, gz, rip, turnT, out0, metT, ready; bool met; List<int> way; readonly double[] M = new double[16];
@@ -157,7 +158,7 @@ namespace TerraMir.Core
             Waiting.RemoveAll(f => !folk.People.Contains(f)); Riders.RemoveAll(r => !folk.People.Contains(r.F));
             if (Boat == "")
             {
-                if (Waiting.Count > 0 && (ready -= dt) <= 0) { if (Berth()) SetSail(); else { foreach (var f in Waiting) Beside(f); Waiting.Clear(); } }
+                if (Waiting.Count > 0 && !(Taken != null && Taken()) && (ready -= dt) <= 0) { if (Berth()) SetSail(); else { foreach (var f in Waiting) Beside(f); Waiting.Clear(); } }
                 if (Boat == "" && Riders.Count == 0 && F == null) { St = "off"; First = false; return; }
             }
             if (Boat != "") Sails(dt, t); Meets(dt, t); foreach (var r in Riders) Steps(r, dt, t); Riders.RemoveAll(r => r.St == "home"); St = Boat != "" ? Boat : "walk"; Shows(t);

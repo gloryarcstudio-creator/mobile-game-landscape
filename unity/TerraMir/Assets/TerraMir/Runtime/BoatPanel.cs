@@ -50,7 +50,7 @@ namespace TerraMir
         {
             var b = View.Boatberth; bool lays = Event.current.type == EventType.Layout; if (b == null || b.Quay != yard.At || !View.Sites.List.Contains(yard.At)) { if (lays) EndYard(); return; } if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; }
             float s = 44 * u, w = 150 * u, gap = 8 * u, x = right - w, y = bottom - s; int at = yard.Sight; for (int k = 2; k >= 0; k--) { if (Key(new Rect(x, y, w, s), k == Boatview.SAIL ? "boat" : k == Boatview.SIDE ? "brush" : "plate", k == 2 ? "Имя" : yard.Names[k], at == k)) { YardStep(at == k ? -1 : k); boatName = b.Craft.Name; return; } y -= s + gap; }
-            if (Key(new Rect(x - gap - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } float most = x - 2 * gap - s; YardWords(u, left, most, bottom, lays, yard.Name(at), at); if (at >= 0) DrawBoatpaint(b.Craft, at, u, left, most, bottom - 66 * u);
+            if (Key(new Rect(x, y, w, s), "race", "Регата")) { PlayRegatta(); return; } if (Key(new Rect(x - gap - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } float most = x - 2 * gap - s; YardWords(u, left, most, bottom, lays, yard.Name(at), at); if (at >= 0) DrawBoatpaint(b.Craft, at, u, left, most, bottom - 66 * u);
         }
         // what there is to choose: cloth and picture, the colour of the side, the name
         void DrawBoatpaint(Ownboat c, int at, float u, float left, float right, float bottom)

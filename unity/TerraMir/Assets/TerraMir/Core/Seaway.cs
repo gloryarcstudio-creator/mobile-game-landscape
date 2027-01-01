@@ -23,12 +23,12 @@ namespace TerraMir.Core
         static double Price(int near) => near <= 1 ? 3.4 : near == 2 ? 1.05 : near == 3 ? 1 : near == 4 ? 1.12 : near == 5 ? 1.4 : 1.8;
 
         // what it costs from a cell to every other one, and how one gets there; worn: cells that have been sailed already
-        public double[] From(int start, double[] worn, int[] prev)
+        public double[] From(int start, double[] worn, int[] prev, double most = NONE)
         {
             var cost = new double[land.N]; for (int c = 0; c < cost.Length; c++) { cost[c] = NONE; if (prev != null) prev[c] = -1; } if (start < 0 || Near[start] == 0) return cost; var heap = new List<(double d, int c)>(); cost[start] = 0; Push(heap, 0, start);
             while (heap.Count > 0)
             {
-                var (d, c) = Pop(heap); if (d > cost[c]) continue; int i = c % w, j = c / w; for (int k = 0; k < 8; k++)
+                var (d, c) = Pop(heap); if (d > cost[c]) continue; if (d > most) break; int i = c % w, j = c / w; for (int k = 0; k < 8; k++)
                 {
                     int a = i + DX[k], b = j + DZ[k]; if (!land.Inb(a, b)) continue; int o = b * w + a; if (Near[o] == 0 || dear[o] >= NONE || k > 3 && (Near[j * w + a] == 0 || Near[b * w + i] == 0)) continue;
                     double to = d + (k > 3 ? 1.41421 : 1) * (Price(Near[o]) + dear[o] + (worn != null ? worn[o] : 0)); if (to < cost[o] - 1e-9) { cost[o] = to; if (prev != null) prev[o] = c; Push(heap, to, o); }
@@ -71,6 +71,22 @@ namespace TerraMir.Core
             }
             return way;
         }
+        // step U1257: a course for a race (Core/Regatta): from not far of x, z over the water to somewhere else, as a line (Line). Of all ways that are long enough the one with the most room on both sides and the gentlest bends; null: there is none
+        public List<double[]> Course(double x, double z, double least, double most)
+        {
+            int berth = Berth(x, z); if (berth < 0) return null; var prev = new int[land.N]; var narrow = new double[land.N]; for (int c = 0; c < land.N; c++) narrow[c] = Near[c] == 1 ? 5 : Near[c] == 2 ? 1.1 : Near[c] == 3 ? .25 : 0; var cost = From(berth, narrow, prev, most * 2); var ends = new List<(double good, int c)>(); for (int c = 0; c < land.N; c++) if (Near[c] >= 3 && dear[c] == 0 && cost[c] >= least && cost[c] <= most * 1.9) ends.Add((Math.Min(cost[c], 78) + 2 * Math.Min((int)Near[c], 4), c));
+            ends.Sort((p, q) => p.good != q.good ? q.good.CompareTo(p.good) : p.c.CompareTo(q.c)); var tried = new List<int>(); var ways = new List<(double good, List<int> way)>(); foreach (var (_, end) in ends)
+            {
+                if (tried.Count >= 24) break; bool close = false; foreach (int o in tried) if (Hyp(end % w - o % w, end / w - o / w) < 6) { close = true; break; } if (close) continue; tried.Add(end);
+                var way = new List<int>(); for (int c = end; c >= 0; c = prev[c]) way.Add(c); way.Reverse(); double room = 0, far = 0; for (int k = 0; k < way.Count; k++) { int c = way[k]; room += Math.Min((int)Near[c], 4) - (Near[c] < 2 ? 3 : 0); if (k > 0) far += Hyp(c % w - way[k - 1] % w, c / w - way[k - 1] / w); } if (far >= least && far <= most * 1.1) ways.Add((Math.Min(far, 64) - .5 * Math.Max(0, far - 78) + 9 * room / way.Count, way));
+            }
+            ways.Sort((p, q) => p.good != q.good ? q.good.CompareTo(p.good) : p.way.Count.CompareTo(q.way.Count)); List<double[]> best = null; double top = -NONE; for (int k = 0; k < ways.Count && k < 4; k++) { var line = Midway(ways[k].way); double far = line.Count * STEP, score = ways[k].good - Bends(line); if (far >= least * .9 && far <= most && score > top) { top = score; best = line; } } return best;
+        }
+        // how many sharp bends a line has, where a boat must come round faster than it can
+        public static double Bends(List<double[]> line)
+        {
+            double bad = 0; for (int k = 4; k < line.Count - 4; k += 2) { double a = Math.Atan2(line[k][0] - line[k - 3][0], line[k][1] - line[k - 3][1]), b = Math.Atan2(line[k + 3][0] - line[k][0], line[k + 3][1] - line[k][1]); bad += Math.Max(0, Math.Abs(Helm.Wrap(b - a)) - .5) * 5; } return bad;
+        }
         // from where on the water a place is seen best: three or four cells off, not far from home
         int Before(double x, double z, double[] from)
         {
@@ -81,6 +97,17 @@ namespace TerraMir.Core
         public List<double[]> Line(List<int> cells)
         {
             var p = new List<double[]>(); foreach (int c in cells) p.Add(new[] { c % w + .5, c / w + .5 }); for (int k = 0; k < 60; k++) for (int q = 1; q + 1 < p.Count; q++) { double x = p[q][0] + ((p[q - 1][0] + p[q + 1][0]) / 2 - p[q][0]) * .5, z = p[q][1] + ((p[q - 1][1] + p[q + 1][1]) / 2 - p[q][1]) * .5; if (Free(x, z) && Between(x, z, p[q - 1]) && Between(x, z, p[q + 1])) { p[q][0] = x; p[q][1] = z; } }
+            return Even(p);
+        }
+        // step U1257: the same for a race: without corners as well, but along the middle of the water and not close by the shore inside of a bend
+        List<double[]> Midway(List<int> cells)
+        {
+            var p = new List<double[]>(); foreach (int c in cells) p.Add(new[] { c % w + .5, c / w + .5 }); int Deep(int i, int j) => land.Inb(i, j) ? Math.Min((int)Near[j * w + i], 4) : 0;
+            for (int k = 0; k < 44; k++) for (int q = 1; q + 1 < p.Count; q++) { int i = (int)p[q][0], j = (int)p[q][1]; double x = p[q][0] + ((p[q - 1][0] + p[q + 1][0]) / 2 - p[q][0]) * .5 + .055 * (Deep(i + 1, j) - Deep(i - 1, j)), z = p[q][1] + ((p[q - 1][1] + p[q + 1][1]) / 2 - p[q][1]) * .5 + .055 * (Deep(i, j + 1) - Deep(i, j - 1)); if (Free(x, z) && Between(x, z, p[q - 1]) && Between(x, z, p[q + 1])) { p[q][0] = x; p[q][1] = z; } }
+            return Even(p);
+        }
+        static List<double[]> Even(List<double[]> p)
+        {
             var line = new List<double[]>(); double s = 0, next = 0; for (int q = 0; q + 1 < p.Count; q++) { double dx = p[q + 1][0] - p[q][0], dz = p[q + 1][1] - p[q][1], l = Hyp(dx, dz); while (next <= s + l && l > 0) { double t = (next - s) / l; line.Add(new[] { p[q][0] + dx * t, p[q][1] + dz * t, next }); next += STEP; } s += l; } return line;
         }
         bool Between(double x, double z, double[] to) { for (double t = .25; t < .9; t += .25) if (!Free(x + (to[0] - x) * t, z + (to[1] - z) * t)) return false; return true; }

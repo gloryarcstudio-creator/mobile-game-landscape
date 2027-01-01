@@ -39,6 +39,7 @@ namespace TerraMir
                 case Updates.Go.Harp: PlayHarp(); break;      // step U1244
                 case Updates.Go.Owntune: PlayHarp(-1); break;      // step U1245
                 case Updates.Go.Free: OpenFreetime(); break;      // step U1241
+                case Updates.Go.Regatta: if (CanRace) PlayRegatta(); else GoalPlace("pier"); break;      // step U1257
                 case Updates.Go.Boat: if (View.Boatberth != null && View.Boatberth.Quay != null) PlayBoat(); else GoalPlace("pier"); break;      // step U1256
                 case Updates.Go.Kite: FlyKite(null); break;      // step U1239
                 case Updates.Go.Bed: int bed = -1; View.Beds?.Calls(out bed); if (bed >= 0) TendBed(bed); else { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; foreach (var s in Shelves.Of(View.Decor, 0, false)) if (s.Things.Exists(d => d.t == Flowerbeds.KIND)) decorShelf = s.Name; } break;      // step U1238

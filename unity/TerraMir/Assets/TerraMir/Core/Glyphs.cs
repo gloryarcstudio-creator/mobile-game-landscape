@@ -77,6 +77,7 @@ namespace TerraMir.Core
             // step U840: a switch and its two states, help, a letter, the game carried to another phone
             ["on"] = "line teal 11 7 12 17 12 | disc white 17 12 4.3", ["off"] = "line sand 11 7 12 17 12 | disc white 7 12 4.3",
             ["help"] = "disc teal 12 12 9.8 | ring white 2.3 12 9.3 3.2 180 415 | line white 2.3 13.7 12 12 13.2 12 14.2 | disc white 12 17.7 1.4",
+            ["race"] = "line wood 2.3 6.4 2.8 6.4 19 | poly red .6 7.6 3.4 20.8 7.5 7.6 11.8 | poly cream .5 7.6 6.2 14.2 7.6 7.6 9.1 | line glass 2.5 2.8 20.2 7.4 18.4 12 20.2 16.6 18.4 21.2 20.2",      // step U1257: a pennant over the water
             ["plate"] = "poly wood 1.6 2.2 6 21.8 6 21.8 18 2.2 18 | poly cream .5 4.2 8 19.8 8 19.8 16 4.2 16 | line teal 1.7 6.4 14.7 8.7 9.3 11 14.7 | line teal 1.3 7.4 12.9 10 12.9 | line teal 1.7 13.6 9.3 13.6 14.7 | line teal 1.7 17.6 9.3 17.6 14.7 | line teal 1.5 13.6 12 17.6 12",      // step U1256: a board with a name
             ["letter"] = "poly cream 1 3 6 21 6 21 18.8 3 18.8 | line wood 1.5 3.8 7 12 13.6 20.2 7 | disc red 12 14 2.7",
             ["carry"] = "poly dark 1.4 3.4 3.4 11.6 3.4 11.6 20.6 3.4 20.6 | poly glass .4 5 5.6 10 5.6 10 17.4 5 17.4 | line ink 2.4 12.6 12 17.6 12 | poly ink .3 22 12 16.6 7.8 16.6 16.2",

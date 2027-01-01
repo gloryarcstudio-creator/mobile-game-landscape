@@ -27,8 +27,8 @@ namespace TerraMir
                 if (has == key || ready != key || next == null) return; if (tex == null) { tex = new Texture2D(wide, high, TextureFormat.RGBA32, true, true) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; Mat = new Material(shader) { mainTexture = tex }; } tex.SetPixels32(Pixels(next)); tex.Apply(true, false); has = key; next = null;
             }
         }
-        const int SMALL = 64, TALL = 70; readonly Shader shader = Shader.Find("TerraMir/Canvas"); readonly Sheet sail, board; Mesh large, small, boards; readonly Dictionary<int, Texture2D> pictures = new Dictionary<int, Texture2D>();
-        public Boatcloth() { sail = new Sheet(shader, "Boat sail", 300, 328); board = new Sheet(shader, "Boat name", 448, 70); }
+        const int SMALL = 64, TALL = 70; readonly Shader shader = Shader.Find("TerraMir/Canvas"); readonly Sheet sail, board; readonly Sheet[] sails = new Sheet[2], plates = new Sheet[2]; Mesh large, small, boards; readonly Dictionary<int, Texture2D> pictures = new Dictionary<int, Texture2D>();
+        public Boatcloth() { sail = new Sheet(shader, "Boat sail", 300, 328); board = new Sheet(shader, "Boat name", 448, 70); for (int k = 0; k < 2; k++) { sails[k] = new Sheet(shader, "Race sail " + k, 200, 219); plates[k] = new Sheet(shader, "Race name " + k, 320, 50); } }
 
         static Color32[] Pixels(byte[] from) { var px = new Color32[from.Length / 4]; for (int k = 0; k < px.Length; k++) px[k] = new Color32(from[k * 4], from[k * 4 + 1], from[k * 4 + 2], from[k * 4 + 3]); return px; }
         public bool Ready(string cloth) => shader == null || sail.Is(cloth);
@@ -38,12 +38,14 @@ namespace TerraMir
             var craft = view.Ownboat; if (shader == null || craft == null) return; int hue = craft.Hue, motif = craft.Motif, hull = craft.Hull; string name = craft.Name; sail.Want(craft.Sailcloth, (w, h) => Ownboat.Picture(hue, motif, w, h, false)); board.Want(craft.Board, (w, h) => Ownboat.Nameboard(name, hull, w, h));
             var berth = view.Boatberth; bool lies = berth != null && berth.Hull.N > 0; sail.Show(lies ? berth.Cloth : craft.Sailcloth); board.Show(craft.Board); craft.Dressed = sail.Hangs && board.Hangs; if (!craft.Dressed) return;
             if (large == null) { large = Made("Boat sail", Ownboat.Sail); small = Made("Boat small sail", Ownboat.Small); boards = Made("Boat boards", Ownboat.Boards); } float glow = Mathf.Lerp(.30f, .10f, (float)EveningView.Eve); sail.Mat.SetVector("_Color", new Vector4(1, glow, 0, 0)); board.Mat.SetVector("_Color", new Vector4(1, .04f, 0, 0));
-            if (lies) Hang(berth.Hull, berth.Sail, (float)berth.Hoist); if (view.Landfall != null) Hang(view.Landfall.Hull, view.Landfall.Sail, 1); if (view.Cruise != null) Hang(view.Cruise.Hull, view.Cruise.Sail, 1);
+            if (lies) Hang(berth.Hull, berth.Sail, (float)berth.Hoist, sail.Mat, board.Mat); if (view.Landfall != null) Hang(view.Landfall.Hull, view.Landfall.Sail, 1, sail.Mat, board.Mat); if (view.Cruise != null) Hang(view.Cruise.Hull, view.Cruise.Sail, 1, sail.Mat, board.Mat);
+            // step U1257: the three boats of the regatta; the neighbours' sails are painted for the race
+            var race = view.Regatta; if (race == null || !race.On) return; Hang(race.Me.Hull, race.Me.Sail, 1, sail.Mat, board.Mat); for (int k = 0; k < 2; k++) { var c = race.All[k + 1].Craft; int rh = c.Hue, rm = c.Motif, rs = c.Hull; string rn = c.Name; sails[k].Want(c.Sailcloth, (w, h) => Ownboat.Picture(rh, rm, w, h, false)); plates[k].Want(c.Board, (w, h) => Ownboat.Nameboard(rn, rs, w, h)); sails[k].Show(c.Sailcloth); plates[k].Show(c.Board); if (!sails[k].Hangs || !plates[k].Hangs) continue; sails[k].Mat.SetVector("_Color", new Vector4(1, glow, 0, 0)); plates[k].Mat.SetVector("_Color", new Vector4(1, .04f, 0, 0)); Hang(race.All[k + 1].Hull, race.All[k + 1].Sail, 1, sails[k].Mat, plates[k].Mat); }
         }
-        void Hang(ResidentScene.Part hull, ResidentScene.Part mast, float up)
+        void Hang(ResidentScene.Part hull, ResidentScene.Part mast, float up, Material cloth, Material name)
         {
-            if (hull.N == 0 || mast.N == 0) return; var m = ThreeM(hull.M[0]); const float LOW = (float)Ownboat.LOW; Draws.One(small, m, sail.Mat, 0, null, 0, null, ShadowCastingMode.On, false); Draws.One(boards, m, board.Mat, 0, null, 0, null, ShadowCastingMode.Off, false);
-            Draws.One(large, ThreeM(mast.M[0]) * Matrix4x4.Translate(new Vector3(0, LOW, 0)) * Matrix4x4.Scale(new Vector3(1, up, 1)) * Matrix4x4.Translate(new Vector3(0, -LOW, 0)), sail.Mat, 0, null, 0, null, ShadowCastingMode.On, false);
+            if (hull.N == 0 || mast.N == 0) return; var m = ThreeM(hull.M[0]); const float LOW = (float)Ownboat.LOW; Draws.One(small, m, cloth, 0, null, 0, null, ShadowCastingMode.On, false); Draws.One(boards, m, name, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(large, ThreeM(mast.M[0]) * Matrix4x4.Translate(new Vector3(0, LOW, 0)) * Matrix4x4.Scale(new Vector3(1, up, 1)) * Matrix4x4.Translate(new Vector3(0, -LOW, 0)), cloth, 0, null, 0, null, ShadowCastingMode.On, false);
         }
         static Matrix4x4 ThreeM(double[] s)
         {

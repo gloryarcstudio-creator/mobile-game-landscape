@@ -47,6 +47,13 @@ namespace TerraMir.Tests
             while (boat.Trips == 1 && t < 120) { Frame(); Assert.IsTrue(late.Away || boat.Trips == 2); } Assert.AreEqual(2, boat.Trips); Assert.IsFalse(late.Away); Assert.AreEqual("К острову плывёт новый житель: " + Folk.Name(folk.People.IndexOf(late)), boat.Message); while (boat.Holds(late) && t < 200) Frame(); Assert.Less(ToHall(late), 4, "by the hall");
         }
 
+        // step U1257: the player sails a race with the same boat
+        [Test]
+        public void WhoeverComesWaitsWhileTheBoatIsOut()
+        {
+            bool outside = true; boat.Taken = () => outside; var f = Newcomer(); for (int k = 0; k < 400; k++) Frame(); Assert.AreEqual(0, boat.Trips); Assert.AreEqual("", boat.Boat); Assert.IsTrue(f.Away); Assert.IsTrue(boat.Holds(f)); outside = false; for (int k = 0; k < 40; k++) Frame(); Assert.AreEqual(1, boat.Trips); Assert.AreNotEqual("", boat.Boat);
+        }
+
         [Test]
         public void EachBringsItsLuggageAsFarAsTheHall()
         {
