@@ -58,7 +58,7 @@ namespace TerraMir
                 float high = RowHigh(things, row, across, cw, u);
                 if (ry + high > dScroll.y && ry < dScroll.y + view.height)
                     for (int k = row * across; k < things.Count && k < (row + 1) * across; k++)
-                        if (DecorCard(things[k], new Rect(k % across * (cw + gap), ry, cw, high), u)) { GUI.EndScrollView(); if ((Statues.Is(things[k].t) || Souvenirs.Is(things[k].t)) && View.Decor.Rare(things[k].k) == 0) AskStatue(things[k].t); else ChooseDecor(things[k].k); return; }
+                        if (DecorCard(things[k], new Rect(k % across * (cw + gap), ry, cw, high), u)) { GUI.EndScrollView(); if (Statues.Single(things[k].t) && View.Decor.Rare(things[k].k) == 0) AskStatue(things[k].t); else ChooseDecor(things[k].k); return; }
                 ry += high + gap;
             }
             GUI.EndScrollView();
@@ -87,7 +87,7 @@ namespace TerraMir
             if (decorView != null && decorView.Preview(d.k) is Texture pic) GUI.DrawTexture(new Rect(r.center.x - PIC * .5f * u, r.y + 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true); GUI.color = tint;
             GUI.Label(new Rect(r.x + 3 * u, r.y + 96 * u, r.width - 6 * u, 20 * u), d.name, decorName);
             GUI.Label(new Rect(r.x + 7 * u, r.y + 115 * u, r.width - 14 * u, r.height - 144 * u), d.desc, decorSays);
-            if (d.rare) GUI.Label(new Rect(r.x, r.yMax - 25 * u, r.width, 20 * u), statue && View.Decor.Rare(d.k) == 0 ? (mine ? "стоит в долине" : Statues.Left(d.t - Statues.FIRST, View.Notebook.Count, View.Notebook.List.Length)) : Souvenirs.Is(d.t) && View.Decor.Rare(d.k) == 0 ? "стоит в долине" : "в запасе: " + View.Decor.Rare(d.k), decorName);
+            if (d.rare) GUI.Label(new Rect(r.x, r.yMax - 25 * u, r.width, 20 * u), statue && View.Decor.Rare(d.k) == 0 ? (mine ? "стоит в долине" : Statues.Left(d.t - Statues.FIRST, View.Notebook.Count, View.Notebook.List.Length)) : Statues.Single(d.t) && View.Decor.Rare(d.k) == 0 ? "стоит в долине" : "в запасе: " + View.Decor.Rare(d.k), decorName);
             else { Ask(d.wood, d.planks, d.stone); Prices(new Rect(r.x + 4 * u, r.yMax - 26 * u, r.width - 8 * u, 22 * u), true); }
             if (View.Decor.IsNew(d.k)) GUI.Box(new Rect(r.xMax - 56 * u, r.y + 6 * u, 50 * u, 20 * u), "новое", decorNew);
             if (standing.TryGetValue(d.t, out int n)) GUI.Box(new Rect(r.x + 6 * u, r.y + 6 * u, 30 * u, 20 * u), Num(n), decorHave);
@@ -102,7 +102,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++, x += side + gap)
             {
                 string key = all[all.Count - n + k]; var r = new Rect(x, plate.yMax + 8 * u, side, side); drawn.Add(r); GUI.Box(r, GUIContent.none, hintStyle); var pic = decorView.Preview(key); if (pic != null) GUI.DrawTexture(new Rect(r.x + 5 * u, r.y + 5 * u, side - 10 * u, side - 10 * u), pic, ScaleMode.ScaleToFit, true);
-                if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) continue; toastUntil = 0; ClosePlace(); View.Picked = null; View.PickedKid = null; if (View.Decor.Rare(key) > 0) { SetBuild(true); buildTab = BuildTab.Paths; ChooseDecor(key); } return;
+                if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) continue; PutRare(key); return;
             }
         }
 

@@ -86,7 +86,7 @@ namespace TerraMir
         {
             if (!kinds.TryGetValue(t, out k))
             {
-                bool kept = Souvenirs.Is(t); if (!Statues.Is(t) && !kept) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); if (kept) Souvenirs.Model(t - Souvenirs.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Sheet { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m.Build(); } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
+                bool kept = Souvenirs.Is(t), won = Trophies.Is(t); if (!Statues.Is(t) && !kept && !won) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); if (won) Herds.Trophy(t - Trophies.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else if (kept) Souvenirs.Model(t - Souvenirs.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Sheet { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m.Build(); } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
             }
             Land(t, k); return true;
         }

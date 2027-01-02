@@ -36,6 +36,12 @@ namespace TerraMir
             if (!Freely || freeRows == null) return; daycard ??= Daycard.Read(PlayerPrefs.GetString(DAYCARD, "")); var young = new List<int>(); if (View.Kids != null) foreach (var h in View.Kids.List) if (h.B != null) young.Add(h.K); if (!dayOn && daycard.Ask(Daynumber(), freeRows, View.Folk.People.Count, young, opens)) DayKeep();
         }
         bool Invited => daycard != null && daycard.What >= 0 && !daycard.Done;
+        // step U1280: the line «Пока ждёте» and the next-step card after the feast name the invitation too
+        int dayLineOf = -1; string dayLine = "";
+        (Amusements.Do, string)? DayCalled()
+        {
+            if (!Invited || !(LandView.Playable(daycard.What) is Amusements.Do it)) return null; int now = daycard.What * 100000 + daycard.Who; if (now != dayLineOf) { dayLineOf = now; dayLine = Daycard.Name(daycard.Who) + " зовёт: " + Freetime.Name((Freetime.What)daycard.What); } return (it, dayLine);
+        }
         void DayBegan(Freetime.What w) { if (!Invited || daycard.What != (int)w) return; dayOn = true; dayBusy = dayIdle = 0; dayCount = View.Freetime.Count(w); }
         // each frame: has the player been there, and is it over?
         void DayTurn()
@@ -95,7 +101,7 @@ namespace TerraMir
         float DayAlbum(float w, float y, Rect view, float u)
         {
             if (daycard == null) return 0; DayStyles(u); var all = daycard.Album(); int across = Mathf.Clamp(Mathf.FloorToInt((w - 20 * u) / (128 * u)), 3, 6), rows = Mathf.Max(1, (all.Count + across) / across); if (rows * across - across >= Freetime.ALL) rows--; const float HEAD = 42; float cell = (w - 24 * u) / across, cw = cell - 14 * u, ch = cw / 1.4f, row = all.Count == 0 ? 62 * u : ch + 30 * u, high = rows * row + 12 * u, total = HEAD * u + high; if (y + total < jScroll.y || y > jScroll.y + view.height) return total;
-            GUI.Label(new Rect(3 * u, y, w * .6f, (HEAD - 10) * u), "Открытки", curioName); float cn = 110 * u; GUI.Label(new Rect(w - cn - 3 * u, y + 7 * u, cn, 20 * u), all.Count + " из " + Freetime.ALL, freeCount); Bar(new Rect(w - cn - 132 * u, y + 14 * u, 120 * u, 7 * u), all.Count / (float)Freetime.ALL); var at = new Rect(3 * u, y + HEAD * u, w - 6 * u, high); bool paints = Event.current.type == EventType.Repaint; var was = GUI.color;
+            GUI.Label(new Rect(3 * u, y, w * .6f, (HEAD - 10) * u), "Открытки", curioName); TrophyChip(w, y, Trophies.CARDS, all.Count, Freetime.ALL, u); float cn = 110 * u; GUI.Label(new Rect(w - cn - 3 * u, y + 7 * u, cn, 20 * u), all.Count + " из " + Freetime.ALL, freeCount); Bar(new Rect(w - cn - 132 * u, y + 14 * u, 120 * u, 7 * u), all.Count / (float)Freetime.ALL); var at = new Rect(3 * u, y + HEAD * u, w - 6 * u, high); bool paints = Event.current.type == EventType.Repaint; var was = GUI.color;
             if (paints) { var wood = Curioboards(); GUI.color = new Color(.20f, .11f, .04f, .28f * was.a); GUI.DrawTexture(new Rect(at.x + 2 * u, at.y + 3 * u, at.width, at.height), Texture2D.whiteTexture); int planks = Mathf.Max(3, Mathf.RoundToInt(at.height / (34 * u))); float ph = at.height / planks; for (int k = 0; k < planks; k++) { float lit = .92f + .08f * Mathf.Sin(k * 2.7f); GUI.color = new Color(.52f * lit, .70f * lit, .74f * lit, was.a); GUI.DrawTexture(new Rect(at.x, at.y + k * ph, at.width, ph), Texture2D.whiteTexture); GUI.color = new Color(.72f, .95f, 1, .30f * was.a); GUI.DrawTextureWithTexCoords(new Rect(at.x, at.y + k * ph, at.width, ph), wood, new Rect(0, (k * .37f) % .8f, 1, .2f)); GUI.color = new Color(.06f, .10f, .12f, .42f * was.a); GUI.DrawTexture(new Rect(at.x, at.y + (k + 1) * ph - 1.3f * u, at.width, 1.3f * u), Texture2D.whiteTexture); GUI.color = new Color(1, 1, 1, .16f * was.a); GUI.DrawTexture(new Rect(at.x, at.y + k * ph, at.width, 1.1f * u), Texture2D.whiteTexture); } GUI.color = was; }
             for (int q = 0; q < rows; q++)
             {

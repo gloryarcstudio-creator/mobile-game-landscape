@@ -73,7 +73,7 @@ namespace TerraMir
             {
                 var s = curios.Shelves[i]; int across = Curios.Across(s.List.Count, most), rows = (s.List.Count + across - 1) / across; float high = rows * (BACK + FRONT) * u, all = HEAD * u + high; if (y + all >= jScroll.y && y <= jScroll.y + view.height)
                 {
-                    GUI.Label(new Rect(3 * u, y, w * .6f, (HEAD - 10) * u), s.Title, curioName); string count = s.Full ? "всё собрано" : s.Found + " из " + s.List.Count; float cw = 110 * u; GUI.Label(new Rect(w - cw - 3 * u, y + 7 * u, cw, 20 * u), count, freeCount); Bar(new Rect(w - cw - 132 * u, y + 14 * u, 120 * u, 7 * u), s.Found / (float)s.List.Count);
+                    GUI.Label(new Rect(3 * u, y, w * .6f, (HEAD - 10) * u), s.Title, curioName); TrophyChip(w, y, s.Key, s.Found, s.List.Count, u); string count = s.Full ? "всё собрано" : s.Found + " из " + s.List.Count; float cw = 110 * u; GUI.Label(new Rect(w - cw - 3 * u, y + 7 * u, cw, 20 * u), count, freeCount); Bar(new Rect(w - cw - 132 * u, y + 14 * u, 120 * u, 7 * u), s.Found / (float)s.List.Count);
                     int hit = DrawShelf(s, i, new Rect(3 * u, y + HEAD * u, w - 6 * u, high), across, BACK * u, FRONT * u, u); if (hit >= 0) { SoundView.Now?.Sounds.Tap(); if (curioShelf == i && curioOne == hit) curioShelf = -1; else { curioShelf = i; curioOne = hit; float low = y + HEAD * u + (hit / across + 1) * (BACK + FRONT) * u, seen = view.height - (curioShelf >= 0 ? 112 * u : 0); if (low > jScroll.y + seen) jScroll.y = low - seen + 6 * u; } }
                 }
                 y += all + GAP * u;

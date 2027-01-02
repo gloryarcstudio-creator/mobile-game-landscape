@@ -136,6 +136,7 @@ namespace TerraMir
         // step U1265: a basket of berries for a jam has been picked, and there is a place for the fire
         bool Juicy() { if (Jamlife == null || !Jamlife.Calls) return false; var b = Berrybook.Read(PlayerPrefs.GetString(EarthTool.BERRIES, "")); for (int k = 0; k < Jamming.KINDS; k++) if (b.Of[k] > 0) return true; return false; }
         static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake, Amusements.Do.Harp, Amusements.Do.Tale, Amusements.Do.Rings, Amusements.Do.Dinner, Amusements.Do.Scarf, Amusements.Do.Stall, Amusements.Do.Boat, Amusements.Do.Regatta, Amusements.Do.Freesail, Amusements.Do.Ship, Amusements.Do.Walls, Amusements.Do.Berries, Amusements.Do.Jam, Amusements.Do.Mow, Amusements.Do.Stones, Amusements.Do.Skyfire, Amusements.Do.Honey, Amusements.Do.Cat, Amusements.Do.Dog, Amusements.Do.Beacon, Amusements.Do.Seek };      // in the order of Freetime.What
+        public static Amusements.Do? Playable(int what) => what >= 0 && what < FREEPLAYS.Length && (what == 0 || FREEPLAYS[what] != 0) ? (Amusements.Do?)FREEPLAYS[what] : null;      // step U1280: and the other way round; null: the lines do not lead there
         public static int Freeplay(Amusements.Do what) => System.Array.IndexOf(FREEPLAYS, what);      // step U1279: which of them it is on the page «Занятия»
         int Freecount(Freetime.What w)
         {
@@ -1961,6 +1962,7 @@ namespace TerraMir
             foreach (var k in TradeShip.RARE) if (Decor.Rare(k) > 0) { ks.Add(k); ns.Add(Decor.Rare(k)); }
             foreach (var s in Statues.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U865
             foreach (var s in Souvenirs.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U896
+            foreach (var s in Trophies.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U1280
             data.raK = ks.ToArray(); data.raN = ns.ToArray();
             var o = Ship != null && (Ship.St == "in" || Ship.St == "dock") ? Ship.Off : null;
             data.soK = o != null ? o.K : null; data.soR = o != null ? o.R : null; data.soN = o != null ? o.N : null;
@@ -1972,7 +1974,7 @@ namespace TerraMir
             Decor.RareN.Clear();
             if (save.raK != null && save.raN != null)
                 for (int q = 0; q < save.raK.Length && q < save.raN.Length; q++)
-                    if (save.raN[q] > 0 && (Statues.Of(save.raK[q]) >= 0 || Souvenirs.Of(save.raK[q]) >= 0)) Decor.RareN[save.raK[q]] = 1; else if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
+                    if (save.raN[q] > 0 && (Statues.Of(save.raK[q]) >= 0 || Souvenirs.Of(save.raK[q]) >= 0 || Trophies.Of(save.raK[q]) >= 0)) Decor.RareN[save.raK[q]] = 1; else if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
             var o = new TradeShip.Offer { K = save.soK, R = save.soR, N = save.soN };
             Ship.Off = TradeShip.OfferOk(o) ? o : null;
             Ship.St = "away"; Ship.Path = null; Ship.T = Ship.Off != null ? 5 : 90;
@@ -1991,7 +1993,7 @@ namespace TerraMir
         // what the player has done is written at once; the save every five seconds is put together here and written beside the game, so that
         // the picture does not stop for the phone's storage (step U675)
         public void SaveNow() { Saved(); var data = Snapshot(); if (data != null) Keep(data); }
-        void SaveSoon()
+        internal void SaveSoon()
         {
             if (saving != null && !saving.IsCompleted) return;
             var data = Snapshot(); if (data != null) saving = System.Threading.Tasks.Task.Run(() => Keep(data));

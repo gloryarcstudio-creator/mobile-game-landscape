@@ -45,7 +45,7 @@ namespace TerraMir.Core
         {
             Set = set; this.land = land; this.lands = lands; this.sites = sites;
             foreach (var d in set.kinds) { Kinds[d.k] = d; ByT[d.t] = d; }
-            if (land.ArtRevision >= 455) { Statues.Join(this); Souvenirs.Join(this); SummerWords.Join(this); }   // steps U865, U896, U910
+            if (land.ArtRevision >= 455) { Statues.Join(this); Souvenirs.Join(this); Trophies.Join(this); SummerWords.Join(this); }   // steps U865, U896, U910
         }
 
         // the four that stand on the low shore and face the water: jetty, boat, water wheel, rope swing
@@ -116,7 +116,7 @@ namespace TerraMir.Core
         public string Lack(string key)
         {
             var d = Kinds[key];
-            if (d.rare) return Rare(key) > 0 ? "" : Statues.Is(d.t) ? "Такая статуя одна: её дарит блокнот наблюдений" : Souvenirs.Is(d.t) ? "Такая вещь одна: её дарят соседи за дружбу" : "В запасе этого нет: диковины привозит торговый корабль";
+            if (d.rare) return Rare(key) > 0 ? "" : Statues.Is(d.t) ? "Такая статуя одна: её дарит блокнот наблюдений" : Souvenirs.Is(d.t) ? "Такая вещь одна: её дарят соседи за дружбу" : Trophies.Is(d.t) ? "Такая награда одна: её дают за коллекцию" : "В запасе этого нет: диковины привозит торговый корабль";
             return sites.Lack(d.wood, d.planks, d.stone);
         }
 
@@ -181,7 +181,7 @@ namespace TerraMir.Core
         }
 
         // dragShow's turn: the shore ones face the water, the rest a quarter turn by the cell's hash
-        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : Statues.Is(LiftedT) || Souvenirs.Is(LiftedT) ? 0 : Quarter(land, c, LiftedT)) * Math.PI / 2;
+        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : Statues.Single(LiftedT) ? 0 : Quarter(land, c, LiftedT)) * Math.PI / 2;
 
         // Step U862: a decoration stands turned as its cell has it, by chance; here the player turns it, a quarter at a time. It stays so when it is moved, and the next one put down after «Поставить ещё»
         // stands the same way. What lies on the shore looks at the water, a fence goes to its neighbours.

@@ -33,6 +33,7 @@ namespace TerraMir.Core
 
         public static int Of(string key) { for (int k = 0; k < LIST.Length; k++) if (LIST[k].Key == key) return k; return -1; }
         public static bool Is(int t) => t >= FIRST && t < FIRST + LIST.Length;
+        public static bool Single(int t) => Is(t) || Souvenirs.Is(t) || Trophies.Is(t);      // step U1280: whatever there is one of, a present too: it lies in the store or stands in the valley
         public static int Asks(int k, int all) => LIST[k].At > 0 ? Math.Min(LIST[k].At, all) : all;
         // the first one the notebook does not hold enough for yet, −1: all are given
         public static int Next(int count, int all) { for (int k = 0; k < LIST.Length; k++) if (count < Asks(k, all)) return k; return -1; }
@@ -79,6 +80,12 @@ namespace TerraMir.Core
             }
             double ct = Math.Cos(s.Turn), st = Math.Sin(s.Turn); foreach (var l in new[] { pos, nor }) for (int i = own * 3; i < l.Count; i += 3) { double x = l[i], z = l[i + 2]; l[i] = x * ct + z * st; l[i + 2] = z * ct - x * st; }
             if (s.Of == Statue.Stuff.Gold) Tail(m, s);
+        }
+        // step U1280: another model of Core/Herds in that stuff, for the decorations of Core/Trophyware
+        internal static void Cast(Sculpt m, string part, Statue.Stuff of, double[] at, double size)
+        {
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.Shape(part, p, n, c, t); int from = m.Count; double mean = 0; for (int i = 0; i < c.Count; i += 3) mean += Lum(c, i); mean = Math.Max(1e-3, mean / Math.Max(1, c.Count / 3));
+            for (int i = 0; i < p.Count; i += 3) { var o = C(p[i] * size + at[0], p[i + 1] * size + at[1], p[i + 2] * size + at[2]); var w = C(n[i], n[i + 1], n[i + 2]); m.Corner(o, w, Paint(of, Math.Sqrt(Lum(c, i) / mean), o, w)); } foreach (int q in t) m.Tri.Add(from + q);
         }
         static double Lum(List<double> c, int i) => .3 * c[i] + .59 * c[i + 1] + .11 * c[i + 2];
 

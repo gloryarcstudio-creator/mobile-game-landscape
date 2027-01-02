@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1279";
+        public const string Cycle = "U1280";
 
         public LandView View;
         public CameraRig Rig;
@@ -431,6 +431,7 @@ namespace TerraMir
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Told(msg, false, secs);      // step U644: the residents' wishes
+            if (View.Plays != null) View.Plays.Called = DayCalled;      // step U1280
             View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || dayShow || helloOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
@@ -958,7 +959,7 @@ namespace TerraMir
         {
             ScopeStep(); BakeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
-            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); SeekTurn(); DayTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); SeekTurn(); DayTurn(); TrophyTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Told(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }

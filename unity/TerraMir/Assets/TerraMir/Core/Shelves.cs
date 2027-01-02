@@ -36,6 +36,11 @@ namespace TerraMir.Core
                 if (!decor.Kinds.TryGetValue(s.Key, out var d)) break; bool lies = decor.Rare(s.Key) > 0; if (!lies) { mine ??= new HashSet<int>(Standing(decor.Land).Keys); if (!mine.Contains(s.T)) continue; } kept.Things.Add(d); kept.Fresh |= lies;
             }
             if (kept.Things.Count > 0) all.Insert(kept.Fresh ? 0 : all.Count, kept);
+            var won = new Shelf { Name = Trophies.SHELF }; foreach (var s in Trophies.LIST)      // step U1280: and the rewards of the collections
+            {
+                if (!decor.Kinds.TryGetValue(s.Key, out var d)) break; bool lies = decor.Rare(s.Key) > 0; if (!lies) { mine ??= new HashSet<int>(Standing(decor.Land).Keys); if (!mine.Contains(s.T)) continue; } won.Things.Add(d); won.Fresh |= lies;
+            }
+            if (won.Things.Count > 0) all.Insert(won.Fresh ? 0 : all.Count, won);
             return all;
         }
 

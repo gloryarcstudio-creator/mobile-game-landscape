@@ -27,6 +27,8 @@ namespace TerraMir.Core
         public Func<bool> Site = () => false;              // step U1263: something is being built where the player can help
         public Func<bool> Shore = () => false;             // step U1271: there is a shore from which one sees far over the water
         public Func<bool> Kennel1 = () => false;           // step U1276: a dog lives in the village
+        // step U1280: whom a neighbour asks to today (Core/Daycard) is offered first, and the line says who asks: null: nobody, or the card has come
+        public Func<(Do What, string Line)?> Called = () => null;
         public Func<bool> Young = () => false;             // step U1278: there are children to play with
         public Func<bool> Puss = () => false;              // step U1275: a cat lives in the village
         public Func<int> Comb = () => -1;                 // step U1273: see Freetime
@@ -52,11 +54,12 @@ namespace TerraMir.Core
         public bool Can(Do what) => what == Do.Log ? News() > 0 : what == Do.Bed ? Beds() is int call && (call > 0 || call == 0 && !Tried(what)) : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : what == Do.Kite ? Kites() : what == Do.Harp ? Lawn() : what == Do.Walls ? Site() : what == Do.Berries ? Bush() : what == Do.Jam ? Picked() : what == Do.Mow ? Hays() : what == Do.Stones ? Geodes() : what == Do.Skyfire ? Shore() : what == Do.Honey ? Comb() > 0 : what == Do.Cat ? Puss() : what == Do.Dog ? Kennel1() : what == Do.Seek ? Young() : what == Do.Boat ? Boat() == "" : what == Do.Regatta || what == Do.Freesail ? Boat() != null : Seen(KINDS[(int)what]) && Where(what) != null);
 
         // those that can be offered now: what was never tried comes first, then what was done longest ago
-        public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => (a == Do.Walls && !Tried(a)) != (b == Do.Walls && !Tried(b)) ? (b == Do.Walls).CompareTo(a == Do.Walls) : (a == Do.Berries && !Tried(a)) != (b == Do.Berries && !Tried(b)) ? (b == Do.Berries).CompareTo(a == Do.Berries) : a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
+        public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => (a == Do.Walls && !Tried(a)) != (b == Do.Walls && !Tried(b)) ? (b == Do.Walls).CompareTo(a == Do.Walls) : (a == Do.Berries && !Tried(a)) != (b == Do.Berries && !Tried(b)) ? (b == Do.Berries).CompareTo(a == Do.Berries) : a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); if (Called() is (Do, string) asked && L.Remove(asked.What)) L.Insert(0, asked.What); return L; }
 
         public string Picture(Do what) => "own_toy_" + PICTURES[(int)what];      // step U1241: the small scenes of Core/Toybox
         public string Line(Do what)
         {
+            if (Called() is (Do, string) asked && asked.What == what) return asked.Line;
             switch (what)
             {
                 case Do.Sail: return "Прокатиться под парусом";
