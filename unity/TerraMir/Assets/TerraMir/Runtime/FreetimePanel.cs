@@ -23,26 +23,27 @@ namespace TerraMir
         // each frame: the pictures, and now and then what can be begun
         void FreeStep()
         {
-            toys?.Update(); curioPics?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
-            freeRows = View.Freetime.Rows(); freeWorth |= Freetime.Worth(freeRows); freeNew = 0; foreach (var r in freeRows) if (r.Fresh) freeNew++;
+            // step U1279: small pictures are painted here and never while the sheets are drawn: the engine writes plain numbers there instead of bright ones, and the stones of the quarry came out nearly black
+            toys?.Update(); curioPics?.Update(); stonePics?.Update(); fablePics?.Update(); prowShelf?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
+            freeRows = View.Freetime.Rows(); freeWorth |= Freetime.Worth(freeRows); freeNew = 0; foreach (var r in freeRows) if (r.Fresh) freeNew++; DayAsk(false);
         }
         bool Freely => freeWorth && View.Freetime != null && Pictured;
 
         void OpenFreetime()
         {
-            if (View.Freetime == null) return; freeNext = 0; FreeStep(); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); if (View.Freetime.More != 0) PlayerPrefs.SetInt(FREETIME + "2", View.Freetime.More); PlayerPrefs.Save(); } freeNew = 0; curios = ReadCurios(); curioLooks = false; curioNew = curios.Fresh(PlayerPrefs.GetString(CURIOS, "")).Count > 0;
+            if (View.Freetime == null) return; freeNext = 0; FreeStep(); DayAsk(true); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); if (View.Freetime.More != 0) PlayerPrefs.SetInt(FREETIME + "2", View.Freetime.More); PlayerPrefs.Save(); } freeNew = 0; curios = ReadCurios(); curioLooks = false; curioNew = curios.Fresh(PlayerPrefs.GetString(CURIOS, "")).Count > 0;
             howOpen = howPlay = true; howNew = settingsOpen = false; jScroll = Vector2.zero;
         }
 
         void DrawFreetime(float u, float left, float right, float top, float bottom)
         {
             const float TALL = 110, LEAST = 246; int can = 0; if (freeRows != null) foreach (var q in freeRows) if (q.Way == Freetime.Way.Go) can++;
-            JournalStyles(u); if (!(SheetOf("Занятия", 860 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen, freeTab == Freetime.GROUPS && curios != null ? "Собрано: " + curios.Found + " из " + curios.All : "Можно начать сейчас: " + can + " из " + Freetime.ALL) is Rect view) || freeRows == null) return;
+            JournalStyles(u); if (!(SheetOf("Занятия", 860 * u, ROOMY * u, left, right, top, bottom, u, ref howOpen, freeTab == Freetime.GROUPS && curios != null ? "Собрано: " + (curios.Found + (daycard?.Cards ?? 0)) + " из " + (curios.All + Freetime.ALL) : "Можно начать сейчас: " + can + " из " + Freetime.ALL) is Rect view) || freeRows == null) return;
             if (freeName == null || freeU != u) { freeU = u; freeName = new GUIStyle(rowText) { wordWrap = false, alignment = TextAnchor.MiddleLeft }; freeWords = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(12.5f * u) }; freeHead = new GUIStyle(titleBeside) { wordWrap = false }; freeCaps = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(11.5f * u), fontStyle = FontStyle.Bold, wordWrap = false }; }
-            FreeTabs(ref view, u); if (freeTab == Freetime.GROUPS) { if (DrawCurios(view, u) is Freetime.Row way) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(way); freeBack = way.Way == Freetime.Way.Go && (yard != null || lookedIn != null); } return; } var shown = freeRows; int first = freeTab < 0 ? Freetime.Offer(freeRows, View.Freetime.Tried, View.Plays.Day()) : -1; if (freeTab >= 0) shown = freeRows.FindAll(r => Freetime.Group(r.What) == freeTab); else if (first >= 0) { shown = new List<Freetime.Row>(freeRows); shown.RemoveAt(first); }      // step U1266
+            FreeTabs(ref view, u); if (freeTab == Freetime.GROUPS) { if (DrawCurios(view, u) is Freetime.Row way) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(way); freeBack = way.Way == Freetime.Way.Go && (yard != null || lookedIn != null); } return; } var shown = freeRows; int first = freeTab < 0 ? Freetime.Offer(freeRows, View.Freetime.Tried, View.Plays.Day()) : -1, asks = freeTab < 0 && Invited ? freeRows.FindIndex(q => (int)q.What == daycard.What && q.Way == Freetime.Way.Go) : -1; if (asks >= 0) first = asks;      /* step U1279: whoever asks today comes first */ if (freeTab >= 0) shown = freeRows.FindAll(r => Freetime.Group(r.What) == freeTab); else if (first >= 0) { shown = new List<Freetime.Row>(freeRows); shown.RemoveAt(first); }      // step U1266
             float w = Inner(view, jHigh, u), gap = 8 * u; int across = Mathf.Clamp(Mathf.FloorToInt((w + gap) / (LEAST * u + gap)), 1, 3); float wide = (w - gap * (across - 1)) / across, high = TALL * u, under = first >= 0 ? 132 * u + gap : 0; Freetime.Row? go = null;
             Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh));
-            if (first >= 0 && jScroll.y < under && FreeOffer(freeRows[first], new Rect(0, 0, w, under - gap), u)) go = freeRows[first];
+            if (first >= 0 && jScroll.y < under && (asks >= 0 ? DayOffer(freeRows[first], new Rect(0, 0, w, under - gap), u) : FreeOffer(freeRows[first], new Rect(0, 0, w, under - gap), u))) go = freeRows[first];
             for (int k = 0; k < shown.Count; k++) { var at = new Rect(k % across * (wide + gap), under + k / across * (high + gap), wide, high); if (at.yMax >= jScroll.y && at.y <= jScroll.y + view.height && FreeTile(shown[k], at, u)) go = shown[k]; }
             jHigh = under + (shown.Count + across - 1) / across * (high + gap) - gap; GUI.EndScrollView(); if (go is Freetime.Row r) { howOpen = howPlay = false; SoundView.Now?.Sounds.Tap(); BeginFree(r); freeBack = r.Way == Freetime.Way.Go && (yard != null || lookedIn != null); }
         }
@@ -80,6 +81,7 @@ namespace TerraMir
         {
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; ClosePlace(); View.Picked = null; View.PickedKid = null; var at = r.At;
             if (r.Way == Freetime.Way.Build) { GoalPlace(Freetime.Kind(r.What)); return; } if (r.Way == Freetime.Way.Show) { if (at == null) return; selB = at; Rig.FlyTo(at.I + 1, at.J + 1, Mathf.Min(Rig.dist, 18)); return; } if (r.Way == Freetime.Way.Lay) { ShelfOf(r.What == Freetime.What.Bed ? Flowerbeds.KIND : r.What == Freetime.What.Honey ? Bees.HIVE : r.What == Freetime.What.Dog ? Dogs.HOUSE : Folk.T_POTTER); return; }
+            DayBegan(r.What);      // step U1279
             switch (r.What)
             {
                 case Freetime.What.Fly: PlayAt(Amusements.Do.Fly, at); break;

@@ -67,7 +67,7 @@ namespace TerraMir
             }
             else if (at == Boatview.PROW)
             {
-                prowShelf ??= new Toyshelf(-58, 10); prowShelf.Update(); prowKeys ??= System.Array.ConvertAll(Figureheads.NAMES, q => Figureheads.Model(System.Array.IndexOf(Figureheads.NAMES, q))); int n = Figureheads.Count + 1; float cell = Mathf.Min(62 * u, (right - left - 2 * pad - (n - 1) * gap) / n), high = cell * 1.1f, bw = 2 * pad + n * cell + (n - 1) * gap, bh = 2 * pad + high; var bar = new Rect(left, bottom - bh, bw, bh); drawn.Add(bar); IslandUI.Lay(bar, box);
+                prowShelf ??= new Toyshelf(-58, 10); prowKeys ??= System.Array.ConvertAll(Figureheads.NAMES, q => Figureheads.Model(System.Array.IndexOf(Figureheads.NAMES, q))); int n = Figureheads.Count + 1; float cell = Mathf.Min(62 * u, (right - left - 2 * pad - (n - 1) * gap) / n), high = cell * 1.1f, bw = 2 * pad + n * cell + (n - 1) * gap, bh = 2 * pad + high; var bar = new Rect(left, bottom - bh, bw, bh); drawn.Add(bar); IslandUI.Lay(bar, box);
                 for (int m = -1; m < n - 1; m++)
                 {
                     var r = new Rect(bar.x + pad + (m + 1) * (cell + gap), bar.y + pad, cell, high); bool has = m < 0 || View.Freesail.Hoards.Has(m); if (GUI.Button(r, new GUIContent("", m < 0 ? "Без фигуры" : has ? Figureheads.NAMES[m] : "Ещё не найдена"), m == c.Prow ? btnOn : btn) && m != c.Prow) { if (has) { c.Prow = m; Chosen(); } else Toast("Эта фигура ещё лежит в сундуке на берегу", false, 3); }

@@ -44,7 +44,7 @@ namespace TerraMir
         {
             float x = 60 * u, tw = wide - x - (act != "" ? 124 : tick ? 60 : 14) * u, th = rowText.CalcHeight(new GUIContent(text), tw), sh = sub != "" ? rowSub.CalcHeight(new GUIContent(sub), tw) + 2 * u : 0, high = Mathf.Max(least * u, th + sh + (part >= 0 ? 26 : 14) * u);
             var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
-            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (face != null) GUI.DrawTexture(at, face); else if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
+            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (face != null) GUI.DrawTexture(at, face); else if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else if (pic.StartsWith("card:")) { float ph = at.width * Daycardart.HIGH / Daycardart.WIDE; DayFront(new Rect(at.x, at.center.y - ph * .5f, at.width, ph), int.Parse(pic.Substring(5)), u, 1, false); } else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
             float ty = r.y + (part >= 0 ? 7 * u : (high - th - sh) / 2); GUI.Label(new Rect(x, ty, tw, th), text, rowText); if (sub != "") GUI.Label(new Rect(x, ty + th, tw, sh), sub, rowSub); GUI.color = was;
             if (part >= 0) Bar(new Rect(x, r.yMax - 14 * u, tw, 7 * u), part); if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, high), "✓", AimTick(u));
             return act != "" && Act(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act);
@@ -97,7 +97,7 @@ namespace TerraMir
         }
 
         // step U837: a collection as it lies in the cabinet: four places in a row, what is not found yet only as a shadow
-        FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); toys?.Destroy(); curioPics?.Destroy(); }
+        FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); toys?.Destroy(); curioPics?.Destroy(); papers?.Destroy(); }
         DeedWays.Way[] findWays; float findWaysAt;      // step U884: where the missing pieces are to be had
         bool Collection(Journal jr, int s, ref float y, float whole, float view, float u)
         {

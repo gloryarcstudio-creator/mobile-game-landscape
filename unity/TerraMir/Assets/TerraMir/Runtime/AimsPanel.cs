@@ -46,7 +46,7 @@ namespace TerraMir
 
         // step U1236: where the lines «Пока ждёте» and «На досуге» lead: a trip, a cast, a pot, a look through the telescope
         public const string PLAYS = "TerraMir.Amusements";
-        void Played(Amusements.Do what) { if (View.Plays != null && View.Plays.Done(what)) { PlayerPrefs.SetString(PLAYS, View.Plays.Saved); PlayerPrefs.Save(); } }
+        void Played(Amusements.Do what) { if (LandView.Freeplay(what) is int free && free >= 0) DayBegan((Freetime.What)free); if (View.Plays != null && View.Plays.Done(what)) { PlayerPrefs.SetString(PLAYS, View.Plays.Saved); PlayerPrefs.Save(); } }
         void PlayAt(Amusements.Do what, Building at)
         {
             if (what == Amusements.Do.Clay) { int c = PotterWheel(); if (c >= 0) SitAtWheel(c); return; }

@@ -136,6 +136,7 @@ namespace TerraMir
         // step U1265: a basket of berries for a jam has been picked, and there is a place for the fire
         bool Juicy() { if (Jamlife == null || !Jamlife.Calls) return false; var b = Berrybook.Read(PlayerPrefs.GetString(EarthTool.BERRIES, "")); for (int k = 0; k < Jamming.KINDS; k++) if (b.Of[k] > 0) return true; return false; }
         static readonly Amusements.Do[] FREEPLAYS = { Amusements.Do.Fly, Amusements.Do.Sail, Amusements.Do.Fish, Amusements.Do.Kite, Amusements.Do.Clay, Amusements.Do.Bed, Amusements.Do.Tube, 0, 0, Amusements.Do.Log, 0, 0, Amusements.Do.Bake, Amusements.Do.Harp, Amusements.Do.Tale, Amusements.Do.Rings, Amusements.Do.Dinner, Amusements.Do.Scarf, Amusements.Do.Stall, Amusements.Do.Boat, Amusements.Do.Regatta, Amusements.Do.Freesail, Amusements.Do.Ship, Amusements.Do.Walls, Amusements.Do.Berries, Amusements.Do.Jam, Amusements.Do.Mow, Amusements.Do.Stones, Amusements.Do.Skyfire, Amusements.Do.Honey, Amusements.Do.Cat, Amusements.Do.Dog, Amusements.Do.Beacon, Amusements.Do.Seek };      // in the order of Freetime.What
+        public static int Freeplay(Amusements.Do what) => System.Array.IndexOf(FREEPLAYS, what);      // step U1279: which of them it is on the page «Занятия»
         int Freecount(Freetime.What w)
         {
             switch (w)

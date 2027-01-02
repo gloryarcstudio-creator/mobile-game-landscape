@@ -48,7 +48,7 @@ namespace TerraMir
         // all there is to find, two rows of six
         void DrawFinds(float u, float left, float right, float bottom)
         {
-            const int EACH = 6, ROWS = 2; (stonePics ??= new Geodepics()).Update(); CardStyles(u); JournalStyles(u); Aim(u); var book = Geodebook.Read(PlayerPrefs.GetString(STONES, "")); float pad = 9 * u, head = 24 * u, bw = Mathf.Min(right - left, 660 * u), cell = (bw - 2 * pad) / EACH, pic = Mathf.Min(cell - 8 * u, 96 * u), ph = pic * Geodepics.HIGH, name = 18 * u, high = ph + name + 6 * u, bh = 2 * pad + head + ROWS * high;
+            const int EACH = 6, ROWS = 2; stonePics ??= new Geodepics(); CardStyles(u); JournalStyles(u); Aim(u); var book = Geodebook.Read(PlayerPrefs.GetString(STONES, "")); float pad = 9 * u, head = 24 * u, bw = Mathf.Min(right - left, 660 * u), cell = (bw - 2 * pad) / EACH, pic = Mathf.Min(cell - 8 * u, 96 * u), ph = pic * Geodepics.HIGH, name = 18 * u, high = ph + name + 6 * u, bh = 2 * pad + head + ROWS * high;
             var bar = new Rect(left, bottom - bh, bw, bh); drawn.Add(bar); IslandUI.Lay(bar, box); GUI.Label(new Rect(bar.x + pad + 2 * u, bar.y + pad - 3 * u, bw - 2 * pad, head), book.Found == Geode.KINDS ? "Находки: все " + Geode.KINDS + "!" : "Находки: " + book.Found + " из " + Geode.KINDS, aimName);
             for (int k = 0; k < Geode.KINDS; k++)
             {

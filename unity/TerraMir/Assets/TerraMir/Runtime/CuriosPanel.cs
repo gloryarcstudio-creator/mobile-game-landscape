@@ -68,6 +68,7 @@ namespace TerraMir
             if (!curioLooks) OpenCurios(); if (curioTag == null || curioU != u) { curioU = u; curioTag = new GUIStyle(rowSub) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = Mathf.RoundToInt(11.5f * u), padding = new RectOffset(0, 0, 0, 0) }; curioTag.normal.textColor = new Color(.24f, .15f, .07f); curioName = new GUIStyle(titleBeside) { wordWrap = false, alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(18 * u) }; }
             const float HEAD = 42, BACK = 96, FRONT = 25, GAP = 16; Freetime.Row? go = null; if (curioShelf >= 0) { float high = 104 * u; go = CurioCard(new Rect(view.x, view.yMax - high, view.width, high), u); view.height -= high + 8 * u; }
             float w = Inner(view, jHigh, u), y = 0; int most = Mathf.Clamp(Mathf.FloorToInt((w - 18 * u) / (88 * u)), 3, 9); Draw(view, ref jScroll, 0, jHigh); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, w, jHigh));
+            y = DayAlbum(w, 0, view, u); if (y > 0) y += GAP * u;      // step U1279
             for (int i = 0; i < curios.Shelves.Count; i++)
             {
                 var s = curios.Shelves[i]; int across = Curios.Across(s.List.Count, most), rows = (s.List.Count + across - 1) / across; float high = rows * (BACK + FRONT) * u, all = HEAD * u + high; if (y + all >= jScroll.y && y <= jScroll.y + view.height)

@@ -37,7 +37,7 @@ namespace TerraMir
         // over the keys of the yard: the list of the fables. True: something was pressed
         bool DrawFables(u_ q)
         {
-            float u = q.U; var life = ((Fableview)yard).Life; if (Event.current.type == EventType.Layout) { fablePics?.Update(); int line = life.Show == "tell" ? life.Play.Line : -1; if (line != fableLine || life.Show != fableShow) { fableLine = line; fableShow = life.Show; yardNext = 0; } if (life.Told != fableTold) { if (life.Told > fableTold) Heardnow(life.Tale); fableTold = life.Told; } }
+            float u = q.U; var life = ((Fableview)yard).Life; if (Event.current.type == EventType.Layout) { int line = life.Show == "tell" ? life.Play.Line : -1; if (line != fableLine || life.Show != fableShow) { fableLine = line; fableShow = life.Show; yardNext = 0; } if (life.Told != fableTold) { if (life.Told > fableTold) Heardnow(life.Tale); fableTold = life.Told; } }
             if (Key(q.At, "book", "Сказки · " + View.Heard.Count + " из " + Fables.ALL.Length, fableList)) { fableList = !fableList; SoundView.Now?.Sounds.Tap(); return true; } if (fableList && DrawTales(q, life)) return true;
             if (!fableList && life.Ready && fableCard.width > 0 && GUI.Button(fableCard, GUIContent.none, GUIStyle.none)) { life.Skip(); yardNext = 0; SoundView.Now?.Sounds.Tap(); return true; } float now = Time.unscaledTime - fableFrom; if (now < UNVEILS && Event.current.type == EventType.Repaint) { var was = GUI.color; Veil(1 - now / UNVEILS); GUI.color = was; } return false;
         }

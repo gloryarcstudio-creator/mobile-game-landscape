@@ -2379,7 +2379,7 @@ namespace TerraMir
             }
             if (dw.NBead > 0) Draws.Instanced(dewBeadMesh, 0, dewBeadMat, dewBM, dw.NBead, null, ShadowCastingMode.Off, false);
             if (dw.NGlint == 0 || Camera.main == null) return;
-            var face = Camera.main.transform.rotation;
+            var face = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity;
             for (int k = 0; k < dw.NGlint; k++)
             {
                 var o = dw.GlintAt[k];
@@ -9445,7 +9445,7 @@ namespace TerraMir
             else if (mg.Coin == 1)
                 Draws.One(mpCoinMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.CoinY, mg.Cz), Quaternion.identity, Vector3.one * 1.3f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mg.Spark && Camera.main != null)
-                Draws.One(mpSparkMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.SparkY, mg.Cz), Camera.main.transform.rotation * Quaternion.AngleAxis((float)mg.SparkRz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)mg.SparkS), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(mpSparkMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.SparkY, mg.Cz), (Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity) * Quaternion.AngleAxis((float)mg.SparkRz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)mg.SparkS), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateLark113's drawing (lkD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2.1; the wings while
@@ -10233,7 +10233,7 @@ namespace TerraMir
                 catTM[n] = body * Matrix4x4.TRS(new Vector3(0, .075f, .11f), Quaternion.AngleAxis(-(float)rx * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)ry * Mathf.Rad2Deg, Vector3.up), Vector3.one);
                 catC[n++] = Lin(Cats.COL[h.Col]);
                 // step U1275: the collar that the player has given it, and what hangs on it
-                if (friends == null || friends.Of[h.Col].Dye < 0) continue; var f = friends.Of[h.Col]; ringM[worn] = body; ringC[worn++] = Lin(Catbook.DYE[f.Dye]); if ((Camera.main.transform.position - LandView.ToWorld(x, y, z)).sqrMagnitude > 144 || !Found("own_ps_charm" + f.Charm, out var charm)) continue;
+                if (friends == null || friends.Of[h.Col].Dye < 0) continue; var f = friends.Of[h.Col]; ringM[worn] = body; ringC[worn++] = Lin(Catbook.DYE[f.Dye]); if (Camera.main == null || (Camera.main.transform.position - LandView.ToWorld(x, y, z)).sqrMagnitude > 144 || !Found("own_ps_charm" + f.Charm, out var charm)) continue;
                 throatAt ??= Herds.Pussthroat(0); charmM[0] = body * Matrix4x4.Translate(new Vector3(0, (float)throatAt[1] - .002f, -(float)throatAt[2] - .004f)); charmC[0] = f.Charm is 1 or 3 ? ringC[worn - 1] : Vector4.one; charmProps ??= new MaterialPropertyBlock(); charmProps.Clear(); charmProps.SetVectorArray(ColorId, charmC); Draws.Instanced(charm, 0, hareMat, charmM, 1, charmProps, ShadowCastingMode.Off, true);
             }
             if (worn > 0 && Found("own_ps_ring", out var ring)) { ringProps ??= new MaterialPropertyBlock(); ringProps.Clear(); ringProps.SetVectorArray(ColorId, ringC); Draws.Instanced(ring, 0, hareMat, ringM, worn, ringProps, ShadowCastingMode.Off, true); }
