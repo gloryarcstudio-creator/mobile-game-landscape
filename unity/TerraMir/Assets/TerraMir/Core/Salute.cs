@@ -18,7 +18,7 @@ namespace TerraMir.Core
         public const string SAY = "Над ратушей взлетел салют!";
         public static readonly int[] Cols = { 0xff6b6b, 0xffd166, 0x7bdff2, 0xb8f27c, 0xf28ab0, 0xc3a6ff };   // FW_COL
 
-        public struct Light { public double X, Y, Z, VX, VY, VZ, L, M; public bool R; public int C; public double Drag, Fall, Tail, Wide; public Shell Kind; }   // R: a rocket; L, M: its age and its span; C: its colour
+        public struct Light { public double X, Y, Z, VX, VY, VZ, L, M; public bool R; public int C; public double Drag, Fall, Tail, Wide; public Shell Kind; public bool Mute; }   // R: a rocket; L, M: its age and its span; C: its colour
 
         public Func<double> Rand;                      // Math.random
         public Func<double> Eve, Fest, RainK;          // eve; festT; weather.k while it rains, else 0

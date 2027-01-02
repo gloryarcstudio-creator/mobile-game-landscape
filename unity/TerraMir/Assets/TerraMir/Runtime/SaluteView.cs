@@ -49,7 +49,7 @@ namespace TerraMir
             {
                 var q = s.Lights[k]; float bright = (float)s.Bright(k, t), young = (float)System.Math.Max(0, 1 - q.L / .28); if (bright < .01f) continue; var c = cols[q.C];
                 if (q.Kind == Salute.Shell.Willow || q.R || q.Kind == Salute.Shell.Ember) c = new Vector4(1, .60f, .16f, 1);
-                hue[n] = new Vector4(c.x * bright, c.y * bright, c.z * bright, 1);
+                if (n == MOST - 60) { props.SetVectorArray(ColorId, hue); Graphics.DrawMeshInstanced(spark, 0, rocket, heads, n, props, ShadowCastingMode.Off, false); n = 0; } hue[n] = new Vector4(c.x * bright, c.y * bright, c.z * bright, 1);
                 heads[n++] = Packed(LandView.ToWorld(q.X, q.Y, q.Z), new Vector3((float)q.VX, (float)q.VY, -(float)q.VZ), (float)System.Math.Min(q.Tail, q.L), (float)q.Drag, (float)q.Fall, (float)q.Wide, (float)q.Wide * 4.6f, q.Kind == Salute.Shell.Crumb ? 1 : young * .9f);
             }
             for (int k = 0; k < s.Flares.Count && n < MOST; k++)
@@ -58,10 +58,18 @@ namespace TerraMir
                 hue[n] = new Vector4(c.x * v, c.y * v, c.z * v, 1); heads[n++] = Packed(LandView.ToWorld(f.X, f.Y, f.Z), Vector3.zero, 0, 1, 0, 0, 1.1f + 1.0f * u, .7f);
             }
             if (n > 0) { props.SetVectorArray(ColorId, hue); Graphics.DrawMeshInstanced(spark, 0, rocket, heads, n, props, ShadowCastingMode.Off, false); }
+            var bay = View.Skyfirelife; bool over = bay != null && bay.On; Sea(over ? bay : null);      // step U1271
             int best = s.Brightest(out double light); if (best < 0) { if (lit) Shader.SetGlobalVector(BurstId, Vector4.zero); lit = false; return; }
-            var b = s.Flares[best]; var at = LandView.ToWorld(b.X, b.Y, b.Z); lit = true; Shader.SetGlobalVector(BurstId, new Vector4(at.x, at.y, at.z, (float)light * .85f)); Shader.SetGlobalVector(TintId, cols[b.C]);
+            var b = s.Flares[best]; var at = LandView.ToWorld(b.X, b.Y, b.Z); if (over) { at = Vector3.Lerp(LandView.ToWorld(bay.X, bay.Yard + 1.2, bay.Z), at, .40f); light *= 2.2; } lit = true; Shader.SetGlobalVector(BurstId, new Vector4(at.x, at.y, at.z, (float)light * .85f)); Shader.SetGlobalVector(TintId, cols[b.C]);
         }
-        void OnDisable() { if (lit) Shader.SetGlobalVector(BurstId, Vector4.zero); lit = false; }
+        // step U1271: the four brightest shells over the bay lie on the water as long paths of glints (Shaders/Water)
+        static readonly int[] SeaId = { Shader.PropertyToID("_BayA"), Shader.PropertyToID("_BayB"), Shader.PropertyToID("_BayC"), Shader.PropertyToID("_BayD") }, SeaTint = { Shader.PropertyToID("_BayTintA"), Shader.PropertyToID("_BayTintB"), Shader.PropertyToID("_BayTintC"), Shader.PropertyToID("_BayTintD") }; static readonly int SeaOn = Shader.PropertyToID("_BayOn"); bool sea; readonly System.Collections.Generic.List<Skyfirelife.Glow> seas = new System.Collections.Generic.List<Skyfirelife.Glow>();
+        void Sea(Skyfirelife bay)
+        {
+            seas.Clear(); if (bay != null) foreach (var g in bay.Glows) if (g.Now > .01) seas.Add(g); if (seas.Count == 0) { if (sea) Shader.SetGlobalFloat(SeaOn, 0); sea = false; return; } seas.Sort((a, b) => b.Now.CompareTo(a.Now)); sea = true; Shader.SetGlobalFloat(SeaOn, 1);
+            for (int k = 0; k < SeaId.Length; k++) { if (k >= seas.Count) { Shader.SetGlobalVector(SeaId[k], Vector4.zero); continue; } var g = seas[k]; var at = LandView.ToWorld(g.X, g.Y - .5 * g.T, g.Z); Shader.SetGlobalVector(SeaId[k], new Vector4(at.x, at.y, at.z, (float)g.Now)); Shader.SetGlobalVector(SeaTint[k], cols[g.Tint]); }
+        }
+        void OnDisable() { if (sea) Shader.SetGlobalFloat(SeaOn, 0); sea = false; if (lit) Shader.SetGlobalVector(BurstId, Vector4.zero); lit = false; }
 
         void LateUpdate()
         {

@@ -42,6 +42,7 @@ namespace TerraMir
                 case Updates.Go.Free: OpenFreetime(); break;      // step U1241
                 case Updates.Go.Freesail: if (CanRace) PlayFreesail(); else GoalPlace("pier"); break;      // step U1258
                 case Updates.Go.Regatta: if (CanRace) PlayRegatta(); else GoalPlace("pier"); break;      // step U1257
+                case Updates.Go.Skyfire: PlaySkyfire(); break;      // step U1271
                 case Updates.Go.Stones: PlayStones(); break;      // step U1269
                 case Updates.Go.Mow: PlayMowing(); break;      // step U1268
                 case Updates.Go.Jam: PlayJam(); break;      // step U1265

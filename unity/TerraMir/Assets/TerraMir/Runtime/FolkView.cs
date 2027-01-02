@@ -266,6 +266,7 @@ namespace TerraMir
                 if (inScene[k] is Cruise trip && trip.Holds(f)) { trip.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; }      // step U1231
                 if (inScene[k] is Freesail own && own.Holds(f)) { own.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; if (hands == Figure.Hands.Up && own.Angled1) beat = t * 6.5 + f.Ph; }      // step U1258
                 if (inScene[k] is Regatta race && race.Holds(f)) { race.Pose(f, ref stance, ref hands); if (hands == Figure.Hands.Wave) beat = t * 9 + f.Ph; else if (hands == Figure.Hands.Up) beat = t * 6.5 + f.Ph; }      // step U1257
+                if (inScene[k] is Skyfirelife skyfire && skyfire.Holds(f)) skyfire.Pose(f, ref stance, ref hands);      // step U1271
                 if (inScene[k] is Geodelife opener && opener.Holds(f)) opener.Pose(f, ref stance, ref hands);      // step U1269
                 if (inScene[k] is Mowlife mower && mower.Holds(f)) mower.Pose(f, ref stance, ref hands);      // step U1268
                 if (inScene[k] is Jamlife cook && cook.Holds(f)) cook.Pose(f, ref stance, ref hands);      // step U1265

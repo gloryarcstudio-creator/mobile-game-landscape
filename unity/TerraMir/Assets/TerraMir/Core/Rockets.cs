@@ -10,7 +10,7 @@ namespace TerraMir.Core
 {
     public sealed partial class Salute
     {
-        public enum Shell { None, Ember, Ball, Willow, Ring, Crackle, Palm, Crumb }
+        public enum Shell { None, Ember, Ball, Willow, Ring, Crackle, Palm, Crumb, Heart, Star, Flower, Butterfly, Fish }      // from Heart on: pictures (step U1271)
         public const int MANY = 900;                   // the most lights in the air
         public const double AIR = 1.4, FLASH = .22, LIT = 1.1;   // the page's drag; how long a burst itself is seen, and its light on the roofs
         public bool Grand;                             // this game's own shells
@@ -18,14 +18,24 @@ namespace TerraMir.Core
         // a burst just opened: where, its age, how bright, its colour (of Cols)
         public struct Flare { public double X, Y, Z, L, K; public int C; }
         public readonly List<Flare> Flares = new List<Flare>();
-        Shell last; double shed;
+        Shell last; double shed; public int Most = MANY;       // step U1271: over the bay there may be more
+        // step U1271: a rocket that climbs from one point to another in so many seconds and is just gone there: what opens is told by Open1
+        public void Launch(double x0, double y0, double z0, double x1, double y1, double z1, double life)
+        {
+            double fall = 1.7 * (y1 - y0) / (life * life); Lights.Add(new Light { X = x0, Y = y0, Z = z0, VX = (x1 - x0) / life, VY = (y1 - y0) / life + .5 * fall * life, VZ = (z1 - z0) / life, M = life, R = true, Mute = true, C = 1, Fall = fall, Tail = .30, Wide = .034 }); this.Beep(480 + 80 * Rand(), life * .5, .010, "sine", 950);
+        }
+        // opens this shell there in these colours (of Cols); yaw: which way those look who see it, for the pictures; size: how much larger than over the hall
+        public void Open1(double x, double y, double z, Shell kind, int a, int b, double yaw, double size = 1) { dyeA = a; dyeB = b; facing = yaw; large = size; Burst(new Light { X = x, Y = y, Z = z }, kind); dyeA = dyeB = -1; large = 1; }
+        // one spark of a golden fountain that stands over a tube
+        public void Spout(double x, double y, double z, double power) { double a = Rand() * 6.283, r = Among(0, .42); Send(new Light { X = x, Y = y, Z = z }, Math.Cos(a) * r, Among(3.0, 4.1) * power, Math.Sin(a) * r, Shell.Ember, 1, Among(.8, 1.25) * (.5 + .5 * power), .5, 3.4, .11, .016); }
+        int dyeA = -1, dyeB = -1; double facing, large = 1;
 
         void Glow(double dt) { for (int k = Flares.Count - 1; k >= 0; k--) { var f = Flares[k]; f.L += dt; if (f.L >= LIT) Flares.RemoveAt(k); else Flares[k] = f; } }
 
         double Among(double a, double b) => a + (b - a) * Rand();
         void Send(Light q, double vx, double vy, double vz, Shell kind, int c, double life, double drag, double fall, double tail, double wide)
         {
-            if (Lights.Count < MANY) Lights.Add(new Light { X = q.X, Y = q.Y, Z = q.Z, VX = vx, VY = vy, VZ = vz, M = life, C = c, Drag = drag, Fall = fall, Tail = tail, Wide = wide, Kind = kind });
+            if (Lights.Count < Most) Lights.Add(new Light { X = q.X, Y = q.Y, Z = q.Z, VX = vx * large, VY = vy * large, VZ = vz * large, M = life, C = c, Drag = drag, Fall = fall, Tail = tail, Wide = wide * (.35 + .65 * large), Kind = kind });
         }
 
         void Rise(double x, double y, double z)
@@ -39,7 +49,7 @@ namespace TerraMir.Core
         {
             if (q.R)
             {
-                if (q.L >= q.M) { Lights.RemoveAt(k); Open(q); return false; }
+                if (q.L >= q.M) { Lights.RemoveAt(k); if (!q.Mute) Open(q); return false; }
                 if ((shed += dt) > .035) { shed = 0; Send(q, q.VX * .2 + Among(-.25, .25), q.VY * .12, q.VZ * .2 + Among(-.25, .25), Shell.Ember, 1, Among(.3, .6), 2, 1.2, .05, .012); }
             }
             else if (q.L >= q.M)
@@ -70,8 +80,9 @@ namespace TerraMir.Core
         // opens a shell of this kind where the rocket q is
         public void Burst(Light q, Shell kind)
         {
-            int a = (int)(Rand() * 6), b = (a + 1 + (int)(Rand() * 5)) % 6; double turn = Rand() * 6.283, vx, vy, vz; Bursts++; if (kind == Shell.Willow) a = 1;
-            if (kind == Shell.Ball || kind == Shell.Crackle)
+            int a = (int)(Rand() * 6), b = (a + 1 + (int)(Rand() * 5)) % 6; double turn = Rand() * 6.283, vx, vy, vz; Bursts++; if (kind == Shell.Willow) a = 1; if (dyeA >= 0) { a = dyeA; b = dyeB; }
+            if (kind >= Shell.Heart) foreach (var p in Drawn(kind)) { double c = Math.Cos(facing), s = Math.Sin(facing), k = 2.35 * Among(.99, 1.01); Send(q, p[0] * c * k + Among(-.02, .02), p[1] * k + .12, -p[0] * s * k + Among(-.02, .02), kind, p[2] > 0 ? b : a, Among(1.75, 2.15), PICTURE, .16, .11, .030); }
+            else if (kind == Shell.Ball || kind == Shell.Crackle)
             {
                 int n = kind == Shell.Ball ? 64 : 46; double out_ = Among(3.3, 3.8);
                 for (int k = 0; k < n; k++) { Even(k, n, turn, out vx, out vy, out vz); double sp = out_ * Among(.94, 1.04); Send(q, vx * sp, vy * sp + .3, vz * sp, kind, a, kind == Shell.Ball ? Among(1.3, 1.8) : Among(.85, 1.25), 2.0, .75, .26, .026); }
@@ -91,6 +102,26 @@ namespace TerraMir.Core
             this.Beep(80 + Rand() * 30, .3, .05, "sine", 40);
             for (int k = 0; k < 4; k++) { double f = 1800 + Rand() * 900; this.Beep(f, .03, .008, "square", 0, .25 + k * .07 + Rand() * .05); }
             if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.2f);
+        }
+
+        // ---- step U1271: pictures of lights: every spark flies as far as its point lies from the middle, slows down and hangs there. A point: to the side, up, and 1 for the second colour
+        const double PICTURE = 1.5; static readonly Dictionary<Shell, List<double[]>> pictures = new Dictionary<Shell, List<double[]>>();
+        public static List<double[]> Drawn(Shell kind)
+        {
+            if (pictures.TryGetValue(kind, out var p)) return p; p = new List<double[]>(); void Dot(double x, double y, int c = 0) => p.Add(new[] { x, y, c });
+            // along a closed line, n points at even distances
+            void Line(Func<double, double[]> at, int n, int c = 0, bool open = false) { const int FINE = 400; var way = new double[FINE + 1]; var was = at(0); for (int k = 1; k <= FINE; k++) { var q = at((double)k / FINE); way[k] = way[k - 1] + Math.Sqrt((q[0] - was[0]) * (q[0] - was[0]) + (q[1] - was[1]) * (q[1] - was[1])); was = q; } int i = 0; for (int k = 0; k < n; k++) { double to = way[FINE] * k / (open ? n - 1 : n); while (i < FINE && way[i] < to) i++; var q = at((double)i / FINE); Dot(q[0], q[1], c); } }
+            if (kind == Shell.Heart) { double[] H(double t, double k) { double w = 6.28319 * t, s = Math.Sin(w); return new[] { k * 1.06 * s * s * s, k * (13 * Math.Cos(w) - 5 * Math.Cos(2 * w) - 2 * Math.Cos(3 * w) - Math.Cos(4 * w)) / 15.5 + .10 }; } Line(t => H(t, 1), 54); Line(t => H(t, .52), 24, 1); }
+            else if (kind == Shell.Star) { double[] S(double t, double k) { double w = 10 * t; int n = (int)w; double f = w - n; double[] P(int q) { double r = q % 2 == 0 ? 1.12 : .46, v = Math.PI * q / 5; return new[] { k * r * Math.Sin(v), k * r * Math.Cos(v) }; } var g = P(n); var h = P(n + 1); return new[] { g[0] + (h[0] - g[0]) * f, g[1] + (h[1] - g[1]) * f }; } Line(t => S(t, 1), 60); Line(t => S(t, .42), 20, 1); }
+            else if (kind == Shell.Flower) { Line(t => { double w = 6.28319 * t, r = .48 + .62 * Math.Pow(Math.Abs(Math.Cos(2.5 * w)), .75); return new[] { r * Math.Sin(w), r * Math.Cos(w) }; }, 76); Line(t => new[] { .24 * Math.Sin(6.28319 * t), .24 * Math.Cos(6.28319 * t) }, 14, 1); }
+            else if (kind == Shell.Butterfly)
+                foreach (int s in new[] { -1, 1 })
+                {
+                    double[] Wing(double t, double ax, double ay, double along, double lx, double ly) { double w = 6.28319 * t, e = ly * Math.Sin(w) * (.72 + .28 * -Math.Cos(w)), r = lx * (1 - Math.Cos(w)) * .5; return new[] { s * (ax + r * Math.Cos(along) - e * Math.Sin(along)), ay + r * Math.Sin(along) + e * Math.Cos(along) }; }
+                    Line(t => Wing(t, .07, .10, .62, 1.28, .46), 30); Line(t => Wing(t, .07, -.06, -.72, .98, .36), 22); Line(t => Wing(t, .34, .30, .62, .56, .19), 9, 1); Line(t => new[] { s * (.03 + .26 * t * t), .42 + .42 * t }, 5, 1, true); if (s > 0) Line(t => new[] { 0, -.52 + .92 * t }, 11, 1, true);
+                }
+            else if (kind == Shell.Fish) { Line(t => { double w = 6.28319 * t; return new[] { .18 + .88 * Math.Cos(w), .50 * Math.Sin(w) * (1 - .18 * Math.Cos(w)) }; }, 42); Line(t => t < .34 ? new[] { -.68 - .50 * t / .34, .06 + .40 * t / .34 } : t < .66 ? new[] { -1.18 + .22 * (1 - Math.Abs(t - .5) / .16), .46 - .92 * (t - .34) / .32 } : new[] { -1.18 + .50 * (t - .66) / .34, -.46 + .40 * (t - .66) / .34 }, 22, 0, true); Line(t => new[] { .66 + .07 * Math.Sin(6.28319 * t), .13 + .07 * Math.Cos(6.28319 * t) }, 5, 1); Line(t => new[] { .30 - .16 * Math.Sin(3.14159 * t), -.30 + .60 * t }, 9, 1, true); Dot(1.28, .30, 1); Dot(1.40, .52, 1); Dot(1.34, .78, 1); }
+            pictures[kind] = p; return p;
         }
 
         // how bright a light is: it burns steadily, then goes out slowly, and twinkles while it does

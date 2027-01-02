@@ -45,6 +45,8 @@ Shader "TerraMir/Water"
             float4 _SeaSky, _SeaSun, _SeaTint;
             // Step U976, from above: the way to the sun and how strong its glitter is (all 0: the page's sea).
             float4 _SeaDay;
+            // Step U1271: the shells that burn over the bay just now (place, how bright), their colours; _BayOn 0: none.
+            float4 _BayA, _BayB, _BayC, _BayD, _BayTintA, _BayTintB, _BayTintC, _BayTintD; float _BayOn;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -68,6 +70,12 @@ Shader "TerraMir/Water"
                 float a = tex2Dgrad(_Ripples, mul(one,p)+t*float2(.021,.034), mul(one,dx), mul(one,dy)).r;
                 float b = tex2Dgrad(_Ripples, mul(two,p)+t*float2(-.037,.018), mul(two,dx), mul(two,dy)).r;
                 return a+b-1.;
+            }
+            // what the sea gives back of one shell: a long path under it, as wide as the shell, torn by the waves. back: the way a ray goes on from a smooth sea
+            float3 Shell(float4 from, float3 tint, float3 p, float3 back, float wave)
+            {
+                float3 to = from.xyz-p; float far = length(to.xz)+1e-4, side = dot(back.xz, float2(to.z,-to.x))/far/max(length(back.xz),1e-4), rise = atan2(to.y,far)-atan2(back.y,max(length(back.xz),1e-4));
+                float wide = .055+1.15/(far+1.), high = rise > 0. ? .85 : .24, path = exp(-side*side/(wide*wide)-rise*rise/(high*high))*smoothstep(-1.5,1.5,dot(back.xz,to.xz)/max(length(back.xz),1e-4)); return tint*(from.w*path*(.42+1.70*smoothstep(.34-.30*path,.66-.30*path,wave)));
             }
             float4 Chance(float2 p) { float4 q = frac(p.xyxy*float4(.1031,.1030,.0973,.1099)); q += dot(q,q.wzxy+33.33); return frac((q.xxyz+q.yzzw)*q.zywx); }
             // Step U1084: a wave of the open sea that breaks for a moment: a white crest bent like a bow, a torn trail of foam behind it, then nothing. One in a cell of the sea at most, and at another place of it each
@@ -200,6 +208,11 @@ Shader "TerraMir/Water"
                     wave = wave/sqrt(part*part+(1.-part)*(1.-part));      // two sizes at once are flatter than one
                     float glint = smoothstep(.28-.29*path, .46-.27*path, wave);
                     shine = saturate(_SeaSun.w*path*(.16+.95*glint)); c.rgb = lerp(c.rgb, _SeaTint.rgb, shine); c.a = lerp(c.a, 1., shine);
+                    UNITY_BRANCH if (_BayOn > 0.)
+                    {
+                        float3 back = float3(-view.x,view.y,-view.z); float3 glow = Shell(_BayA,_BayTintA.rgb,i.world,back,wave)+Shell(_BayB,_BayTintB.rgb,i.world,back,wave)+Shell(_BayC,_BayTintC.rgb,i.world,back,wave)+Shell(_BayD,_BayTintD.rgb,i.world,back,wave);
+                        glow *= .55+.45*graze; c.rgb += glow; c.a = max(c.a, saturate(.9*max(glow.r,max(glow.g,glow.b))));
+                    }
                 }
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
                 // quad's corners behind the camera would push the fog onto the near water.
