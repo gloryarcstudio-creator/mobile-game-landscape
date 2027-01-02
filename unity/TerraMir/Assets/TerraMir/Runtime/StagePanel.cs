@@ -11,10 +11,11 @@ namespace TerraMir
     {
         Texture2D scene, ribbon, flutters; readonly Texture2D[] medals = new Texture2D[6]; Task<byte[]> paints; string asked = "", shown = ""; float since; int ribbonKey, medalKey, flutterKey;
         static Texture2D Of(Texture2D was, int w, int h, byte[] px, string name) { if (was != null) Object.Destroy(was); var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp }; t.LoadRawTextureData(px); t.Apply(false, true); return t; }
-        // shows: 0 to 1, it comes softly
+        // stage: 1–5, or LAND + a land of Core/Voyage (step U1292); shows: 0 to 1, it comes softly
+        public const int LAND = 10;
         public Texture2D Scene(int stage, int w, int h, float round, out float shows)
         {
-            string key = stage + "/" + w + "/" + h; shows = 0; if (key != asked) { asked = key; since = Time.unscaledTime; paints = Task.Run(() => Vista.Scene(stage, w, h, round)); } if (paints != null && (paints.IsCompleted || Time.unscaledTime - since > .5f)) { var px = paints.Result; paints = null; scene = Of(scene, w, h, px, "Stage scene"); shown = key; since = Time.unscaledTime - .1f; }
+            string key = stage + "/" + w + "/" + h; shows = 0; if (key != asked) { asked = key; since = Time.unscaledTime; paints = Task.Run(() => stage > LAND ? Vista.Shore(stage - LAND, w, h, round) : Vista.Scene(stage, w, h, round)); } if (paints != null && (paints.IsCompleted || Time.unscaledTime - since > .5f)) { var px = paints.Result; paints = null; scene = Of(scene, w, h, px, "Stage scene"); shown = key; since = Time.unscaledTime - .1f; }
             if (shown != key) return null; shows = Mathf.Clamp01((Time.unscaledTime - since) / .3f); return scene;
         }
         public Texture2D Ribbon(int w, int h) { int key = w * 4096 + h; if (ribbon == null || key != ribbonKey) { ribbonKey = key; ribbon = Of(ribbon, w, h, Vista.Ribbon(w, h), "Stage ribbon"); } return ribbon; }
@@ -24,7 +25,7 @@ namespace TerraMir
         {
             if (flutters != null && flutterKey == n) return flutters; flutterKey = n; int w = n * Vista.TURNS, h = n * Vista.FLUTTERS; var px = new byte[w * h * 4]; for (int k = 0; k < Vista.FLUTTERS; k++) for (int q = 0; q < Vista.TURNS; q++) { var one = Vista.Flutter(k, q, n); for (int y = 0; y < n; y++) System.Array.Copy(one, y * n * 4, px, ((k * n + y) * w + q * n) * 4, n * 4); } return flutters = Of(flutters, w, h, px, "Flutters");
         }
-        public void Close() { foreach (var t in new[] { scene, ribbon, flutters, medals[0], medals[1], medals[2] }) if (t != null) Object.Destroy(t); scene = ribbon = flutters = medals[0] = medals[1] = medals[2] = null; asked = shown = ""; paints = null; }
+        public void Close() { foreach (var t in new[] { scene, ribbon, flutters }) if (t != null) Object.Destroy(t); for (int k = 0; k < medals.Length; k++) { if (medals[k] != null) Object.Destroy(medals[k]); medals[k] = null; } scene = ribbon = flutters = null; asked = shown = ""; paints = null; }
     }
 
     public sealed partial class EarthTool
@@ -45,6 +46,25 @@ namespace TerraMir
             stageMark = new GUIStyle(stageTitle) { fontSize = Mathf.RoundToInt(15 * u) }; stageName = new GUIStyle(rowText) { wordWrap = true, alignment = TextAnchor.UpperLeft, fontSize = Mathf.RoundToInt(14.5f * u) }; stageSays = new GUIStyle(rowSub) { wordWrap = true, alignment = TextAnchor.UpperLeft, fontSize = Mathf.RoundToInt(12.5f * u) }; stageGain = new GUIStyle(rowText) { wordWrap = false, alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(16 * u) };
         }
         void Stageshut() { stageOpen = false; if (stageAgain) OpenCampaign(0); stageAgain = false; }
+        // the painted picture at the head of the sheet; where it lies
+        Rect Stagehead(Rect panel, float pic, int scene, bool dusk, float t, float u)
+        {
+            float rim = Mathf.Round(1.5f * u); var face = new Rect(Mathf.Round(panel.x) + rim, Mathf.Round(panel.y) + rim, Mathf.Round(panel.width - 2 * rim), Mathf.Round(pic)); if (Event.current.type != EventType.Repaint) return face; var was = GUI.color; GUI.color = dusk ? new Color(.17f, .19f, .39f) : new Color(.66f, .87f, .91f); GUI.DrawTexture(new Rect(face.x + 6 * u, face.y, face.width - 12 * u, face.height), Texture2D.whiteTexture); GUI.color = was;
+            if (stageArt.Scene(scene, (int)face.width, (int)face.height, 6 * u, out float shows) is Texture2D art) { GUI.color = new Color(1, 1, 1, shows); GUI.DrawTexture(face, art); GUI.color = was; } return face;
+        }
+        // the name on a ribbon that unrolls over the lower edge of the picture
+        void Stageribbon(Rect panel, Rect face, string over, string name, float t, float u)
+        {
+            if (Event.current.type != EventType.Repaint) return; float rh = 56 * u, rw = Mathf.Round(Mathf.Min(panel.width - 40 * u, Mathf.Max(stageTitle.CalcSize(new GUIContent(name)).x, stageOver.CalcSize(new GUIContent(over)).x) + 104 * u)), on = Mathf.Clamp01((t - .15f) / .5f); on = 1 - (1 - on) * (1 - on); var cloth = new Rect(Mathf.Round(panel.center.x - rw / 2), Mathf.Round(face.yMax - 30 * u), rw, rh); float seen = Mathf.Max(1, cloth.width * on);
+            if (on > .02f) { GUI.BeginGroup(new Rect(cloth.center.x - seen / 2, cloth.y, seen, rh)); var at = new Rect((seen - rw) / 2, 0, rw, rh); GUI.DrawTexture(at, stageArt.Ribbon((int)rw, (int)rh)); GUI.Label(new Rect(at.x, at.y + 7 * u, rw, 16 * u), over, stageOver); GUI.Label(new Rect(at.x, at.y + 18 * u, rw, 25 * u), name, stageTitle); GUI.EndGroup(); }
+        }
+        // one thing on a tile: its picture (or a sign), the name, a few words and, where there is something to do, a button; the whole tile may be touched then
+        bool Stagetile(Rect at, Texture pic, string sign, string name, string note, string act, bool narrow, float u)
+        {
+            GUI.Box(at, GUIContent.none, hintStyle); float ps = (narrow ? 50 : 62) * u, x = at.x + ps + (narrow ? 9 : 12) * u, lw = at.xMax - 8 * u - x; if (pic != null) GUI.DrawTexture(new Rect(at.x + 5 * u, at.y + 7 * u, ps, ps), pic, ScaleMode.ScaleToFit, true); else if (sign != null && Event.current.type == EventType.Repaint) Glyph(new Rect(at.x + 5 * u + ps * .18f, at.y + 7 * u + ps * .14f, ps * .64f, ps * .64f), sign);
+            float nh = stageName.CalcHeight(new GUIContent(name), lw); GUI.Label(new Rect(x, at.y + 7 * u, lw, nh), name, stageName); GUI.Label(new Rect(x, at.y + 7 * u + nh, lw, at.yMax - at.y - 9 * u - nh - (act == "" ? 0 : 33 * u)), note, stageSays); if (act == "") return false;
+            float bw = Mathf.Min(110 * u, lw); return Act(new Rect(at.xMax - 7 * u - bw, at.yMax - 36 * u, bw, 30 * u), act) || GUI.Button(at, GUIContent.none, GUIStyle.none);
+        }
         // a stage reached before, opened again from the page of goals
         void Stagelook(int stage) { foundK = 0; stageShown = stage; stageAgain = true; stageRows = Milestones.Of(View.Sites, stage); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; campaignOpen = false; SoundView.Now?.Sounds.Cell(); }
 
@@ -64,16 +84,8 @@ namespace TerraMir
         {
             Stagestyles(u); bool prize = stageShown < Milestones.FEAST, paints = Event.current.type == EventType.Repaint; float t = Time.unscaledTime - stageFrom, wide = Mathf.Min(right - left, 660 * u), room = bottom - top - 34 * u, gap = 8 * u, pad = 14 * u, tile = 109 * u, pic = 150 * u, under = 60 * u; int n = stageRows.Count, across = wide < 560 * u ? 2 : n == 4 ? 2 : 3, lines = (n + across - 1) / across;
             float list = lines * (tile + gap) - gap, high = pic + under + list + pad; if (high > room) { pic = Mathf.Max(100 * u, pic - (high - room)); high = Mathf.Min(room, pic + under + list + pad); } var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all); Shade(all, .14f, .22f, .23f, .65f); var panel = new Rect((left + right - wide) / 2, SheetTop(top, bottom, high, u), wide, high); IslandUI.Lay(panel, box);
-            float rim = Mathf.Round(1.5f * u); var face = new Rect(Mathf.Round(panel.x) + rim, Mathf.Round(panel.y) + rim, Mathf.Round(wide - 2 * rim), Mathf.Round(pic)); var was = GUI.color; if (paints)
-            {
-                GUI.color = prize ? new Color(.66f, .87f, .91f) : new Color(.17f, .19f, .39f); GUI.DrawTexture(new Rect(face.x + 6 * u, face.y, face.width - 12 * u, face.height), Texture2D.whiteTexture); GUI.color = was; if (stageArt.Scene(prize ? stageShown : Vista.SCENES, (int)face.width, (int)face.height, 6 * u, out float shows) is Texture2D art) { GUI.color = new Color(1, 1, 1, shows); GUI.DrawTexture(face, art); GUI.color = was; } if (!prize) Rockets(face, t, u);
-            }
-            if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), stageAgain ? "Назад" : "Закрыть", btn)) { Stageshut(); return; }
-            string name = prize ? IslandCampaign.Chapters[stageShown] : "Праздник архипелага", over = !prize ? "ВПЕРЕДИ СВОБОДНАЯ ИГРА" : stageAgain ? "ЭТАП " + stageShown + " ИЗ " + (Milestones.FEAST - 1) : "НОВЫЙ ЭТАП"; if (paints)
-            {
-                float rh = 56 * u, rw = Mathf.Round(Mathf.Min(wide - 40 * u, Mathf.Max(stageTitle.CalcSize(new GUIContent(name)).x, stageOver.CalcSize(new GUIContent(over)).x) + 104 * u)), on = Mathf.Clamp01((t - .15f) / .5f); on = 1 - (1 - on) * (1 - on); var cloth = new Rect(Mathf.Round(panel.center.x - rw / 2), Mathf.Round(face.yMax - 30 * u), rw, rh); float seen = Mathf.Max(1, cloth.width * on);
-                if (on > .02f) { GUI.BeginGroup(new Rect(cloth.center.x - seen / 2, cloth.y, seen, rh)); var at = new Rect((seen - rw) / 2, 0, rw, rh); GUI.DrawTexture(at, stageArt.Ribbon((int)rw, (int)rh)); GUI.Label(new Rect(at.x, at.y + 7 * u, rw, 16 * u), over, stageOver); GUI.Label(new Rect(at.x, at.y + 18 * u, rw, 25 * u), name, stageTitle); GUI.EndGroup(); }
-            }
+            var face = Stagehead(panel, pic, prize ? stageShown : Vista.SCENES, !prize, t, u); if (!prize && paints) Rockets(face, t, u); if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), stageAgain ? "Назад" : "Закрыть", btn)) { Stageshut(); return; }
+            Stageribbon(panel, face, !prize ? "ВПЕРЕДИ СВОБОДНАЯ ИГРА" : stageAgain ? "ЭТАП " + stageShown + " ИЗ " + (Milestones.FEAST - 1) : "НОВЫЙ ЭТАП", prize ? IslandCampaign.Chapters[stageShown] : "Праздник архипелага", t, u); var was = GUI.color;
             float row = face.yMax + 40 * u, step = 46 * u; Stageway(prize && !stageAgain ? panel.x + 34 * u : panel.center.x - step * (Milestones.FEAST - 1) / 2, row, step, u, stageShown, t - .45f, stageAgain ? View.Sites.Campaign.FestivalHeld ? Milestones.FEAST : View.Sites.Campaign.Stage : 0); if (paints)
             {
                 if (prize && !stageAgain) { string coins = "+" + stageShown * 4, amber = "+" + AmberShop.StageAmber; float aw = stageGain.CalcSize(new GUIContent(amber)).x, cw = stageGain.CalcSize(new GUIContent(coins)).x, x = panel.xMax - 20 * u - aw; GUI.Label(new Rect(x, row - 14 * u, aw + 2, 28 * u), amber, stageGain); Glyph(new Rect(x - 26 * u, row - 12 * u, 24 * u, 24 * u), "amber"); x -= 26 * u + 12 * u + cw; GUI.Label(new Rect(x, row - 14 * u, cw + 2, 28 * u), coins, stageGain); Glyph(new Rect(x - 26 * u, row - 12 * u, 24 * u, 24 * u), "coin"); }
@@ -83,8 +95,7 @@ namespace TerraMir
             {
                 var m = stageRows[k]; float q = Mathf.Clamp01((t - .55f - .09f * k) / .3f), up = (1 - q) * (1 - q) * 18 * u; int line = k / across, last = n - line * across; float shift = last < across ? (inner - last * tw - (last - 1) * gap) / 2 : 0; var at = new Rect(shift + k % across * (tw + gap), line * (tile + gap) + up, tw, tile); GUI.color = new Color(1, 1, 1, q);
                 string act = m.To == Milestone.Go.Build ? "Построить" : m.To == Milestone.Go.Leisure ? "Выбрать" : m.To == Milestone.Go.Map ? "На карту" : m.To == Milestone.Go.Ground ? "Попробовать" : m.To == Milestone.Go.Aims ? "Цели" : m.To == Milestone.Go.Notebook ? "Открыть" : "";
-                GUI.Box(at, GUIContent.none, hintStyle); float ps = (across > 2 ? 50 : 62) * u, x = at.x + ps + (across > 2 ? 9 : 12) * u, lw = at.xMax - 8 * u - x; if (AnyPicture(m.Picture) is Texture tex) GUI.DrawTexture(new Rect(at.x + 5 * u, at.y + 7 * u, ps, ps), tex, ScaleMode.ScaleToFit, true); float nh = stageName.CalcHeight(new GUIContent(m.Name), lw); GUI.Label(new Rect(x, at.y + 7 * u, lw, nh), m.Name, stageName); GUI.Label(new Rect(x, at.y + 7 * u + nh, lw, at.yMax - at.y - 9 * u - nh - (act == "" ? 0 : 33 * u)), m.Note, stageSays); if (act == "") continue;
-                float bw = Mathf.Min(110 * u, lw); bool hit = Act(new Rect(at.xMax - 7 * u - bw, at.yMax - 36 * u, bw, 30 * u), act) || GUI.Button(at, GUIContent.none, GUIStyle.none); if (!hit || q < .5f) continue; stageOpen = false; SetEarth(false); clearMode = false; selB = null;
+                bool hit = Stagetile(at, AnyPicture(m.Picture), null, m.Name, m.Note, act, across > 2, u); if (act == "") continue; if (!hit || q < .5f) continue; stageOpen = false; SetEarth(false); clearMode = false; selB = null;
                 if (m.To == Milestone.Go.Build) GoalPlace(m.Kind); else if (m.To == Milestone.Go.Ground) SetEarth(true); else if (m.To == Milestone.Go.Notebook) OpenBook();
                 else OpenCampaign(m.To == Milestone.Go.Leisure ? 1 : m.To == Milestone.Go.Map ? 2 : 0); break;
             }

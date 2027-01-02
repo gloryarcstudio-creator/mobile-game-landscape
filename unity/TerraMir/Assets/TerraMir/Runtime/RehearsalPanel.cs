@@ -314,6 +314,7 @@ namespace TerraMir
                 yield return new Trial { Name = "ship", Do = () => { Shut(); Rig.Cut(); ShowShore(shore, true); }, Frames = 400, Blind = true, Until = () => shoreK == 0 || shoreAt == 1 && Time.unscaledTime - shoreFrom > INTO + PARTS }; yield return new Trial { Name = "shore-clouds", Do = () => { }, Frames = 3, Shot = true };
                 yield return new Trial { Name = "parting", Do = () => { }, Frames = 400, Blind = true, Until = () => shoreK == 0 || Time.unscaledTime - shoreFrom > INTO + 4 }; yield return new Trial { Name = "shore", Do = () => { }, Frames = 3, Shot = true };
                 yield return T("newfound", () => OpenFound(shore)); if (View.Notebook != null) yield return T("newfound-hint", () => { OpenFound(shore, true); foundOne = View.Notebook.Index(Newfound.DWELLERS[shore][0]); });      // step U1206
+                for (int l9 = 1; l9 <= Vista.LANDS; l9++) { int land9 = l9; if (View.Lands.Open[land9]) yield return T("newfound-" + land9, () => OpenFound(land9, true), 40); }      // step U1292
             }
             // step U1209: a housewarming before the first house with room for it, its guests close by
             if (View.Housewarming is Housewarming feast && View.Sites.List.Find(b => b.T == "house" && b.Done && !b.Ruin && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)) && feast.Side(b) >= 0) is Building fresh)
