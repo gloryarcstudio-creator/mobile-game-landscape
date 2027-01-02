@@ -19,6 +19,7 @@ namespace TerraMir
         public Camera Cam;
         public CameraRig Rig;   // cam.dist: how near the fog closes in
         public static bool Moves = true;      // step U870: the sun goes over the sky; false: it stands still
+        public static bool Keeps;             // step U1277: an evening at the lighthouse: the moon leaves the sea dark for the beam
         public static double Hold = -1;       // step U842: the light a photograph is taken in, 0 the day … 1 the evening; −1: as the hour has it
         double held;
         public static double Eve;   // eve: how far the evening has come, 0..1

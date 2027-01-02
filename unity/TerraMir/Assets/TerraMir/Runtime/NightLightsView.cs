@@ -15,7 +15,7 @@ namespace TerraMir
         readonly List<double[]> lamps = new List<double[]>(), huts = new List<double[]>();
         readonly Matrix4x4[] glowM = new Matrix4x4[HUTS], coreM = new Matrix4x4[HUTS], poolM = new Matrix4x4[HUTS];
         readonly Vector4[] glowC = new Vector4[HUTS], coreC = new Vector4[HUTS], poolC = new Vector4[HUTS];
-        MaterialPropertyBlock props, many; int hutsAs = -1, ground = -1;
+        BeaconView pointing; MaterialPropertyBlock props, many; int hutsAs = -1, ground = -1;
 
         void Start()
         {
@@ -62,12 +62,14 @@ namespace TerraMir
         void LateUpdate()
         {
             if (View == null || View.Sites == null || View.Land.ArtRevision < 455) return;
-            double eve = EveningView.Eve; var cam = Camera.main; if (eve <= .05 || cam == null) return;
+            double eve = EveningView.Eve; var cam = Camera.main; if (eve <= .05 || cam == null) { pointing?.Gone(); EveningView.Keeps = false; return; }
             float t = Time.time; Vector3 eye = cam.transform.position; var turn = cam.transform.rotation;
             var warm = Evening.Lin(Evening.BEAM);
             NightLights.Lighthouses(View.Sites, View.Land, View.Lands, eve, lamps);
+            var life = View.Beaconlife; bool pointed = EveningView.Keeps = life != null && life.On; if (pointed) (pointing ??= new BeaconView()).Draw(life, disc, glowMat, cam); else pointing?.Gone();      // step U1277: the player points this one
             foreach (var l in lamps)
             {
+                if (pointed && System.Math.Abs(l[0] - life.LampX) + System.Math.Abs(l[2] - life.LampZ) < .5) continue;
                 double yaw = NightLights.Yaw(t, l[0], l[2]); var dir = new Vector3(Mathf.Cos((float)yaw), -.03f, Mathf.Sin((float)yaw)).normalized;
                 Vector3 at = LandView.ToWorld(l[0], l[1], l[2]), look = (eye - at).normalized, side = Vector3.Cross(dir, look);
                 float a = (float)NightLights.BeamLight(eve), flat = side.magnitude;      // seen from its end it is a glare, not a line

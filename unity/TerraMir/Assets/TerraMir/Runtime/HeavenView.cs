@@ -78,7 +78,7 @@ namespace TerraMir
             mat.SetVector(CometId, new Vector4(head.x, head.y, head.z, (float)(bright > .01 ? bright : 0))); mat.SetVector(TailId, new Vector4(tail.x, tail.y, tail.z, .46f));
             // step U905: the sea under it (Shaders/Water)
             var over = Of(Heaven.Mix(Heaven.High(e, low, wet, fog), low, .55)); over.w = walk; Shader.SetGlobalVector(SeaSkyId, over); Shader.SetGlobalVector(SeaTintId, Of(Heaven.DiscColour(e)));
-            Shader.SetGlobalVector(SeaSunId, new Vector4((float)way[0], (float)way[1], (float)way[2], (float)(Heaven.PathK(e, way[1], wet, fog) * walk * Heaven.Near(cam.transform.position.y))));
+            Shader.SetGlobalVector(SeaSunId, new Vector4((float)way[0], (float)way[1], (float)way[2], (float)(Heaven.PathK(e, way[1], wet, fog) * walk * Heaven.Near(cam.transform.position.y)) * (EveningView.Keeps ? .30f : 1)));
             float far = cam.farClipPlane * .94f; var eye = cam.transform.position; Draws.One(dome, Matrix4x4.TRS(eye, Quaternion.identity, Vector3.one * far), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             double k = Heaven.StarsK(e, wet, fog) * shown; if (k < .01 || stars[0] == null) return;
             var turn = Matrix4x4.TRS(eye, Quaternion.AngleAxis(-(float)round * 360, Vector3.up), Vector3.one * far * .995f);

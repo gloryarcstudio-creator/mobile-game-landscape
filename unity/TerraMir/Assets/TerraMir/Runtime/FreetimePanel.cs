@@ -30,7 +30,7 @@ namespace TerraMir
 
         void OpenFreetime()
         {
-            if (View.Freetime == null) return; freeNext = 0; FreeStep(); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); PlayerPrefs.Save(); } freeNew = 0; curios = ReadCurios(); curioLooks = false; curioNew = curios.Fresh(PlayerPrefs.GetString(CURIOS, "")).Count > 0;
+            if (View.Freetime == null) return; freeNext = 0; FreeStep(); freeFresh.Clear(); foreach (var r in freeRows) if (r.Fresh) freeFresh.Add(r.What); if (View.Freetime.See(freeRows)) { PlayerPrefs.SetInt(FREETIME, View.Freetime.Saved); if (View.Freetime.More != 0) PlayerPrefs.SetInt(FREETIME + "2", View.Freetime.More); PlayerPrefs.Save(); } freeNew = 0; curios = ReadCurios(); curioLooks = false; curioNew = curios.Fresh(PlayerPrefs.GetString(CURIOS, "")).Count > 0;
             howOpen = howPlay = true; howNew = settingsOpen = false; jScroll = Vector2.zero;
         }
 
@@ -99,6 +99,7 @@ namespace TerraMir
                 case Freetime.What.Dinner: PlayAt(Amusements.Do.Dinner, at); break;
                 case Freetime.What.Scarf: PlayAt(Amusements.Do.Scarf, at); break;
                 case Freetime.What.Freesail: PlayAt(Amusements.Do.Freesail, at); break;
+                case Freetime.What.Beacon: PlayAt(Amusements.Do.Beacon, null); break;
                 case Freetime.What.Dog: PlayAt(Amusements.Do.Dog, null); break;
                 case Freetime.What.Cat: PlayAt(Amusements.Do.Cat, null); break;
                 case Freetime.What.Honey: PlayAt(Amusements.Do.Honey, null); break;

@@ -38,6 +38,7 @@ namespace TerraMir.Core
             ["left"] = "ring ink 2.4 12.4 12.6 6.8 -50 205 | poly ink .3 3.2 4.2 11.2 6.4 5.4 12.2",
             ["right"] = "ring ink 2.4 11.6 12.6 6.8 -25 230 | poly ink .3 20.8 4.2 12.8 6.4 18.6 12.2",
             // step U907: the view along the ground with its hills, and the one from above
+            ["beam"] = "poly gold .5 11.4 6.8 22.4 2.6 22.4 12.4 11.4 8.8 | poly red 1 4.2 21.4 5.8 11 11.2 11 12.8 21.4 | line pale 2 5.4 16.2 11.6 16.2 | disc gold 8.5 7.8 2.5 | line ink 1.8 4.6 11 12.4 11 | poly ink .8 4.8 5.8 8.5 2.2 12.2 5.8",      // step U1277: a lighthouse with its ray
             ["horizon"] = "disc gold 16.8 7.4 2.9 | poly green 1.2 2.4 17.4 9 7.6 13 13.2 15.4 10.6 21.6 17.4 | line ink 2.2 2.6 20.6 21.4 20.6",
             ["above"] = "poly green 1.2 12 9.6 22 14.8 12 20.6 2 14.8 | poly ink .3 12 12.6 7.6 7.4 16.4 7.4 | line ink 2.4 12 2.2 12 8",
             ["pause"] = "line ink 3.2 8.6 5.8 8.6 18.2 | line ink 3.2 15.4 5.8 15.4 18.2",      // step U1232: and a fish, a cane with its float

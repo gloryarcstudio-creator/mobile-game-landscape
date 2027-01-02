@@ -47,6 +47,8 @@ Shader "TerraMir/Water"
             float4 _SeaDay;
             // Step U1271: the shells that burn over the bay just now (place, how bright), their colours; _BayOn 0: none.
             float4 _BayA, _BayB, _BayC, _BayD, _BayTintA, _BayTintB, _BayTintC, _BayTintD; float _BayOn;
+            // Step U1277: the light of a lighthouse that somebody points: where it lies and which way it comes; half its length and its width, how bright it is (0: none).
+            float4 _Beacon, _BeaconWide;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -212,6 +214,15 @@ Shader "TerraMir/Water"
                     {
                         float3 back = float3(-view.x,view.y,-view.z); float3 glow = Shell(_BayA,_BayTintA.rgb,i.world,back,wave)+Shell(_BayB,_BayTintB.rgb,i.world,back,wave)+Shell(_BayC,_BayTintC.rgb,i.world,back,wave)+Shell(_BayD,_BayTintD.rgb,i.world,back,wave);
                         glow *= .55+.45*graze; c.rgb += glow; c.a = max(c.a, saturate(.9*max(glow.r,max(glow.g,glow.b))));
+                    }
+                }
+                UNITY_BRANCH if (_BeaconWide.z > 0.)
+                {
+                    float2 off = i.world.xz-_Beacon.xy, rel = float2(dot(off,_Beacon.zw),dot(off,float2(_Beacon.w,-_Beacon.z)))/max(_BeaconWide.xy,.01); float inside = saturate(1.-dot(rel,rel));
+                    UNITY_BRANCH if (inside > 0.)
+                    {
+                        float spot = _BeaconWide.z*smoothstep(0.,.62,inside), crest = smoothstep(.24,.56,.6*Glitter(wp,along,across,.5,t)+.6*Glitter(wp,along,across,1.1,t));
+                        c.rgb += float3(1.,.80,.46)*spot*(.17+.50*crest); c.a = max(c.a,.75*spot); shine = max(shine,spot*(.55+.45*crest));
                     }
                 }
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
