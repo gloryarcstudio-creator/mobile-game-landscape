@@ -94,6 +94,13 @@ namespace TerraMir.Core
                     f.X = x; f.Z = z; f.Path = null; f.State = "idle"; f.Wait = Math.Max(f.Wait, 3); break;
                 }
             }
+            TerraMath.Unwarp(mx, mz, out double hx, out double hz); Hush(hx, hz, r);
+        }
+
+        // steps U1290–U1291: who is on the way goes round this place while somebody looks at it from close by, and so does whoever sets out later: until land.Kept is let go
+        void Hush(double mx, double mz, double r)
+        {
+            if (folk.Ways == null || land.Kept == null) return; folk.Ways.Hush(mx, mz, r); foreach (var f in folk.People) if (Of(f) == null && f.State == "walk" && f.Path != null && folk.Ways.Disturbs(f.X, f.Z, f.Path, f.Pi)) folk.Rounds(f); guests?.Rounds();
         }
 
         // ---- those who are there
@@ -130,7 +137,7 @@ namespace TerraMir.Core
         public virtual void Pose(Kids.Kid h, ref Figure.Stance stance, ref Figure.Hands hands) { }
         public virtual void Grasp(Kids.Kid h, out Grips.At? right, out Grips.At? left) { right = left = null; }
         public bool Has(Kids.Kid h) => h != null && Of(h) != null;
-        protected void Invites(Kids kids) { if (kids == null) return; var was = kids.Invited; kids.Invited = h => was != null && was(h) || St != "off" && St != "after" && Of(h) != null; }
+        Kids guests; protected void Invites(Kids kids) { if (kids == null) return; guests = kids; var was = kids.Invited; kids.Invited = h => was != null && was(h) || St != "off" && St != "after" && Of(h) != null; }
         // it is over for somebody; a child goes home by itself: it is asked no longer
         protected void Frees(Actor a, double from, double to) { if (a.H != null) { a.H.Hop = 0; return; } a.F.Hw = false; a.F.SitY = 0; Free(a.F, from, to); }
         // still of the party, or on the way to it; a child that has just come takes its place

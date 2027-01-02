@@ -275,6 +275,8 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U1291: another way to where it is going, if the one it has leads through a place somebody looks at from close by (Core/Wayfinder)
+        public void Rounds() { if (folk.Ways == null) return; foreach (var h in List) { if (h.St != "walk" || h.Path == null || h.Pi >= h.Path.Count || !folk.Ways.Disturbs(h.X, h.Z, h.Path, h.Pi)) continue; var p = folk.PathTo(CellAt(h.X, h.Z), h.Path[h.Path.Count - 1], 200); if (p == null || p.Count == 0 || folk.Ways.Disturbs(h.X, h.Z, p, 0)) continue; h.Path = folk.Ways.Pull(h.X, h.Z, CellAt(h.X, h.Z), p); h.Pi = 0; } }
         // kidArrive(h, t)
         void Arrive(Kid h, double t)
         {

@@ -29,6 +29,7 @@ namespace TerraMir.Core
             new Trophy { Key = "tr_palette", Of = "art", Name = "Палитра великана", Says = "Краски не сохнут: великан обещал вернуться." },
             new Trophy { Key = "tr_scallop", Of = "sand", Name = "Ракушка с жемчужиной", Says = "Море принесло её ночью и ничего не объяснило." },
             new Trophy { Key = "tr_garland", Of = "garland", Name = "Праздничный шест", Says = "Вокруг него водят хоровод. Иногда даже куры." },
+            new Trophy { Key = "tr_cairn", Of = "skim", Name = "Башенка из камней", Says = "Держится на честном слове и на хорошем глазомере." },
         };
         static Trophies() { for (int k = 0; k < LIST.Length; k++) LIST[k].T = FIRST + k; }
 

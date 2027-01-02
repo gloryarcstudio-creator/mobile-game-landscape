@@ -334,6 +334,8 @@ namespace TerraMir.Core
 
         public Wayfinder Ways;                        // step U686: round the trees and straight over the meadow (null: as on the page)
         void Go(Person f, List<int> path, string next = "idle") { f.Path = Ways != null ? Ways.Pull(f.X, f.Z, CellOf(f), path, f.OX, f.OZ) : path; f.Pi = 0; f.SegOK = f.Climb = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
+        // step U1290: another way to where it is going, for the nearest one is hushed now
+        public void Rounds(Person f) { if (f.State != "walk" || f.Path == null || f.Pi >= f.Path.Count) return; int end = f.Path[f.Path.Count - 1]; var p = PathTo(CellOf(f), end); if (p != null && p.Count > 0 && !Ways.Disturbs(f.X, f.Z, p, 0)) Go(f, p, f.Next); }
         // Whether the next stretch of its way is still open. A straight stretch over several cells may go down a slope of several low steps, so the
         // levels of its ends say nothing: until step U699 such a resident gave its way up, looked for one, found the same and stood there for ever
         bool CanGo(Person f, int c, int tc, double tx, double tz) => f.Climb ? Enters(tc) :
@@ -1135,7 +1137,7 @@ namespace TerraMir.Core
             }
             if (opts.Count == 0) { if (++f.Stuck > 3) Rescue(f); f.Wait = 1; return; }
             if (InFlowers(f) && opts.TrueForAll(x => Full(x) > 2)) { var away = BfsPath(c, x => Full(x) == 0, Steps(8)); if (away != null && away.Count > 0 && away.Count <= 8) { f.Stuck = 0; f.Wait = .5 + R() * 2.6; Go(f, away); return; } }      // step U917: bed beside bed: out of all of them
-            if (Many && opts.Count > 1) Roomy(opts); if (opts.Count > 1) Dry(opts);
+            if (Many && opts.Count > 1) Roomy(opts); if (opts.Count > 1) Dry(opts); if (Ways != null && Ways.Quiet && opts.Exists(x => !Ways.Hushed(x))) opts.RemoveAll(Ways.Hushed);
             f.Stuck = 0; f.Wait = .5 + R() * 2.6;
             Go(f, new List<int> { opts[(int)Math.Floor(R() * opts.Count)] });
         }

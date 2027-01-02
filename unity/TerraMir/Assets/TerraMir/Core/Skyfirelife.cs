@@ -57,6 +57,7 @@ namespace TerraMir.Core
         }
         // whether there is such a place: what was found holds as long as nobody builds there
         public bool Calls { get { if (On) return true; if (clock - asked > 5 || clock < asked) { asked = clock; if (spot < 0 || Worth(sx, sz, way, slim) > 1e8) { if (spot >= 0 || clock - calls > 25 || calls == 0) { calls = clock + .001; found = Search(); } else found = false; } else found = true; } return found; } }
+        public bool Shore(out double x, out double z, out int cell, out double yaw) { x = sx; z = sz; cell = spot; yaw = Yaw(way); return spot >= 0; }      // step U1290: for Core/Skimlife, once Calls is true
         public int Spot => spot; public double Heading => Yaw(way);
 
         // ---- the player comes: whoever has time is there already

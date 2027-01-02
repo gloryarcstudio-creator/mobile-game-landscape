@@ -80,6 +80,7 @@ namespace TerraMir
         {
             float pad = 9 * u, tw = Mathf.Min(right - left - 2 * pad - 6 * u, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(says)).x + 2 * u)), lh = bcardLine.CalcHeight(new GUIContent(says), tw), h = 24 * u + lh + 2 * pad; var bar = new Rect(left, bottom - h, tw + 2 * pad + 6 * u, h); drawn.Add(bar); IslandUI.Lay(bar, box); labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(bar.x + pad + 2 * u, bar.y + pad - 1 * u, tw, Lettering.High(titleStyle, 24 * u)), name, titleStyle); GUI.Label(new Rect(bar.x + pad + 2 * u, bar.y + pad + 23 * u, tw, lh), says, bcardLine);
         }
+        Texture Manface(Folk.Person f) { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); return folkView == null || f == null ? null : folkView.Face(View.Folk.People.IndexOf(f)); }
         Texture Kidface(Kids.Kid h) { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); return folkView == null ? null : folkView.Face(h); }
         // who plays: a face for each, dark until it has been found
         void Seekfaces(Seeklife life, float u, float left, float right, float top)

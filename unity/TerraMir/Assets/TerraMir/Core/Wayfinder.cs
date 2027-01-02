@@ -21,7 +21,21 @@ namespace TerraMir.Core
         public bool Free(int c) => land.Obj[c] == 0 && !Solid[c] && !land.Burns(c) && !land.Thorny(c);
 
         // what a step into the cell costs more
-        public double Toll(int c) => Free(c) ? 0 : land.Scree != null && (land.Obj[c] == Flora.T_BOULDER || Solid[c]) ? STONE : AROUND;
+        // steps U1290–U1291: nobody goes through a place, or stays there, which somebody looks at from close by (Core/Gathering), if there is another way; for as long as land.Kept is the one that was there when it was said
+        readonly List<double[]> hushed = new List<double[]>(); double[] with;
+        public void Hush(double x, double z, double r) { if (with != land.Kept) hushed.Clear(); with = land.Kept; if (with != null) hushed.Add(new[] { x, z, r * r }); }
+        public bool Quiet => land.Kept != null && land.Kept == with && hushed.Count > 0;
+        public bool Hushed(int c) { if (land.Kept == null || land.Kept != with) return false; double x = c % land.W + .5, z = c / land.W + .5; foreach (var h in hushed) if ((x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]) < h[2]) return true; return false; }
+        // whether the way of somebody at x, z goes through such a place; who is in one already goes on
+        public bool Disturbs(double x, double z, List<int> way, int from)
+        {
+            if (!Quiet || way == null) return false; foreach (var h in hushed)
+            {
+                if ((x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]) < h[2]) continue; double px = x, pz = z; for (int k = Math.Max(0, from); k < way.Count; k++) { double a = way[k] % land.W + .5, b = way[k] / land.W + .5, dx = a - px, dz = b - pz, l = dx * dx + dz * dz, q = l < 1e-9 ? 0 : Math.Max(0, Math.Min(1, ((h[0] - px) * dx + (h[1] - pz) * dz) / l)), ex = px + dx * q - h[0], ez = pz + dz * q - h[1]; if (ex * ex + ez * ez < h[2]) return true; px = a; pz = b; }
+            }
+            return false;
+        }
+        public double Toll(int c) => Hushed(c) ? STONE : Free(c) ? 0 : land.Scree != null && (land.Obj[c] == Flora.T_BOULDER || Solid[c]) ? STONE : AROUND;
 
         // open ground
         bool Open(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0 && land.StairCell[c] == 0
