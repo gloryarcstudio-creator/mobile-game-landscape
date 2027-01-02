@@ -88,7 +88,7 @@ namespace TerraMir
             {
                 if (pictures && !begun && !ea.PaintS.ContainsKey(c)) ea.PaintS[c] = new Easel.Painting { P = 1, K = Canvases.Next(View.Land, c, 0, -1) };      // step U1029: somebody has painted there before the game was opened
                 if (View.Lands.Hidden(c) || !ea.PaintS.TryGetValue(c, out var q)) continue;
-                var cv = CanvasAt(decor, c); if (pictures) { canvases.Add(cv, q.K, q.P); continue; }
+                var cv = CanvasAt(decor, c); if (pictures && View.Art?.At(c) is Artbook.Picture own) { canvases.Own(View, cv, own); continue; } if (pictures) { canvases.Add(cv, q.K, q.P); continue; }
                 for (int k = 0; k < 4; k++)
                 {
                     if (n[k] >= 60) continue;

@@ -16,7 +16,7 @@ namespace TerraMir.Tests
         static Decor Of(LandShape land, Construction town, Lands lands) => new Decor(JsonUtility.FromJson<DecorSet>(Resources.Load<TextAsset>("TerraMir/decor").text), land, lands, town);
         void Begin(string name) { var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/" + name).text); land = LandShape.FromWorld(w); var lands = Lands.FromWorld(w, land); town = new Construction(land, lands, new Earthworks(land, lands, new LandSurface(land))); decor = Of(land, town, lands); }
         // the shelves with so many things on the one called key
-        static Curios Filled(string key, int many) { var all = Curios.Of(new Geodebook(), new Catch(), k => false, new Berrybook(), new Jambook(), new Mowbook(), new Fables.Heard(), new Skybook(), new Honeybook(), new Catbook(), new Woofbook(), new Beaconbook(), new Seekbook()); foreach (var s in all.Shelves) if (s.Key == key || key == "all") for (int k = 0; k < s.List.Count; k++) { var c = s.List[k]; c.Has = k < many; s.List[k] = c; } return all; }
+        static Curios Filled(string key, int many) { var all = Curios.Of(new Geodebook(), new Catch(), k => false, new Berrybook(), new Jambook(), new Mowbook(), new Fables.Heard(), new Skybook(), new Honeybook(), new Catbook(), new Woofbook(), new Beaconbook(), new Seekbook(), new Artbook()); foreach (var s in all.Shelves) if (s.Key == key || key == "all") for (int k = 0; k < s.List.Count; k++) { var c = s.List[k]; c.Has = k < many; s.List[k] = c; } return all; }
 
         [Test]
         public void EveryShelfHasOneAndEachIsToldOf()

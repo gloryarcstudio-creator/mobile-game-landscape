@@ -13,7 +13,7 @@ namespace TerraMir.Core
             var m = new Sculpt(pos, nor, col, tri); switch (Trophies.LIST[k].Key)
             {
                 case "tr_post": Trpost(m, under); break; case "tr_geode": Trgeode(m, under); break; case "tr_fount": Trfount(m, under); break; case "tr_prow": Trprow(m, under); break; case "tr_basket": Trbasket(m, under); break; case "tr_sideboard": Trsideboard(m, under); break; case "tr_hare": Trhare(m, under); break;
-                case "tr_book": Trbook(m, under); break; case "tr_spark": Trspark(m, under); break; case "tr_cask": Trcask(m, under); break; case "tr_tower": Trtower(m, under); break; case "tr_hound": Trhound(m, under); break; case "tr_bell": Trbell(m, under); break; default: Trbush(m, under); break;
+                case "tr_book": Trbook(m, under); break; case "tr_palette": Trpalette(m, under); break; case "tr_spark": Trspark(m, under); break; case "tr_cask": Trcask(m, under); break; case "tr_tower": Trtower(m, under); break; case "tr_hound": Trhound(m, under); break; case "tr_bell": Trbell(m, under); break; default: Trbush(m, under); break;
             }
             for (int i = 0; i < col.Count; i++) col[i] = Math.Max(0, Math.Min(1, col[i]));
         }

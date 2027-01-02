@@ -80,7 +80,7 @@ namespace TerraMir
         void BeginFree(Freetime.Row r)
         {
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; ClosePlace(); View.Picked = null; View.PickedKid = null; var at = r.At;
-            if (r.Way == Freetime.Way.Build) { GoalPlace(Freetime.Kind(r.What)); return; } if (r.Way == Freetime.Way.Show) { if (at == null) return; selB = at; Rig.FlyTo(at.I + 1, at.J + 1, Mathf.Min(Rig.dist, 18)); return; } if (r.Way == Freetime.Way.Lay) { ShelfOf(r.What == Freetime.What.Bed ? Flowerbeds.KIND : r.What == Freetime.What.Honey ? Bees.HIVE : r.What == Freetime.What.Dog ? Dogs.HOUSE : Folk.T_POTTER); return; }
+            if (r.Way == Freetime.Way.Build) { GoalPlace(Freetime.Kind(r.What)); return; } if (r.Way == Freetime.Way.Show) { if (at == null) return; selB = at; Rig.FlyTo(at.I + 1, at.J + 1, Mathf.Min(Rig.dist, 18)); return; } if (r.Way == Freetime.Way.Lay) { ShelfOf(r.What == Freetime.What.Bed ? Flowerbeds.KIND : r.What == Freetime.What.Honey ? Bees.HIVE : r.What == Freetime.What.Dog ? Dogs.HOUSE : r.What == Freetime.What.Paint ? Folk.T_EASEL : Folk.T_POTTER); return; }
             DayBegan(r.What);      // step U1279
             switch (r.What)
             {
@@ -103,6 +103,7 @@ namespace TerraMir
                 case Freetime.What.Freesail: PlayAt(Amusements.Do.Freesail, at); break;
                 case Freetime.What.Beacon: PlayAt(Amusements.Do.Beacon, null); break;
                 case Freetime.What.Seek: PlayAt(Amusements.Do.Seek, null); break;
+                case Freetime.What.Paint: PlayAt(Amusements.Do.Paint, null); break;
                 case Freetime.What.Dog: PlayAt(Amusements.Do.Dog, null); break;
                 case Freetime.What.Cat: PlayAt(Amusements.Do.Cat, null); break;
                 case Freetime.What.Honey: PlayAt(Amusements.Do.Honey, null); break;

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1282";
+        public const string Cycle = "U1283";
 
         public LandView View;
         public CameraRig Rig;
@@ -91,7 +91,7 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Told(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); if (sites != null) { View.Peeks.Inside = sites.RoomKind; View.Peeks.Home = b => { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); return folkView != null && folkView.AnyHome(b); }; } View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Told(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Told(msg, bad, SiteToastTime(msg, bad)); }; if (View.Art != null && View.Decor != null) View.Decor.Moved += (was, now) => { if (View.Art.At(was) is Artbook.Picture p) { p.Cell = now; ArtKeep(); } }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Told(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             var ovation = View.GetComponent<OvationView>(); if (ovation != null) ovation.Waits = () => welcomeOpen || helloOpen || stageOpen || finaleOpen || Reading || Rig.Flying || Rig.Walk != null;   // step U1088
             View.Folk.Bay.Toast += (msg, bad) => Told(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Told(msg, false, 5.2f);
@@ -432,7 +432,7 @@ namespace TerraMir
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Told(msg, false, secs);      // step U644: the residents' wishes
             if (View.Plays != null) View.Plays.Called = DayCalled;      // step U1280
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || dayShow || helloOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || dayShow || artOn || helloOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => { if (!Engaged) Scene(msg, secs); else if (Outlooks) Toast(msg, false, secs); else Told(msg, false, secs); albumMsg = msg; };
@@ -497,7 +497,7 @@ namespace TerraMir
             var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Self = town, Seconds = seconds, At = Time.unscaledTime };
             if (!pressing && Engaged && (town || scene)) { if (!welcomeOpen || !msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U1254
             if (!pressing && Engaged && shown.Self && Time.unscaledTime < toastUntil) { if (Time.unscaledTime < toastFrom + News.LEAST) news.Add(shown); Say(item); return; }      // what the game says does not wait for the news that was on the screen when it began
-            if ((stageOpen || helloOpen || remindOpen || dayShow) && Rig.Walk == null || Shown) { news.Add(item); return; }   // step U713; a sheet that waits for the end of a walk holds nothing back
+            if ((stageOpen || helloOpen || remindOpen || dayShow || artOn) && Rig.Walk == null || Shown) { news.Add(item); return; }   // step U713; a sheet that waits for the end of a walk holds nothing back
             if (welcomeOpen && !welcomeSays && Rig.Walk == null) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             if (!pressing && !bad && Still) { if (!scene) news.Add(item); return; }   // step U922
             if (!pressing && (Later || scene && news.OwnWaits)) { news.Add(item); return; }   // step U718
@@ -505,7 +505,7 @@ namespace TerraMir
         }
         // step U1254: what the settlement tells by itself (a building is ready, a letter, a wish) waits while the player is in a game or looks into a place, and comes afterwards
         bool town; void Told(string msg, bool bad, float seconds = 2.3f) { bool was = town; town = true; try { Toast(msg, bad, seconds); } finally { town = was; } }
-        bool Engaged => seekOn || View.Land.ArtRevision >= 455 && Rig.Walk != null && (yard != null || lookedIn != null || scope != null || Bakes || afar != null);
+        bool Engaged => seekOn || artOn || View.Land.ArtRevision >= 455 && Rig.Walk != null && (yard != null || lookedIn != null || scope != null || Bakes || afar != null);
         bool Outlooks => scope != null || afar != null || yard is Cruiseview || yard is Skyview || yard is Castview || yard is Aboardview || yard is Campview || yard is Teaview;      // from there the valley is looked at: an animal seen is told at once
         News.Item shown; void Say(News.Item item)
         {
@@ -959,7 +959,7 @@ namespace TerraMir
         {
             ScopeStep(); BakeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
-            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); SeekTurn(); DayTurn(); TrophyTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); SeekTurn(); DayTurn(); ArtTurn(); TrophyTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Told(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
@@ -1240,7 +1240,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(dayShow || campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen) return true;
+            if(dayShow || artOn || campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen || howOpen || moveOpen || dressOpen || lifeOpen || petOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1326,6 +1326,7 @@ namespace TerraMir
             if (Rig.Walk != null) { DrawStroll(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U875
             if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (dayShow) { DrawDaycard(u, left, right, top, bottom); Finish(); return; }   // step U1279
+            if (artOn) { DrawArt(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U1283
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
             // top left: build name and the store
             var st = View.Stock;

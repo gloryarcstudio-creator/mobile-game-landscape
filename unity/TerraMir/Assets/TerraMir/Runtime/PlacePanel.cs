@@ -44,6 +44,7 @@ namespace TerraMir
                 case PlaceCard.Do.Honey: PlayHoney(c); break;      // step U1273
                 case PlaceCard.Do.Pick: PlayBerries(c); break;      // step U1264
                 case PlaceCard.Do.Make: SitAtWheel(c); break;      // step U1234
+                case PlaceCard.Do.Paint: PlayArt(c); break;      // step U1283
                 case PlaceCard.Do.Plant: TendBed(c); break;      // step U1238
                 case PlaceCard.Do.Turn: if (View.Decor.Turn(c)) { SoundView.Now?.Sounds.Set(); Uncover(c); View.SaveNow(); } break;      // step U862
                 case PlaceCard.Do.Remove: if (View.Decor.Remove(c)) { ClosePlace(); View.SaveNow(); } break;

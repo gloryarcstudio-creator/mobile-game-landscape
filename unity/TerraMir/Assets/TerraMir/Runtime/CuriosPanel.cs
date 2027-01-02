@@ -10,7 +10,7 @@ namespace TerraMir
     public sealed class Curiopics
     {
         public const int SIDE = 192; static readonly int[] TINTS = { 0, 1, 2, 3, 4, 0, 1, 5, 3, 2 }; readonly Dictionary<string, Pictures> all = new Dictionary<string, Pictures>(); Material plain, dark; Mesh last;
-        Firepics fires; public Texture Of(Curios.Shelf s, int k) { if (s.Key == "sky") return (fires ??= new Firepics()).Of(k, s.List[k].Has ? TINTS[k] : Firepics.UNLIT); if (!all.TryGetValue(s.Key, out var p)) all[s.Key] = p = new Pictures(Shaped, (float)s.Turn, (float)s.Down, SIDE, false) { Floor = s.Key != "fish" }; return p.Get((s.List[k].Has ? "+" : "-") + s.List[k].Model); }
+        Firepics fires; public static System.Func<int, bool, Texture> Arts; public Texture Of(Curios.Shelf s, int k) { if (s.Key == "art") return Arts?.Invoke(k, s.List[k].Has); if (s.Key == "sky") return (fires ??= new Firepics()).Of(k, s.List[k].Has ? TINTS[k] : Firepics.UNLIT); if (!all.TryGetValue(s.Key, out var p)) all[s.Key] = p = new Pictures(Shaped, (float)s.Turn, (float)s.Down, SIDE, false) { Floor = s.Key != "fish" }; return p.Get((s.List[k].Has ? "+" : "-") + s.List[k].Model); }
         (Mesh, Material) Shaped(string key)
         {
             if (plain == null) plain = Pictures.Paint(null, false); if (dark == null && plain != null) { dark = new Material(plain); dark.SetFloat("_Shade", .42f); } if (last != null) Object.Destroy(last); string type = key.Substring(1); bool grey = QualitySettings.activeColorSpace == ColorSpace.Gamma;
@@ -25,9 +25,9 @@ namespace TerraMir
     {
         public const string CURIOS = "TerraMir.Curios"; Curios curios; Curiopics curioPics; readonly HashSet<string> curioFresh = new HashSet<string>(); int curioShelf = -1, curioOne; bool curioLooks, curioNew; static Texture2D curioWood, curioFade; GUIStyle curioTag, curioName; float curioU;
 
-        Curios ReadCurios() { string Kept(string key) => PlayerPrefs.GetString(key, ""); var hoards = Hoards.Read(Kept(HOARDS)); return Curios.Of(Geodebook.Read(Kept(STONES)), Catch.Read(Kept(CAUGHT)), k => hoards.Of(k) is Hoards.Hoard h && h.Found, Berrybook.Read(Kept(BERRIES)), Jambook.Read(Kept(JAMS)), Mowbook.Read(Kept(MOWN)), View.Heard ?? new Fables.Heard(), Skybook.Read(Kept(SKYFIRE)), Honeybook.Read(Kept(HONEY)), Catbook.Read(Kept(CATS)), Woofbook.Read(Kept(DOGS)), Beaconbook.Read(Kept(BEACON)), Seekbook.Read(Kept(SEEK))); }
+        Curios ReadCurios() { string Kept(string key) => PlayerPrefs.GetString(key, ""); var hoards = Hoards.Read(Kept(HOARDS)); return Curios.Of(Geodebook.Read(Kept(STONES)), Catch.Read(Kept(CAUGHT)), k => hoards.Of(k) is Hoards.Hoard h && h.Found, Berrybook.Read(Kept(BERRIES)), Jambook.Read(Kept(JAMS)), Mowbook.Read(Kept(MOWN)), View.Heard ?? new Fables.Heard(), Skybook.Read(Kept(SKYFIRE)), Honeybook.Read(Kept(HONEY)), Catbook.Read(Kept(CATS)), Woofbook.Read(Kept(DOGS)), Beaconbook.Read(Kept(BEACON)), Seekbook.Read(Kept(SEEK)), View.Art); }
         // the tab is opened: what is new since the last time is marked as long as one looks
-        void OpenCurios() { curioLooks = true; curioNew = false; curios = ReadCurios(); curioFresh.Clear(); foreach (string m in curios.Fresh(PlayerPrefs.GetString(CURIOS, ""))) curioFresh.Add(m); if (curioFresh.Count > 0) { PlayerPrefs.SetString(CURIOS, curios.Seen); PlayerPrefs.Save(); } curioShelf = -1; }
+        void OpenCurios() { curioLooks = true; Curiopics.Arts = ArtHung; curioNew = false; curios = ReadCurios(); curioFresh.Clear(); foreach (string m in curios.Fresh(PlayerPrefs.GetString(CURIOS, ""))) curioFresh.Add(m); if (curioFresh.Count > 0) { PlayerPrefs.SetString(CURIOS, curios.Seen); PlayerPrefs.Save(); } curioShelf = -1; }
 
         static Texture2D Curioboards() { if (curioWood != null) return curioWood; const int N = 256; curioWood = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Shelf wood", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Repeat }; curioWood.LoadRawTextureData(Curiowood.Boards(N, 2)); curioWood.Apply(false, true); return curioWood; }
         static Texture2D Curiofade() { if (curioFade != null) return curioFade; const int N = 16; var px = new byte[N * N * 4]; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) px[(y * N + x) * 4 + 3] = (byte)(255 * Mathf.Pow(y / (N - 1f), 1.8f)); curioFade = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "Shelf shade", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp }; curioFade.LoadRawTextureData(px); curioFade.Apply(false, true); return curioFade; }
@@ -47,7 +47,7 @@ namespace TerraMir
                 }
                 for (int k = 0; k < n; k++)
                 {
-                    int of = from + k; var c = s.List[of]; float pic = Mathf.Min(cell - 6 * u, back - 6 * u), mid = x0 + (k + .5f) * cell; bool hangs = s.Key == "fish", mine = curioShelf == which && curioOne == of; var place = new Rect(x0 + k * cell, y, cell, back + front); curioPics ??= new Curiopics(); var tex = curioPics.Of(s, of);
+                    int of = from + k; var c = s.List[of]; float pic = Mathf.Min(cell - 6 * u, back - 6 * u), mid = x0 + (k + .5f) * cell; bool hangs = s.Key == "fish" || s.Key == "art", mine = curioShelf == which && curioOne == of; var place = new Rect(x0 + k * cell, y, cell, back + front); curioPics ??= new Curiopics(); var tex = curioPics.Of(s, of);
                     if (paints)
                     {
                         if (mine) for (int g = 0; g < 20; g++) { float wide = back * (1.36f - .06f * g); GUI.color = new Color(1, .84f, .46f, .034f * was.a); GUI.DrawTexture(new Rect(mid - wide * .5f, y + (back - wide) * .5f, wide, wide), Swatch()); }

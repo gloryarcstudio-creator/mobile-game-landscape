@@ -31,6 +31,7 @@ namespace TerraMir
             if (Rig.Walk != null) { EndStroll(); return true; }      // step U875
             if (finaleOpen) { if (!finaleShown) return true; if (finaleWhole) finaleWhole = false; else if (finaleNaming) finaleNaming = false; else CloseFinale(); return true; }
             if (dayShow) { DayClose(); return true; }      // step U1279
+            if (artOn) return ArtBack();      // step U1283
             if (helloOpen) { helloOpen = false; return true; }
             if (stageOpen) { stageOpen = false; return true; }
             if (remindOpen) { Answer(false); return true; }

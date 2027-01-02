@@ -26,6 +26,7 @@ namespace TerraMir.Core
             new Trophy { Key = "tr_hound", Of = "dog", Name = "Бронзовый пёс", Says = "Ждёт в любую погоду. Палочку не отдаёт." },
             new Trophy { Key = "tr_bell", Of = "beacon", Name = "Судовой колокол", Says = "Один удар: корабль дома. Два: пора ужинать." },
             new Trophy { Key = "tr_bush", Of = "seek", Name = "Куст с ногами", Says = "Дети уверяют, что это просто куст." },
+            new Trophy { Key = "tr_palette", Of = "art", Name = "Палитра великана", Says = "Краски не сохнут: великан обещал вернуться." },
         };
         static Trophies() { for (int k = 0; k < LIST.Length; k++) LIST[k].T = FIRST + k; }
 

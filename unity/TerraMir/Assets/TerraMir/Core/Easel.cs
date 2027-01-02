@@ -24,6 +24,7 @@ namespace TerraMir.Core
         public Func<int, bool> NearCam;                  // nearCam(c)
         public Func<int> Season = () => -1;              // seasonNow: off in the prototype
         public Func<int, int, int> Subject;              // step U1029: what is painted next on this cell's easel after that picture (Core/Canvases.Next); null: the page's four seasons and the evening
+        public Func<int, bool> Own = c => false;         // step U1283: a picture of the player's stands on this cell's easel: whoever comes looks at it and begins no other
         public event Action<string, float> Toast;
         readonly Folk folk;
 
@@ -38,6 +39,7 @@ namespace TerraMir.Core
         // paintStart(c)
         public void PaintStart(int c)
         {
+            if (Own(c) && PaintS.ContainsKey(c)) return;
             if (!PaintS.TryGetValue(c, out var q) || q.P >= 1) PaintS[c] = new Painting { K = Subject != null ? Subject(c, q == null ? -1 : q.K) : Eve() > .55 ? 4 : Math.Max(0, Season()) };
         }
 
@@ -48,7 +50,7 @@ namespace TerraMir.Core
         {
             if (!PaintS.TryGetValue(f.RestC, out var q)) return;
             f.RotZ = Math.Sin(t * 1.3 + f.Ph) * .05;
-            if (q.P >= 1) return;
+            if (q.P >= 1 || Own(f.RestC)) return;
             q.P = Math.Min(1, q.P + dt / 40);
             if (q.P >= 1)
             {
