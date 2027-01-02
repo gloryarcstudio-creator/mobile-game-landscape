@@ -28,7 +28,7 @@ namespace TerraMir
         // the picture: the person from head to foot, seen from dressTurn
         void DressPicture()
         {
-            if (!dressOpen) return; if (!dressKid && dressK >= View.Folk.People.Count) { dressOpen = false; return; } var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn); string look = o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb + "/" + cloth + "/" + Wardrobe.Scarf(dressK, dressKid);
+            if (!dressOpen) return; if (!dressKid && dressK >= View.Folk.People.Count) { dressOpen = false; return; } var o = Figure.Of(dressK, dressKid); int cloth = Wardrobe.Cloth(dressK, dressKid, dressBorn); string look = o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb + "/" + cloth + "/" + Wardrobe.Scarf(dressK, dressKid) + "/" + Wardrobe.Crown(dressK, dressKid);
             if (dressPics == null) { if (dressMat == null) dressMat = Pictures.Paint(null, false); dressPics = new Pictures(key => (dressMesh, dressMat), 24, 8, 512) { Steady = true }; }
             if (dressMesh == null || dressMeshOf != look) { if (dressMesh != null) Object.Destroy(dressMesh); dressMesh = Figures.Whole(dressK, dressKid, cloth); dressMeshOf = look; }
             int turn = Mathf.RoundToInt(dressTurn / 6) * 6; string now = look + "@" + turn; dressPics.Turn = turn; var got = dressPics.Get(now); dressPics.Update(); if (got == null) got = dressPics.Get(now); if (got != null) { dressLast = got; dressPics.Only(now); }
@@ -63,7 +63,7 @@ namespace TerraMir
             Word("Имя"); dressName = GUI.TextField(new Rect(at, y, Mathf.Min(room, 230 * u), keyH), dressName, Wardrobe.NAME_MAX, dressField); if (taken) GUI.Label(new Rect(at + 238 * u, y, room - 238 * u, keyH), "Это имя занято", aimNote); y += row;
 
             int Step(string value) { int d = Key(new Rect(at, y, 46 * u, keyH), "prev", "") ? -1 : 0; GUI.Label(new Rect(at + 50 * u, y, room - 100 * u, keyH), value, DressMiddle()); if (Key(new Rect(at + room - 46 * u, y, 46 * u, keyH), "next", "")) d = 1; return d; }
-            Word("На голове"); int turn = Step(Wardrobe.HAIR_NAMES[o.Hair]); if (turn != 0) Wear(Wardrobe.Turn(Wardrobe.HairsOf(dressKid), o.Hair, turn), o.HairCol, o.Skin, o.Garb, cloth); y += row;
+            Word("На голове"); bool woven = Wardrobe.Crown(dressK, dressKid) != null; int turn = Step(woven ? "Сплетённый венок" : Wardrobe.HAIR_NAMES[o.Hair]); if (turn != 0 && woven) { Wardrobe.Crown(dressK, dressKid, null); SoundView.Now?.Sounds.Set(); /* step U1289: the first touch takes the player's wreath off */ } else if (turn != 0) Wear(Wardrobe.Turn(Wardrobe.HairsOf(dressKid), o.Hair, turn), o.HairCol, o.Skin, o.Garb, cloth); y += row;
             Word("Одежда"); turn = Step(Wardrobe.GARB_NAMES[o.Garb]); if (turn != 0) Wear(o.Hair, o.HairCol, o.Skin, (o.Garb + turn + FigureShape.BODIES) % FigureShape.BODIES, cloth); y += row;
             Word("Цвет одежды"); int pick = Swatches(new Rect(at, y, room, keyH), Wardrobe.CLOTHS, cloth, u); if (pick >= 0) Wear(o.Hair, o.HairCol, o.Skin, o.Garb, pick); y += row;
             Word(o.Hair == FigureShape.KERCHIEF ? "Цвет платка" : "Цвет волос"); pick = Swatches(new Rect(at, y, room, keyH), Wardrobe.TintsOf(o.Hair), o.HairCol, u); if (pick >= 0) Wear(o.Hair, pick, o.Skin, o.Garb, cloth); y += row;

@@ -81,9 +81,9 @@ namespace TerraMir
         // hatted: the scene puts a hat of its own on the head
         public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour, bool hatted = false)
         {
-            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(others != null ? colour : Wardrobe.Cloth(k, children, colour)); share = There(k, body); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
+            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(others != null ? colour : Wardrobe.Cloth(k, children, colour)); share = There(k, body); bool bare = others == null && Wardrobe.Bare(k, children); string wreath = others != null || hatted || bare ? null : Wardrobe.Crown(k, children); if (hatted || bare || wreath != null) o.Hair = FigureShape.Bare(o.Hair);
             if (f.Drop > .0005) { var down = Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); body *= down; top *= down; }
-            this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); if (others == null && share > .5f && Wardrobe.Scarf(k, children) is string tied) Scarves.Tied(tied, body); var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
+            this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); if (others == null && share > .5f && Wardrobe.Scarf(k, children) is string tied) Scarves.Tied(tied, body); if (wreath != null && share > .5f) Garlands.Worn(wreath, top);      /* step U1289 */ var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
             for (int q = -1; q <= 1; q += 2)
             {
                 leg.Add(body * At(q * FigureShape.HIP_X, FigureShape.HIP_Y + f.Hip, q < 0 ? f.LegL : f.LegR, 0), c[2]);
@@ -103,7 +103,7 @@ namespace TerraMir
         // the same with legs, for a look at them all (the stand's zoo=folk)
         public static Mesh Whole(int k, bool child, int colour, bool legs = true)
         {
-            var o = Figure.Of(k, child); Vector4 cloth = Lin(colour), skin = Lin(o.Skin), sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; var v = new List<Vector3>(); var nr = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
+            var o = Figure.Of(k, child); string wreath = Wardrobe.Crown(k, child); if (wreath != null) o.Hair = FigureShape.Bare(o.Hair); Vector4 cloth = Lin(colour), skin = Lin(o.Skin), sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; var v = new List<Vector3>(); var nr = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
             void Put(MeshData d, Matrix4x4 m, Vector4 c)
             {
                 int at = v.Count; for (int q = 0; q < d.n; q++) { v.Add(m.MultiplyPoint3x4(new Vector3(d.pos[q * 3], d.pos[q * 3 + 1], -d.pos[q * 3 + 2]))); nr.Add(m.MultiplyVector(new Vector3(d.nor[q * 3], d.nor[q * 3 + 1], -d.nor[q * 3 + 2]))); float w = d.own[q]; col.Add(new Color(d.col[q * 3] * Mathf.Lerp(c.x, 1, w), d.col[q * 3 + 1] * Mathf.Lerp(c.y, 1, w), d.col[q * 3 + 2] * Mathf.Lerp(c.z, 1, w), 1)); }
@@ -111,7 +111,7 @@ namespace TerraMir
             }
             var one = Matrix4x4.identity; var top = child && legs ? Matrix4x4.TRS(new Vector3(0, -.05f / .6f, 0), Quaternion.identity, Vector3.one * (.76f / .6f)) : one /* a child's head is larger, see KidView */; Put(FigureShape.Body(o.Garb), one, cloth); Put(FigureShape.Head(), top, skin); Put(FigureShape.Hair(o.Hair), top, Lin(o.HairCol));
             for (int q = -1; q <= 1; q += 2) { var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, 0, q * .12); Put(FigureShape.Arm(), a, sleeve); Put(FigureShape.Hand(), a, skin); if (legs) Put(FigureShape.Leg(), At(q * FigureShape.HIP_X, FigureShape.HIP_Y, 0, 0), Lin(o.Legs)); }
-            if (Wardrobe.Scarf(k, child) is string tied) Scarves.Add(tied, v, nr, col, tri); var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = o.Hair == FigureShape.HAT || o.Hair == FigureShape.SUNHAT ? new Bounds(new Vector3(0, .350f, 0), new Vector3(.25f, .26f, .02f)) : new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
+            if (Wardrobe.Scarf(k, child) is string tied) Scarves.Add(tied, v, nr, col, tri); if (wreath != null) Garlands.Add(wreath, top, v, nr, col, tri); var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = o.Hair == FigureShape.HAT || o.Hair == FigureShape.SUNHAT ? new Bounds(new Vector3(0, .350f, 0), new Vector3(.25f, .26f, .02f)) : new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
         }
 
         public void Draw()

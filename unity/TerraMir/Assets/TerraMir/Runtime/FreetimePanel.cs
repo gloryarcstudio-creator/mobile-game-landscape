@@ -24,7 +24,7 @@ namespace TerraMir
         void FreeStep()
         {
             // step U1279: small pictures are painted here and never while the sheets are drawn: the engine writes plain numbers there instead of bright ones, and the stones of the quarry came out nearly black
-            toys?.Update(); sandPics?.Update(); curioPics?.Update(); stonePics?.Update(); fablePics?.Update(); prowShelf?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
+            toys?.Update(); sandPics?.Update(); wreathPics?.Update(); curioPics?.Update(); stonePics?.Update(); fablePics?.Update(); prowShelf?.Update(); if (!howOpen) howPlay = false; if (View.Freetime == null || Time.unscaledTime < freeNext) return; freeNext = Time.unscaledTime + (howPlay ? .5f : 1.5f);
             freeRows = View.Freetime.Rows(); freeWorth |= Freetime.Worth(freeRows); freeNew = 0; foreach (var r in freeRows) if (r.Fresh) freeNew++; DayAsk(false);
         }
         bool Freely => freeWorth && View.Freetime != null && Pictured;
@@ -103,6 +103,7 @@ namespace TerraMir
                 case Freetime.What.Freesail: PlayAt(Amusements.Do.Freesail, at); break;
                 case Freetime.What.Beacon: PlayAt(Amusements.Do.Beacon, null); break;
                 case Freetime.What.Seek: PlayAt(Amusements.Do.Seek, null); break;
+                case Freetime.What.Garland: PlayAt(Amusements.Do.Garland, null); break;
                 case Freetime.What.Sand: PlayAt(Amusements.Do.Sand, null); break;
                 case Freetime.What.Paint: PlayAt(Amusements.Do.Paint, null); break;
                 case Freetime.What.Dog: PlayAt(Amusements.Do.Dog, null); break;

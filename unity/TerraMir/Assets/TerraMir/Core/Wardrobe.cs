@@ -7,7 +7,7 @@ using System.Text;
 namespace TerraMir.Core
 {
     // what one person has been given; Name null: their own name; Hair −1: their own look, else all of it is given
-    [Serializable] public sealed class Suit { public int k; public bool kid; public string nm; public int hair = -1, tint, skin, garb, cloth; public string scarf; }      // scarf: one that the player has dyed (Knotdye.Saved; step U1253)
+    [Serializable] public sealed class Suit { public int k; public bool kid; public string nm; public int hair = -1, tint, skin, garb, cloth; public string scarf, crown; }      // scarf: one that the player has dyed (Knotdye.Saved; step U1253); crown: a wreath that the player has woven (Garland.Saved; step U1289)
 
     public static class Wardrobe
     {
@@ -29,7 +29,7 @@ namespace TerraMir.Core
         public static int[] TintsOf(int hair) => hair == FigureShape.KERCHIEF ? KERCHIEFS : TINTS;
         static Suit Find(int k, bool kid) => own.Count > 0 && own.TryGetValue(Key(k, kid), out var s) ? s : null;
         static Suit Make(int k, bool kid) { var s = Find(k, kid); if (s == null) own[Key(k, kid)] = s = new Suit { k = k, kid = kid }; return s; }
-        static void Changed(Suit s) { if (s.nm == null && s.hair < 0 && string.IsNullOrEmpty(s.scarf)) own.Remove(Key(s.k, s.kid)); Version++; }
+        static void Changed(Suit s) { if (s.nm == null && s.hair < 0 && string.IsNullOrEmpty(s.scarf) && string.IsNullOrEmpty(s.crown)) own.Remove(Key(s.k, s.kid)); Version++; }
 
         // ---- the name: null when none was given
         public static string NameOf(int k, bool kid) => Find(k, kid)?.nm;
@@ -64,6 +64,10 @@ namespace TerraMir.Core
         // step U1253: the player's scarf round their shoulders, null: none. It stays when the rest is taken back
         public static string Scarf(int k, bool kid) => Find(k, kid)?.scarf;
         public static void Tie(int k, bool kid, string scarf) { var c = Knotdye.From(scarf); var s = Make(k, kid); s.scarf = c != null && c.Set != 0 ? c.Saved : null; Changed(s); }
+        // step U1289: the player's wreath on their head, over whatever hair there is, null: none. Whoever is having one woven just now wears neither the old one nor a hat
+        public static string Crown(int k, bool kid) => Find(k, kid)?.crown;
+        public static void Crown(int k, bool kid, string wreath) { var s = Make(k, kid); s.crown = Garland.From(wreath)?.Saved; Changed(s); }
+        static int? bare; public static void Uncover(int k, bool kid) { bare = k < 0 ? (int?)null : Key(k, kid); } public static bool Bare(int k, bool kid) => bare.HasValue && bare.Value == Key(k, kid);
         // the look they were born with, with what they have been given over it
         public static Figure.Look Worn(int k, bool kid, Figure.Look born) => Find(k, kid) is Suit s && s.hair >= 0 ? Figure.Dressed(s.hair, s.tint, s.skin, s.garb, k) : born;
         public static int Cloth(int k, bool kid, int born) => Find(k, kid) is Suit s && s.hair >= 0 ? s.cloth : born;
@@ -95,8 +99,8 @@ namespace TerraMir.Core
             {
                 if (s == null || s.k < 0 || s.kid && s.k >= Kids.KID_N) continue; string name = Clean(s.nm); var o = new Suit { k = s.k, kid = s.kid, nm = name == "" ? null : name };
                 if (s.hair >= 0 && Array.IndexOf(HairsOf(s.kid), s.hair) >= 0 && s.garb >= 0 && s.garb < FigureShape.BODIES) { o.hair = s.hair; o.tint = s.tint & 0xffffff; o.skin = s.skin & 0xffffff; o.garb = s.garb; o.cloth = s.cloth & 0xffffff; }
-                if (Knotdye.From(s.scarf) is Knotdye tied && tied.Set != 0) o.scarf = tied.Saved;
-                if (o.nm != null || o.hair >= 0 || o.scarf != null) own[Key(o.k, o.kid)] = o;
+                if (Knotdye.From(s.scarf) is Knotdye tied && tied.Set != 0) o.scarf = tied.Saved; o.crown = Garland.From(s.crown)?.Saved;
+                if (o.nm != null || o.hair >= 0 || o.scarf != null || o.crown != null) own[Key(o.k, o.kid)] = o;
             }
             Version++;
         }
