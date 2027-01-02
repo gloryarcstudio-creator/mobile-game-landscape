@@ -37,6 +37,16 @@ namespace TerraMir.Tests
             Assert.AreEqual(none, Faces(), "a journal that is not begun yet"); var at = Enumerable.Range(0, 5).Select(Rooms.Case).ToList(); var p = Rooms.Sample(Rooms.MUSEUM); foreach (var a in at) { Assert.IsTrue(Math.Abs(a[0]) < p.A - .15 && Math.Abs(a[2]) < p.B - .06 && a[1] > .2 && a[1] < .35); Assert.AreEqual(1, at.Count(b => TerraMath.JsHypot(a[0] - b[0], a[2] - b[2]) < .33), "the cases stand apart"); }
         }
 
+        // step U1272: the stones of the quarry lie in the case on the wall, each in its own place
+        [Test]
+        public void TheStonesHangInTheirOwnCase()
+        {
+            int Faces(int stones, out double top, out double deep) { var p = Rooms.Sample(Rooms.MUSEUM); p.Finds = new int[5]; p.Stones = stones; Herds.Roomwall(Fresh(out var pos, out _, out var col, out var tri), p, 1); Assert.IsTrue(pos.TrueForAll(q => !double.IsNaN(q)) && col.TrueForAll(q => q >= 0 && q < 4)); top = deep = 0; for (int k = 0; k < pos.Count; k += 3) { top = Math.Max(top, pos[k + 1]); deep = Math.Max(deep, pos[k] + p.A); } return tri.Count / 3; }
+            int none = Faces(0, out double high, out double far), sum = 0; for (int k = 0; k < Geode.KINDS; k++) { int one = Faces(1 << k, out double t, out double d) - none; sum += one; Assert.Greater(one, 200, Geode.NAMES[k]); Assert.Less(one, 9000, Geode.NAMES[k]); Assert.AreEqual(high, t, 1e-9, "no stone stands out above"); Assert.Less(d, far + .012, Geode.NAMES[k] + " stays in the case"); }
+            int all = Faces((1 << Geode.KINDS) - 1, out _, out _) - none; Assert.Greater(all, sum, "a complete one wears a ribbon"); Assert.Less(all, 45000); var at = Rooms.Case(Rooms.STONECASE); var room = Rooms.Sample(Rooms.MUSEUM); Assert.IsTrue(Math.Abs(at[0]) < room.A && Math.Abs(at[2]) < room.B && at[1] > .35 && at[1] < Rooms.TALL);
+            var book = new Geodebook(); StringAssert.StartsWith("Пока пусто", book.Tells()); Assert.AreEqual(0, book.Mask); book.Add(3); Assert.AreEqual(8, book.Mask); StringAssert.StartsWith("Открыто 1 из 12: малахит", book.Tells()); for (int k = 0; k < Geode.KINDS; k++) { book.Add(k); Assert.Less(book.Tells().Length, 115); } StringAssert.StartsWith("Собраны все 12: среди них", book.Tells());
+        }
+
         static HouseLife Open(int grown, int kids, out List<object> here, bool night = false, params int[] finds)
         {
             var life = new HouseLife(With(finds.Length > 0 ? finds : new[] { 15, 15, 15, 15, 15 }), 1191) { Night = night }; here = new List<object>(); for (int k = 0; k < grown; k++) { var f = new Folk.Person(); here.Add(f); life.Enter(f, null, k, true); } for (int k = 0; k < kids; k++) { var h = new Kids.Kid { K = k }; here.Add(h); life.Enter(null, h, k, true); } return life;

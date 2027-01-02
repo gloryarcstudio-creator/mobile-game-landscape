@@ -1,4 +1,4 @@
-// Step U1270: what the player has gathered in all the pastimes stands together on the shelves of one page (Runtime/CuriosPanel): stones, fish, carved figures, berries, jam, who lives in the meadow, tales. What is still missing is a dark shape and tells
+// Step U1270 (the fireworks: step U1272): what the player has gathered in all the pastimes stands together on the shelves of one page (Runtime/CuriosPanel): stones, fish, carved figures, berries, jam, who lives in the meadow, tales. What is still missing is a dark shape and tells
 // where to look for it. Nothing is kept here: each pastime has its own book, this only reads them.
 using System;
 using System.Collections.Generic;
@@ -19,6 +19,7 @@ namespace TerraMir.Core
         static readonly string[] MEADOW = { "Жаворонок поёт высоко в небе, а гнездо прячет в траве на земле", "У ёжика несколько тысяч иголок. Испугается и свернётся клубком", "Зайчонок рождается с открытыми глазами и сразу в тёплой шубке", "Лягушонок пьёт не ртом, а кожей: посидел в росе и напился", "Полевая мышка запасает семена и знает каждую тропинку в траве" };
         static readonly string[] CARVED = { "Ласточка всегда возвращается домой, и лодка вместе с ней", "Конь режет волну грудью, как степной ветер траву", "Орлица первой замечает берег", "Сова ведёт лодку и в самую тёмную ночь", "У северного оленя рога как ветви старого дерева", "Попугай болтает с чайками на всех языках моря", "Лебедь плывёт так тихо, что вода не плеснёт", "Львица никого не боится, даже девятого вала", "Дельфин играет перед носом лодки и не отстаёт" };
 
+        static readonly string[] FIRES = { "Сотня огоньков разлетается ровно во все стороны", "Золотые ветви медленно склоняются до самой воды", "Светящийся обруч, в который поместилась бы луна", "Сначала вспышка, потом весёлый треск, как от сухих веток в костре", "Огненные листья расходятся, как у пальмы на Коралловом атолле", "Его чаще всего загадывают влюблённые", "Пять лучей, и ни один не короче другого", "Раскрывается за мгновение, а помнится весь вечер", "Крылья вспыхивают вместе и вместе гаснут", "Плывёт над заливом и смотрит на своё отражение" };
         static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
         static string Times(int n, string one, string few, string many) => n + " " + (n % 10 == 1 && n % 100 != 11 ? one : n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14 ? few : many);
         public static string Where(Catch.Kind k, int nth)
@@ -27,7 +28,7 @@ namespace TerraMir.Core
         }
 
         // figure: whether the chest with this figure was found
-        public static Curios Of(Geodebook stones, Catch fish, Func<int, bool> figure, Berrybook berries, Jambook jam, Mowbook meadow, Fables.Heard tales)
+        public static Curios Of(Geodebook stones, Catch fish, Func<int, bool> figure, Berrybook berries, Jambook jam, Mowbook meadow, Fables.Heard tales, Skybook sky = null)
         {
             var all = new Curios(); Shelf Add(string key, string title, Freetime.What way, double turn, double down) { var s = new Shelf { Key = key, Title = title, Way = way, Turn = turn, Down = down }; all.Shelves.Add(s); return s; }
             var a = Add("stone", "Тайны камней", Freetime.What.Stones, -14, 12); for (int k = 0; k < Geode.KINDS; k++) a.List.Add(new Curio { Model = "own_gd_h" + k + "a", Name = Geode.NAMES[k], Says = Geode.LINES[k], Hint = "Прячется в одном из камней каменоломни", Has = stones.Of[k] > 0, Much = stones.Of[k] > 1 ? "Найдено: " + stones.Of[k] : "" });
@@ -36,7 +37,8 @@ namespace TerraMir.Core
             var d = Add("berry", "Ягоды", Freetime.What.Berries, 20, 24); for (int k = 0; k < Berrying.KINDS; k++) d.List.Add(new Curio { Model = "own_cu_b" + k, Name = Berrying.NAMES[k], Says = BERRIES[k], Hint = Capital(k == 4 ? "дерево растёт " : "куст растёт ") + Berrying.PLACES[k], Has = berries.Of[k] > 0, Much = berries.Of[k] > 0 ? "Собрано: " + berries.Of[k] : "" });
             var e = Add("jam", "Варенье", Freetime.What.Jam, 16, 12); for (int k = 0; k < Jamming.KINDS; k++) e.List.Add(new Curio { Model = "own_cu_j" + k, Name = Jamming.NAMES[k], Says = JAMS[k], Hint = "Варится из " + PICKED[k], Has = jam.Of[k] > 0, Much = jam.Of[k] > 0 ? "Сварено: " + Times(jam.Of[k], "банка", "банки", "банок") : "" });
             var f = Add("meadow", "Кто живёт на лугу", Freetime.What.Mow, 145, 14); string[] beasts = { "lark", "hog", "hare", "frog", "mouse" }; for (int k = 0; k < Mowing.BEASTS; k++) f.List.Add(new Curio { Model = "own_mw_" + beasts[k], Name = Capital(Mowing.WHO[k]), Says = MEADOW[k], Hint = "Прячется в высокой траве на сенокосе", Has = meadow.Met[k] > 0, Much = meadow.Met[k] > 1 ? "Встреч: " + meadow.Met[k] : "" });
-            var g = Add("tale", "Услышанные сказки", Freetime.What.Tale, 0, 6); for (int k = 0; k < Fables.ALL.Length; k++) { var t = Fables.ALL[k]; g.List.Add(new Curio { Model = "cut:" + t.Cover, Name = t.Name, Says = t.Lines[0].Text, Hint = "Её ещё не рассказывали на Дворе сказителей", Has = tales.Has(k) }); } return all;
+            var g = Add("tale", "Услышанные сказки", Freetime.What.Tale, 0, 6); for (int k = 0; k < Fables.ALL.Length; k++) { var t = Fables.ALL[k]; g.List.Add(new Curio { Model = "cut:" + t.Cover, Name = t.Name, Says = t.Lines[0].Text, Hint = "Её ещё не рассказывали на Дворе сказителей", Has = tales.Has(k) }); }
+            int lit = sky == null || sky.Rockets <= 0 ? 0 : Skyfire.Kinds(sky.Evenings); var h = Add("sky", "Огни над заливом", Freetime.What.Skyfire, 0, 0); for (int k = 0; k < Skyfire.KINDS; k++) h.List.Add(new Curio { Model = "sky:" + k, Name = Skyfire.NAMES[k], Says = FIRES[k], Hint = k < Skyfire.FIRST ? "Запускается в первый же вечер салюта" : "Такой заряд готовят после большого финала", Has = k < lit }); return all;
         }
         // what was not there when the page was open last: the key of a thing is its model
         public List<string> Fresh(string seen) { var had = new HashSet<string>((seen ?? "").Split(' ')); var l = new List<string>(); foreach (var s in Shelves) foreach (var c in s.List) if (c.Has && !had.Contains(c.Model)) l.Add(c.Model); return l; }

@@ -52,9 +52,11 @@ namespace TerraMir.Core
     // what the player has found: how many of each
     public sealed class Geodebook
     {
-        public readonly int[] Of = new int[Geode.KINDS]; public int Found { get { int n = 0; foreach (int k in Of) if (k > 0) n++; return n; } } public int Stones { get { int n = 0; foreach (int k in Of) n += k; return n; } }
+        public readonly int[] Of = new int[Geode.KINDS]; public int Found { get { int n = 0; foreach (int k in Of) if (k > 0) n++; return n; } } public int Mask { get { int n = 0; for (int k = 0; k < Of.Length; k++) if (Of[k] > 0) n |= 1 << k; return n; } } public int Stones { get { int n = 0; foreach (int k in Of) n += k; return n; } }
         public string Saved => string.Join(".", Of); public static Geodebook Read(string s) { var b = new Geodebook(); if (string.IsNullOrEmpty(s)) return b; var all = s.Split('.'); for (int k = 0; k < all.Length && k < b.Of.Length; k++) if (int.TryParse(all[k], out int q)) b.Of[k] = Math.Max(0, q); return b; }
         public bool Add(int kind) => Of[kind]++ == 0;
+        // step U1272: what the card says at the case with the stones in the cabinet of finds
+        public string Tells() { var l = new List<string>(); for (int k = 0; k < Of.Length; k++) if (Of[k] > 0) l.Add(Geode.NAMES[k].ToLowerInvariant()); int n = l.Count; if (n == 0) return "Пока пусто. Сюда ложатся камни, которые вы открыли у каменоломни"; if (n > 4) { l.RemoveRange(0, n - 3); l[0] = "среди них " + l[0]; } return (n == Of.Length ? "Собраны все " + n : "Открыто " + n + " из " + Of.Length) + ": " + string.Join(", ", l) + (n == Of.Length ? "" : ". Остальные ждут у каменоломни"); }
         // what the next stone hides: one that was not found yet, later on now and then one that is known
         public int Next(Func<double> dice) { var fresh = new List<int>(); for (int k = 0; k < Of.Length; k++) if (Of[k] == 0) fresh.Add(k); bool old = fresh.Count == 0 || Found >= 4 && dice() < .3; return old ? Math.Min(Geode.KINDS - 1, (int)(dice() * Geode.KINDS)) : fresh[Math.Min(fresh.Count - 1, (int)(dice() * fresh.Count))]; }
     }

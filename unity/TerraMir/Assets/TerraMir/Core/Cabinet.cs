@@ -15,7 +15,7 @@ namespace TerraMir.Core
         internal static readonly double[] DESK = { -.446, .215 }, BENCH = { .608, .215 }, FOSSIL = { .572, -.075 }; internal const double FRONTWAY = .325, BACKWAY = -.090;
         static Plan Showroom() { var p = new Plan { Model = MUSEUM, Show = true, Floor = .182, U0 = -.700, U1 = .700, W0 = -.660, W1 = .216, Door = 0, Finds = new[] { 15, 15, 15, 15, 15 } }; Lay(p); p.Lime = new[] { .190, .400, .385 }; return p; }
         // the middle of a case where its pieces lie, for the finger and for the camera
-        public static double[] Case(int set) => new[] { CASES[set][0], CASEHIGH + CASERISE, CASES[set][1] };
+        public static double[] Case(int set) => set == STONECASE ? new[] { -.600, STONEUP, STONEAT } : new[] { CASES[set][0], CASEHIGH + CASERISE, CASES[set][1] };
     }
 
     public static partial class Herds
@@ -38,7 +38,7 @@ namespace TerraMir.Core
             // a large ammonite on a pedestal; a bench; a palm in a pot
             double x = Rooms.FOSSIL[0], w = Rooms.FOSSIL[1]; Beam(m, C(x, .012, w), C(.074, .012, .074), Lit(MARBLE, .95), seed + 320, 1, .3); Beam(m, C(x, .078, w), C(.058, .056, .058), MARBLE, seed + 321, 1, .15); Beam(m, C(x, .143, w), C(.068, .010, .068), Lit(MARBLE, 1.06), seed + 322, 1, .4); Ornaments.Put(m, q => { Ammonite(q, C(0, .086, 0), .098, C(.420, .250, .120)); foreach (int e in new[] { -1, 1 }) q.Stick(new[] { C(e * .046, 0, .014), C(e * .042, .030, .012) }, new[] { .0070, .0050 }, GILDING, t => 1, 7); }, C(x, .153, w), 1, -.75);
             double bu = Rooms.BENCH[0], bw = Rooms.BENCH[1]; foreach (int e in new[] { -1, 1 }) Beam(m, C(bu, .052, bw + e * .088), C(.030, .052, .010), Lit(OAKEN, 1.05), seed + 330 + e, 1, .3); Beam(m, C(bu, .109, bw), C(.038, .006, .116), Lit(OAKEN, 1.25), seed + 333, 2, .4); Pleasures.Cushion(m, bu, .114, bw - .052, .034, .044, Velvet(0), seed + 334); Pleasures.Cushion(m, bu, .114, bw + .052, .034, .044, Velvet(0), seed + 335);
-            Pottedpalm(m, C(-.590, 0, -.075), seed + 340, -p.A);
+            Pottedpalm(m, C(-.590, 0, -.040), seed + 340, -p.A);
         }
 
         // a case on turned legs: its top slopes to those who look at it, on velvet lie four pieces or the cards of those that are missing, a brass frame holds the glass
@@ -120,12 +120,12 @@ namespace TerraMir.Core
             }
             if (side == 1)
             {
-                // a clock with a pendulum, a ship on the sea, a shelf with old jars
+                // a clock with a pendulum, a ship on the sea, the case with the stones (Core/Stonecase)
                 const double AT = .045; Wallbeam(m, p, 1, AT, .420, .017, .034, .098, .0170, Lit(OAKEN, 1.1), seed, 2, .3); Wallbeam(m, p, 1, AT, .524, .019, .042, .0080, .0200, Lit(OAKEN, 1.35), seed + 1, 2, .4); Wallbeam(m, p, 1, AT, .316, .018, .038, .0070, .0180, Lit(OAKEN, 1.35), seed + 2, 2, .4); Wallbeam(m, p, 1, AT, .382, .0350, .022, .046, .0012, Lit(DARKWOOD, .6), seed + 3, 1, .1);
                 Posed(m, W(AT, .478, .0345), Inward(1), C(0, 1, 0), q => { Turn(q, new[,] { { .0270, 0 }, { .0270, .0040 }, { .0235, .0050 }, { .0230, .0030 }, { 0, .0030 } }, 24, (k, a) => k < 3 ? GILDING : CHINA); for (int k = 0; k < 12; k++) { double a = Math.PI * k / 6; q.Stick(new[] { C(.0180 * Math.Sin(a), .0036, .0180 * Math.Cos(a)), C(.0210 * Math.Sin(a), .0036, .0210 * Math.Cos(a)) }, Even(2, .0010), DARKWOOD, t => 1, 3); } q.Stick(new[] { C(0, .0042, 0), C(-.0090, .0042, .0060) }, Even(2, .0013), DARKWOOD, t => 1, 4); q.Stick(new[] { C(0, .0046, 0), C(.0060, .0046, .0150) }, Even(2, .0010), DARKWOOD, t => 1, 4); });
                 m.Stick(new[] { W(AT, .432, .0385), W(AT + .004, .356, .0385) }, Even(2, .0014), GILDING, t => 1, 4); Posed(m, W(AT + .004, .352, .0385), Inward(1), C(0, 1, 0), q => Turn(q, new[,] { { .0115, 0 }, { .0100, .0024 }, { 0, .0034 } }, 14, (k, a) => LEAFGOLD));
                 Hungup(m, p, 1, .240, .430, .100, .075, (a, b) => { double x = -a, sea = -.30 + .03 * Math.Sin(x * 9); if (b < sea) return Mix(C(.050, .230, .300), C(.200, .480, .480), Ease(-1, sea, b) * (.7 + .3 * Math.Sin(x * 23 + b * 40))); bool hull = b < -.12 && Math.Abs(x + .05) < .34 + (b + .30) * .7, mast = Math.Abs(x + .05) < .016 && b < .72, sail = b > -.04 && b < .66 && x > -.02 && x < .40 * (1 - (b + .04) / .75), jib = b > -.02 && b < .50 && x < -.09 && x > -.09 - .30 * (1 - (b + .02) / .55); return hull ? C(.300, .100, .050) : sail || jib ? C(.900, .840, .700) : mast ? DARKWOOD : Mix(C(.920, .640, .380), C(.300, .520, .640), Ease(-.3, 1, b)); }, seed + 10, .0060);
-                Wallbeam(m, p, 1, -.215, .400, .034, .110, .0056, .0340, Lit(OAKEN, 1.3), seed + 20); foreach (int e in new[] { -1, 1 }) Wallbeam(m, p, 1, -.215 + e * .080, .382, .016, .0050, .0150, .0160, Lit(OAKEN, 1.1), seed + 21); for (int k = 0; k < 4; k++) { int own = k; var at = W(-.215 - .078 + .052 * k, .4056, .034); Ornaments.Put(m, q => Potjug(q, (own * 2 + 1) % 6), at, .46, own * .8); } return;
+                Stonewall(m, p, seed + 20); return;
             }
             if (side == 0) { Hungup(m, p, 0, -.080, .460, .120, .075, (a, b) => { double hill = -.10 + .30 * Math.Sin(a * 2.6 + .8) + .10 * Math.Sin(a * 7), near = -.52 + .14 * Math.Sin(a * 3.4 - .6); return b < near ? C(.120, .300, .070) : b < hill ? Mix(C(.200, .400, .180), C(.420, .520, .420), Ease(near, hill, b)) : Math.Sqrt((a - .5) * (a - .5) * 2.4 + (b - .5) * (b - .5)) < .20 ? C(.980, .860, .520) : Mix(C(.940, .760, .560), C(.340, .600, .720), Ease(-.2, 1, b)); }, seed + 10, .0085); return; }
             foreach (int e in new[] { -1, 1 }) Hungup(m, p, 2, e * .400, .450, .060, .080, (a, b) => { double face = Math.Sqrt(a * a * 2.2 + (b - .22) * (b - .22) * 2.6), coat = b < -.18 && Math.Abs(a) < .74 - (b + 1) * .20 ? 1 : 0; bool hair = face < .60 && b > .36 + .12 * Math.Cos(a * 5); return hair ? e > 0 ? C(.560, .540, .500) : C(.230, .110, .040) : face < .54 ? C(.780, .480, .300) : coat > 0 ? e > 0 ? C(.060, .180, .200) : C(.340, .060, .070) : Lit(C(.180, .130, .070), 1.1 + .4 * b); }, seed + 10 + 10 * e, .0070);

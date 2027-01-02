@@ -9,8 +9,8 @@ namespace TerraMir
     // the pictures of all the shelves, each shelf seen from its own side; what is missing as a dark shape
     public sealed class Curiopics
     {
-        public const int SIDE = 192; readonly Dictionary<string, Pictures> all = new Dictionary<string, Pictures>(); Material plain, dark; Mesh last;
-        public Texture Of(Curios.Shelf s, int k) { if (!all.TryGetValue(s.Key, out var p)) all[s.Key] = p = new Pictures(Shaped, (float)s.Turn, (float)s.Down, SIDE, false) { Floor = s.Key != "fish" }; return p.Get((s.List[k].Has ? "+" : "-") + s.List[k].Model); }
+        public const int SIDE = 192; static readonly int[] TINTS = { 0, 1, 2, 3, 4, 0, 1, 5, 3, 2 }; readonly Dictionary<string, Pictures> all = new Dictionary<string, Pictures>(); Material plain, dark; Mesh last;
+        Firepics fires; public Texture Of(Curios.Shelf s, int k) { if (s.Key == "sky") return (fires ??= new Firepics()).Of(k, s.List[k].Has ? TINTS[k] : Firepics.UNLIT); if (!all.TryGetValue(s.Key, out var p)) all[s.Key] = p = new Pictures(Shaped, (float)s.Turn, (float)s.Down, SIDE, false) { Floor = s.Key != "fish" }; return p.Get((s.List[k].Has ? "+" : "-") + s.List[k].Model); }
         (Mesh, Material) Shaped(string key)
         {
             if (plain == null) plain = Pictures.Paint(null, false); if (dark == null && plain != null) { dark = new Material(plain); dark.SetFloat("_Shade", .42f); } if (last != null) Object.Destroy(last); string type = key.Substring(1); bool grey = QualitySettings.activeColorSpace == ColorSpace.Gamma;
@@ -18,14 +18,14 @@ namespace TerraMir
         }
         // one shelf at a time, so that no frame has to shape many things
         public void Update() { foreach (var p in all.Values) if (p.Busy) { p.Update(); break; } if (last != null) { Object.Destroy(last); last = null; } }
-        public void Destroy() { foreach (var p in all.Values) p.Destroy(); all.Clear(); if (last != null) Object.Destroy(last); if (plain != null) Object.Destroy(plain); if (dark != null) Object.Destroy(dark); }
+        public void Destroy() { fires?.Destroy(); fires = null; foreach (var p in all.Values) p.Destroy(); all.Clear(); if (last != null) Object.Destroy(last); if (plain != null) Object.Destroy(plain); if (dark != null) Object.Destroy(dark); }
     }
 
     public sealed partial class EarthTool
     {
         public const string CURIOS = "TerraMir.Curios"; Curios curios; Curiopics curioPics; readonly HashSet<string> curioFresh = new HashSet<string>(); int curioShelf = -1, curioOne; bool curioLooks, curioNew; static Texture2D curioWood, curioFade; GUIStyle curioTag, curioName; float curioU;
 
-        Curios ReadCurios() { string Kept(string key) => PlayerPrefs.GetString(key, ""); var hoards = Hoards.Read(Kept(HOARDS)); return Curios.Of(Geodebook.Read(Kept(STONES)), Catch.Read(Kept(CAUGHT)), k => hoards.Of(k) is Hoards.Hoard h && h.Found, Berrybook.Read(Kept(BERRIES)), Jambook.Read(Kept(JAMS)), Mowbook.Read(Kept(MOWN)), View.Heard ?? new Fables.Heard()); }
+        Curios ReadCurios() { string Kept(string key) => PlayerPrefs.GetString(key, ""); var hoards = Hoards.Read(Kept(HOARDS)); return Curios.Of(Geodebook.Read(Kept(STONES)), Catch.Read(Kept(CAUGHT)), k => hoards.Of(k) is Hoards.Hoard h && h.Found, Berrybook.Read(Kept(BERRIES)), Jambook.Read(Kept(JAMS)), Mowbook.Read(Kept(MOWN)), View.Heard ?? new Fables.Heard(), Skybook.Read(Kept(SKYFIRE))); }
         // the tab is opened: what is new since the last time is marked as long as one looks
         void OpenCurios() { curioLooks = true; curioNew = false; curios = ReadCurios(); curioFresh.Clear(); foreach (string m in curios.Fresh(PlayerPrefs.GetString(CURIOS, ""))) curioFresh.Add(m); if (curioFresh.Count > 0) { PlayerPrefs.SetString(CURIOS, curios.Seen); PlayerPrefs.Save(); } curioShelf = -1; }
 

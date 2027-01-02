@@ -84,11 +84,11 @@ namespace TerraMir
     // small round pictures of the shells in the evening sky, painted once each; tint −1: any colour
     public sealed class Firepics
     {
-        const int SIDE = 128; readonly Dictionary<int, Texture2D> made = new Dictionary<int, Texture2D>();
+        public const int UNLIT = -2; const int SIDE = 128; readonly Dictionary<int, Texture2D> made = new Dictionary<int, Texture2D>();
         public Texture2D Of(int kind, int tint)
         {
-            int key = kind * 10 + tint + 1; if (made.TryGetValue(key, out var t) && t != null) return t; var c = new float[SIDE * SIDE * 3]; float half = SIDE * .5f; for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) { float v = (float)y / SIDE; int o = (y * SIDE + x) * 3; c[o] = .145f - .075f * v + .03f; c[o + 1] = .20f - .11f * v + .02f; c[o + 2] = .42f - .18f * v; }
-            int hex = tint < 0 ? 0xfff0cf : Salute.Cols[tint], other = tint < 0 ? 0xffd166 : Salute.Cols[(tint + 1 + kind) % Salute.Cols.Length]; void Dot(double px, double py, int of, float r = 3.4f, float k = 1)
+            int key = kind * 10 + tint + 2; bool unlit = tint == UNLIT; if (made.TryGetValue(key, out var t) && t != null) return t; var c = new float[SIDE * SIDE * 3]; float half = SIDE * .5f; for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) { float v = (float)y / SIDE; int o = (y * SIDE + x) * 3; c[o] = .145f - .075f * v + .03f; c[o + 1] = .20f - .11f * v + .02f; c[o + 2] = .42f - .18f * v; }
+            if (unlit) for (int q = 0; q < c.Length; q++) c[q] *= .55f; int hex = unlit ? 0x3c4660 : tint < 0 ? 0xfff0cf : Salute.Cols[tint], other = unlit ? 0x333c54 : tint < 0 ? 0xffd166 : Salute.Cols[(tint + 1 + kind) % Salute.Cols.Length]; void Dot(double px, double py, int of, float r = 3.4f, float k = 1)
             {
                 float cx = half + (float)px * half * .74f, cy = half + (float)py * half * .74f, far = r * 2.6f; float cr = (of >> 16 & 255) / 255f, cg = (of >> 8 & 255) / 255f, cb = (of & 255) / 255f; for (int y = Mathf.Max(0, (int)(cy - far)); y <= Mathf.Min(SIDE - 1, (int)(cy + far) + 1); y++) for (int x = Mathf.Max(0, (int)(cx - far)); x <= Mathf.Min(SIDE - 1, (int)(cx + far) + 1); x++) { float d = Mathf.Sqrt((x + .5f - cx) * (x + .5f - cx) + (y + .5f - cy) * (y + .5f - cy)) / r, a = k * Mathf.Clamp01(1.15f - d), b = k * .34f * Mathf.Exp(-d * d * .55f); int o = (y * SIDE + x) * 3; c[o] += (cr - c[o]) * a + cr * b * (1 - a); c[o + 1] += (cg - c[o + 1]) * a + cg * b * (1 - a); c[o + 2] += (cb - c[o + 2]) * a + cb * b * (1 - a); }
             }
@@ -98,12 +98,13 @@ namespace TerraMir
                 case 0: for (int ring = 0; ring < 4; ring++) { int n = 20 - 5 * ring; double r = .98 - .27 * ring; for (int k = 0; k < n; k++) Dot(r * System.Math.Cos(6.2832 * (k + .5 * ring) / n), r * System.Math.Sin(6.2832 * (k + .5 * ring) / n), ring < 2 ? hex : other, 3.6f); } break;
                 case 1: for (int k = 0; k < 9; k++) { double w = .10 + k * (System.Math.PI - .2) / 8; Arc(w, .92, .95, 1.25, hex, 3.0f); } break;
                 case 2: for (int k = 0; k < 30; k++) { double w = 6.2832 * k / 30, x = System.Math.Cos(w), y = .46 * System.Math.Sin(w); Dot(x * .94 - y * .34, y * .94 + x * .34, hex, 3.6f); } for (int k = 0; k < 7; k++) Dot(.24 * System.Math.Cos(.9 * k), .24 * System.Math.Sin(.9 * k) * (k == 0 ? 0 : 1), other, 3.2f); break;
-                case 3: for (int k = 0; k < 26; k++) { double r = .22 + .80 * ((k * 37 % 26) / 25.0), w = k * 2.39996; Dot(r * System.Math.Cos(w), r * System.Math.Sin(w), hex, 2.6f); for (int q = 0; q < 4; q++) Dot(r * System.Math.Cos(w) + .085 * System.Math.Cos(1.57 * q + k), r * System.Math.Sin(w) + .085 * System.Math.Sin(1.57 * q + k), 0xffe9b0, 1.5f, .9f); } break;
+                case 3: for (int k = 0; k < 26; k++) { double r = .22 + .80 * ((k * 37 % 26) / 25.0), w = k * 2.39996; Dot(r * System.Math.Cos(w), r * System.Math.Sin(w), hex, 2.6f); for (int q = 0; q < 4; q++) Dot(r * System.Math.Cos(w) + .085 * System.Math.Cos(1.57 * q + k), r * System.Math.Sin(w) + .085 * System.Math.Sin(1.57 * q + k), unlit ? 0x333c54 : 0xffe9b0, 1.5f, .9f); } break;
                 case 4: for (int k = 0; k < 7; k++) { double w = .05 + k * (System.Math.PI - .1) / 6; Arc(w, 1.0, 1.05, .75, hex, 5.0f); } for (int k = 1; k < 8; k++) Dot(0, .10 - .15 * k, 0xffc45a, 2.2f, .8f); break;
                 default: foreach (var d in Salute.Drawn(Skyfire.SHELLS[kind])) Dot(d[0] * .84, d[1] * .84, d[2] > 0 ? other : hex, 3.3f); break;
             }
             t = new Texture2D(SIDE, SIDE, TextureFormat.RGBA32, true) { name = "Shell " + kind, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; var px1 = new Color32[SIDE * SIDE]; for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) { float d = Mathf.Sqrt((x + .5f - half) * (x + .5f - half) + (y + .5f - half) * (y + .5f - half)); int o = (y * SIDE + x) * 3; px1[y * SIDE + x] = new Color32((byte)(255 * Mathf.Clamp01(c[o])), (byte)(255 * Mathf.Clamp01(c[o + 1])), (byte)(255 * Mathf.Clamp01(c[o + 2])), (byte)(255 * Mathf.Clamp01(half - d))); }
             t.SetPixels32(px1); t.Apply(true, false); made[key] = t; return t;
         }
+        public void Destroy() { foreach (var t in made.Values) if (t != null) Object.Destroy(t); made.Clear(); }
     }
 }

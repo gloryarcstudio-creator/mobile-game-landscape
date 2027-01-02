@@ -9,16 +9,25 @@ namespace TerraMir.Tests
 {
     public class CuriosTests
     {
+        // step U1272: the shells of the fireworks stand there once they were launched; each evening with a finale adds one
+        [Test]
+        public void TheFireworksHaveTheirShelf()
+        {
+            Curios With(Skybook sky) => Curios.Of(new Geodebook(), new Catch(), k => false, new Berrybook(), new Jambook(), new Mowbook(), new Fables.Heard(), sky); Curios.Shelf Sky(Skybook sky) => With(sky).Shelves.Find(s => s.Key == "sky");
+            Assert.AreEqual(Skyfire.KINDS, Sky(null).List.Count); Assert.AreEqual(0, Sky(null).Found); Assert.AreEqual(0, Sky(new Skybook()).Found, "nobody has launched one yet"); Assert.AreEqual(Skyfire.FIRST, Sky(new Skybook { Rockets = 3 }).Found); Assert.AreEqual(Skyfire.FIRST + 2, Sky(new Skybook { Rockets = 90, Evenings = 2 }).Found); Assert.IsTrue(Sky(new Skybook { Rockets = 900, Evenings = 40 }).Full);
+            foreach (var c in Sky(null).List) { Assert.That(c.Says.Length, Is.InRange(20, 90), c.Name); Assert.That(c.Hint.Length, Is.InRange(20, 90), c.Name); } CollectionAssert.AllItemsAreUnique(Sky(null).List.ConvertAll(c => c.Says));
+        }
+
         static Curios Empty() => Curios.Of(new Geodebook(), new Catch(), k => false, new Berrybook(), new Jambook(), new Mowbook(), new Fables.Heard());
 
         [Test]
         public void EveryThingHasAModelANameAStoryAndAHint()
         {
-            var all = Empty(); Assert.AreEqual(0, all.Found); Assert.AreEqual(Geode.KINDS + Catch.KINDS.Length + Figureheads.Count + Berrying.KINDS + Jamming.KINDS + Mowing.BEASTS + Fables.ALL.Length, all.All); var models = new HashSet<string>(); var keys = new HashSet<string>(); var names = new HashSet<string>(Herds.Names); foreach (var s in all.Shelves)
+            var all = Empty(); Assert.AreEqual(0, all.Found); Assert.AreEqual(Geode.KINDS + Catch.KINDS.Length + Figureheads.Count + Berrying.KINDS + Jamming.KINDS + Mowing.BEASTS + Fables.ALL.Length + Skyfire.KINDS, all.All); var models = new HashSet<string>(); var keys = new HashSet<string>(); var names = new HashSet<string>(Herds.Names); foreach (var s in all.Shelves)
             {
                 Assert.IsTrue(keys.Add(s.Key)); Assert.That(s.List.Count, Is.InRange(4, 24), s.Title); Assert.AreEqual(s.List.Count, s.List.Select(c => c.Name).Distinct().Count(), s.Title); foreach (var c in s.List)
                 {
-                    Assert.IsTrue(models.Add(c.Model), c.Model); Assert.IsTrue(c.Model.StartsWith("cut:") || names.Contains(c.Model), c.Model); Assert.That(c.Name.Length, Is.InRange(3, 26), c.Name); Assert.IsTrue(char.IsUpper(c.Name[0]), c.Name); Assert.That(c.Says.Length, Is.InRange(18, 120), c.Name + ": " + c.Says); Assert.That(c.Hint.Length, Is.InRange(15, 70), c.Name + ": " + c.Hint); Assert.AreEqual("", c.Much); Assert.IsFalse(c.Has);
+                    Assert.IsTrue(models.Add(c.Model), c.Model); Assert.IsTrue(c.Model.StartsWith("cut:") || s.Key == "sky" && c.Model.StartsWith("sky:") || names.Contains(c.Model), c.Model); Assert.That(c.Name.Length, Is.InRange(3, 26), c.Name); Assert.IsTrue(char.IsUpper(c.Name[0]), c.Name); Assert.That(c.Says.Length, Is.InRange(18, 120), c.Name + ": " + c.Says); Assert.That(c.Hint.Length, Is.InRange(15, 70), c.Name + ": " + c.Hint); Assert.AreEqual("", c.Much); Assert.IsFalse(c.Has);
                 }
             }
         }

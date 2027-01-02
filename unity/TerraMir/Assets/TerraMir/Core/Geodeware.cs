@@ -23,32 +23,32 @@ namespace TerraMir.Core
         static readonly int[] GDROCK = { 0x8d8a86, 0xa8937a, 0x9a9fa3, 0x7f8478, 0xb5a78f, 0xa79c88, 0x76797f, 0x9b8f84, 0xa07c62, 0x8f8480, 0xc0b296, 0x9aa09a };
 
         // s: 1 the half at +x of the closed stone, -1 the other one, which is its mirror
-        static void Gdhalf(Sculpt m, int kind, int s)
+        static void Gdhalf(Sculpt m, int kind, int s, int rough = 1)      // rough: 3 a third as many faces each way, for one that is only seen from afar
         {
             double R(double a) => Gdrim(s > 0 ? a : Math.PI - a); double[] rock = Evening.Lin(GDROCK[kind]);
             double[] On(double a, double l)
             {
                 double r = R(a), c = Math.Cos(l), d = Math.Sin(l), x = r * c * Math.Cos(a), y = r * c * Math.Sin(a), z = -GDWIDE * Math.Pow(d, .92); double q = Math.Min(1, d * 2.2), n = (Gdnoise(x * 26 + 9 * s, y * 26, z * 26) - .5) * .022 + (Gdnoise(x * 60, y * 60 + 7, z * 60 + s) - .5) * .008, k = 1 + n * q / .11; x *= k; y *= k; z *= k; if (y < GDFLAT) y = GDFLAT; return C(x, y, z);
             }
-            const int A = 56, L = 13; var at = new int[L + 1, A + 1]; for (int i = 0; i <= L; i++) for (int k = 0; k <= A; k++)
+            int A = 56 / rough, L = 13 / rough; var at = new int[L + 1, A + 1]; for (int i = 0; i <= L; i++) for (int k = 0; k <= A; k++)
             {
                 double a = 2 * Math.PI * k / A, l = Math.PI / 2 * Math.Pow(i / (double)L, .9), e = .01; var p = On(a, l); var pa = On(a + e, l); var pb = On(a - e, l); var la = On(a, Math.Min(Math.PI / 2, l + e)); var lb = On(a, Math.Max(0, l - e)); double ax = pa[0] - pb[0], ay = pa[1] - pb[1], az = pa[2] - pb[2], bx = la[0] - lb[0], by = la[1] - lb[1], bz = la[2] - lb[2]; double nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax, n = Math.Sqrt(nx * nx + ny * ny + nz * nz);
                 if (i == L || n < 1e-12) { nx = 0; ny = 0; nz = -1; n = 1; } if (nx * p[0] + ny * p[1] + nz * p[2] < 0) n = -n; double tone = .74 + .42 * Gdnoise(p[0] * 48 + 3, p[1] * 48, p[2] * 48) + .16 * (Gdnoise(p[0] * 150, p[1] * 150, p[2] * 150) - .5), warm = Gdnoise(p[0] * 17 + 31, p[1] * 17, p[2] * 17); var c = Gdmix(C(rock[0] * tone, rock[1] * tone, rock[2] * tone), C(rock[0] * tone * 1.12, rock[1] * tone * .98, rock[2] * tone * .80), warm); at[i, k] = m.Corner(p, C(nx / n, ny / n, nz / n), c);
             }
             for (int i = 0; i < L; i++) for (int k = 0; k < A; k++) { m.Face(at[i, k], at[i + 1, k], at[i + 1, k + 1]); if (i > 0 || true) m.Face(at[i, k], at[i + 1, k + 1], at[i, k + 1]); }
-            Gdface(m, kind, s, R, rock);
+            Gdface(m, kind, s, R, rock, rough);
         }
 
-        static void Gdface(Sculpt m, int kind, int s, Func<double, double> R, double[] rock)
+        static void Gdface(Sculpt m, int kind, int s, Func<double, double> R, double[] rock, int rough)
         {
-            int A = kind is 1 or 3 or 8 or 9 ? 168 : 112, N = kind is 1 or 3 or 8 or 9 ? 52 : 36; double[] cut = C(rock[0] * 1.25, rock[1] * 1.22, rock[2] * 1.18); double High(double x, double y, double t) => kind is 0 or 2 or 11 ? -.046 * Gdstep(.60, .18, t) - .004 * Gdstep(.64, .58, t) : .0035 * (Gdnoise(x * 40, y * 40, kind) - .5) * Gdstep(1, .9, t);
+            bool banded = kind is 1 or 3 or 8 or 9; int A = rough > 1 ? banded ? 64 : 36 : banded ? 168 : 112, N = rough > 1 ? banded ? 18 : 9 : banded ? 52 : 36; double[] cut = C(rock[0] * 1.25, rock[1] * 1.22, rock[2] * 1.18); double High(double x, double y, double t) => kind is 0 or 2 or 11 ? -.046 * Gdstep(.60, .18, t) - .004 * Gdstep(.64, .58, t) : .0035 * (Gdnoise(x * 40, y * 40, kind) - .5) * Gdstep(1, .9, t);
             double[] At(double a, double t) { double r = R(a) * t, x = r * Math.Cos(a), y = r * Math.Sin(a); return C(x, y, High(x, y, t)); } var at = new int[N + 1, A]; for (int i = 0; i <= N; i++) for (int k = 0; k < A; k++)
             {
                 double a = 2 * Math.PI * k / A, t = i / (double)N, e = .012; var p = At(a, t); double sx = s * p[0], dt = Math.Max(.02, t), hx = (At(a + e / dt, t)[2] - At(a - e / dt, t)[2]) / (2 * e / dt * R(a) * dt), hr = (At(a, Math.Min(1, t + e))[2] - At(a, Math.Max(0, t - e))[2]) / ((Math.Min(1, t + e) - Math.Max(0, t - e)) * R(a)), nx = -hr * Math.Cos(a) + hx * Math.Sin(a), ny = -hr * Math.Sin(a) - hx * Math.Cos(a), n = Math.Sqrt(nx * nx + ny * ny + 1);
                 var c = Gdink(kind, sx, p[1], t, cut); at[i, k] = m.Corner(p, C(nx / n, ny / n, 1 / n), c);
             }
             for (int i = 0; i < N; i++) for (int k = 0; k < A; k++) { int q = (k + 1) % A; if (i > 0) m.Face(at[i, k], at[i + 1, q], at[i, q]); m.Face(at[i, k], at[i + 1, k], at[i + 1, q]); }
-            Gdinside(m, kind, s);
+            Gdinside(m, kind, s, rough);
         }
 
         // the colour of the opened face: x to the right in the one half and to the left in the other, t: 0 the middle, 1 the rim
@@ -74,20 +74,20 @@ namespace TerraMir.Core
             double edge = high * .66; var mid = Gdmix(low, top, .55); for (int k = 0; k < 6; k++) { double a0 = turn + k * Math.PI / 3, a1 = a0 + Math.PI / 3, am = (a0 + a1) / 2, lit = .80 + .36 * Sculpt.Dice(k, (int)(high * 1e5) + 77); double[] T(double[] c, double f) => C(c[0] * lit * f, c[1] * lit * f, c[2] * lit * f); var nor = D(am, 0); int p0 = m.Corner(P(a0, -.004, r), nor, T(low, .85)), p1 = m.Corner(P(a1, -.004, r), nor, T(low, .85)), p2 = m.Corner(P(a1, edge, r), nor, T(mid, 1)), p3 = m.Corner(P(a0, edge, r), nor, T(mid, 1)); m.Face(p0, p1, p2); m.Face(p0, p2, p3); var tip = D(am, .62); int q0 = m.Corner(P(a0, edge, r), tip, T(top, 1.06)), q1 = m.Corner(P(a1, edge, r), tip, T(top, 1.06)), q2 = m.Corner(P(0, high, 0), tip, T(top, 1.22)); m.Face(q0, q1, q2); }
         }
 
-        static void Gdinside(Sculpt m, int kind, int s)
+        static void Gdinside(Sculpt m, int kind, int s, int rough)
         {
             double D(int k, int n) => Sculpt.Dice(k, 12700 + n + kind * 7); switch (kind)
             {
                 case 0: case 2: case 11:
                 {
-                    var (low, top) = kind == 0 ? (0x9a7cc8, 0x7a3fc0) : kind == 2 ? (0xc9d6dc, 0xf6fdff) : (0xbcd6ea, 0x6fb0e0); double tall = kind == 2 ? 1.5 : kind == 0 ? 1.0 : .85, wide = kind == 2 ? .85 : 1; const int ALL = 96; for (int k = 0; k < ALL; k++)
+                    var (low, top) = kind == 0 ? (0x9a7cc8, 0x7a3fc0) : kind == 2 ? (0xc9d6dc, 0xf6fdff) : (0xbcd6ea, 0x6fb0e0); double tall = kind == 2 ? 1.5 : kind == 0 ? 1.0 : .85, wide = kind == 2 ? .85 : 1; int ALL = rough > 1 ? 34 : 96; double broad = rough > 1 ? 1.6 : 1; for (int k = 0; k < ALL; k++)
                     {
-                        double a = k * 2.399963, t = .56 * Math.Sqrt((k + .5) / ALL), r = Gdrim(s > 0 ? a : Math.PI - a) * t, x = r * Math.Cos(a), y = r * Math.Sin(a), z = -.046 * Gdstep(.60, .18, t) - .003; double inward = .9 * Gdstep(.15, .55, t), size = (.55 + .75 * D(k, 1)) * (1 - .25 * Gdstep(.3, .56, t)); var way = C(-Math.Cos(a) * inward + .5 * (D(k, 2) - .5), -Math.Sin(a) * inward + .5 * (D(k, 3) - .5), 1); var dark = Evening.Lin(low); var light = Gdmix(Evening.Lin(top), C(1, 1, 1), .22 * D(k, 4)); Gdcrystal(m, C(x, y, z), way, .0078 * size * wide, (.026 + .018 * D(k, 5)) * size * tall, dark, light, D(k, 6) * 3);
+                        double a = k * 2.399963, t = .56 * Math.Sqrt((k + .5) / ALL), r = Gdrim(s > 0 ? a : Math.PI - a) * t, x = r * Math.Cos(a), y = r * Math.Sin(a), z = -.046 * Gdstep(.60, .18, t) - .003; double inward = .9 * Gdstep(.15, .55, t), size = (.55 + .75 * D(k, 1)) * (1 - .25 * Gdstep(.3, .56, t)); var way = C(-Math.Cos(a) * inward + .5 * (D(k, 2) - .5), -Math.Sin(a) * inward + .5 * (D(k, 3) - .5), 1); var dark = Evening.Lin(low); var light = Gdmix(Evening.Lin(top), C(1, 1, 1), .22 * D(k, 4)); Gdcrystal(m, C(x, y, z), way, .0078 * size * wide * broad, (.026 + .018 * D(k, 5)) * size * tall, dark, light, D(k, 6) * 3);
                     }
                     break;
                 }
                 case 1: for (int k = 0; k < 16; k++) { double a = k * 2.399963, r = .013 * Math.Sqrt((k + .5) / 16); Gdcrystal(m, C(r * Math.Cos(a), r * Math.Sin(a) * .8, 0), C(-Math.Cos(a) * .3, -Math.Sin(a) * .3, 1), .0026, .0060, Evening.Lin(0xf1d9c6), Evening.Lin(0xfff6ec), D(k, 1) * 3); } break;
-                case 4: Ammonite(m, C(s * .004, .004, -.002), .088, Evening.Lin(0x8a5a30), 72, 9); break;
+                case 4: Ammonite(m, C(s * .004, .004, -.002), .088, Evening.Lin(0x8a5a30), 72 / rough, rough > 1 ? 6 : 9); break;
                 case 5: Gdfern(m, s, -.082, -.052, .078, .050, .022, 16, .0520, 1.25); Gdfern(m, s, -.005, -.066, .076, -.034, .010, 10, .0270, .85); break;
                 case 6: for (int k = 0; k < 15; k++) { double a = k * 2.399963 + .4, r = .078 * Math.Sqrt((k + .3) / 15), e = k == 0 ? .0185 : .0070 + .0085 * D(k, 1), x = s * r * Math.Cos(a), y = r * Math.Sin(a) * .85; var up = C(.5 * (D(k, 2) - .5), .5 * (D(k, 3) - .5), 1); double w = D(k, 4) * 1.5; Posed(m, C(x, y, e * .35), up, C(Math.Cos(w), Math.Sin(w), 0), q => Beam(q, C(0, 0, 0), C(e, e, e), Evening.Lin(0xd9b455), 12710 + k, 1, .2)); } break;
                 case 7:
