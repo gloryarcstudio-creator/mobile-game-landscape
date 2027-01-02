@@ -9842,12 +9842,13 @@ namespace TerraMir
 
         // updateDogs' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0), scale (g, g × (1 - .25 lie), g), the coat DOG_COL[k];
         // tailD at (0, .19, -.13) on the body turned (x, y, 0); z mirrored: the tail's -.13 becomes +.13, both turns change sign
+        readonly Matrix4x4[] bowM = new Matrix4x4[Woofing.DOGS]; readonly Vector4[] bowC = new Vector4[Woofing.DOGS]; MaterialPropertyBlock bowProps; static readonly Matrix4x4 BowAt = Matrix4x4.TRS(LandView.ToWorld(0, .186, .151), Quaternion.AngleAxis(14, Vector3.right), Vector3.one * 1.35f);
         void Wag()
         {
             var dogs = View.Dogs;
             if (dogs == null || dogMesh == null) return;
             dogs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            int n = dogs.Shown;
+            int n = dogs.Shown, bows = 0;
             if (n == 0) return;
             for (int i = 0; i < n; i++)
             {
@@ -9856,11 +9857,12 @@ namespace TerraMir
                 var body = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(A[3] + Askew(own)) * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[5], (float)A[4]));
                 dogM[i] = body;
                 dogTM[i] = body * Matrix4x4.TRS(new Vector3(0, .19f, .13f), Quaternion.AngleAxis(-(float)A[6] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)A[7] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
-                dogC[i] = Lin(Dogs.COL[dogs.Col[i]]);
+                dogC[i] = Lin(Dogs.COL[dogs.Col[i]]); if (View.Wooflife != null && bows < bowM.Length && dogs.Col[i] < Woofing.DOGS && View.Wooflife.Book.Of[dogs.Col[i]].Shows > 0) { bowM[bows] = body * BowAt; bowC[bows++] = Lin(Herds.WSDYES[dogs.Col[i]]); }      // step U1288: the bow from its show
             }
             dogProps.Clear(); dogProps.SetVectorArray(ColorId, dogC);
             Draws.Instanced(dogMesh, 0, hareMat, dogM, n, dogProps, ShadowCastingMode.On, true);
             if (dogTailMesh != null) Draws.Instanced(dogTailMesh, 0, hareMat, dogTM, n, dogProps, ShadowCastingMode.On, true);
+            if (bows > 0 && Found("own_ws_tie", out var bow)) { bowProps ??= new MaterialPropertyBlock(); bowProps.Clear(); bowProps.SetVectorArray(ColorId, bowC); Draws.Instanced(bow, 0, hareMat, bowM, bows, bowProps, ShadowCastingMode.Off, true); }
         }
 
         // updateFox's drawing (foxD, YXZ: pitch, turn, roll; z mirrored: x and y turn the other way, z stays), 1.35 times the
@@ -10049,6 +10051,12 @@ namespace TerraMir
             Draws.Instanced(lilyMesh, 0, mat, lilyM, n, null, ShadowCastingMode.Off, true);
         }
 
+        // step U1288: how high a bird goes that would fly through the place where the player is at something: over the heads
+        double Overfly(double x, double y, double z)
+        {
+            var kept = View.Land.Kept; if (kept == null) return y; double a = x - kept[0], b = z - kept[1], far = kept[2] + 1.8 - System.Math.Sqrt(a * a + b * b); if (far <= 0) return y; double k = System.Math.Min(1, far / 1.8), over = View.Land.StandY(kept[0], kept[1]) + 2.3; return y >= over ? y : y + (over - y) * k * k * (3 - 2 * k);
+        }
+
         // updateGulls' drawing: guD in YXZ order (z mirrored: the turn and the pitch change sign, the bank stays), scale guK × 1.15,
         // the wings x scaled as they beat; both cast shadows
         void Wheel()
@@ -10062,7 +10070,7 @@ namespace TerraMir
             for (int i = 0; i < n; i++)
             {
                 var A = gulls.At[i];
-                var at = LandView.ToWorld(A[0], A[1], A[2]);
+                var at = LandView.ToWorld(A[0], Overfly(A[0], A[1], A[2]), A[2]);
                 var q = Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)A[5] * Mathf.Rad2Deg, Vector3.forward);
                 guM[i] = Matrix4x4.TRS(at, q, Vector3.one * s);
                 guWM[i] = Matrix4x4.TRS(at, q, new Vector3(s * (float)A[6], s, s));
@@ -10138,7 +10146,7 @@ namespace TerraMir
             {
                 var A = sws.At[i];
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)sws.Climb[i] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
-                swM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
+                swM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], Overfly(A[0], A[1], A[2]), A[2]), q, new Vector3(s * (float)A[5], s, s));
             }
             if (sws.Shown > 0) Draws.Instanced(swMesh, 0, mat, swM, sws.Shown, null, ShadowCastingMode.Off, true);
         }

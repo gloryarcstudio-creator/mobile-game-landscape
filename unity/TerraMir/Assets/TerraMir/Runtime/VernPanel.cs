@@ -42,7 +42,7 @@ namespace TerraMir
             if (life.Veiled) { float w = 196 * u; x -= w; if (Key(new Rect(x, bottom - s, w, s), "up", "Снять покрывало", true)) { life.Unveil(); yardNext = 0; return; } }
             else if (life.Over) { float w = 132 * u; x -= w; if (Key(new Rect(x, bottom - s, w, s), "gift", "Подарить")) { var p = Book1.At(life.Cell); EndYard(); if (p != null) { PlayArt(p.Cell); ArtShow(p); ArtGive(p); } return; } }
             else if (life.Heard > 0) { float w = 118 * u; x -= w; if (Key(new Rect(x, bottom - s, w, s), "next", "Дальше")) { life.Next(); yardNext = 0; return; } }
-            YardWords(u, left, x - 8 * u, bottom, lays, y.Name(-1), -1); if (life.Line != vernLine) { vernLine = life.Line; vernSince = Time.unscaledTime; yardNext = 0; } if (life.Who != null && life.Line != "") Vernwords(u, left, right, top, life);
+            YardWords(u, left, x - 8 * u, bottom, lays, y.Name(-1), -1); if (life.Line != vernLine) { vernLine = life.Line; vernSince = Time.unscaledTime; yardNext = 0; } if (life.Who != null && life.Line != "") Vernwords(u, left, right, top, life.Who, life.Line);
             if (e.type == EventType.MouseDown)
             {
                 foreach (var r in drawn) if (r.Contains(e.mousePosition)) return; var ray = cam.ScreenPointToRay(new Vector3(e.mousePosition.x, Screen.height - e.mousePosition.y, 0)); if (life.Veiled) { if (life.Covers(ray.origin.x, ray.origin.y, -ray.origin.z, ray.direction.x, ray.direction.y, -ray.direction.z)) { life.Unveil(); yardNext = 0; e.Use(); } return; }
@@ -50,10 +50,10 @@ namespace TerraMir
             }
         }
         // the words of who speaks, over its head
-        void Vernwords(float u, float left, float right, float top, Vernissage life)
+        void Vernwords(float u, float left, float right, float top, Gathering.Actor a, string line)
         {
-            if (Event.current.type != EventType.Repaint) return; var a = life.Who; Gathering.Drawn(a, out double ax, out double ay, out double az); var at = Wallpoint(ax, ay + (a.H != null ? .40 : .64), az); string name = (a.H != null ? Doings.KidName(a.H.K) : Folk.Name(View.Folk.People.IndexOf(a.F))).ToUpper(); var words = new GUIContent(life.Line);
-            float pad = 11 * u, tw = Mathf.Min(250 * u, vernText.CalcSize(words).x + 3 * u); tw = Mathf.Max(Lettering.Even(vernText, life.Line, tw), vernCaps.CalcSize(new GUIContent(name)).x + 2 * u); float th = vernText.CalcHeight(words, tw), w = tw + 2 * pad, h = th + 15 * u + 2 * pad - 4 * u, come = Mathf.Clamp01((Time.unscaledTime - vernSince) / .22f); come = 1 - (1 - come) * (1 - come);
+            if (Event.current.type != EventType.Repaint) return; Gathering.Drawn(a, out double ax, out double ay, out double az); var at = Wallpoint(ax, ay + (a.H != null ? .40 : .64), az); string name = (a.H != null ? Doings.KidName(a.H.K) : Folk.Name(View.Folk.People.IndexOf(a.F))).ToUpper(); var words = new GUIContent(line);
+            float pad = 11 * u, tw = Mathf.Min(250 * u, vernText.CalcSize(words).x + 3 * u); tw = Mathf.Max(Lettering.Even(vernText, line, tw), vernCaps.CalcSize(new GUIContent(name)).x + 2 * u); float th = vernText.CalcHeight(words, tw), w = tw + 2 * pad, h = th + 15 * u + 2 * pad - 4 * u, come = Mathf.Clamp01((Time.unscaledTime - vernSince) / .22f); come = 1 - (1 - come) * (1 - come);
             var r = new Rect(Mathf.Clamp(at.x - w / 2, left, right - w), Mathf.Max(top + 44 * u, at.y - h - 24 * u) + (1 - come) * 10 * u, w, h); var was = GUI.color; GUI.color = new Color(was.r, was.g, was.b, was.a * come); IslandUI.Lay(r, box); foreach (var (size, off) in new[] { (9f, 3f), (5.5f, 16f) }) { float d = size * u, px = Mathf.Lerp(Mathf.Clamp(at.x, r.x + 24 * u, r.xMax - 24 * u), at.x, off / 20), py = r.yMax + off * u; if (py > at.y + 14 * u) continue; GUI.color = new Color(.52f, .33f, .17f, was.a * come); GUI.DrawTexture(new Rect(px - d / 2 - 1.5f * u, py - 1.5f * u, d + 3 * u, d + 3 * u), Racedot, ScaleMode.StretchToFill, true); GUI.color = new Color(.99f, .96f, .88f, was.a * come); GUI.DrawTexture(new Rect(px - d / 2, py, d, d), Racedot, ScaleMode.StretchToFill, true); GUI.color = new Color(was.r, was.g, was.b, was.a * come); }
             GUI.Label(new Rect(r.x + pad, r.y + pad - 3 * u, tw, 14 * u), name, vernCaps); GUI.Label(new Rect(r.x + pad, r.y + pad + 12 * u, tw + 2 * u, th + 2 * u), words, vernText); GUI.color = was;
         }

@@ -269,6 +269,7 @@ namespace TerraMir
                 if (inScene[k] is Skyfirelife skyfire && skyfire.Holds(f)) skyfire.Pose(f, ref stance, ref hands);      // step U1271
                 if (inScene[k] is Honeylife keeper && keeper.Holds(f)) keeper.Pose(f, ref stance, ref hands);      // step U1273
                 if (inScene[k] is Geodelife opener && opener.Holds(f)) opener.Pose(f, ref stance, ref hands);      // step U1269
+                if (inScene[k] is Wooflife ring && ring.Holds(f)) ring.Pose(f, ref stance, ref hands);      // step U1288
                 if (inScene[k] is Vernissage guests && guests.Holds(f)) guests.Pose(f, ref stance, ref hands);      // step U1287
                 if (inScene[k] is Sandlife sands && sands.Holds(f)) sands.Pose(f, ref stance, ref hands);      // step U1285
                 if (inScene[k] is Mowlife mower && mower.Holds(f)) mower.Pose(f, ref stance, ref hands);      // step U1268

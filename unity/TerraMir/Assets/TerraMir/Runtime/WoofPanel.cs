@@ -6,14 +6,14 @@ namespace TerraMir
 {
     sealed class Woofview : Yardview
     {
-        public readonly Wooflife Life; readonly double[] at; readonly double turn;
+        public readonly Wooflife Life; readonly double[] at; readonly double turn; readonly bool shows;      // shows: the children look on (step U1288), one sees the whole lawn
         public Woofview(LandView view)
         {
-            Life = view.Wooflife; At = new Building { T = "", I = Life.CellI, J = Life.CellJ, Done = true }; Hint = "Возьмите палочку и взмахните пальцем вверх"; Times = "TerraMir.Dogtimes"; Names = Goes = new[] { "" }; All = ""; Sight = 0; var o = Evening.Origin(view.Land, At.I, At.J); Life.Look(out double x, out double y, out double z, out double t); at = new[] { x - o[0], y - o[1], z - o[2] };
+            Life = view.Wooflife; shows = Life.Shows; At = new Building { T = "", I = Life.CellI, J = Life.CellJ, Done = true }; Hint = shows ? "" : "Возьмите палочку и взмахните пальцем вверх"; Times = shows ? "TerraMir.Circustimes" : "TerraMir.Dogtimes"; Names = Goes = new[] { "" }; All = ""; Sight = 0; var o = Evening.Origin(view.Land, At.I, At.J); double x, y, z, t; if (shows) Life.Middle(out x, out y, out z, out t); else Life.Look(out x, out y, out z, out t); at = new[] { x - o[0], y - o[1], z - o[2] };
             double up = Life.Tilt(0), far = Company.Far(Wide(0, false)) - Nigh(0), best = -9, lean = 0; foreach (double a in new[] { Life.Lean1(0), -Life.Lean1(0), .0, .32, -.32 }) { double s = t + a, open = System.Math.Min(far, view.Open(x, y + .10, z, System.Math.Sin(s) * System.Math.Cos(up), System.Math.Sin(up), System.Math.Cos(s) * System.Math.Cos(up), far)) - System.Math.Abs(a - Life.Lean1(0)) * .2; if (open > best) { best = open; lean = a; } }
             turn = System.Math.Abs(t) < 1e-3 ? 1e-3 : t; Sides = new[] { t + lean, t + lean }; Tilts = new[] { up, up };
         }
-        public override System.Collections.Generic.IEnumerable<Folk.Person> People(int k) { yield break; } public override double Front(int k) => turn; public override bool Stays(int k) => true; public override double Nearest => .8; public override double[] Seen(int k) => at; public override float Wide(int k, bool upright) => .30f; public override double Nigh(int k) => .28;
+        public override System.Collections.Generic.IEnumerable<Folk.Person> People(int k) { yield break; } public override double Front(int k) => turn; public override bool Stays(int k) => true; public override double Nearest => .8; public override double[] Seen(int k) => at; public override float Wide(int k, bool upright) => shows ? upright ? .86f : .60f : .30f; public override double Nigh(int k) => .28;
         public override string Name(int k) => PetNames.Name(PetNames.DOG, Life.Dog); public override string Says(int k) => Life.On ? Life.Tells1(PetNames.Name(PetNames.DOG, Life.Dog)) : "";
         public override void Watched(bool on) { Life.Watched = on; }
     }
@@ -31,19 +31,19 @@ namespace TerraMir
             life.Brought = caught => { yardNext = 0; var mine = life.Play.Mine; if (caught) { SoundView.Now?.Sounds.Ok(); Pusslove(3); } if (caught && mine.Catches == 1) Toast("Поймал на лету!", false, 3); else if (mine.Throws == 1) Toast(Woofname(life) + " принёс палочку. Бросьте ещё или научите трюку", false, 4); }; woofAgain = true; Sit(new Woofview(View)); woofAgain = false; freeBack = back && freeBack; Rig.Sudden();
         }
         static string Woofname(Wooflife life) => PetNames.Name(PetNames.DOG, life.Dog);
-        void LeaveDogs() { if (!(yard is Woofview y)) return; woofHeld = false; Rig.Scope = null; if (woofAgain) return; y.Life.Praised = null; y.Life.Brought = null; y.Life.Stop(); y.Life.Kept = null; }
+        void LeaveDogs() { if (!(yard is Woofview y)) return; woofHeld = false; Rig.Scope = null; if (woofAgain) return; y.Life.Greet = null; y.Life.Ended = null; y.Life.Praised = null; y.Life.Brought = null; y.Life.Stop(); y.Life.Kept = null; }
         void Woofpraised(Woofing p)
         {
             int k = p.Last, stars = p.Mine.Know[k]; yardNext = 0; Pusslove(8); if (stars == Woofbook.STARS) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Ok(); string name = PetNames.Name(PetNames.DOG, p.Dog);
-            Toast(stars < Woofbook.STARS ? "«" + Woofing.NAMES[k] + "»: " + name + " запоминает, " + stars + " из " + Woofbook.STARS : p.Mine.Learnt == Woofing.TRICKS ? name + " знает все шесть трюков!" : "Трюк «" + Woofing.NAMES[k] + "» выучен!", false, 3);
+            Toast(stars < Woofbook.STARS ? "«" + Woofing.NAMES[k] + "»: " + name + " запоминает, " + stars + " из " + Woofbook.STARS : p.Mine.Learnt == Woofing.TRICKS ? name + " знает все шесть трюков!" : "Трюк «" + Woofing.NAMES[k] + "» выучен!" + (p.Mine.Learnt == Woofshow.LEAST && p.Mine.Shows == 0 ? " Теперь можно устроить цирк" : ""), false, 3);
         }
         int Wooftouch(Wooflife life, Vector2 at, bool first) { var r = cam.ScreenPointToRay(new Vector3(at.x, Screen.height - at.y, 0)); return life.Touch(r.origin.x, r.origin.y, -r.origin.z, r.direction.x, r.direction.y, -r.direction.z, Mathf.Clamp(Time.unscaledDeltaTime, .004f, .1f), first); }
 
         void DrawDog(float u, float left, float right, float top, float bottom)
         {
-            var y = (Woofview)yard; var life = y.Life; var e = Event.current; bool lays = e.type == EventType.Layout; if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; } float s = 44 * u; if (Key(new Rect(right - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (!life.On) { if (lays) EndYard(); return; } var p = life.Play; var mine = p.Mine;
+            var y = (Woofview)yard; var life = y.Life; var e = Event.current; bool lays = e.type == EventType.Layout; if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; } float s = 44 * u; if (Key(new Rect(right - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (!life.On) { if (lays) EndYard(); return; } if (life.Shows) { DrawCircus(u, left, right, top, bottom, y); return; } var p = life.Play; var mine = p.Mine;
             if (lays) { if (woofHeld) Wooftouch(life, woofAt, false); string now = y.Says(0); if (now != woofShow) { woofShow = now; yardNext = 0; } if (woofHeld && woofOn == 1 && p.Joy > .3f && Time.unscaledTime > pussBeat) { pussBeat = Time.unscaledTime + 1.1f; Pusslove(1); } }
-            if (life.Lodgers > 1) { float kw = 168 * u; if (Key(new Rect(right - kw, top + 52 * u, kw, s), "paw", "Другая собака")) { PlayDog(); return; } }
+            { float kw = 168 * u, ky = top + 52 * u; if (life.Lodgers > 1) { if (Key(new Rect(right - kw, ky, kw, s), "paw", "Другая собака")) { PlayDog(); return; } ky += s + 8 * u; } if (Woofshow.Able(mine) && Key(new Rect(right - kw, ky, kw, s), "people", "Устроить цирк", mine.Shows == 0, life.Ready && !woofHeld)) { PlayCircus(); return; } }
             {
                 float w = 168 * u, h = 44 * u; var at = new Rect(right - w, top, w, h); GUI.Box(at, GUIContent.none, box); drawn.Add(at); if (e.type == EventType.Repaint) for (int q = 0; q < Woofing.TRICKS; q++) Glyph(new Rect(at.x + 12 * u + q * 24.5f * u, at.y + 11 * u, 22 * u, 22 * u), "paw", false, mine.Know[q] >= Woofbook.STARS ? 1 : .20f);
             }

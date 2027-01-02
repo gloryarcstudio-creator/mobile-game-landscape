@@ -6,15 +6,16 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Wooflife : Gathering
+    public sealed partial class Wooflife : Gathering
     {
         public const double SIZE = 1.22, LEAST = 2.2, MOST = 4.8, STICKU = .25, STICKV = .24; const int FAR = 20; const double OFF = .11; const double QUICK = 2.9;
         public Woofing Play { get; private set; } public int Dog => Play == null ? -1 : Play.Dog; public Woofbook Book = new Woofbook(); public bool Watched; public Action<double, double, double, double, double, double, bool> Flat; public Action<Woofing> Praised; public Action Kept; public Action<bool> Brought; public Action<double> Voices; public Func<int, int> Home1;      // Home1: the cell of this dog's house, -1: no such dog yet. Brought: it has brought the stick; true: it caught it in the air
         public Func<double, double, double, double, double, double, double, double> Sees; readonly Part stick, lamp, flame, glint, tongue; readonly Part[] face = new Part[Woofing.DOGS], eye = new Part[Woofing.DOGS]; readonly Light glow, halo;
 
         protected override string Hook => "woof"; public override string Title => "Поиграть с собакой";
-        public Wooflife(LandShape land, Lands lands, Construction sites, Folk folk) : base(land, lands, sites, folk, 1276)
+        public Wooflife(LandShape land, Lands lands, Construction sites, Folk folk, Kids kids = null) : base(land, lands, sites, folk, 1276)
         {
+            Ring1(kids);      // step U1288: a show for the children
             stick = NewPart("own_dg_stick", 1, true); for (int k = 0; k < Woofing.DOGS; k++) { face[k] = NewPart("own_dg_face" + k, 1, false); eye[k] = NewPart("own_dg_eye" + k, 2, false); } glint = NewPart("own_dg_glint", 2, false); tongue = NewPart("own_dg_tongue", 1, false); lamp = NewPart("own_stl_lamp", 1, true); flame = NewPart("rs_wm_core", 1, false, 0xffd27a); glow = NewLight(0xffb45a, false); glow.Far = 2.4; glow.Walks = true; halo = NewLight(0xffb45a, false); halo.Far = 1.6;
         }
         public bool On => St == "on"; public double Turn => dir; public override bool Takes(int c) => On && c >= 0 && (c == C || c == left); public double Room { get; private set; } public int CellI => C < 0 ? 0 : C % land.W; public int CellJ => C < 0 ? 0 : C / land.W;
@@ -23,25 +24,25 @@ namespace TerraMir.Core
         // ---- where: a lawn near its house with a free run before it, and a place for the one who looks
         static void Real(double x, double z, out double wx, out double wz) { wx = x + TerraMath.Wdx(x, z); wz = z + TerraMath.Wdz(x, z); }
         bool Clear1(double x, double z, int high) { if (!Free((int)Math.Floor(x), (int)Math.Floor(z), high)) return false; Real(x, z, out double wx, out double wz); return !Stone(wx, wz); }
-        bool Place1(int home, out double bx, out double bz, out double yaw, out double run)
+        bool Place1(int home, out double bx, out double bz, out double yaw, out double run, bool wide = false)
         {
             bx = bz = yaw = run = 0; double best = -9; int hi = home % land.W, hj = home / land.W; for (int dj = -FAR; dj <= FAR; dj++) for (int di = -FAR; di <= FAR; di++)
             {
-                int i = hi + di, j = hj + dj; double off = Math.Sqrt(di * di + dj * dj); if (off > FAR || !land.Inb(i, j)) continue; int high = land.Heights[land.Idx(i, j)]; if (high < 2 || !Free(i, j, high) || 5.8 - OFF * off <= best) continue; for (int w = 0; w < 8; w++)
+                int i = hi + di, j = hj + dj; double off = Math.Sqrt(di * di + dj * dj); if (off > FAR || !land.Inb(i, j)) continue; int high = land.Heights[land.Idx(i, j)]; if (high < 2 || !Free(i, j, high) || (wide ? 7.8 : 5.8) - OFF * off <= best) continue; for (int w = 0; w < 8; w++)
                 {
-                    double a = w * Math.PI / 4, sx = Math.Sin(a), sz = Math.Cos(a), x = i + .5, z = j + .5, far = .5; for (; far <= MOST; far += .5) { double px = x + sx * far, pz = z + sz * far; if (!Clear1(px + sz * .30, pz - sx * .30, high) || !Clear1(px - sz * .30, pz + sx * .30, high)) break; } far -= .5; double worth = Math.Min(far, 4) - OFF * off + (land.Green(land.Idx(i, j)) ? 1.2 : 0) + (land.Green(land.Idx((int)(x + sx * 1.5), (int)(z + sz * 1.5))) ? .6 : 0); if (far < LEAST || worth <= best) continue;
+                    double a = w * Math.PI / 4, sx = Math.Sin(a), sz = Math.Cos(a), x = i + .5, z = j + .5, far = .5; for (; far <= MOST; far += .5) { double px = x + sx * far, pz = z + sz * far; if (!Clear1(px + sz * .30, pz - sx * .30, high) || !Clear1(px - sz * .30, pz + sx * .30, high)) break; } far -= .5; double worth = Math.Min(far, 4) - OFF * off + (land.Green(land.Idx(i, j)) ? 1.2 : 0) + (land.Green(land.Idx((int)(x + sx * 1.5), (int)(z + sz * 1.5))) ? .6 : 0); if (wide) { int seats = far < 2.6 ? 0 : Seats(x, z, high, sx, sz); if (seats < 3 || !Flat1(x, z, high)) continue; worth += .5 * Math.Min(4, seats - 2); } if (far < LEAST || worth <= best) continue;
                     Real(x, z, out double wx, out double wz); Real(x + sx, z + sz, out double tx, out double tz); double real = Math.Atan2(tx - wx, tz - wz); if (Sees != null) { double y = high * LandShape.STEP + .30, up = .34; double open = Sees(wx, y, wz, -Math.Sin(real) * Math.Cos(up), Math.Sin(up), -Math.Cos(real) * Math.Cos(up), 1.7); if (open < 1.45) worth -= 1 + 3 * (1.45 - open); } if (worth <= best) continue; foreach (double near in new[] { .2, .45, .7, .95 }) foreach (double side in new[] { -.25, 0, .25 }) { Real(x - sx * near + sz * side, z - sz * near - sx * side, out double nx, out double nz); if (Stone(nx, nz)) worth -= .5; else if (near < .8 && !Free((int)Math.Floor(x - sx * near + sz * side), (int)Math.Floor(z - sz * near - sx * side), high)) worth -= .6; } foreach (var f in folk.People) { if (f.Away || !f.Hw && f.Builds == 0 && (f.State == "idle" || f.State == "walk")) continue; double a1 = f.X - x, b1 = f.Z - z, on = a1 * sx + b1 * sz, off1 = a1 * sz - b1 * sx; if (on > -1.3 && on < far + .3 && Math.Abs(off1) < .7) worth -= 2; } if (worth <= best) continue; best = worth; bx = x; bz = z; yaw = real; run = far;
                 }
             }
             return best > -3;
         }
         int Whom(int dog) { if (dog >= 0) return Lives(dog) ? dog : -1; int from = On ? Dog + 1 : 0; for (int turn = 0; turn < 2; turn++) for (int k = 0; k < Woofing.DOGS; k++) { int q = (from + k) % Woofing.DOGS; if (Lives(q) && (!On || q != Dog) && (turn == 1 || !Book.Of[q].Met)) return q; } return On ? Dog : -1; }
-        public bool Start(int dog)
+        public bool Start(int dog, bool wide = false)
         {
-            dog = Whom(dog); if (dog < 0) return false; int house = Home1(dog); if (On) Stop(); if (!Place1(house, out double bx, out double bz, out double yaw, out double run)) return false; int i = (int)bx, j = (int)bz; C = left = land.Idx(i, j); X = bx; Z = bz; Real(bx, bz, out cx, out cz); y0 = land.Heights[C] * LandShape.STEP; Gy = y0; dir = Wrap(yaw + Math.PI); steps = false; deck = 0; Room = run; St = "on"; Out(0, .7 - run * .5, out double mx, out double mz); land.Kept = new[] { mx, mz, run * .5 + 1.2 }; Aside(0, .6, 1.5); for (double v = -1.3; v > -run - .3; v -= 1.1) Aside(0, v, 1.3); Out(0, .9, out double ax, out double az); land.Alone = new[] { ax, az, 1.7 };
+            dog = Whom(dog); if (dog < 0) return false; int house = Home1(dog); if (On) Stop(); if (!Place1(house, out double bx, out double bz, out double yaw, out double run, wide)) return false; int i = (int)bx, j = (int)bz; C = left = land.Idx(i, j); X = bx; Z = bz; Real(bx, bz, out cx, out cz); y0 = land.Heights[C] * LandShape.STEP; Gy = y0; dir = Wrap(yaw + Math.PI); steps = false; deck = 0; Room = run; St = "on"; Out(0, .7 - run * .5, out double mx, out double mz); land.Kept = new[] { mx, mz, run * .5 + 1.2 }; Aside(0, .6, 1.5); for (double v = -1.3; v > -run - .3; v -= 1.1) Aside(0, v, 1.3); Out(0, .9, out double ax, out double az); land.Alone = new[] { ax, az, 1.7 };
             var p = Play = new Woofing(dog, Book.Of[dog]) { Praised = () => { joyful = 1.4; Bark(1.15); Praised?.Invoke(Play); Kept?.Invoke(); } }; p.Begun = () => { barked = false; spun = 0; }; go = "come"; goT = 0; du = .25; dv = -Math.Min(run, 3.6); dyaw = 0; lift = 0; pace = QUICK; phase = 0; carry = held = false; joyful = 0; hand.Hand = hand.Wake = 0; su = STICKU; sv = STICKV; sh = 0; syaw = .35; pose.Toward(Woofpose.Gallop(0), 1); blink = 2; shut = .1; Made(); return true;
         }
-        public void Stop() { if (!On) return; land.Kept = land.Alone = null; St = "off"; C = left = -1; X = Z = -1e3; Play = null; held = carry = false; Hide(); glow.On = halo.On = false; }
+        public void Stop() { if (!On) return; Ends(); land.Kept = land.Alone = null; St = "off"; C = left = -1; X = Z = -1e3; Play = null; held = carry = false; Hide(); glow.On = halo.On = false; }
         void Bark(double high) { Voices?.Invoke(high); jaw = 1; barkT = .22; }
 
         // ---- what it does: come, wait, hold (the stick is in the player's hand), chase, pick, back, drop; the tricks are the rules' own
@@ -65,7 +66,7 @@ namespace TerraMir.Core
 
         public override void Update(double dt, double t)
         {
-            Hide(); clock += dt; clock1 += dt; glow.On = halo.On = false; if (St == "off") return; Play.Update(dt); if (!On) return; Acts(dt); Moves(dt); Made(); Draws1(); Flat?.Invoke(cx, cz, Math.Cos(dir), Math.Sin(dir), .50, .46, true);
+            Hide(); clock += dt; clock1 += dt; glow.On = halo.On = false; if (St == "off") return; Play.Update(dt); if (!On) return; Acts(dt); Leaps(dt); Ring2(dt); Moves(dt); Made(); Draws1(); Ring3(); double flat = Shows ? 1.12 : 1; Flat?.Invoke(cx, cz, Math.Cos(dir), Math.Sin(dir), .50 * flat, .46 * flat, true);
         }
         void Acts(double dt)
         {
@@ -92,9 +93,10 @@ namespace TerraMir.Core
         // ---- how it holds itself
         void Moves(double dt)
         {
-            var p = Play; bool runs = go is "come" or "chase" or "back" && !(go == "come" && dv > -.05); double q = dt * 9, lookX = strayX, lookY = strayY; barkT = Math.Max(0, barkT - dt); jaw = Near(jaw, barkT > 0 ? 1 : 0, dt * 22); joyful = Math.Max(0, joyful - dt); if ((stray -= dt) < 0) { stray = 1.4 + 2.8 * Rand(); strayX = Rand() < .55 ? 0 : (Rand() - .5) * 1.3; strayY = (Rand() - .35) * .35; tilt1 = Rand() < .3 ? (Rand() < .5 ? -.30 : .30) : 0; }
+            var p = Play; Woofpose shown = null; bool runs = go is "come" or "chase" or "back" or "aside" or "charge" or "past" or "home" && !(go == "come" && dv > -.05); double q = dt * 9, lookX = strayX, lookY = strayY; barkT = Math.Max(0, barkT - dt); jaw = Near(jaw, barkT > 0 ? 1 : 0, dt * 22); joyful = Math.Max(0, joyful - dt); if ((stray -= dt) < 0) { stray = 1.4 + 2.8 * Rand(); strayX = Rand() < .55 ? 0 : (Rand() - .5) * 1.3; strayY = (Rand() - .35) * .35; tilt1 = Rand() < .3 ? (Rand() < .5 ? -.30 : .30) : 0; }
             Woofpose to; double wag = .25 + .55 * p.Joy, quickWag = 9, ears = 0, mouth = tilt1 != 0 ? .05 : .55 + .2 * p.Joy, lids = .06 + .35 * p.Joy * hand.Hand; bool stroked = hand.Hand > .3;
-            if (go == "come" && Math.Abs(dv) < .06 && Math.Abs(du) < .06) to = Woofpose.Stand();
+            if (Shows && (shown = Artist(ref q, ref wag, ref mouth)) != null) { to = shown; q *= dt; lookX = lookY = 0; stroked = false; }
+            else if (go == "come" && Math.Abs(dv) < .06 && Math.Abs(du) < .06) to = Woofpose.Stand();
             else if (go is "come" or "back" || go == "chase" && goT >= .16 && !caught) { to = pace > 1.5 ? Woofpose.Gallop(phase) : Woofpose.Trot(phase, Math.Min(1, pace / .5)); q = dt * 24; ears = .5 * Cl(pace / QUICK, 0, 1); mouth = carry ? .32 : .7; lookX = lookY = 0; if (go == "chase") { double a = su - du, b = sv - dv; lookX = Cl(Wrap(Math.Atan2(a, b) - dyaw), -.7, .7); lookY = Cl(Math.Atan2(sh - .3, Math.Sqrt(a * a + b * b)), -.2, .6); } wag = .5; }
             else if (caught && go == "chase") { to = Woofpose.Leap(); q = dt * 16; mouth = .5; lookX = lookY = 0; lookY = .3; }
             else if (go is "pick" or "drop") { to = goT < .42 ? Woofpose.Nose() : Woofpose.Stand(); q = dt * 12; lookX = lookY = 0; mouth = .45; wag = .7; }
@@ -131,7 +133,7 @@ namespace TerraMir.Core
                 var place = M4.Mul(m1, M4.T(e[0] * s, e[1], e[2]), M4.RY(.3805 * s), M4.RX(-.056)); int q = s > 0 ? 0 : 1; double kind = -s * .05; M4.Into(lid[q], place, M4.RZ(-kind), M4.RX(-up)); M4.Into(lid[q + 2], place, M4.RZ(-kind * .4), M4.RX(low)); eye[c].Put(place, M4.RY(-.3805 * s * .7 + gx)); if (up > .16) glint.Put(place, M4.RX(Math.Max(0, .60 - up)), M4.S(1, 1, 1));
             }
             if (pose[Woofpose.MOUTH] > .22) tongue.Put(M4.Mul(home, bones.Jaw), M4.S(1, 1, 1));
-            if (carry) { stick.Put(M4.Mul(m1, M4.T(0, -.0035, .0590)), M4.S(1, 1, 1)); } else { Out(su, sv, out double sx, out double sz); double yaw = go == "chase" ? syaw : held ? .2 + hvu * .1 : syaw; stick.Put(M4.Mul(M4.T(sx, y0 + sh + .009 * SIZE, sz), M4.RY(dir + yaw), M4.RZ(go == "chase" ? sroll : held ? .25 : 0)), M4.S(SIZE, SIZE, SIZE)); }
+            if (Shows) { } else if (carry) { stick.Put(M4.Mul(m1, M4.T(0, -.0035, .0590)), M4.S(1, 1, 1)); } else { Out(su, sv, out double sx, out double sz); double yaw = go == "chase" ? syaw : held ? .2 + hvu * .1 : syaw; stick.Put(M4.Mul(M4.T(sx, y0 + sh + .009 * SIZE, sz), M4.RY(dir + yaw), M4.RZ(go == "chase" ? sroll : held ? .25 : 0)), M4.S(SIZE, SIZE, SIZE)); }
             double eve = EveNow; if (eve <= .25) return; double e1 = Math.Min(1, (eve - .25) / .35); const double LU = -.46, LV = .05; double[] at = Placed(LU, .17 * .9, LV); lamp.Put(at, M4.S(.9, .9, .9)); flame.Put(at, M4.S(.9, .9, .9)); Out(LU * .4, .62, out double gx1, out double gz1); glow.On = true; glow.Meant = Watched; glow.X = gx1; glow.Y = y0 + .62; glow.Z = gz1; glow.Alpha = 0; glow.Power = 1.5 * e1; Out(LU, LV, out double hx, out double hz); halo.On = true; halo.X = hx; halo.Y = y0 + .12; halo.Z = hz; halo.Size = .5; halo.Alpha = .38 * e1; halo.Power = .8 * e1;
         }
         double[] Placed(double u, double y, double v) { Out(u, v, out double x, out double z); return M4.Mul(M4.T(x, y0 + y, z), M4.RY(dir)); }
@@ -147,7 +149,7 @@ namespace TerraMir.Core
         // 0 nothing, 1 the dog, 2 the stick
         public int Touch(double ax, double ay, double az, double dx, double dy, double dz, double dt, bool first)
         {
-            if (!On) return 0; if (first) { had = held1 = false; if (Ready && !carry) { Ray(ax, ay, az, dx, dy, dz, sv, out double u, out double h); if (Math.Abs(u - su) < .19 && h > -.10 && h < .14) { held = true; hu = su; hh = .03; hvu = hvh = 0; took = clock1; Ray(ax, ay, az, dx, dy, dz, STICKV, out lastU, out lastH); return 2; } } }
+            if (!On) return 0; if (first) { had = held1 = false; if (Ready && !carry && !Shows) { Ray(ax, ay, az, dx, dy, dz, sv, out double u, out double h); if (Math.Abs(u - su) < .19 && h > -.10 && h < .14) { held = true; hu = su; hh = .03; hvu = hvh = 0; took = clock1; Ray(ax, ay, az, dx, dy, dz, STICKV, out lastU, out lastH); return 2; } } }
             if (held) { Ray(ax, ay, az, dx, dy, dz, STICKV, out double u, out double h); double g = Math.Max(.004, dt), k = Math.Min(1, g * 18); hvu += ((u - lastU) / g - hvu) * k; hvh += ((h - lastH) / g - hvh) * k; lastU = u; lastH = h; hu = Cl(u, -.55, .55); hh = Cl(h, .03, .62); su = Near(su, hu, dt * 22); sh = Near(sh, hh, dt * 22); sv = STICKV; return 2; }
             In(home, ax, ay, az, SIZE, o1); Along1(home, dx, dy, dz, SIZE, d1); double l = Math.Sqrt(d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2]); for (int k = 0; k < 3; k++) d1[k] /= l; double far = Math.Max(0, -(o1[0] * d1[0] + (o1[1] - .15) * d1[1] + o1[2] * d1[2]) - .40), d = 1; for (int k = 0; k < 60 && far < 6; k++) { d = Flesh1(o1[0] + d1[0] * far, o1[1] + d1[1] * far, o1[2] + d1[2] * far); if (d < .0015) break; far += Math.Max(.0015, d * .9); }
             bool hit = d < .0040; if (first && !hit) return 0; if (!hit) { held1 = false; had = false; return 1; } held1 = true; double x = o1[0] + d1[0] * far, y = o1[1] + d1[1] * far, z = o1[2] + d1[2] * far; if (had) hand.Go(x, y, z, x - (was[0] + was[3] * far), y - (was[1] + was[4] * far), z - (was[2] + was[5] * far)); else hand.Go(x, y, z, 0, 0, 0); for (int k = 0; k < 3; k++) { was[k] = o1[k]; was[3 + k] = d1[k]; } had = true; if (go == "wait" && Play.St == "wait") Play.Stroke(dt); return 1;
@@ -164,7 +166,7 @@ namespace TerraMir.Core
         static Cap[] Caps() { var l = new List<Cap>(); void Add(int b, double x, double y, double z, double r, double u, double v, double w, double s) => l.Add(new Cap { B = b, P = new[] { x, y, z }, Q = new[] { u, v, w }, R = r, S = s }); Add(0, 0, .164, -.082, .044, 0, .165, -.036, .044); Add(1, 0, .165, -.012, .047, 0, .166, .060, .050); Add(2, 0, .195, .080, .039, 0, .238, .106, .035); Add(-1, 0, .038, -.006, .044, 0, .034, .016, .043); Add(-1, 0, .019, .040, .024, 0, .013, .074, .018); for (int leg = 0; leg < 4; leg++) { int s = leg % 2 == 0 ? 1 : -1; var j = leg < 2 ? Herds.WOOFFORE : Herds.WOOFHIND; double[] r = leg < 2 ? new[] { .028, .019, .015, .015 } : new[] { .037, .024, .013, .015 }; for (int k = 0; k < 3; k++) Add(3 + leg * 4 + k, j[k][0] * s, j[k][1], j[k][2], r[k], j[k + 1][0] * s, j[k + 1][1], j[k + 1][2], r[k + 1]); } return l.ToArray(); }
 
         // what stands on the card
-        public string Tells1(string name) => go == "come" ? name + " бежит к вам" : go == "hold" ? "Взмахните вверх и отпустите" : go == "chase" ? caught ? "Поймал на лету!" : name + " бежит за палочкой" : go == "pick" ? "Нашёл!" : go is "back" or "drop" ? name + " несёт палочку" : Play.St == "wait" && Play.Hope <= 0 && Play.Joy > .15 && Play.Idle < .5 ? name + " виляет хвостом" : Play.Tells(name, Play.Mine.Throws > 0);
+        public string Tells1(string name) => Shows ? ShowSays(name) : go == "come" ? name + " бежит к вам" : go == "hold" ? "Взмахните вверх и отпустите" : go == "chase" ? caught ? "Поймал на лету!" : name + " бежит за палочкой" : go == "pick" ? "Нашёл!" : go is "back" or "drop" ? name + " несёт палочку" : Play.St == "wait" && Play.Hope <= 0 && Play.Joy > .15 && Play.Idle < .5 ? name + " виляет хвостом" : Play.Tells(name, Play.Mine.Throws > 0);
 
         // ---- for the camera, for hints and tests: the world's place of the stick, of the dog's brow
         public void Look(out double x, out double y, out double z, out double turn) { Out(.02, .02, out x, out z); y = y0 + .085; turn = dir; }
