@@ -35,6 +35,8 @@ namespace TerraMir
 
         // flyTo(x, z, dist)
         public void Stay() { flying = false; fling.Stop(); }
+        public float Least = 9;      // step U1278: how near one may come; nearer while one looks for the children
+        public bool Hush;      // step U1278: no signs over the map while one plays on it
         public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { if (Walk != null) WalkEnd(); if (Tilts && (straight || Low && (x - tx) * (x - tx) + (z - tz) * (z - tz) > AFAR * AFAR)) leanTo = (float)Tilt.USUAL; flyStraight = straight; Moves++; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
         // the same at once, for the rehearsal: without the glide from a walk or to a place
         public void Cut() { Stay(); if (Walk != null) WalkEnd(); blend = 1; }
@@ -162,7 +164,7 @@ namespace TerraMir
         public void Apply()
         {
             int W = View != null ? View.Land.W : 70, H = View != null ? View.Land.H : 130;
-            dist = Mathf.Clamp(dist, 9, 108);
+            dist = Mathf.Clamp(dist, Least, 108);
             if (Slack <= 0) slack = Mathf.Min(slack, Mathf.Max(0, Mathf.Max(Mathf.Max(1 - tx, tx - W + 1), Mathf.Max(1 - tz, tz - H + 1)))); else slack = OVER;
             tx = Mathf.Clamp(tx, 1 - slack, W - 1 + slack); tz = Mathf.Clamp(tz, 1 - slack, H - 1 + slack);
             if (Tilts) { if (pitch != shown) wish = Mathf.Clamp(pitch, .25f, 1.45f); pitch = shown = Mathf.Max(wish, Mathf.Max(need, Mathf.Min((float)Tilt.USUAL, (float)Tilt.Least(dist, cam.fieldOfView * .5f * Mathf.Deg2Rad)))); } else pitch = Mathf.Clamp(pitch, .25f, 1.45f);
@@ -233,7 +235,7 @@ namespace TerraMir
         void LateUpdate()
         {
             if (blend < 1) blend = Mathf.Min(1, blend + Mathf.Min(Time.deltaTime, .05f) / blendFor); WalkK = Walk != null ? onward ? 1 : blend : 1 - blend; if (blend >= 1 && Walk == null) WalkK = 0;
-            if (View != null) View.Quiet = Walk != null; if (Walk != null) { Strolls(); Apply(); return; }
+            if (View != null) View.Quiet = Walk != null || Hush; if (Walk != null) { Strolls(); Apply(); return; }
             float heldX = tx, heldZ = tz; bool held = grab;
             if (Input.touchCount >= 2)
             {

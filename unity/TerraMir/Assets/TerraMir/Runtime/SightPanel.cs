@@ -12,7 +12,7 @@ namespace TerraMir
         // the finger is put down: what lies under it is looked for in this frame
         void PressSight(Vector2 screen)
         {
-            var t = View.Touch; if (t == null || earthMode || clearMode || buildMode || View.Photo) return; t.OnGlass = OnGlass; t.Answer = Touched; seeking = false; t.Press(screen.x / U, screen.y / U);
+            var t = View.Touch; if (t == null || earthMode || clearMode || buildMode || View.Photo || seekOn) return; t.OnGlass = OnGlass; t.Answer = Touched; seeking = false; t.Press(screen.x / U, screen.y / U);
         }
 
         // and lifted, with no resident and no child there: an animal opens its card, or else the building beside it or what stands on the cell

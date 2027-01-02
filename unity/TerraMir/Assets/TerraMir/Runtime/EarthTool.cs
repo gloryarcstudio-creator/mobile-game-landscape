@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1277";
+        public const string Cycle = "U1278";
 
         public LandView View;
         public CameraRig Rig;
@@ -504,7 +504,7 @@ namespace TerraMir
         }
         // step U1254: what the settlement tells by itself (a building is ready, a letter, a wish) waits while the player is in a game or looks into a place, and comes afterwards
         bool town; void Told(string msg, bool bad, float seconds = 2.3f) { bool was = town; town = true; try { Toast(msg, bad, seconds); } finally { town = was; } }
-        bool Engaged => View.Land.ArtRevision >= 455 && Rig.Walk != null && (yard != null || lookedIn != null || scope != null || Bakes || afar != null);
+        bool Engaged => seekOn || View.Land.ArtRevision >= 455 && Rig.Walk != null && (yard != null || lookedIn != null || scope != null || Bakes || afar != null);
         bool Outlooks => scope != null || afar != null || yard is Cruiseview || yard is Skyview || yard is Castview || yard is Aboardview || yard is Campview || yard is Teaview;      // from there the valley is looked at: an animal seen is told at once
         News.Item shown; void Say(News.Item item)
         {
@@ -958,7 +958,7 @@ namespace TerraMir
         {
             ScopeStep(); BakeStep(); AfarStep(); LaterToasts(); SayHeld(); finds?.Update(); FreeStep(); DressPicture(); LifePicture();
             FullTillWatch();
-            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); LandingTurn(); ShoreTurn(); FeastTurn(); SeekTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Told(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
@@ -1058,6 +1058,7 @@ namespace TerraMir
             if (View.Photo) { if (normal && moved < 9) { if (snapHid) SnapBar(true); else if (!snapBar) SetPhoto(false); } return; }   // step U646
             if (landing > 0) { if (normal && moved < 9) EndLanding(); return; }      // step U1203
             if (shoreK > 0) { if (normal && moved < 9) SkipShore(); return; }      // step U1205
+            if (seekOn) { if (normal && moved < 9) SeekTap(pos); return; }      // step U1278
             if (feastOn) { if (normal && moved < 9) EndFeast(); return; }      // step U1209
             if (Rig.Walk != null) { if (normal && moved < 9) TapStroll(pos); return; }      // steps U875, U877
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
@@ -1319,6 +1320,7 @@ namespace TerraMir
             if (View.Photo) { snapRoom = 0; if (snapBar) DrawSnap(u, left, right, top, bottom); if (snapRoom > 0) DrawToast(u, left, right, top, Sheet.Beside, snapRoom); else DrawToast(u, left, right, top); Finish(); return; }   // step U646; step U842
             if (landing > 0) { DrawLanding(u, left, right, top, bottom); Finish(); return; }   // step U1203
             if (shoreK > 0) { DrawShore(u, left, right, top, bottom); Finish(); return; }   // step U1205
+            if (seekOn) { DrawSeek(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U1278
             if (feastOn) { DrawFeast(u, left, right, top, bottom); Finish(); return; }   // step U1209
             if (Rig.Walk != null) { DrawStroll(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U875
             if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }

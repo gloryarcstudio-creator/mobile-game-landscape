@@ -43,6 +43,7 @@ namespace TerraMir
                 case Updates.Go.Freesail: if (CanRace) PlayFreesail(); else GoalPlace("pier"); break;      // step U1258
                 case Updates.Go.Regatta: if (CanRace) PlayRegatta(); else GoalPlace("pier"); break;      // step U1257
                 case Updates.Go.Beacon: PlayBeacon(); break;      // step U1277
+                case Updates.Go.Seek: PlaySeek(); break;      // step U1278
                 case Updates.Go.Dog: PlayDog(); break;      // step U1276
                 case Updates.Go.Cat: PlayCat(); break;      // step U1275
                 case Updates.Go.Honey: if (View.Honeylife != null && View.Honeylife.Hives().Count == 0) ShelfOf(Bees.HIVE); else PlayHoney(); break;      // step U1273

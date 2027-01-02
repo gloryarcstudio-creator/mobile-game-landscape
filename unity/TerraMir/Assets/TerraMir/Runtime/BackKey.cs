@@ -26,6 +26,7 @@ namespace TerraMir
             if (View.Photo) { if (snapOpen) DropPrint(); else SetPhoto(false); return true; }
             if (landing > 0) { EndLanding(); return true; }      // step U1203
             if (shoreK > 0) { EndShore(); return true; }      // step U1205
+            if (seekOn) { EndSeek(); return true; }      // step U1278
             if (feastOn) { EndFeast(); return true; }      // step U1209
             if (Rig.Walk != null) { EndStroll(); return true; }      // step U875
             if (finaleOpen) { if (!finaleShown) return true; if (finaleWhole) finaleWhole = false; else if (finaleNaming) finaleNaming = false; else CloseFinale(); return true; }
