@@ -29,12 +29,12 @@ try()
   grep -q "rehearsal: .* steps, " "$out/$1.said" || { echo "::error title=Проверка игры::$1: игра не дошла до конца (код $code)"; tail -20 "$out/$1.txt"; bad=1; }
   if grep -q "rehearsal: MISTAKE" "$out/$1.said"; then grep "rehearsal: MISTAKE" "$out/$1.said" | head -20 | sed "s/^rehearsal: MISTAKE/::warning title=Проверка игры::$1:/"; bad=1; fi
 }
-try new walls
+try new jam
 saves=$(sed -n 's/.*saves in //p' "$out/new.said" | head -1)
 if [ -n "$saves" ]; then
   # left two hours ago with an expedition and three boats under way: the game opens with «С возвращением!»
-  rm -f "$saves"/terramir-u449-save.json*; python3 "$here/later.py" "$here/middle.json" 2 > "$saves/terramir-u449-save.json"; try middle undersail
-  rm -f "$saves"/terramir-u449-save.json*; sed "s/\"seen\":[0-9.]*/\"seen\":$(date +%s)/" "$here/finished.json" > "$saves/terramir-u449-save.json"; try finished ship
+  rm -f "$saves"/terramir-u449-save.json*; python3 "$here/later.py" "$here/middle.json" 2 > "$saves/terramir-u449-save.json"; try middle bed-buds
+  rm -f "$saves"/terramir-u449-save.json*; sed "s/\"seen\":[0-9.]*/\"seen\":$(date +%s)/" "$here/finished.json" > "$saves/terramir-u449-save.json"; try finished look-in-sawmill
 else echo "::error title=Проверка игры::Неизвестно, где игра хранит сохранение"; bad=1; fi
 rm -rf "$out/home"
 exit $bad
