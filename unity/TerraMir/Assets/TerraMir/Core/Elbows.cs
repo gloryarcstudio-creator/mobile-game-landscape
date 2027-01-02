@@ -50,20 +50,27 @@ namespace TerraMir.Core
                 ref readonly var b = ref round[o]; if (b.Person || Math.Abs(b.Y - y) > Bystanders.HIGH) continue; double cx = b.X - x, cz = b.Z - z; if (cx > 3 || cx < -3 || cz > 3 || cz < -3) continue;
                 double s = Pass(hx, hz, far, cx, cz, b.Sin, b.Cos, b.Half, (APART * .8 + b.Thick) / 2 + .025, out double at); if (s != 0 && at < first) { first = at; aside = s; }
             }
-            if (Past(f, x, y, z, hx, hz, far, first, out double by)) { aside = by; past[k] = true; }
+            if (Past(f.X, f.Z, Goal(f.Path), x, y, z, hx, hz, far, first, out double by)) { aside = by; past[k] = true; }
             if (aside == 0) return; goes[k] = true; px[k] = -hz * aside; pz[k] = hx * aside;
+        }
+
+        // step U1281: who is on the way to a scene is steered by nobody yet: it goes round what stands there, though not round people
+        void Called(int k, Folk.Person f)
+        {
+            double v = Speed(k); if (v < WALKS) return; double hx = vx[k] / v, hz = vz[k] / v; Folk.Drawn(f, out double x, out double y, out double z); if (!Past(f.X, f.Z, Goal(f.Path), x, y, z, hx, hz, Math.Min(FAR, v * SOON), 1e9, out double by)) return; past[k] = true; if (by == 0) return; goes[k] = true; px[k] = -hz * by; pz[k] = hx * by;
         }
 
         // step U1185: a way that leads through a cell with a tree or a bush went through the trunk and the leaves. Whoever walks there passes beside it, on the side that is nearer and more level, and comes back behind it;
         // whose way ends there stops beside it. first: how far off begins what lies in the way before it. True: beside one now, aside: how far to go to the right (or, below 0, to the left)
         public const double BY = .07, ROUNDABOUT = .64, SLOPE = .34;
-        bool Past(Folk.Person f, double x, double y, double z, double hx, double hz, double far, double first, out double aside)
+        static int Goal(List<int> way) => way != null && way.Count > 0 ? way[way.Count - 1] : -1;
+        bool Past(double fx, double fz, int goal, double x, double y, double z, double hx, double hz, double far, double first, out double aside)
         {
-            int ci = (int)Math.Floor(f.X), cj = (int)Math.Floor(f.Z); bool by = false; aside = 0;
+            int ci = (int)Math.Floor(fx), cj = (int)Math.Floor(fz); bool by = false; aside = 0;
             for (int j = cj - 2; j <= cj + 2; j++) for (int i = ci - 2; i <= ci + 2; i++)
             {
-                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); if (!Plant(land.Obj[c], out double wide) || Math.Abs(land.CurY[c] - y) > .7) continue;
-                var at = Flora.Place(land, c, 1); double cx = at.X - x, cz = at.Z - z, room = wide * at.Scale + BY, a = cx * hx + cz * hz, l = cz * hx - cx * hz, begins = a - room; if (begins > far || begins >= first || a < -.8 * room) continue;
+                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); if (land.Obj[c] == 0 || !Stem(c, out double sx, out double sz, out double wide, out bool made) || Math.Abs(land.CurY[c] - y) > .7 || made && goal == c) continue;      /* who comes to a bench comes to it */
+                double cx = sx - x, cz = sz - z, room = wide + BY, a = cx * hx + cz * hz, l = cz * hx - cx * hz, begins = a - room; if (begins > far || begins >= first || a < -.8 * room) continue;
                 if (Math.Abs(l) >= room) { if (Math.Abs(l) < room + .1 && begins < 0) { by = true; aside = 0; first = begins; } continue; }
                 double best = 9, way = 0; for (int side = -1; side <= 1; side += 2) { double s = l + side * room, up = Rise(c, x + hx * Math.Max(0, a), z + hz * Math.Max(0, a), -hz * s, hx * s), cost = Math.Abs(s) + 1.5 * up; if (Math.Abs(s) <= ROUNDABOUT && up <= SLOPE && cost < best) { best = cost; way = s; } }
                 if (way == 0) continue; first = begins; by = true; aside = way;
@@ -90,7 +97,21 @@ namespace TerraMir.Core
         // whether nothing stands at the place x, z of the map in its cell c, or (step U1185) only a tree or a bush whose trunk or leaves do not reach so far
         bool Between(int c, double x, double z)
         {
-            int o = land.Obj[c]; if (o == 0) return true; if (!Plant(o, out double r)) return false; var at = Flora.Place(land, c, 1); double dx = x + TerraMath.Wdx(x, z) - at.X, dz = z + TerraMath.Wdz(x, z) - at.Z; r = r * at.Scale + BY / 2; return dx * dx + dz * dz > r * r;
+            if (land.Obj[c] == 0) return true; if (!Stem(c, out double sx, out double sz, out double r, out _)) return false; double dx = x + TerraMath.Wdx(x, z) - sx, dz = z + TerraMath.Wdz(x, z) - sz; r += BY / 2; return dx * dx + dz * dz > r * r;
+        }
+        // step U1281: a child on its way goes round them too. Kid.DX, DZ: how far beside its way it is drawn (Kids.Sidestep)
+        const double CHILD = 1.9; public void Child(Kids.Kid h, double dt)
+        {
+            double vx = dt > 0 ? (h.X - h.LX) / dt : 0, vz = dt > 0 ? (h.Z - h.LZ) / dt : 0, v = Math.Sqrt(vx * vx + vz * vz), px = 0, pz = 0; h.LX = h.X; h.LZ = h.Z; if (h.St != "walk" && h.DX == 0 && h.DZ == 0) return; double y = land.StandY(h.X, h.Z); bool by = false;
+            if (h.St == "walk" && v > WALKS && v < 6) { vx /= v; vz /= v; by = Past(h.X, h.Z, Goal(h.Path), h.X + TerraMath.Wdx(h.X, h.Z) + h.DX, y, h.Z + TerraMath.Wdz(h.X, h.Z) + h.DZ, vx, vz, Math.Min(FAR, v * SOON), 1e9, out double aside); px = -vz * aside; pz = vx * aside; }
+            double go = Math.Min(.5, dt * 12), sx = px * go, sz = pz * go, s = Math.Sqrt(sx * sx + sz * sz), back = by ? 1 : Math.Max(0, 1 - dt * (h.St == "walk" ? 1.2 : 5)); if (s > CHILD * dt) { sx *= CHILD * dt / s; sz *= CHILD * dt / s; } double x = (h.DX + sx) * back, z = (h.DZ + sz) * back, l = Math.Sqrt(x * x + z * z); if (l > ROUNDABOUT) { x *= ROUNDABOUT / l; z *= ROUNDABOUT / l; } else if (l < 2e-3) x = z = 0;
+            if ((x != 0 || z != 0) && (!Open(h.X, h.Z, x, z) || Math.Abs(land.StandY(h.X + x, h.Z + z) - y) > SLOPE)) { double q = Math.Max(0, 1 - dt * 12); x = h.DX * q; z = h.DZ * q; } h.DX = x; h.DZ = z;
+        }
+
+        // where the middle of what stands in a cell is drawn and how wide it is: a trunk, a bush or (step U1281, made) a decoration. False: there is nothing one has to go round
+        bool Stem(int c, out double x, out double z, out double wide, out bool made)
+        {
+            int o = land.Obj[c]; made = false; x = z = 0; if (Plant(o, out wide)) { var at = Flora.Place(land, c, 1); x = at.X; z = at.Z; wide *= at.Scale; return true; } wide = land.ArtRevision >= 455 ? Footprints.Of(o) : 0; if (wide <= 0) return false; made = true; double u = c % land.W + .5, v = c / land.W + .5; x = u + TerraMath.Wdx(u, v); z = v + TerraMath.Wdz(u, v); return true;
         }
         static bool Plant(int o, out double wide) { bool bush = o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY; wide = bush ? BUSH : TRUNK; return bush || o == Flora.T_TREE || Orchard.Old(o); }
 
@@ -105,9 +126,9 @@ namespace TerraMir.Core
             nx = nz = 0; TerraMath.Unwarp(x, z, out double gx, out double gz); int ci = (int)Math.Floor(gx), cj = (int)Math.Floor(gz); double deep = -EDGE, px = 0, pz = 0, way = 0, r = 0;
             for (int j = cj - 1; j <= cj + 1; j++) for (int i = ci - 1; i <= ci + 1; i++)
             {
-                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j), o = land.Obj[c]; bool bush = o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY; if (!bush && o != Flora.T_TREE && !Orchard.Old(o)) continue;
-                var at = Flora.Place(land, c, 1); double dx = x - at.X, dz = z - at.Z, d = Math.Sqrt(dx * dx + dz * dz), far = (bush ? BUSH : TRUNK) * at.Scale; if (far - d <= deep) continue;
-                deep = far - d; px = at.X; pz = at.Z; r = far; dx = fx - px; dz = fz - pz; way = dx * dx + dz * dz < 1e-4 ? c : Math.Atan2(dx, dz);
+                if (!land.Inb(i, j)) continue; int c = land.Idx(i, j), o = land.Obj[c]; if (o == 0 || o == Kerbs.BED || !Stem(c, out double sx, out double sz, out double far, out _)) continue;      /* out of a bed of flowers: Beside */
+                double dx = x - sx, dz = z - sz, d = Math.Sqrt(dx * dx + dz * dz); if (far - d <= deep) continue;
+                deep = far - d; px = sx; pz = sz; r = far; dx = fx - px; dz = fz - pz; way = dx * dx + dz * dz < 1e-4 ? c : Math.Atan2(dx, dz);
             }
             if (r == 0) return false; if (deep <= 0) return true;
             double least = BANK; bool found = false;      // the most level way out, straight away from the plant if it can be
@@ -163,11 +184,11 @@ namespace TerraMir.Core
                 if (still(k)) continue; var f = L[k]; Folk.Drawn(f, out double x, out double y, out double z);
                 for (int o = 0; o < round.Count; o++) { if (round[o].Person) continue; double deep = round.In(o, this, x, y, z, 0, 1, 0, APART * .8, out double nx, out double nz, out double share); px[k] += nx * deep * share; pz[k] += nz * deep * share; }
             }
-            if (look) for (int k = 0; k < n; k++) if (L[k].State == "walk" && L[k].Builds == 0 && !L[k].Swim && !still(k)) Round(k, L);
+            if (look) for (int k = 0; k < n; k++) if (L[k].State == "walk" && L[k].Builds == 0 && !L[k].Swim) { if (!still(k)) Round(k, L); else if (L[k].Path != null && L[k].Path.Count > 0 && L[k].SitY == 0 && !L[k].Set) Called(k, L[k]); }
             if (look) for (int k = 0; k < n; k++) if (L[k].State == "idle" && L[k].Builds == 0 && !L[k].Swim && !still(k)) { var f = L[k]; Folk.Drawn(f, out double x, out _, out double z); if (Among(x, land.StandY(f.X, f.Z), z, f.X + (f.Set ? f.SetX : TerraMath.Wdx(f.X, f.Z)), f.Z + (f.Set ? f.SetZ : TerraMath.Wdz(f.X, f.Z)), out double nx, out double nz) || Beside(x, z, out nx, out nz) || Ashore(f.X, f.Z, f.DX, f.DZ, out nx, out nz)) { px[k] += nx; pz[k] += nz; plant[k] = true; } }
             for (int k = 0; k < n; k++)
             {
-                var f = L[k]; if (f.Builds != 0) continue; if (f.DX == 0 && f.DZ == 0 && px[k] == 0 && pz[k] == 0) { f.DY = Kerb(f); continue; } double go = Math.Min(.5, dt * (goes[k] ? 11 : 7)), back = Math.Max(0, 1 - dt * (still(k) ? 5 : plant[k] || past[k] || px[k] != 0 || pz[k] != 0 ? 0 : .5));
+                var f = L[k]; if (f.Builds != 0) continue; if (f.DX == 0 && f.DZ == 0 && px[k] == 0 && pz[k] == 0) { f.DY = Kerb(f); continue; } double go = Math.Min(.5, dt * (goes[k] ? 11 : 7)), back = Math.Max(0, 1 - dt * (still(k) && !past[k] ? 5 : plant[k] || past[k] || px[k] != 0 || pz[k] != 0 ? 0 : .5));
                 double x = (f.DX + px[k] * go) * back, z = (f.DZ + pz[k] * go) * back, sx = x - f.DX, sz = z - f.DZ, l0 = Math.Sqrt(f.DX * f.DX + f.DZ * f.DZ), s = Math.Sqrt(sx * sx + sz * sz), l; double pace = (goes[k] ? QUICK : PACE) * dt; if (s > pace) { x = f.DX + sx * pace / s; z = f.DZ + sz * pace / s; } l = Math.Sqrt(x * x + z * z); double most = plant[k] ? OUT : Math.Max(past[k] ? ROUNDABOUT : goes[k] ? WIDE : MOST, l0); if (l > most) { x *= most / l; z *= most / l; } else if (l < 1e-3) x = z = 0;
                 double y = land.StandY(f.X + x, f.Z + z) - land.StandY(f.X, f.Z); if (Math.Abs(y) > (plant[k] ? BANK : past[k] ? SLOPE : .09)) { double q = Math.Max(0, 1 - dt * 6); x = f.DX * q; z = f.DZ * q; y = land.StandY(f.X + x, f.Z + z) - land.StandY(f.X, f.Z); }   // no step off a bank
                 if (look && f.State == "walk" && !Room(k, f, x, z)) { double q = Math.Max(0, 1 - dt * 12); x = f.DX * q; z = f.DZ * q; y = land.StandY(f.X + x, f.Z + z) - land.StandY(f.X, f.Z); }

@@ -87,6 +87,7 @@ namespace TerraMir.Core
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
+        public Action<Kid, double> Sidestep;      // step U1281: round what stands in the way (the game only)
         public sealed class Kid
         {
             public Building B;                           // h.b: its house
@@ -95,6 +96,7 @@ namespace TerraMir.Core
             public double X, Z, Y, Gy, Tx, Tz, Wait, Rot, Ph, Grow, Think, Pt, T0, Tilt;
             public bool Lgh;                             // h.lgh: laughed at this joke of the puppets
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
+            public double DX, DZ, LX, LZ;                // step U1281: drawn so far beside its way, and where it was a frame ago (Core/Elbows)
             public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
             public double StlPh;                         // h.stlPh: its stride on stilts
             public int Slide;                            // on the slide: 1 climbs, 2 sits at the top, 3 slides down, 0 runs round (step U697, for Core/Figure)
@@ -1547,7 +1549,8 @@ namespace TerraMir.Core
                 bool yard = h.St == "play" && h.Pk == PK_SCHOOL;
                 if (h.St == "play" && !yard) { int pi = h.Play % land.W, pj = h.Play / land.W; h.Wx = TerraMath.Wdx(pi + .5, pj + .5); h.Wz = TerraMath.Wdz(pi + .5, pj + .5); }
                 else { h.Wx = TerraMath.Wdx(h.X, h.Z); h.Wz = TerraMath.Wdz(h.X, h.Z); }
-                h.Gy = yard && !double.IsNaN(lift) ? lift : land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
+                if (Sidestep != null) { Sidestep(h, dt); if (h.St == "play") h.DX = h.DZ = 0; h.Wx += h.DX; h.Wz += h.DZ; }
+                h.Gy = yard && !double.IsNaN(lift) ? lift : land.StandY(h.X + h.DX, h.Z + h.DZ); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
             }
             UpdateSeesaws(dt, t);
             Rides?.Update(dt, this);   // updateRockHorses, updateSwingBoats: after the children, as in the prototype's frame
