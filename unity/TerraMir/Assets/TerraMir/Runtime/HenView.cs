@@ -3504,7 +3504,7 @@ namespace TerraMir
         {
             float now = Time.time; int n = dinner.Steams(dinnerSteam); for (int k = 0; k < n; k++) for (int q = 0; q < 3; q++) { var s = dinnerSteam[k]; float t = Mathf.Repeat(now * .36f + q / 3f + k * .37f, 1), sway = Mathf.Sin(now * 1.1f + q * 2.1f + k) * .010f * t; Draws.Puffs.Soft(s[0] + sway, s[1] + .070f * t, s[2] + sway * .6, .006f + .013f * t, t, new Color(.96f, .97f, 1), .28f * (float)s[3] * Mathf.Min(1, t * 6), 900 + dinner.Nth * 40 + k * 3 + q); }
         }
-        TentView tentmap; JamView jamview; HoneyView honeyview; PussView pussview; readonly Matrix4x4[] ringM = new Matrix4x4[Cats.N], charmM = new Matrix4x4[1]; readonly Vector4[] ringC = new Vector4[Cats.N], charmC = new Vector4[1]; MaterialPropertyBlock ringProps, charmProps;
+        TentView tentmap; JamView jamview; HoneyView honeyview; PussView pussview; WoofView woofview; readonly Matrix4x4[] ringM = new Matrix4x4[Cats.N], charmM = new Matrix4x4[1]; readonly Vector4[] ringC = new Vector4[Cats.N], charmC = new Vector4[1]; MaterialPropertyBlock ringProps, charmProps;
         // step U1264: an elephant before the berry bush: who stood there when the player came is left out of the picture as long as the player is there; afterwards nobody walks in (LandShape.Kept)
         double[] alone; float aloneSince; readonly HashSet<object> gone = new HashSet<object>();
         bool Gone(object herd, double x, double z) { if (View.Land.Alone == null) return false; Alone(); if (gone.Contains(herd)) return true; var a = alone; if ((x - a[0]) * (x - a[0]) + (z - a[1]) * (z - a[1]) > (a[2] + .8) * (a[2] + .8)) return false; gone.Add(herd); return true; }      // the large ones of the page
@@ -3525,6 +3525,7 @@ namespace TerraMir
                 if (scene is Cruise trip && trip.On) View.Land.Around.Tell(null, trip.Bx, LandShape.WATER, trip.Bz, System.Math.Sin(trip.Yaw), System.Math.Cos(trip.Yaw), .55, .55, thing: true);      // step U1232: ducks swam through the boat
                 if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
                 if (scene is Skyride sky && sky.On && Draws.Flames != null) Draws.Flames.Burn(LandView.ToWorld(sky.Flame[0], sky.Flame[1], sky.Flame[2]), (float)sky.Flame[3], (float)sky.Flame[4], true);      // step U1240
+                if (scene is Wooflife woof && woof.On) { (woofview ??= new WoofView()).Draw(woof); woof.Look(out double wx, out _, out double wz, out _); View.Land.Around.Tell(null, wx, View.Land.StandY(wx, wz), wz, 0, 1, .30, .30, thing: true); }      // step U1276
                 if (scene is Pusslife puss && puss.On) { (pussview ??= new PussView()).Draw(puss); puss.Look(out double px, out _, out double pz, out _); View.Land.Around.Tell(null, px, View.Land.StandY(px, pz), pz, 0, 1, .20, .20, thing: true); }      // step U1275
                 if (scene is Honeylife honey && honey.On) { (honeyview ??= new HoneyView()).Draw(honey); for (int q = 1; q < 3; q++) { honey.Look(q, out double hx, out _, out double hz, out _); View.Land.Around.Tell(null, hx, View.Land.StandY(hx, hz), hz, System.Math.Cos(honey.Turn), -System.Math.Sin(honey.Turn), .22, .20, thing: true); } }      // step U1273
                 if (scene is Jamlife jam && (jam.On || jamview != null)) { (jamview ??= new JamView()).Draw(jam); if (jam.On) { jam.Middle1(out double jx, out double jy, out double jz); View.Land.Around.Tell(null, jx, jy, jz, System.Math.Cos(jam.Turn), -System.Math.Sin(jam.Turn), .62, .20, thing: true); } }      // step U1265
@@ -9848,7 +9849,7 @@ namespace TerraMir
             if (n == 0) return;
             for (int i = 0; i < n; i++)
             {
-                var A = dogs.At[i];
+                var A = dogs.At[i]; if (View.Wooflife != null && View.Wooflife.Dog == dogs.Col[i]) { dogM[i] = dogTM[i] = Matrix4x4.zero; dogC[i] = Vector4.one; continue; }      // step U1276: the one that plays with the player is there
                 double x = A[0], y = A[1], z = A[2]; int own = 8000 + dogs.Col[i]; room?.Of(own, ref x, ref y, ref z, .13, false, A[3], .46 * A[4], .16 * A[4]);      // step U1182: they stood with their hind legs in the bank behind them
                 var body = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(A[3] + Askew(own)) * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[5], (float)A[4]));
                 dogM[i] = body;

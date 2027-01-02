@@ -43,14 +43,14 @@ namespace TerraMir.Core
             double[] coat = PussBase(kind), dim = PussDim(kind), pale = PussPale(kind); var r = new Pussskin { Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(), Tri = new List<int>(), Comb = new double[(TAILS * TAILW + 1) * 4] }; for (int i = 0; i < TAILS; i++) for (int k = 0; k < TAILW; k++) { double t = i / (TAILS - 1.0); var c = Mix(coat, dim, PussBand(kind) * Math.Max(Ease(0, .6, Math.Sin(t * 44)), Ease(.86, .92, t))); if (kind is 3 or 5) c = Mix(c, pale, .3); for (int q = 0; q < 3; q++) { r.Pos.Add(0); r.Nor.Add(0); r.Col.Add(c[q]); } r.Comb[(i * TAILW + k) * 4 + 3] = .0085 + .0035 * Math.Sin(Math.PI * Math.Min(1, t * 1.1)); }
             for (int q = 0; q < 3; q++) { r.Pos.Add(0); r.Nor.Add(0); r.Col.Add(r.Col[((TAILS - 1) * TAILW) * 3 + q]); } r.Comb[TAILS * TAILW * 4 + 3] = .0085; for (int i = 0; i + 1 < TAILS; i++) for (int k = 0; k < TAILW; k++) { int a = i * TAILW + k, b = i * TAILW + (k + 1) % TAILW; r.Tri.Add(a); r.Tri.Add(b); r.Tri.Add(b + TAILW); r.Tri.Add(a); r.Tri.Add(b + TAILW); r.Tri.Add(a + TAILW); } for (int k = 0; k < TAILW; k++) { int a = (TAILS - 1) * TAILW; r.Tri.Add(a + k); r.Tri.Add(a + (k + 1) % TAILW); r.Tri.Add(TAILS * TAILW); } return r;
         }
-        public static void Pussbend(IList<double[]> at, double[] pos, double[] nor, double[] comb)
+        public static void Pussbend(IList<double[]> at, double[] pos, double[] nor, double[] comb, Func<double, double> wides = null)
         {
             double[] side = C(1, 0, 0), up = C(0, 1, 0), on = C(0, 0, 1); for (int i = 0; i < TAILS; i++)
             {
-                double[] a = at[Math.Max(0, i - 1)], b = at[Math.Min(TAILS - 1, i + 1)]; on = Sculpt.Unit(C(b[0] - a[0], b[1] - a[1], b[2] - a[2])); if (i == 0) side = Sculpt.Unit(Rounding.Cross(Math.Abs(on[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0), on)); double into = Rounding.Dot(side, on); side = Sculpt.Unit(C(side[0] - on[0] * into, side[1] - on[1] * into, side[2] - on[2] * into)); up = Rounding.Cross(on, side); double wide = Pusswide(i / (TAILS - 1.0));
+                double[] a = at[Math.Max(0, i - 1)], b = at[Math.Min(TAILS - 1, i + 1)]; on = Sculpt.Unit(C(b[0] - a[0], b[1] - a[1], b[2] - a[2])); if (i == 0) side = Sculpt.Unit(Rounding.Cross(Math.Abs(on[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0), on)); double into = Rounding.Dot(side, on); side = Sculpt.Unit(C(side[0] - on[0] * into, side[1] - on[1] * into, side[2] - on[2] * into)); up = Rounding.Cross(on, side); double wide = wides == null ? Pusswide(i / (TAILS - 1.0)) : wides(i / (TAILS - 1.0));
                 for (int k = 0; k < TAILW; k++) { double w = 2 * Math.PI * k / TAILW, c = Math.Cos(w), s = Math.Sin(w); int q = i * TAILW + k; for (int e = 0; e < 3; e++) { double n = side[e] * c + up[e] * s; nor[q * 3 + e] = n; pos[q * 3 + e] = at[i][e] + n * wide; comb[q * 4 + e] = on[e]; } }
             }
-            int tip = TAILS * TAILW; for (int e = 0; e < 3; e++) { pos[tip * 3 + e] = at[TAILS - 1][e] + on[e] * Pusswide(1) * .9; nor[tip * 3 + e] = on[e]; comb[tip * 4 + e] = 0; }
+            int tip = TAILS * TAILW; for (int e = 0; e < 3; e++) { pos[tip * 3 + e] = at[TAILS - 1][e] + on[e] * (wides == null ? Pusswide(1) : wides(1)) * .9; nor[tip * 3 + e] = on[e]; comb[tip * 4 + e] = 0; }
         }
 
         // ---- a sheet of hairs seen from above, many of them along each side: r: how high it stands there (0: between two hairs), g: a tint of its own, b: how the hair lies together in locks; it goes on at its edges

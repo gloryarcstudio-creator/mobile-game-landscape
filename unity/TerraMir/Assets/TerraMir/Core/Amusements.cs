@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed class Amusements
     {
-        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale, Rings, Dinner, Scarf, Stall, Boat, Regatta, Freesail, Ship, Walls, Berries, Jam, Mow, Stones, Skyfire, Honey, Cat }
+        public enum Do { Sail, Fish, Clay, Tube, Log, Bed, Kite, Fly, Bake, Harp, Tale, Rings, Dinner, Scarf, Stall, Boat, Regatta, Freesail, Ship, Walls, Berries, Jam, Mow, Stones, Skyfire, Honey, Cat, Dog }
         public static readonly int ALL = Enum.GetValues(typeof(Do)).Length;
-        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND, Ringyard.KIND, Grovetable.KIND, Vatyard.KIND, Marketstall.KIND, "pier", "pier", "pier", Shipwrights.KIND, "", "", "", "", "quarry", "", "", "" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta", "freesail", "ship", "wall", "berries", "jam", "hay", "geode", "fire", "honey", "cat" };
+        static readonly string[] KINDS = { "boats", "fisher", "", "explorer", "", "", "", "explorer", "bakery", "", Fableyard.KIND, Ringyard.KIND, Grovetable.KIND, Vatyard.KIND, Marketstall.KIND, "pier", "pier", "pier", Shipwrights.KIND, "", "", "", "", "quarry", "", "", "", "" }, PICTURES = { "sail", "fish", "clay", "tube", "log", "bed", "kite", "fly", "bake", "harp", "tale", "rings", "grove", "vat", "market", "boat", "regatta", "freesail", "ship", "wall", "berries", "jam", "hay", "geode", "fire", "honey", "cat", "dog" };
 
         readonly Construction town; readonly int[] last = new int[ALL];      // the day it was done for the last time, one more than its number; 0: never
         public Func<int> Day = () => 0;
@@ -26,6 +26,7 @@ namespace TerraMir.Core
         public Func<int> Chart = () => 0;                  // step U1258: how many places are on the player's sea chart
         public Func<bool> Site = () => false;              // step U1263: something is being built where the player can help
         public Func<bool> Shore = () => false;             // step U1271: there is a shore from which one sees far over the water
+        public Func<bool> Kennel1 = () => false;           // step U1276: a dog lives in the village
         public Func<bool> Puss = () => false;              // step U1275: a cat lives in the village
         public Func<int> Comb = () => -1;                 // step U1273: see Freetime
         public Func<bool> Geodes = () => false;            // step U1269: there is room beside a quarry
@@ -47,7 +48,7 @@ namespace TerraMir.Core
 
         // where it is done; null: nowhere (the wheel is not a building: see Wheel)
         public Building Where(Do what) => KINDS[(int)what] == "" ? null : town.List.Find(b => b.T == KINDS[(int)what] && b.Done && !b.Ruin);
-        public bool Can(Do what) => what == Do.Log ? News() > 0 : what == Do.Bed ? Beds() is int call && (call > 0 || call == 0 && !Tried(what)) : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : what == Do.Kite ? Kites() : what == Do.Harp ? Lawn() : what == Do.Walls ? Site() : what == Do.Berries ? Bush() : what == Do.Jam ? Picked() : what == Do.Mow ? Hays() : what == Do.Stones ? Geodes() : what == Do.Skyfire ? Shore() : what == Do.Honey ? Comb() > 0 : what == Do.Cat ? Puss() : what == Do.Boat ? Boat() == "" : what == Do.Regatta || what == Do.Freesail ? Boat() != null : Seen(KINDS[(int)what]) && Where(what) != null);
+        public bool Can(Do what) => what == Do.Log ? News() > 0 : what == Do.Bed ? Beds() is int call && (call > 0 || call == 0 && !Tried(what)) : last[(int)what] != Day() + 1 && (what == Do.Clay ? Wheel() >= 0 : what == Do.Kite ? Kites() : what == Do.Harp ? Lawn() : what == Do.Walls ? Site() : what == Do.Berries ? Bush() : what == Do.Jam ? Picked() : what == Do.Mow ? Hays() : what == Do.Stones ? Geodes() : what == Do.Skyfire ? Shore() : what == Do.Honey ? Comb() > 0 : what == Do.Cat ? Puss() : what == Do.Dog ? Kennel1() : what == Do.Boat ? Boat() == "" : what == Do.Regatta || what == Do.Freesail ? Boat() != null : Seen(KINDS[(int)what]) && Where(what) != null);
 
         // those that can be offered now: what was never tried comes first, then what was done longest ago
         public List<Do> Offers() { var L = new List<Do>(); for (int k = 0; k < ALL; k++) if (Can((Do)k)) L.Add((Do)k); L.Sort((a, b) => (a == Do.Walls && !Tried(a)) != (b == Do.Walls && !Tried(b)) ? (b == Do.Walls).CompareTo(a == Do.Walls) : (a == Do.Berries && !Tried(a)) != (b == Do.Berries && !Tried(b)) ? (b == Do.Berries).CompareTo(a == Do.Berries) : a == Do.Log || b == Do.Log ? (b == Do.Log).CompareTo(a == Do.Log) : last[(int)a] != last[(int)b] ? last[(int)a].CompareTo(last[(int)b]) : a.CompareTo(b)); return L; }
@@ -67,6 +68,7 @@ namespace TerraMir.Core
                 case Do.Harp: return Tried(what) ? "Сыграть соседям на гуслях" : "Сыграть на гуслях";
                 case Do.Tale: return Heard() is int h && h > 0 && h < Fables.ALL.Length ? "Послушать сказку: " + h + " из " + Fables.ALL.Length : "Послушать сказку";
                 case Do.Rings: return Hits() is int best && best > 0 ? "Побросать кольца: лучший счёт " + best : "Побросать кольца с соседями";
+                case Do.Dog: return "Поиграть с собакой";
                 case Do.Cat: return "Погладить кошку";
                 case Do.Honey: return "Собрать мёд из своего улья";
                 case Do.Skyfire: return "Запустить салют над заливом";

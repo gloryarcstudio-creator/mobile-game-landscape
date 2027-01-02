@@ -13,6 +13,7 @@ Shader "TerraMir/Fur"
         _Long ("How long the hair is", Float) = 1
         _Tiles ("How often the sheet of hairs goes into one", Float) = 7
         _Sheen ("How it shines", Float) = 1
+        _Rest ("1: a skin that bends; the first uv says where its corners are at rest", Float) = 0
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "TerraMir/Fur"
         #pragma target 3.5
         #include "ThreeLambert.cginc"
 
-        sampler2D _MainTex; float4 _Hand, _Stroke, _Wake, _Wakeway; float _Long, _Tiles, _Sheen;
+        sampler2D _MainTex; float4 _Hand, _Stroke, _Wake, _Wakeway; float _Long, _Tiles, _Sheen, _Rest;
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
@@ -38,7 +39,7 @@ Shader "TerraMir/Fur"
             float3 a = p - _Hand.xyz, b = p - _Wake.xyz; float lies = _Stroke.w * exp(-dot(a, a) / (_Hand.w * _Hand.w)), was = _Wakeway.w * exp(-dot(b, b) / (_Wake.w * _Wake.w)), all = saturate(lies + was);
             float3 drawn = _Stroke.xyz * lies + _Wakeway.xyz * was; drawn -= n * dot(drawn, n); comb = lerp(comb, drawn, saturate(all * .85));
             float sway = sin(_Time.y * 1.3 + p.x * 31 + p.y * 23) * .05 + sin(_Time.y * 2.9 + p.y * 47 + p.z * 29) * .03;
-            o.root = float4(p, tall); o.face = n;
+            float deep1 = floor(v.texcoord.y); float3 rest = float3(v.texcoord.x, v.texcoord.y - deep1 - .25, deep1 * .00025 - .25); o.root = float4(lerp(p, rest, _Rest), tall); o.face = n;
             float3 hair = n * (shell * (1 - .60 * all) * (.80 - .26 * shell)) + comb * (shell * (.34 + .78 * shell + .30 * all + sway * shell));
             v.vertex.xyz = p + hair * tall - n * (all * .0022);
             o.lies = mul((float3x3)unity_ObjectToWorld, comb + n * .35);
@@ -46,7 +47,7 @@ Shader "TerraMir/Fur"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            float shell = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).x; float3 p = IN.root.xyz * _Tiles, dx = ddx(p), dy = ddy(p), side = abs(IN.face);
+            float shell = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).x; float3 p = IN.root.xyz * _Tiles, dx = ddx(p), dy = ddy(p), side = abs(lerp(IN.face, normalize(cross(dx, dy) + 1e-12), _Rest));
             float2 uv, ux, uy; if (side.x > side.y && side.x > side.z) { uv = p.zy; ux = dx.zy; uy = dy.zy; } else if (side.y > side.z) { uv = p.xz; ux = dx.xz; uy = dy.xz; } else { uv = p.xy; ux = dx.xy; uy = dy.xy; }
             float4 hair = tex2Dgrad(_MainTex, uv, ux, uy); float there = step(.0008, IN.root.w);
             clip(shell < .001 ? 1 : hair.r * there - shell * .93 - .02);

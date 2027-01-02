@@ -51,8 +51,8 @@ namespace TerraMir.Core
 
         // ---- how it holds itself
         double yaw, pitch, roll, ox, oy, oz, gx, gy, shut, wide, back, push, lick, flick, blink, blinks, stray, strayX, strayY, tread; readonly double[] ears = new double[2];      // the head: turned, nodded, leant over, out of its place; where the eyes look; how far they are shut, how wide the pupils are; the ears laid back; the body leaning into the hand
-        bool held; double hand, wake, press; readonly double[] at = { 0, .2, .3 }, way = new double[3], wakeAt = { 0, .2, .3 }, wakeWay = new double[3], tip = { 0, .15, .3 };      // the finger: whether it is down, how hard it lies, where and which way it goes; where it was; the place before the cat under it
-        public double Hand => hand; public double Wake => wake; public double[] At1 => at; public double[] Way => way; public double[] WakeAt => wakeAt; public double[] WakeWay => wakeWay; public bool Held1 => held;
+        readonly Furhand palm = new Furhand(); public Furhand Palm => palm; double[] at => palm.At; double[] way => palm.Way; double[] wakeAt => palm.WakeAt; double[] wakeWay => palm.WakeWay; double hand { get => palm.Hand; set => palm.Hand = value; } double wake { get => palm.Wake; set => palm.Wake = value; } bool held; readonly double[] tip = { 0, .15, .3 };      // the finger: whether it is down, how hard it lies, where and which way it goes; where it was; the place before the cat under it
+        public bool Held1 => held;
         static double Lean(double now, double to, double by) => now + (to - now) * Math.Min(1, by); static double Cl(double x, double a, double b) => Math.Max(a, Math.Min(b, x));
         void Moves(double dt)
         {
