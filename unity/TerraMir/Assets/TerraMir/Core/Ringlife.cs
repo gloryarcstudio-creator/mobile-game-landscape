@@ -71,7 +71,7 @@ namespace TerraMir.Core
                 case "swing": if (ShowT >= SWINGS) { var a = Thrower(Match.Turn); Hold(a, 1, out var at, out _); Ring.X = at[0]; Ring.Y = at[1]; Ring.Z = at[2]; Ring.Throw(tx, tz); Show = "fly"; ShowT = 0; Hiss(420, 1150, .26, .010, .7); } break;
                 case "fly":
                     {
-                        Ring.Update(dt, Match.Rings); if (Ring.Hit == 1) { Beep(560, .07, .020, "triangle", 300); Hiss(1500, 600, .03, .014, 1.2); } else if (Ring.Hit == 2) { Beep(330, .07, .016, "triangle", 210); Hiss(800, 400, .04, .014, .9); } else if (Ring.Hit == 3) Hiss(620, 260, .09, .022, .7);
+                        Ring.Update(dt, Match.Rings); if (Mine && Ring.Hit != 0) Press(Ring.Hit == 1 ? Sound.Feel.Firm : Ring.Hit == 2 ? Sound.Feel.Tap : Sound.Feel.Cell); if (Ring.Hit == 1) { Beep(560, .07, .020, "triangle", 300); Hiss(1500, 600, .03, .014, 1.2); } else if (Ring.Hit == 2) { Beep(330, .07, .016, "triangle", 210); Hiss(800, 400, .04, .014, .9); } else if (Ring.Hit == 3) Hiss(620, 260, .09, .022, .7);
                         if (Ring.Moves && !(Ring.St == "over" && Ring.Calm > .25)) break; if (Ring.Moves) { if (shown <= 0) Cheer(Ringyard.COUNTS[Ring.Post]); break; } int n = Match.Counted(Ring); if (n > 0 && shown <= 0) Cheer(n); Lately = n; Show = "after"; ShowT = 0; break;
                     }
                 case "after": if (ShowT < (Lately > 0 ? 1.0 : .55)) break; if (!Match.Over) { Turns(); break; } Show = "over"; ShowT = 0; Ring = null; Games++; claps = .1; foreach (var a in Actors) a.Stays--; if (Mine) Ended?.Invoke(Match.Score[1], Match.Score[0]); Beep(523, .22, .012, "triangle"); Beep(659, .22, .012, "triangle"); Beep(784, .40, .012, "triangle"); break;

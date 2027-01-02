@@ -34,7 +34,7 @@ namespace TerraMir
         }
         static string Purrname(Pusslife life) => PetNames.Name(PetNames.CAT, life.Cat);
         void KeepCats(Pusslife life) { PlayerPrefs.SetString(CATS, life.Book.Saved); PlayerPrefs.Save(); }
-        void LeaveCats() { if (!(yard is Pussview y)) return; pussHeld = pussCollar = false; Rig.Scope = null; SoundView.Now?.Purr(0); if (pussAgain) return; y.Life.Finished = y.Life.Learnt = null; y.Life.Minded = null; y.Life.Stop(); }
+        float purrPush; void LeaveCats() { if (!(yard is Pussview y)) return; pussHeld = pussCollar = false; Rig.Scope = null; SoundView.Now?.Purr(0); if (pussAgain) return; y.Life.Finished = y.Life.Learnt = null; y.Life.Minded = null; y.Life.Stop(); }
         void Pussdone(Purring p)
         {
             var life = View.Pusslife; var f = life.Book.Of[p.Cat]; bool more = life.Book.Add(p.Cat, View.Sites.NowSeconds()); KeepCats(life); yardNext = 0; Pusslove(10); string who = Purrname(life); if (more) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Ok();
@@ -47,7 +47,8 @@ namespace TerraMir
         void DrawCat(float u, float left, float right, float top, float bottom)
         {
             var y = (Pussview)yard; var life = y.Life; var e = Event.current; bool lays = e.type == EventType.Layout; if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndYard(); return; } float s = 44 * u, room = right - 8 * u - s; if (Key(new Rect(right - s, bottom - s, s, s), "shutter", "", false, true, false, "Снимок")) { OpenSnap(); return; } if (!life.On) { if (lays) EndYard(); return; } var p = life.Play; var mine = life.Book.Of[life.Cat];
-            if (lays) { if (pussHeld) Pusstouch(life, pussAt, false); string now = y.Says(0); if (now != pussShow) { pussShow = now; yardNext = 0; } SoundView.Now?.Purr((float)p.Purr); if (p.Warm > .35 && pussHeld && Time.unscaledTime > pussBeat) { pussBeat = Time.unscaledTime + 1.5f - .8f * (float)p.Warm; Pusslove(1); } }
+            if (lays) { if (pussHeld) Pusstouch(life, pussAt, false); string now = y.Says(0); if (now != pussShow) { pussShow = now; yardNext = 0; } SoundView.Now?.Purr((float)p.Purr); if (pussHeld && p.Purr > .05 && Time.unscaledTime > purrPush) { purrPush = Time.unscaledTime + Mathf.Lerp(.17f, .075f, (float)p.Purr); SoundView.Now?.Sounds.Press(Sound.Feel.Cell); }      /* step U1282: one feels it purr */
+                if (p.Warm > .35 && pussHeld && Time.unscaledTime > pussBeat) { pussBeat = Time.unscaledTime + 1.5f - .8f * (float)p.Warm; Pusslove(1); } }
             float ky = bottom - s, kw = 168 * u, kx = right - s - 8 * u - kw; bool keys = false; if (mine.Hearts > 0) { if (Key(new Rect(kx, ky, kw, s), "bell", "Ошейник", pussCollar)) { pussCollar = !pussCollar; SoundView.Now?.Sounds.Tap(); } ky -= s + 8 * u; keys = true; } if (life.Lodgers > 1) { if (Key(new Rect(kx, ky, kw, s), "paw", "Другая кошка")) { PlayCat(); return; } keys = true; } if (keys) room -= kw + 8 * u;
             {
                 float w = 148 * u, h = 44 * u; var at = new Rect(right - w, top, w, h); GUI.Box(at, GUIContent.none, box); drawn.Add(at); if (e.type == EventType.Repaint) { for (int q = 0; q < Catbook.MOST; q++) Glyph(new Rect(at.x + 12 * u + q * 25 * u, at.y + 6 * u, 20 * u, 20 * u), "heart", false, q < mine.Hearts ? 1 : .22f); Bar(new Rect(at.x + 12 * u, at.yMax - 13 * u, w - 24 * u, 7 * u), (float)(p.St == "smell" ? p.Smelt * .08 : .08 + .92 * p.Share)); }

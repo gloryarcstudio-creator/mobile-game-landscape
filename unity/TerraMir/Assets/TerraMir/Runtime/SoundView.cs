@@ -135,7 +135,7 @@ namespace TerraMir
         void Voices(LandView v)
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Func<object, System.Action<double, double, double, string, double>> five = s => { var six = Animal(s); return (f, dur, vol, type, to) => six(f, dur, vol, type, to, 0); };
-            foreach (var s in v.Scenes) { s.Tone = s is BrassBand ? Tune(Instrument.Reed, 34) : s is OrganGrinder ? Tune(Instrument.Reed, 38, Instrument.Reed) : s is ShepherdHorn ? Tune(Instrument.Flute, 45) : s is Kupala ? Tune(Instrument.Flute, 50) : s is Wedding ? Tune(Instrument.Celesta, 22) : Animal(s); s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
+            foreach (var s in v.Scenes) { s.Pressed = Sounds.Press; s.Tone = s is BrassBand ? Tune(Instrument.Reed, 34) : s is OrganGrinder ? Tune(Instrument.Reed, 38, Instrument.Reed) : s is ShepherdHorn ? Tune(Instrument.Flute, 45) : s is Kupala ? Tune(Instrument.Flute, 50) : s is Wedding ? Tune(Instrument.Celesta, 22) : Animal(s); s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
             if (v.HillWolf != null) v.HillWolf.Howl = vol => { var w = throats; if (!on) return; if (w != null) w.Say("Howl", .85, Cries.Loud(vol) * .8); else synth?.Howl(vol); };
             if (v.Thunderstorm != null) v.Thunderstorm.Thunder = vol => { if (on) synth?.Rumble(vol); };
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)

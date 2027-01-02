@@ -47,7 +47,7 @@ namespace TerraMir.Core
         // ---- what one hears, what flies off
         void Struck1(bool well, int n)
         {
-            if (well) { Beep(210, .09, .034, "triangle", 120); Hiss(2100, 500, .14 + .02 * n, .020, .8); Chips(6 + 2 * n, 1); } else { Beep(1480 + 120 * Rand(), .42, .016, "sine", 1440); Beep(2960, .20, .006, "sine", 2900); Chips(2, .7); }
+            Press(well ? Sound.Feel.Firm : Sound.Feel.Tap); if (well) { Beep(210, .09, .034, "triangle", 120); Hiss(2100, 500, .14 + .02 * n, .020, .8); Chips(6 + 2 * n, 1); } else { Beep(1480 + 120 * Rand(), .42, .016, "sine", 1440); Beep(2960, .20, .006, "sine", 2900); Chips(2, .7); }
         }
         void Chips(int n, double far) { if (Clod == null || Play == null) return; if (Reduced) n = Math.Min(3, n / 3); Out(tip[0], tip[2], out double x, out double z); for (int k = 0; k < n; k++) { double w = 6.28 * Rand(), v = (.25 + .55 * Rand()) * far; Clod(x + .02 * (Rand() - .5), y0 + tip[1], z + .02 * (Rand() - .5), Math.Sin(w) * v, .5 + .7 * Rand(), Math.Cos(w) * v, .5 + .5 * Rand(), .005 + .008 * Rand(), Rand() < .4 ? 0xb9b1a4 : 0x8f8880); } }
         void Done1() { double[] f = { 659, 784, 988, 1319 }; for (int k = 0; k < 4; k++) Beep(f[k], .26, .016, "sine", 0, k * .10); glad = 1.8; Finished?.Invoke(Play); }

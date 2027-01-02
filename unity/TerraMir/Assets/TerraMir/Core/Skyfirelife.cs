@@ -82,10 +82,10 @@ namespace TerraMir.Core
 
         // ---- the rockets
         void Tube(int k, out double x, out double y, out double z) { var t = Herds.SFTUBES[k]; Out(t[0], RAFT - t[2], out x, out z); y = LandShape.WATER + t[1]; }
-        void Leaves1(Skyfire.Shot s) { kick = 1; Tube(s.Tube, out double x0, out double y0, out double z0); Out(s.U, RANGE, out double x, out double z); if (Salute != null) { Salute.Most = 1900; Salute.Launch(x0, y0, z0, x, LandShape.WATER + s.Y, z, Skyfire.FLIES); } Beep(150, .10, .030, "sine", 60); Hiss(700, 2600, .55, .008, 1.2); Left?.Invoke(s); }
+        void Leaves1(Skyfire.Shot s) { kick = 1; Press(Sound.Feel.Tap); Tube(s.Tube, out double x0, out double y0, out double z0); Out(s.U, RANGE, out double x, out double z); if (Salute != null) { Salute.Most = 1900; Salute.Launch(x0, y0, z0, x, LandShape.WATER + s.Y, z, Skyfire.FLIES); } Beep(150, .10, .030, "sine", 60); Hiss(700, 2600, .55, .008, 1.2); Left?.Invoke(s); }
         void Opens1(Skyfire.Shot s)
         {
-            Out(s.U, RANGE, out double x, out double z); double y = LandShape.WATER + s.Y; var shell = Skyfire.SHELLS[s.Kind]; Salute?.Open1(x, y, z, shell, s.Tint, s.Other, dir, s.Finale ? 1.70 : 1.60); Glows.Add(new Glow { X = x, Y = y, Z = z, Long = s.Kind == 1 ? 3.1 : 2.2, K = s.Kind == 1 ? .85 : s.Kind is 3 or 4 ? .8 : 1, Tint = s.Tint }); Hiss(260, 60, .60, s.Finale ? .030 : .046, .8); if (s.Kind == 1) Hiss(5200, 2600, 1.6, .006, .7); cheer = Math.Max(cheer, s.Finale ? 1.4 : .9); foreach (var a in Actors) if (Rand() < (s.Finale ? .7 : .45)) a.T = -.25 * Rand(); Opened?.Invoke(s);
+            Out(s.U, RANGE, out double x, out double z); double y = LandShape.WATER + s.Y; var shell = Skyfire.SHELLS[s.Kind]; Salute?.Open1(x, y, z, shell, s.Tint, s.Other, dir, s.Finale ? 1.70 : 1.60); Glows.Add(new Glow { X = x, Y = y, Z = z, Long = s.Kind == 1 ? 3.1 : 2.2, K = s.Kind == 1 ? .85 : s.Kind is 3 or 4 ? .8 : 1, Tint = s.Tint }); Hiss(260, 60, .60, s.Finale ? .030 : .046, .8); Press(s.Finale ? Sound.Feel.Cell : Sound.Feel.Firm); if (s.Kind == 1) Hiss(5200, 2600, 1.6, .006, .7); cheer = Math.Max(cheer, s.Finale ? 1.4 : .9); foreach (var a in Actors) if (Rand() < (s.Finale ? .7 : .45)) a.T = -.25 * Rand(); Opened?.Invoke(s);
         }
 
         public override void Update(double dt, double t)

@@ -64,6 +64,14 @@ namespace TerraMir.Tests
             (int, int) bed = (0, 0); f.Beds = () => bed; Assert.AreEqual(Freetime.Way.Go, Of(f, Freetime.What.Bed).Way); var said = new HashSet<string>(); foreach (var b in new[] { (0, 0), (1, 0), (2, 0), (3, 4000) }) { bed = b; said.Add(Of(f, Freetime.What.Bed).Words); } Assert.AreEqual(4, said.Count);
         }
 
+        // step U1282: nobody to play with, and where children come from
+        [Test]
+        public void WithoutChildrenTheWayLeadsToAHouse()
+        {
+            var r = new SceneRig(); foreach (var b in r.sites.List) if (b.T == "house") b.Ruin = true; var f = new Freetime(r.sites); foreach (var w in new[] { Freetime.What.Kite, Freetime.What.Seek }) { var none = Of(f, w); Assert.AreEqual(Freetime.Way.Wait, none.Way); StringAssert.Contains("постройте", none.Words); }
+            var home = Put(r, "house"); foreach (var w in new[] { Freetime.What.Kite, Freetime.What.Seek }) { home.Lvl = 1; var low = Of(f, w); Assert.AreEqual(Freetime.Way.Show, low.Way); Assert.AreSame(home, low.At); StringAssert.Contains("улучшите", low.Words); home.Lvl = 2; var busy = Of(f, w); Assert.AreEqual(Freetime.Way.Wait, busy.Way); StringAssert.Contains("некогда", busy.Words); }
+        }
+
         [Test]
         public void WhatCanBeBegunComesFirstAndIsNewOnce()
         {

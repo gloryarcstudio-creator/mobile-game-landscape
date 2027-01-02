@@ -36,6 +36,7 @@ namespace TerraMir.Core
         // step U844: what the finger does is also felt where the phone can do it (Runtime/Phone.Push); what the valley does by itself is only heard
         public enum Feel { Cell, Tap, Firm, Bad }
         public Action<Feel> Felt; public int Pressed { get; private set; }      // Pressed: how many answers the finger has had
+        public void Press(Feel f) => Felt?.Invoke(f);      // step U1282: what happens under the finger in the things to do: a blow, a bite, a purr
         void Push(Feel f) { if (f != Feel.Cell) Pressed++; Felt?.Invoke(f); }
 
         // the n-th of five tones up from the key's own, so that a sign never rubs against the song

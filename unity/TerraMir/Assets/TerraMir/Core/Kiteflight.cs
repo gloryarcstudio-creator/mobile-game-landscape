@@ -108,7 +108,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 3; q++) V[q] += ((l > 1e-6 ? w[q] / l * want : 0) - V[q]) * ease; for (int q = 0; q < 3; q++) P[q] += V[q] * dt; l = Math.Sqrt(Dot(P, P)); for (int q = 0; q < 3; q++) P[q] /= l; d = Dot(V, P); for (int q = 0; q < 3; q++) V[q] -= P[q] * d;
             Hands(); double floor = Floor(At[0], At[2]); if (At[1] < floor) { double steep = Math.Asin(Math.Min(.99, (floor - Hand[1]) / L)), side = Azimuth; Point(side, Math.Max(Steep, Steep + (steep - Steep) * Math.Min(1, dt * 14)), P); if (V[1] < 0) V[1] *= 1 - Math.Min(1, dt * 10); Hands(); }
             Turns(dt); Pose(t); Trails(dt, t); Children(dt, t); Tricks(dt); Shows(dt, t);
-            if (Speed > 2.6 && U > rustles) { rustles = U + .19; Hiss(900 + 260 * Speed, 700 + 180 * Speed, .24, Math.Min(.035, .006 * Speed), .8); }
+            if (Speed > 2.6 && U > rustles) { rustles = U + .19; Press(Sound.Feel.Cell); Hiss(900 + 260 * Speed, 700 + 180 * Speed, .24, Math.Min(.035, .006 * Speed), .8); }
         }
         // how high what stands there is
         double Top(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return 0; int c = land.Idx(i, j); return land.StandY(x, z) + (land.Bld[c] != 0 ? 1.5 : land.Obj[c] == Flora.T_TREE ? 1.5 : land.Obj[c] != 0 ? .7 : 0); }

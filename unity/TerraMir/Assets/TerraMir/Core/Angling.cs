@@ -46,7 +46,7 @@ namespace TerraMir.Core
         // the strike: in time a fish comes up, before that it is frightened off
         public void Strike()
         {
-            if (Fishing == Bout.Bite) { Cm = Catch.Long(Fish, Rand()); Log.Note(Fish, Cm, out bool fresh, out int was); Fresh = fresh; Was = was; Caught++; Go(Bout.Pull); Splash(corkX, corkZ, 14); Hiss(700, 1500, .35, .05, .8); } else if (Fishing == Bout.Wait && Bouts > .4) { Early = true; Go(Bout.Miss); Ripple?.Invoke(corkX, corkZ); Hiss(900, 500, .2, .02, .8); }
+            if (Fishing == Bout.Bite) { Cm = Catch.Long(Fish, Rand()); Log.Note(Fish, Cm, out bool fresh, out int was); Fresh = fresh; Was = was; Caught++; Go(Bout.Pull); Press(Sound.Feel.Tap); Splash(corkX, corkZ, 14); Hiss(700, 1500, .35, .05, .8); } else if (Fishing == Bout.Wait && Bouts > .4) { Early = true; Go(Bout.Miss); Ripple?.Invoke(corkX, corkZ); Hiss(900, 500, .2, .02, .8); }
         }
         // once more: what hangs on the line goes back into the water first
         public void Again() { if (Fishing == Bout.Show) { again = true; Go(Bout.Toss); } else if (Fishing == Bout.Rest || Fishing == Bout.Miss) { if (!Cast()) { Lay(); return; } Go(Bout.Swing); } }
@@ -75,7 +75,7 @@ namespace TerraMir.Core
                     if (Bouts >= SWING) { Fish = lured >= 0 ? lured : Log.Who(Near, EveNow, Warmth(), Rand(), Lives); bites = lured >= 0 ? COMES + .1 : 3.2 + Rand() * 4.2; lured = -1; nib = 1.1 + Rand() * .5; nibs = 0; Casts++; Go(Bout.Wait); Ripple?.Invoke(castX, castZ); Beep(520, .10, .030, "sine", 210); }
                     break;
                 case Bout.Wait:
-                    if (Bouts > nib && Bouts < bites - .7) { nibs = .30; nib = Bouts + .9 + Rand() * 1.5; Ripple?.Invoke(corkX, corkZ); Beep(330, .05, .016, "sine", 250); } nibs -= dt; if (nibs > 0) bob -= .016 * Math.Abs(Math.Sin(nibs * 21)); if (Bouts >= bites) { Go(Bout.Bite); Ripple?.Invoke(corkX, corkZ); Beep(300, .16, .05, "sine", 110); } break;
+                    if (Bouts > nib && Bouts < bites - .7) { nibs = .30; nib = Bouts + .9 + Rand() * 1.5; Ripple?.Invoke(corkX, corkZ); Press(Sound.Feel.Cell); Beep(330, .05, .016, "sine", 250); } nibs -= dt; if (nibs > 0) bob -= .016 * Math.Abs(Math.Sin(nibs * 21)); if (Bouts >= bites) { Go(Bout.Bite); Press(Sound.Feel.Firm); Ripple?.Invoke(corkX, corkZ); Beep(300, .16, .05, "sine", 110); } break;
                 case Bout.Bite: to = .47; bow = .09 + .03 * Math.Sin(Bouts * 19); bob = -.062 - .020 * Math.Sin(Bouts * 17); if (Bouts % .55 < dt) Ripple?.Invoke(corkX, corkZ); if (Bouts > (Casts < 2 ? FIRST : Catch.KINDS[Fish].Patience)) { Early = false; Go(Bout.Miss); } break;
                 case Bout.Pull: to = 1.30; bow = .26 * (1 - Ease01(Bouts / PULL)) + .05; quick = 4.5; if (Bouts >= PULL) Go(Bout.Show); break;
                 case Bout.Show: to = 1.30; bow = .05 + (Reduced ? 0 : .008 * Math.Sin(t * 5)); break;

@@ -46,6 +46,13 @@ namespace TerraMir.Core
         // the building it is done at: one that is ready comes before one that is not
         public Building At(What w) { string kind = KINDS[(int)w]; if (kind == "") return null; Building any = null; foreach (var b in town.List) if (b.T == kind && Shown(b)) { if (b.Done && !b.Ruin) return b; if (any == null || any.Ruin && !b.Ruin) any = b; } return any; }
 
+        // step U1282: no child comes: there is none yet, and the way leads to a house that can grow (Kids: they live in houses of the second level), or all of them have something to do
+        void Young(ref Row r)
+        {
+            Building low = null; bool any = false; foreach (var b in town.List) if (b.T == "house" && b.Done && !b.Ruin && Shown(b)) { any |= b.Lvl >= 2; if (b.Lvl < 2) low ??= b; }
+            if (any || low == null) { r.Way = Way.Wait; r.Words = any ? "Детям некогда: загляните чуть позже" : "Нужны дети: постройте жилой дом"; } else { r.Way = Way.Show; r.At = low; r.Words = "Нужны дети: улучшите жилой дом"; }
+        }
+
         public Row Of(What w)
         {
             int k = (int)w; var r = new Row { What = w, Done = Math.Max(0, Count(w)), Of = Most(w), Words = FIRST[k] }; if (r.Of > 0) r.Done = Math.Min(r.Of, r.Done); if (r.Done > 0 && COUNTED[k] != "") r.Words = COUNTED[k] + r.Done + (r.Of > 0 ? " из " + r.Of : "");
@@ -56,18 +63,18 @@ namespace TerraMir.Core
                     string kind = KINDS[k], why = town.LockReason(kind); bool far = town.List.Exists(b => b.T == kind), made = !far && Array.IndexOf(Construction.Menu, kind) >= 0;      // it stands on land that is still under clouds; one can build it oneself
                     r.Way = made && why == "" ? Way.Build : Way.Shut; r.Words = NEEDS[k] + (far ? ": " + (NEEDS[k].StartsWith("Нужен") ? "он" : "она") + " на неоткрытой земле" : made ? Also(NEEDS[k], why) : ""); return r;
                 }
-                if (r.At.Ruin) { r.Way = Way.Show; r.Words = (NEEDS[k].StartsWith("Нужен") ? "Его" : "Её") + " можно восстановить: " + Lower(Construction.DisplayName(r.At)); return r; } if (!r.At.Done) { r.Way = Way.Show; r.Words = "Скоро: " + Lower(Construction.DisplayName(r.At)) + " строится"; return r; }
+                if (r.At.Ruin) { r.Way = Way.Show; r.Words = "Можно восстановить: " + Lower(Construction.DisplayName(r.At)); return r; } if (!r.At.Done) { r.Way = Way.Show; r.Words = "Скоро: " + Lower(Construction.DisplayName(r.At)) + " строится"; return r; }
             }
             switch (w)
             {
                 case What.Fly: if (!Dry()) { r.Way = Way.Wait; r.Words = "Идёт дождь. Дождитесь ясного неба"; } break;
-                case What.Kite: if (!Child()) { r.Way = Way.Wait; r.Words = "Змея запускают с детьми, а их пока нет"; } else if (!Dry()) { r.Way = Way.Wait; r.Words = "Идёт дождь. Дождитесь ясного неба"; } break;
+                case What.Kite: if (!Child()) Young(ref r); else if (!Dry()) { r.Way = Way.Wait; r.Words = "Идёт дождь. Дождитесь ясного неба"; } break;
                 case What.Harp: if (!Dry()) { r.Way = Way.Wait; r.Words = "Идёт дождь. Дождитесь ясного неба"; } break;
                 case What.Clay: if (Wheel() < 0) { r.Way = Way.Lay; r.Words = NEEDS[k]; } break;
                 case What.Bed:
                     var (call, left) = Beds(); if (call < 0) { r.Way = Way.Lay; r.Words = NEEDS[k]; } else if (call > 0) r.Words = call == 2 ? "Расцвёл: можно срезать букет" : call == 1 ? "Земля сухая, пора полить" : "Растёт, расцветёт через " + Construction.LeftText(Math.Max(1, left)); break;
                 case What.Freesail: case What.Regatta: case What.Boat: if (!Moored()) { r.Way = Way.Wait; r.Words = "Лодке пока негде встать на якорь"; } break;
-                case What.Seek: if (!Child()) { r.Way = Way.Wait; r.Words = "В прятки играют с детьми, а их пока нет"; } break;      // step U1278
+                case What.Seek: if (!Child()) Young(ref r); break;      // step U1278
                 case What.Dog: if (!Kennel1()) { r.Way = Way.Lay; r.Words = NEEDS[k]; } break;
                 case What.Cat: if (!Puss()) { r.Way = Way.Wait; r.Words = "Когда в деревне поселится кошка"; } break;
                 case What.Honey: int comb = Comb(); if (comb < 0) { r.Way = Way.Lay; r.Words = NEEDS[k]; } else if (comb == 0) { r.Way = Way.Wait; r.Words = "Когда возле улья будет место"; } break;
