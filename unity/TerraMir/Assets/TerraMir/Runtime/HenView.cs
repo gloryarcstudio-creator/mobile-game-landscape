@@ -3627,8 +3627,10 @@ namespace TerraMir
         }
         Material poolMat; bool Pools(Mesh disc) { if (poolMat != null) return true; var s = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Pool") : null; if (s == null) return false; poolMat = new Material(s) { enableInstancing = true, renderQueue = 3001 }; poolMat.SetFloat("_Rim", disc.bounds.extents.x); return true; }
         // a part's material: the critters' own, or a plain colour without light
+        Material sandMat, moatMat;
         Material SceneMat(ResidentScene.Part p)
         {
+            if (p.Sandy || p.Wet) { if (sandMat == null) { var s = Shader.Find("TerraMir/Sand"); var w = Shader.Find("TerraMir/Moat"); sandMat = s != null ? new Material(s) { enableInstancing = true } : mat; moatMat = w != null ? new Material(w) { enableInstancing = true, renderQueue = 3001 } : mat; } return p.Wet ? moatMat : sandMat; }      // step U1285
             if (p.Unlit < 0 && p.Alpha >= 1) return mat;
             if (sceneMat.TryGetValue(p, out var m)) { if (p.Unlit >= 0) { var was = m.GetVector(ColorId); if (was.w != (float)p.Alpha) { was.w = (float)p.Alpha; m.SetVector(ColorId, was); } } return m; }   // a part may fade (step U625)
             var blob = Shader.Find("TerraMir/Blob"); if (blob == null) return mat; if (View.Land.ArtRevision >= 455 && p.Mesh == "own_lantern" && Shader.Find("TerraMir/Lantern") is Shader paper) return sceneMat[p] = new Material(paper) { enableInstancing = true };      // step U1177: paper with a flame in it

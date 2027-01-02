@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey, Cat, Dog, Beacon, Seek, Paint }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey, Cat, Dog, Beacon, Seek, Paint, Sand }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1285, "own_toy_sand", "Замок из песка", "Ведёрки, башни, флажки и ракушки: постройте на берегу замок, о котором мечтают дети. А потом придёт волна.", Go.Sand, "Строить"),
             New(1284, "own_pf_0", "Картина в подарок", "Готовую картину можно подарить соседям: её повесят на стену, и вы увидите её каждый раз, когда заглянете в дом.", Go.Paint, "Подарить"),
             New(1283, "own_toy_paint", "Картина своей рукой", "Двенадцать рисунков и коробка красок. Коснитесь, и краска разольётся, а готовая картина встанет на мольберт.", Go.Paint, "Рисовать"),
             New(1282, "@feel", "Отклик в занятиях", "Кошка мурлычет прямо под пальцем, поклёвка вздрагивает в руке, а молоток стучит.", Go.Menu, "В меню", true),
@@ -32,7 +33,7 @@ namespace TerraMir.Core
             New(1269, "own_gd_h0a", "Что внутри камня", "Удар по светлой жилке, и камень открывается. Внутри кристаллы и древние жители моря, всего двенадцать находок.", Go.Stones, "Открыть"),
             New(1268, "own_toy_hay", "На сенокос", "Коса идёт за пальцем, солнце сушит траву, грабли собирают стог. А в траве кто-то живёт: его не тронем.", Go.Mow, "Косить"),
             New(1267, "own_jt_plate", "Угостить вареньем", "Баночку вашего варенья можно отнести соседям. К ней напекут оладий, и за столом соберётся вся семья.", Go.Jam, "Сварить"),
-            New(1266, "own_toy_kite", "Занятия по вкладкам", "На воде, мастерить, играть, гулять. А наверху страницы то, что вы ещё не пробовали.", Go.Free, "Открыть"),
+            New(1266, "own_toy_kite", "Занятия по вкладкам", "У воды, мастерить, играть, гулять. А наверху страницы то, что вы ещё не пробовали.", Go.Free, "Открыть"),
             New(1265, "own_toy_jam", "Сварить варенье", "Из собранных ягод: медный таз, сахар, пенка и три банки под пёстрой тканью.", Go.Jam, "Варить"),
             New(1264, "own_toy_berries", "По ягоды", "Проведите пальцем по кусту, и спелые ягоды запрыгают в корзину. В каждом краю растут свои.", Go.Berries, "Собирать"),
             New(1263, "own_toy_wall", "Помочь на стройке", "Пока строится дом, подберите доски к стене и забейте гвозди вместе с жителями. Стройка закончится раньше.", Go.Walls, "Помочь"),

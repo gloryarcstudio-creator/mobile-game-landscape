@@ -23,7 +23,7 @@ namespace TerraMir.Tests
         [Test]
         public void EveryThingHasAModelANameAStoryAndAHint()
         {
-            var all = Empty(); Assert.AreEqual(0, all.Found); Assert.AreEqual(Geode.KINDS + Catch.KINDS.Length + Figureheads.Count + Berrying.KINDS + Jamming.KINDS + Mowing.BEASTS + Fables.ALL.Length + Skyfire.KINDS + Honeying.KINDS + Purring.CATS + Woofing.DOGS + Beaconing.KINDS + Seeking.KINDS + Sketches.N, all.All); var models = new HashSet<string>(); var keys = new HashSet<string>(); var names = new HashSet<string>(Herds.Names); foreach (var s in all.Shelves)
+            var all = Empty(); Assert.AreEqual(0, all.Found); Assert.AreEqual(Geode.KINDS + Catch.KINDS.Length + Figureheads.Count + Berrying.KINDS + Jamming.KINDS + Mowing.BEASTS + Fables.ALL.Length + Skyfire.KINDS + Honeying.KINDS + Purring.CATS + Woofing.DOGS + Beaconing.KINDS + Seeking.KINDS + Sketches.N + Sandwork.PLANS.Length, all.All); var models = new HashSet<string>(); var keys = new HashSet<string>(); var names = new HashSet<string>(Herds.Names); foreach (var s in all.Shelves)
             {
                 Assert.IsTrue(keys.Add(s.Key)); Assert.That(s.List.Count, Is.InRange(4, 24), s.Title); Assert.AreEqual(s.List.Count, s.List.Select(c => c.Name).Distinct().Count(), s.Title); foreach (var c in s.List)
                 {

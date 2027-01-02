@@ -40,13 +40,13 @@ namespace TerraMir.Tests
             var d = new Daycard(); var all = Rows(EVERY); var met = new List<int>();
             for (int day = 1; day <= Freetime.ALL; day++)
             {
-                Assert.IsTrue(d.Ask(day, all, 30, KIDS)); CollectionAssert.DoesNotContain(met, d.What, "what has no card yet comes first"); bool young = d.What == (int)Freetime.What.Kite || d.What == (int)Freetime.What.Seek; Assert.AreEqual(young, d.Who < 0); if (young) CollectionAssert.Contains(KIDS, -1 - d.Who); Assert.IsNotEmpty(Daycard.Name(d.Who));
+                Assert.IsTrue(d.Ask(day, all, 30, KIDS)); CollectionAssert.DoesNotContain(met, d.What, "what has no card yet comes first"); bool young = d.What == (int)Freetime.What.Kite || d.What is (int)Freetime.What.Seek or (int)Freetime.What.Sand; Assert.AreEqual(young, d.Who < 0); if (young) CollectionAssert.Contains(KIDS, -1 - d.Who); Assert.IsNotEmpty(Daycard.Name(d.Who));
                 met.Add(d.What); Assert.IsTrue(d.Finish()); Assert.IsFalse(d.Finish(), "one card a day"); Assert.IsFalse(d.Ask(day, all, 30, KIDS, true)); Assert.AreEqual(day, d.Cards); CollectionAssert.AreEqual(met, d.Album());
             }
             // then once more, never the same within a few days; the day a card first came stays
             var last = new List<int>(met); var first = (int[])d.First.Clone(); for (int day = Freetime.ALL + 1; day < 200; day++) { d.Ask(day, all, 30, KIDS); CollectionAssert.DoesNotContain(last.Skip(last.Count - Daycard.LATELY), d.What); last.Add(d.What); d.Finish(); } CollectionAssert.AreEqual(first, d.First); Assert.Greater(d.Times.Min(), 3); Assert.AreEqual(199, d.Times.Sum());
             // without children no child asks; who was not visited is not pressed
-            var lone = new Daycard(); for (int day = 0; day < 120; day++) { lone.Ask(day, all, 30, new int[0]); Assert.GreaterOrEqual(lone.Who, 0); if (day % 3 > 0) lone.Finish(); } Assert.AreEqual(Freetime.ALL - 2, lone.Cards);
+            var lone = new Daycard(); for (int day = 0; day < 120; day++) { lone.Ask(day, all, 30, new int[0]); Assert.GreaterOrEqual(lone.Who, 0); if (day % 3 > 0) lone.Finish(); } Assert.AreEqual(Freetime.ALL - 3, lone.Cards);
         }
 
         [Test]

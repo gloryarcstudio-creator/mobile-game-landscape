@@ -12,7 +12,7 @@ namespace TerraMir.Core
         // one instanced mesh: N of M drawn; Unlit: a plain colour (0xRRGGBB) at Alpha, −1: the mesh's own colours, lit
         public sealed class Part
         {
-            public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
+            public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow; public bool Sandy, Wet;      /* step U1285: of wet sand (Shaders/Sand); water or foam (Shaders/Moat) */
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
             double[][] own;                            // matrices of its own, written again each frame: for a part with many things (step U669)
             public double[] Next() { own ??= new double[M.Length + 1][]; int k = N; var m = own[k] ??= new double[16]; if (k < M.Length) M[N++] = m; return m; }

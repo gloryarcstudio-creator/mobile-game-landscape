@@ -47,8 +47,9 @@ namespace TerraMir.Core
             new Words("Туман поднимается. Посветите кораблям?", "Свет на маяке", "Капитан говорит, ваш свет видно даже с закрытыми глазами."),
             new Words("Раз, два, три! Мы уже знаем, где спрячемся.", "Кто не спрятался?", "Одно место вы так и не нашли. Расскажем, когда вырастем."),
             new Words("Мольберт стоит, краски развели. Нарисуете что-нибудь?", "Всё в красках", "Повесили вашу картину у окна. Теперь непонятно, где окно, а где картина."),
+            new Words("Песок тёплый, ведёрки собраны. Построим замок?", "Замок у моря", "В главной башне поселился краб. За жильё платит ракушками, мы не против."),
         };
-        static readonly Freetime.What[] YOUNG = { Freetime.What.Kite, Freetime.What.Seek };      // here it is a child who asks
+        static readonly Freetime.What[] YOUNG = { Freetime.What.Kite, Freetime.What.Seek, Freetime.What.Sand };      // here it is a child who asks
 
         public const int LATELY = 6; public const double LEAST = 12;      // so many days nobody asks to the same again; who leaves sooner was not there (seconds)
         public int Day = -1, What = -1, Who; public bool Done;             // today's: Who: a resident, or −1 − K: a child
