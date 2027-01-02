@@ -112,7 +112,7 @@ namespace TerraMir.Core
         public string Whom => Actors.Count == 0 ? "" : Actors[0].H != null ? Doings.KidName(Actors[0].H.K) : Folk.Name(folk.People.IndexOf(Actors[0].F));
 
         // ---- what one hears, what flies about
-        void Crumbs(int cell, double up, int n, double far) { if (Clod == null) return; if (Reduced) n = Math.Min(4, n / 3); Spot(cell, up, out double x, out double y, out double z); for (int k = 0; k < n; k++) { double w = 6.28 * Rand(), v = (.10 + .22 * Rand()) * far; Clod(x + .04 * Math.Sin(w), y, z + .04 * Math.Cos(w), Math.Sin(w) * v, .18 + .34 * Rand(), Math.Cos(w) * v, .35 + .3 * Rand(), .0035 + .0035 * Rand(), Rand() < .5 ? 0xc9a56b : 0xa98450); } }
+        void Crumbs(int cell, double up, int n, double far) { if (Clod == null) return; if (Reduced) n = Math.Min(4, n / 3); Spot(cell, up, out double x, out double y, out double z); for (int k = 0; k < n; k++) { double w = 6.28 * Rand(), v = (.10 + .22 * Rand()) * far; Clod(x + .04 * Math.Sin(w), y, z + .04 * Math.Cos(w), Math.Sin(w) * v, .18 + .34 * Rand(), Math.Cos(w) * v, .35 + .3 * Rand(), (.0035 + .0035 * Rand()) / Clods.SIZE, Rand() < .5 ? 0xc9a56b : 0xa98450); } }
         void Sounds1(Sandwork.Piece p, double was)
         {
             bool Now(double at) => was < at && p.T >= at; if (!Sandwork.Moulded(p.What)) { if (Now(.16)) { Press(Sound.Feel.Tap); if (p.What is Sandwork.Is.Shell or Sandwork.Is.Pebbles) { Beep(1500 + 300 * Rand(), .06, .016, "sine", 1100); Beep(2300, .04, .008, "sine", 1900, .05); } else Hiss(2600, 900, .10, .014, 1); Crumbs(p.Cell, p.What == Sandwork.Is.Flag ? Work.Top(p.Cell) : .005, 3, .6); } return; }
@@ -132,7 +132,7 @@ namespace TerraMir.Core
         {
             double k = (w.T - WAVE) / FILLS; if (k > 0 && k < .1 && w.T - dt <= WAVE) Hiss(420, 1500, 1.5, .050, .5); if (!splashed && k > .42) { splashed = true; Press(Sound.Feel.Firm); Hiss(2400, 700, .9, .040, .6); Spray(); } Mine.Water = Math.Max(Mine.Water, SStep(.40, .95, k)); if (k <= 0 || k >= 1) return; double run = Math.Sin(Math.PI * Math.Pow(k, .8)), v = -1.05 + .70 * run; Out(0, v, out double x, out double z); double low = Ground(0, v - .25), high = Ground(0, v); M4.Into(foam.Next(), M4.T(x, y0 + Math.Max(high, LandShape.WATER - y0) + .012, z), M4.RY(dir), M4.RX(Math.Max(-.5, Math.Min(0, -Math.Atan2(high - Math.Max(low, LandShape.WATER - y0), .25)))));
         }
-        void Spray() { if (Clod == null || Reduced) return; for (int k = 0; k < 26; k++) { double u = -.4 + .8 * Rand(); Out(u, -.34 + .03 * Rand(), out double x, out double z); double f = .15 + .35 * Rand(), s = .4 * (Rand() - .5); Clod(x, y0 + .04, z, Math.Sin(dir) * f + s * Math.Cos(dir), .45 + .55 * Rand(), Math.Cos(dir) * f - s * Math.Sin(dir), .45 + .3 * Rand(), .005 + .006 * Rand(), 0xe8f6f4); } }
+        void Spray() { if (Clod == null || Reduced) return; for (int k = 0; k < 26; k++) { double u = -.4 + .8 * Rand(); Out(u, -.34 + .03 * Rand(), out double x, out double z); double f = .15 + .35 * Rand(), s = .4 * (Rand() - .5); Clod(x, y0 + .04, z, Math.Sin(dir) * f + s * Math.Cos(dir), .45 + .55 * Rand(), Math.Cos(dir) * f - s * Math.Sin(dir), .45 + .3 * Rand(), (.005 + .006 * Rand()) / Clods.SIZE, 0xe8f6f4); } }
         double Ground(double u, double v) { Out(u, v, out double x, out double z); TerraMath.Unwarp(x, z, out double a, out double b); return land.StandY(a, b) - y0; }
 
         // ---- step U1286: who lives there: the crab, and a light in the windows when it gets dark, one after the other
@@ -145,7 +145,7 @@ namespace TerraMir.Core
             }
         }
         readonly double[] turned = new double[16]; double[] TwoTurns(double a, double b) { M4.Into(turned, M4.RY(a), M4.RX(b)); return turned; }
-        void Burrow(Sandcrab q) { Hiss(900, 500, .12, .012, .8); if (Clod == null || Reduced) return; Out(q.U, q.V, out double x, out double z); for (int k = 0; k < 4; k++) { double a = Rand() * 6.28, f = .10 + .10 * Rand(); Clod(x + Math.Cos(a) * .018, y0 + Herds.SDTOP + .004, z + Math.Sin(a) * .018, Math.Cos(a) * f, .28 + .2 * Rand(), Math.Sin(a) * f, .3, .003 + .003 * Rand(), 0xcf9f52); } }
+        void Burrow(Sandcrab q) { Hiss(900, 500, .12, .012, .8); if (Clod == null || Reduced) return; Out(q.U, q.V, out double x, out double z); for (int k = 0; k < 4; k++) { double a = Rand() * 6.28, f = .10 + .10 * Rand(); Clod(x + Math.Cos(a) * .018, y0 + Herds.SDTOP + .004, z + Math.Sin(a) * .018, Math.Cos(a) * f, .28 + .2 * Rand(), Math.Sin(a) * f, .3, (.003 + .003 * Rand()) / Clods.SIZE, 0xcf9f52); } }
         public void Out1(Sandcrab q, out double x, out double y, out double z) { Out(q.U, q.V, out x, out z); y = y0 + Herds.SDTOP + .012; }      // where it is
         // a finger on the crab; ray as for Touch. What is known of it since then, null: it was not touched
         public string Poke(double x, double y, double z, double dx, double dy, double dz)

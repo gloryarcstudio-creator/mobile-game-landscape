@@ -77,7 +77,7 @@ namespace TerraMir.Core
         void Sounds1(Berrying.Berry b)
         {
             if (clock - sings > 1.1) tune = 0; sings = clock; double f = 392 * Math.Pow(2, STEPS5[Math.Min(tune, STEPS5.Length - 1)] / 12.0); tune = tune >= STEPS5.Length - 1 ? 5 : tune + 1; Press(b.Big ? Sound.Feel.Tap : Sound.Feel.Cell); Beep(f, .12, .020, "triangle", f * 1.01); Hiss(2600, 1400, .035, .006, 1); if (b.Big) for (int q = 1; q < 3; q++) Beep(f * (q == 1 ? 1.25 : 1.5), .16, .014, "triangle", 0, .07 * q);
-            if (Reduced || Clod == null) return; World(b, out double x, out double y, out double z); for (int q = 0; q < (b.Big ? 4 : 1); q++) { double w = dir + (Rand() - .5) * 2, v = .12 + .2 * Rand(); Clod(x, y, z, Math.Sin(w) * v, .15 + .25 * Rand(), Math.Cos(w) * v, .7 + .4 * Rand(), .012 + .008 * Rand(), 0x6fa53c); }
+            if (Reduced || Clod == null) return; World(b, out double x, out double y, out double z); for (int q = 0; q < (b.Big ? 4 : 1); q++) { double w = dir + (Rand() - .5) * 2, v = .12 + .2 * Rand(); Clod(x, y, z, Math.Sin(w) * v, .15 + .25 * Rand(), Math.Cos(w) * v, .7 + .4 * Rand(), (.012 + .008 * Rand()) / Clods.SIZE, 0x6fa53c); }
         }
         public bool Shoo() { if (!On || !Play.Shoo()) return false; Hiss(3200, 2400, .25, .006, 2); Beep(1320, .10, .008, "sine", 1760); return true; }
         void World(Berrying.Berry b, out double x, out double y, out double z) => At1(b.X * Size, b.Y * Size, b.Z * Size, out x, out y, out z);

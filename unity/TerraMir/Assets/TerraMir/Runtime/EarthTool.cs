@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1286";
+        public const string Cycle = "U1287";
 
         public LandView View;
         public CameraRig Rig;
@@ -1796,6 +1796,8 @@ namespace TerraMir
         // next-step card and its mirror; over a sheet in the middle, in the strip above it; beside a sheet at a side.
         enum Sheet { None, Middle, Left, Right, Beside }   // Beside: in the narrow strip at the left of a photograph's frame (step U922)
         Rect toastPlate;      // where the message stands (step U924)
+        // step U1287: in an activity the message stands under the cards that are there already (a child's wish, the faces of those who hide), not over them
+        float Under(Rect plate, float u) { float y = plate.y; for (int n = 0; n < 4; n++) { bool free = true; foreach (var r in drawn) if (r.height < 150 * u && r.yMin < 130 * u && r.Overlaps(new Rect(plate.x, y, plate.width, plate.height))) { y = r.yMax + 6 * u; free = false; } if (free) return y; } return y < plate.y + 170 * u ? y : plate.y; }
         void DrawToast(float u, float left, float right, float top, Sheet sheet = Sheet.None, float sheetWide = 0)
         {
             toastPlate = default; if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
@@ -1808,7 +1810,7 @@ namespace TerraMir
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u); if (Pictured && sheet != Sheet.Beside) tw = Lettering.Even(st, toastMsg, tw);
-            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); toastPlate = plate; In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
+            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); if (sheet == Sheet.Middle && (Rig.Walk != null || seekOn || artOn)) plate.y = Under(plate, u); toastPlate = plate; In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
             if (eye)                                           // step U829: a touch shows what it tells of
             {
                 var key = new Rect(plate.xMax - 40 * u, plate.center.y - 17 * u, 34 * u, 34 * u); GUI.Box(key, GUIContent.none, btn); Glyph(new Rect(key.center.x - 13 * u, key.center.y - 13 * u, 26 * u, 26 * u), "eye"); drawn.Add(plate);

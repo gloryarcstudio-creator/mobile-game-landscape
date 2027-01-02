@@ -221,6 +221,7 @@ namespace TerraMir.Core
         public Action<Person, double> LoomFolk, BaskFolk;   // loomFolk(f, dt), baskFolk(f, dt) (Core/Weaving)
         public Action<Person, double> ShdFolk;    // shdFolk(f, dt) (Core/Sweep)
         public Action<Person, double, double> ArcFolk;   // arcFolk(f, dt, t) (Core/Archery)
+        public Func<int, bool> Hangs;    // step U1287: a picture of the player's stands on this cell's easel: who comes only looks at it, without a brush
         public Action<int> PaintSat;     // paintStart(c): a resident came to the easel on cell c (Core/Easel)
         public Action<Person, double, double> PaintFolk, GhFolk;   // paintFolk(f, dt, t) (Core/Easel), ghFolk(f, dt, t) (Core/Greenhouse)
         public Action<Person, double, double> GazFolk, BalFolk, DanceFolk;   // gazFolk (Core/Gazebo), balFolk, danceFolk (Core/Stage): (f, dt, t)
@@ -1366,7 +1367,7 @@ namespace TerraMir.Core
             if (k == T_EASEL)   // one at a time, before the canvas, a little to the side (14..22 s); a new painting if the last is done
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
-                BanLocal(c, -.12, .32, out f.X, out f.Z); f.Rot = a + Math.Atan2(.12, -.27); f.SitY = 0; f.Paint = true; f.Wait = 14 + R() * 8; f.Rest = true;
+                BanLocal(c, -.12, .32, out f.X, out f.Z); f.Rot = a + Math.Atan2(.12, -.27); f.SitY = 0; f.Paint = Hangs == null || !Hangs(c); f.Wait = 14 + R() * 8; f.Rest = true;
                 PaintSat?.Invoke(c);
                 return;
             }

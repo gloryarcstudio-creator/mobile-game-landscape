@@ -110,7 +110,7 @@ namespace TerraMir.Core
         void Blow(int hand, double strong, bool home1)
         {
             var g = Wall.Next; double f = (hand == 0 ? 300 : 340) * (1 + .06 * Rand()); Beep(f, .07, .022 + .014 * strong, "triangle", f * .62); Press(strong > .5 ? Sound.Feel.Firm : Sound.Feel.Tap); Hiss(1900, 700, .035, .024 + .018 * strong, 1.1); if (home1) Beep(1180 + 90 * hand, .09, .010, "sine", 1180); At1(Boardwall.Nailx(g, Math.Max(0, hand)), g.Y, .03, out double x, out double y, out double z);
-            if (!Reduced && Clod != null) for (int k = 0; k < (home1 ? 5 : 2); k++) { double a = dir + (Rand() - .5) * 2.4, v = .25 + .5 * Rand(); Clod(x, y, z, Math.Sin(a) * v, .35 + .6 * Rand(), Math.Cos(a) * v, .5 + .3 * Rand(), .010 + .008 * Rand(), 0xd8a868); }
+            if (!Reduced && Clod != null) for (int k = 0; k < (home1 ? 5 : 2); k++) { double a = dir + (Rand() - .5) * 2.4, v = .25 + .5 * Rand(); Clod(x, y, z, Math.Sin(a) * v, .35 + .6 * Rand(), Math.Cos(a) * v, .5 + .3 * Rand(), (.010 + .008 * Rand()) / Clods.SIZE, 0xd8a868); }
         }
         void Knock(double x, double y, double strong) { Beep(210, .09, .020 * strong + .008, "triangle", 130); Hiss(800, 350, .07, .020 * strong + .006, 1); }
         static readonly double[] GLOWS = { 1, .74, .28, 1.5 }; static readonly M4.Turn HERE = M4.T(0, 0, 0);
