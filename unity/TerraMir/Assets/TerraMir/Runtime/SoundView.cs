@@ -12,7 +12,7 @@ namespace TerraMir
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
-        volatile Synth synth; volatile Ensemble band, bells; volatile Ambience wild; volatile Throats throats; volatile bool on; float tuneAt = -99, tuneK, heardAt; AudioSource source; int called; readonly System.Collections.Generic.HashSet<string> callers = new System.Collections.Generic.HashSet<string>();
+        volatile Synth synth; volatile Ensemble band, bells; volatile Ambience wild; volatile Throats throats; volatile Purrsound purrs; volatile bool on; float tuneAt = -99, tuneK, heardAt; AudioSource source; int called; readonly System.Collections.Generic.HashSet<string> callers = new System.Collections.Generic.HashSet<string>();
         int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -112,6 +112,7 @@ namespace TerraMir
 
         // step U874 (Core/Calls): the voice of what has been touched
         public void Call(string key) { if (Calls.Of(key, out string voice, out double high)) Voice(voice, high); }
+        public void Purr(float level) { if (synth == null || purrs == null && level <= 0) return; (purrs ??= new Purrsound(synth.Rate)).Level = Mathf.Clamp01(level); purrs.Gain = synth.Gain; }      // step U1275
         public void Voice(string voice, double high = 1) { var w = throats; if (w == null || !Throats.Has(voice)) Calls.Voice(voice, high, Play, Hiss); else if (on) w.Say(voice, high, .9); }
         public void Greet(int who, bool child) { var w = throats; if (w == null) Calls.Greet(who, child, Play); else if (on) w.Say(Throats.Greeting(who, child, out double high), high, .55); }      // step U933
 
@@ -216,6 +217,6 @@ namespace TerraMir
         }
 
         // the audio thread asks for the next samples
-        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); b = bells; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); var c = throats; if (c != null && on) c.Render(data, channels); }
+        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); b = bells; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); var c = throats; if (c != null && on) c.Render(data, channels); var p = purrs; if (p != null && on) p.Render(data, channels); }
     }
 }

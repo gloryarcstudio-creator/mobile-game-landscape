@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey, Cat }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1275, "own_toy_cat", "Погладить кошку", "Шесть деревенских кошек ждут ласки. У каждой есть любимое место: найдите его и наденьте другу ошейник.", Go.Cat, "К кошке"),
             New(1274, "own_gb_plate", "Пряники с мёдом", "Баночку своего мёда можно отнести соседям. К чаю они напекут расписных пряников: сердечки, домики и рыбки.", Go.Honey, "За мёдом"),
             New(1273, "own_toy_honey", "Свой мёд", "Успокойте пчёл дымком, снимите воск с сот и покрутите медогонку. Сорт мёда зависит от цветов рядом с ульем.", Go.Honey, "За мёдом"),
             Look(1272, "own_gd_h3a", "museum", "Камни в музее", "Открытые камни лежат теперь в своей витрине в музее, а огни салюта встали на восьмую полку в «Коллекциях»."),
