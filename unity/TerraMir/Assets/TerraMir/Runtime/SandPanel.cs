@@ -15,8 +15,9 @@ namespace TerraMir
         }
         public override double Front(int k) => turn; public override bool Stays(int k) => true; public override double Nearest => .74;
         public override double[] Seen(int k) => at; public override float Wide(int k, bool upright) => upright ? .56f : .31f;
-        public override string Name(int k) => Life.On && Life.Work.St == "done" ? Life.Mine.Kind >= 0 ? Sandwork.PLANS[Life.Mine.Kind].Name : "Ваш замок" : Life.Title;
-        public override string Says(int k) => !Life.On || Life.Work.St != "done" ? "" : Life.Mine.Kind >= 0 ? Sandwork.PLANS[Life.Mine.Kind].Says : "Такого замка не было ещё ни на одном берегу.";
+        public string Crab = ""; public float CrabAt = -99; bool Told => Crab != "" && Time.unscaledTime - CrabAt < 6; bool Peeps => Life.Mine != null && Life.Mine.Crab.Seen && Life.Mine.Crab.Met == 0;      // what one has just learnt of the crab
+        public override string Name(int k) => Told ? "Краб-комендант" : Life.On && Life.Work.St == "done" ? Peeps ? "Кто там живёт?" : Life.Mine.Kind >= 0 ? Sandwork.PLANS[Life.Mine.Kind].Name : "Ваш замок" : Life.Title;
+        public override string Says(int k) => !Life.On || Life.Work.St != "done" ? "" : Told ? Crab : Peeps ? "Из песка вылез краб. Коснитесь его." : Life.Mine.Kind >= 0 ? Sandwork.PLANS[Life.Mine.Kind].Says : "Такого замка не было ещё ни на одном берегу.";
         public override IEnumerable<Folk.Person> People(int k) { foreach (var a in Life.Actors) if (a.H == null) yield return a.F; }
         public override void Watched(bool on) { Life.Watched = on; }
     }
@@ -35,6 +36,16 @@ namespace TerraMir
             if (!life.Start(x, z, book.Next(sandDice.NextDouble), fresh)) { Toast(again ? "Другого ровного пляжа рядом нет" : life.Calls ? "Все сейчас заняты. Загляните чуть позже" : "Для замка нужен ровный песок у самой воды", false, 3); if (again) EndYard(); return; }
             SoundView.Now?.Sounds.Tap(); Played(Amusements.Do.Sand); ClosePlace(); selB = null; sandHeld = sandSpade = sandMet = false; sandWord = ""; sandFrom = Time.unscaledTime; sandPics ??= new Toyshelf(24, 24); sandMet = life.Work.Meets(life.Work.Wish); if (again) sandAgain = true; Sit(new Sandview(View)); sandAgain = false; if (again) freeBack = back; Rig.Sudden();
         }
+        // step U1286: a castle on the map is touched: back to it, or on with it
+        bool SandTap(Vector2 at, float other)
+        {
+            var life = View.Sandlife; if (life == null || life.On || cam == null) return false; Sandlife.Castle best = null; float least = other; foreach (var k in life.Castles) { if (View.Lands.Hidden(View.Land.Idx((int)k.X, (int)k.Z))) continue; var p = cam.WorldToScreenPoint(LandView.ToWorld(k.Wx, k.Y + .08, k.Wz)); var q = cam.WorldToScreenPoint(LandView.ToWorld(k.Wx, k.Y + .08, k.Wz) + cam.transform.right * .46f); if (p.z <= 0) continue; float r = Mathf.Max(18 * U, Mathf.Abs(q.x - p.x)), d = (new Vector2(p.x, p.y) - at).sqrMagnitude; if (d < r * r && d < least) { least = d; best = k; } }
+            return best != null && VisitSand(best);
+        }
+        bool VisitSand(Sandlife.Castle k)
+        {
+            var life = View.Sandlife; if (k.Work.St != "done") { PlaySand(k.X, k.Z, false); return yard is Sandview; } if (!life.Visit(k)) return false; SoundView.Now?.Sounds.Tap(); ClosePlace(); selB = null; View.Picked = null; View.PickedKid = null; sandHeld = sandSpade = false; sandWord = ""; sandFrom = Time.unscaledTime; Sit(new Sandview(View)); Rig.Sudden(); return yard is Sandview;
+        }
         void LeaveSand() { if (!(yard is Sandview y)) return; sandHeld = false; Rig.Scope = null; if (sandAgain) return; y.Life.Stop(); }
         void Sandsay(string words, bool bad = true) { sandWord = words; sandSaid = Time.unscaledTime; if (bad) SoundView.Now?.Sounds.Bad(); }
         int Sandcell(Sandlife life, Vector2 at) { var ray = cam.ScreenPointToRay(new Vector3(at.x, Screen.height - at.y, 0)); return life.Touch(ray.origin.x, ray.origin.y, -ray.origin.z, ray.direction.x, ray.direction.y, -ray.direction.z); }
@@ -46,7 +57,7 @@ namespace TerraMir
         void Sandfinish(Sandlife life)
         {
             var book = Sandbook.Read(PlayerPrefs.GetString(SAND, "")); int kind = life.Finish(k => book.Times[k] > 0); if (kind < -1) return; bool first = book.Built(kind); PlayerPrefs.SetString(SAND, book.Saved); PlayerPrefs.Save(); yardNext = 0; sandHeld = false; life.Hover = -1; Rig.Scope = null;
-            if (first) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Ok(); Toast(first ? book.Kinds == Sandwork.PLANS.Length ? "Построены все " + Sandwork.PLANS.Length + " замков из песка!" : "Новый замок в коллекции: уже " + book.Kinds + " из " + Sandwork.PLANS.Length : book.Castles == 1 ? "Ваш первый замок! Он останется на берегу" : "Это уже ваш " + book.Castles + "-й замок из песка", false, 4);
+            if (first) SoundView.Now?.Sounds.Found(); else SoundView.Now?.Sounds.Ok(); Toast(first ? book.Kinds == Sandwork.PLANS.Length ? "Построены все " + Sandwork.PLANS.Length + " замков из песка!" : "Новый замок в коллекции: уже " + book.Kinds + " из " + Sandwork.PLANS.Length : book.Castles == 1 ? "Ваш первый замок! Он останется на берегу: заглядывайте" : "Это уже ваш " + book.Castles + "-й замок из песка", false, 4);
         }
         void Sandstyles(float u) { if (sandSmall != null && sandU == u) return; sandU = u; CardStyles(u); sandSmall = new GUIStyle(bcardLine) { alignment = TextAnchor.MiddleCenter, wordWrap = false }; }
 
@@ -56,7 +67,7 @@ namespace TerraMir
             float since = Time.unscaledTime - sandFrom; if (since < UNVEILS && e.type == EventType.Repaint) { var was = GUI.color; Veil(1 - since / UNVEILS); GUI.color = was; }
             if (work.St == "done")
             {
-                if (Rig.Scope == NOTURN) Rig.Scope = null; float w = 148 * u, x = right - s - 8 * u - w; if (Key(new Rect(x, bottom - s, w, s), "again", "Ещё замок")) { PlaySand(life.X, life.Z, true); return; } YardWords(u, left, x - 8 * u, bottom, lays, y.Name(-1), -1); return;
+                if (Rig.Scope == NOTURN) Rig.Scope = null; float w = 148 * u, x = right - s - 8 * u - w; if (Key(new Rect(x, bottom - s, w, s), "again", "Ещё замок")) { PlaySand(life.X, life.Z, true); return; } YardWords(u, left, x - 8 * u, bottom, lays, y.Name(-1), -1); if (e.type == EventType.MouseDown) { foreach (var r in drawn) if (r.Contains(e.mousePosition)) return; var ray = cam.ScreenPointToRay(new Vector3(e.mousePosition.x, Screen.height - e.mousePosition.y, 0)); string known = life.Poke(ray.origin.x, ray.origin.y, -ray.origin.z, ray.direction.x, ray.direction.y, -ray.direction.z); if (known != null) { y.Crab = known; y.CrabAt = Time.unscaledTime; yardNext = 0; e.Use(); } } return;
             }
             Sandwish(u, left + 136 * u, right, top, life);
             // below: the spade, one step back, what one can set down, and «Готово»

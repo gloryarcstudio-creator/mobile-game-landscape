@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U1285";
+        public const string Cycle = "U1286";
 
         public LandView View;
         public CameraRig Rig;
@@ -1205,6 +1205,7 @@ namespace TerraMir
             }
             if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; AnswerView.Now?.Greet(View.Folk.People.IndexOf(who), false); return; }
             View.Picked = null; View.PickedKid = null; Rig.FollowOn(null);
+            if (SandTap(screen, kb < 0 ? float.MaxValue : bb)) return;      // step U1286
             if (View.Touch != null && (kb < 0 || bb > 12 * U * 12 * U)) { int pc = PlaceNear(screen, out float pd); if (pd > bb) pc = -1; TapSight(kb >= 0 && pc < 0 ? View.Sites.List[kb] : null, pc, screen); return; }   // steps U721, U722: SightPanel, PlacePanel
             selB = kb >= 0 ? View.Sites.List[kb] : null;
         }

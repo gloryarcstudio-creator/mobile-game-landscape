@@ -10,10 +10,10 @@ namespace TerraMir.Core
     {
         public const int KEEP = 3, FAR = 42; public const double DROP = .13, PATS = .48, LIFTS = .92, WAVE = .5, FILLS = 2.6, UP = .56, LEVEL = .085, SEEN = 46;      // so many castles stay; so far from the hall at most; how a piece is made: the mould comes down, is patted, is lifted; the wave; how steeply one looks; so uneven the sand may be
         // X, Z: on the map; Kind: Sandwork.PLANS, −1: one of its own
-        public sealed class Castle { public double X, Z, Yaw, Y, Wx, Wz; public int Kind = -1; public Sandwork Work; public readonly List<int> Cells = new List<int>(); internal int High; internal double Water; }
+        public sealed class Castle { public double X, Z, Yaw, Y, Wx, Wz; public int Kind = -1; public Sandwork Work; public readonly List<int> Cells = new List<int>(); internal int High; internal double Water; public readonly Sandcrab Crab = new Sandcrab(); }
         public readonly List<Castle> Castles = new List<Castle>(); public Castle Mine { get; private set; } public Sandwork Work => Mine?.Work; public bool On => St == "on"; public bool Watched; public Action Changed; public string Old;
         public Func<double, double, double, double, double, double, double, double> Sees; public Func<double, double, double, double> Beach; public Action<double, double, double, double, double, double, bool> Flat; public int Hover = -1; public Sandwork.Is Tool; public bool Spade;      // Beach: how much of the ground is sand: x, z, how high; Hover: over this cell the finger holds the mould, or the spade
-        readonly Kids kids; readonly Part[] moulds = new Part[Sandwork.MOULDS], sand = new Part[7]; readonly Part shell, lying, pebbles, ring, sprig, stick, cloth, ground, water, foam, bridge, pail, spade, dot, lamp, flame; readonly Light glow, halo; readonly double[] home = new double[16], one = new double[16]; double looks, glad, cheer, step; bool splashed; Sandwork.Piece last;
+        readonly Kids kids; readonly Part[] moulds = new Part[Sandwork.MOULDS], sand = new Part[7]; readonly Part shell, lying, pebbles, ring, sprig, stick, cloth, ground, water, foam, bridge, pail, spade, dot, lamp, flame; readonly Light glow, halo; readonly Part[] lit = new Part[2]; readonly Part crab, claw; readonly double[] home = new double[16], one = new double[16]; double looks, glad, cheer, step; bool splashed; Sandwork.Piece last;
         const int HUB = 6, ARM = 7; readonly Part arm;
         static readonly double[][] PLACES = { new[] { -.60, .10 }, new[] { .60, .02 }, new[] { -.56, -.24 }, new[] { .57, -.28 }, new[] { -.46, .47 }, new[] { .46, .47 }, new[] { -.70, .30 }, new[] { .70, .30 } };
         internal static readonly double[][] FLAGS = { Evening.Lin(0xe2574c), Evening.Lin(0x2fa39a), Evening.Lin(0xf0b63c), Evening.Lin(0x9a6bc0), Evening.Lin(0xf4efe2) };
@@ -23,7 +23,7 @@ namespace TerraMir.Core
         {
             this.kids = kids; Invites(kids); string[] names = { "round", "square", "gate", "cone", "dome", "hub" }; for (int k = 0; k < names.Length; k++) sand[k] = Sandy("own_sd_" + names[k], k < 2 ? 160 : 80); arm = Sandy("own_sd_arm", 200); ground = Sandy("own_sd_base", KEEP + 1); for (int k = 0; k < moulds.Length; k++) moulds[k] = NewPart("own_sd_m" + k, 8, true);
             shell = NewPart("own_sd_shell", 80, true); lying = NewPart("own_sd_lying", 80, true); pebbles = NewPart("own_sd_pebbles", 80, true); ring = NewPart("own_sd_ring", 80, true); sprig = NewPart("own_sd_sprig", 80, true); stick = NewPart("own_sd_stick", 80, true); cloth = NewTinted("own_sd_cloth", 80, true); bridge = NewPart("own_sd_bridge", KEEP + 1, true); pail = NewPart("own_sd_pail", 1, true); spade = NewPart("own_sd_spade", 1, true); dot = NewPart("own_sd_dot", Sandwork.CELLS, false, 0xfff3d6, .55);
-            water = NewPart("own_sd_water", KEEP + 1, false); water.Wet = true; foam = NewPart("own_sd_foam", 1, false); foam.Wet = true; lamp = NewPart("own_stl_lamp", 1, true); flame = NewPart("rs_wm_core", 1, false, 0xffd27a); glow = NewLight(0xffb45a, false); glow.Far = 2.4; glow.Walks = true; halo = NewLight(0xffb45a, false); X = Z = -1e3;
+            water = NewPart("own_sd_water", KEEP + 1, false); water.Wet = true; foam = NewPart("own_sd_foam", 1, false); foam.Wet = true; lamp = NewPart("own_stl_lamp", 1, true); flame = NewPart("rs_wm_core", 1, false, 0xffd27a); for (int k = 0; k < 2; k++) lit[k] = NewPart(k == 0 ? "own_sd_lit0" : "own_sd_lit1", 160, false, 0xffc25e); crab = NewPart("own_sd_crab", KEEP + 1, true); claw = NewPart("own_sd_claw", 2 * KEEP + 2, true); glow = NewLight(0xffb45a, false); glow.Far = 2.4; glow.Walks = true; halo = NewLight(0xffb45a, false); X = Z = -1e3;
         }
         Part Sandy(string mesh, int most) { var p = NewPart(mesh, most, true); p.Sandy = true; return p; }
         bool Mine1(int c) { foreach (var k in Castles) if (k.Cells.Contains(c)) return true; return false; } public override bool Takes(int c) => c >= 0 && Mine1(c);
@@ -53,7 +53,7 @@ namespace TerraMir.Core
         void Seek() { if (clock - wanted > 3 || spot != null || Mine != null || seeks == null && clock - looked < (looked > 0 ? AGAIN : 0)) return; if (seeks == null) { if (!Hall(out double x, out double z)) return; seeks = Near(x, z); seekAt = 0; seekBest = 1e8; seekSpot = null; return; } for (int n = 0; n < EACH; n++) { if (seekAt >= seeks.Count || seeks[seekAt].Item1 >= seekBest) { spot = seekSpot; seeks = null; looked = clock; return; } Try(seeks[seekAt].Item2, seeks[seekAt].Item1, ref seekBest, ref seekSpot); seekAt++; } }
         public bool Hall(out double x, out double z) { var hall = sites.Hall; x = z = 0; if (hall != null) { x = hall.I + 1; z = hall.J + 1; return true; } int n = 0; foreach (var f in folk.People) { x += f.X; z += f.Z; n++; } if (n == 0) return false; x /= n; z /= n; return true; }
         // whether there is such a place; the first answer takes a moment
-        public bool Calls { get { if (On || Mine != null) return true; wanted = clock; if (spot != null && clock - looked > 3) { looked = clock; if (Worth(spot[0], spot[1], (int)spot[2], null) > 1e8) spot = null; } return spot != null; } }
+        public bool Calls { get { if (On || Mine != null || Castles.Exists(k => k.Work.St == "build")) return true; wanted = clock; if (spot != null && clock - looked > 3) { looked = clock; if (Worth(spot[0], spot[1], (int)spot[2], null) > 1e8) spot = null; } return spot != null; } }
 
         // ---- the castles that stand there
         bool Set(Castle k, double x, double z, double yaw)
@@ -71,15 +71,21 @@ namespace TerraMir.Core
         // ---- the player comes; x, z: near there; fresh: another one, not the one that is not finished yet
         public bool Start(double x, double z, int wish, bool fresh)
         {
-            if (Old != null) { string was = Old; Old = null; Read(was); } bool again = On; if (again && !fresh) return true; if (again) Leave(); if (Mine != null && !Stands(Mine)) { Castles.Remove(Mine); Mine = null; } if (fresh && Mine != null && Mine.Work.St == "done") Mine = null;
+            if (Old != null) { string was = Old; Old = null; Read(was); } bool again = On; if (again && !fresh) return true; if (again) Leave(); if (Mine != null && !Stands(Mine)) { Castles.Remove(Mine); Mine = null; } if (fresh && Mine != null && Mine.Work.St == "done") Mine = null; visits = false; Mine ??= Castles.Find(k => k.Work.St == "build" && Stands(k));
             if (Mine == null)
             {
-                var found = !again && spot != null && Hall(out double hx, out double hz) && Hyp(hx - x, hz - z) < 1 && Worth(spot[0], spot[1], (int)spot[2], null) < 1e8 ? spot : Search(x, z); spot = null; if (found == null) return false; double px = found[0], pz = found[1], w = found[2]; var k = new Castle { Work = new Sandwork { Wish = wish } }; if (!Set(k, px, pz, w * Math.PI / 8)) return false; Castles.Add(k); Mine = k; while (Castles.Count > KEEP) Castles.RemoveAt(0);
+                if (again) { land.Kept = land.Alone = null; } var found = !again && spot != null && Hall(out double hx, out double hz) && Hyp(hx - x, hz - z) < 1 && Worth(spot[0], spot[1], (int)spot[2], null) < 1e8 ? spot : Search(x, z); spot = null; if (found == null) return false; double px = found[0], pz = found[1], w = found[2]; var k = new Castle { Work = new Sandwork { Wish = wish } }; if (!Set(k, px, pz, w * Math.PI / 8)) return false; Castles.Add(k); Mine = k; while (Castles.Count > KEEP) Castles.RemoveAt(0);
             }
+            return Begin();
+        }
+        // step U1286: one comes back to a castle that is finished; true: one stands before it
+        bool visits; public bool Visit(Castle k) { if (On || k == null || !Castles.Contains(k) || k.Work.St != "done" || !Stands(k)) return false; Mine = k; visits = true; return Begin(); }
+        bool Begin()
+        {
             dir = Mine.Yaw; cx = Mine.Wx; cz = Mine.Wz; y0 = Mine.Y; Gy = y0; X = Mine.X; Z = Mine.Z; C = land.Idx((int)X, (int)Z); steps = false; St = "on"; splashed = Mine.Work.St == "done"; glad = cheer = 0; last = null; Hover = -1;
             var places = new List<double[]>(); foreach (var p in PLACES) { Out(p[0], p[1], out double wx, out double wz); TerraMath.Unwarp(wx, wz, out double a, out double b); int i = (int)Math.Floor(a), j = (int)Math.Floor(b); if (land.Inb(i, j) && Dry(land.Idx(i, j), Mine) && land.StandY(a, b) > LandShape.WATER + .03 && Math.Abs(land.StandY(a, b) - y0) < .17) places.Add(p); } if (places.Count == 0) places.Add(new[] { 0, .62 });
             if (kids != null) { var all = new List<(double d, Kids.Kid h)>(); foreach (var h in kids.List) if (kids.Idle(h)) all.Add((Hyp(h.X - X, h.Z - Z), h)); all.Sort((p, q) => p.d.CompareTo(q.d)); for (int k = 0; k < 2 && k < all.Count && places.Count > 0; k++) { var h = all[k].h; h.Ok = true; h.St = Kids.GUEST; h.Next = null; h.Path = null; h.Play = -1; h.Grow = 1; h.Hop = 0; Seat(new Actor { H = h }, places); } }
-            if (Actors.Count == 0) { var f = Somebody(null); if (f == null) { St = "off"; C = -1; X = Z = -1e3; if (Mine.Work.All.Count == 0) { Castles.Remove(Mine); Mine = null; } return false; } f.Path = null; f.State = "idle"; f.Next = "idle"; f.Wait = 99; f.Hw = true; Seat(new Actor { F = f }, places); }
+            if (Actors.Count == 0 && !visits) { var f = Somebody(null); if (f == null) { St = "off"; C = -1; X = Z = -1e3; if (Mine.Work.All.Count == 0) { Castles.Remove(Mine); Mine = null; } return false; } f.Path = null; f.State = "idle"; f.Next = "idle"; f.Wait = 99; f.Hw = true; Seat(new Actor { F = f }, places); }
             land.Kept = new[] { X, Z, 3.6 }; land.Alone = new[] { X, Z, 2.6 }; Aside(0, .1, 1.6); Changed?.Invoke(); return true;
         }
         void Seat(Actor a, List<double[]> places) { var p = places[0]; places.RemoveAt(0); for (int k = 0; k < places.Count; k++) if (p[0] * places[k][0] < 0) { var q = places[k]; places.RemoveAt(k); places.Insert(0, q); break; } a.U = p[0]; a.V = p[1]; a.K = Actors.Count; a.St = "here"; a.T = 9; Actors.Add(a); a.Rot = dir + Math.Atan2(-a.U, -a.V); low = 1; Stand(a, -LOW * (a.H != null ? CHILD : 1)); } const double LOW = .100; double low = 1;      // who sits on the ground is so much lower
@@ -116,8 +122,8 @@ namespace TerraMir.Core
         public override void Update(double dt, double t)
         {
             Hide(); clock += dt; step = dt; glow.On = halo.On = false; if (Old != null && folk.People.Count > 0) { string was = Old; Old = null; Read(was); } if ((looks += dt) > 1) { looks = 0; if (Castles.RemoveAll(k => !(On && k == Mine) && !Stands(k)) > 0) { if (Mine != null && !Castles.Contains(Mine)) Mine = null; Changed?.Invoke(); } }
-            foreach (var k in Castles) { if (!(On && k == Mine)) { land.Around.Tell(null, k.Wx, k.Y, k.Wz, Math.Sin(k.Yaw), Math.Cos(k.Yaw), .42, .36, thing: true); if (k.Work.St == "done") k.Water = 1; } kids?.ZC.RemoveAll(q => k.Cells.Contains(q.C)); if (Hyp(CamX() - k.Wx, CamZ() - k.Wz) < SEEN) Draws1(k); }
-            Seek(); if (!On) return; if (Mine == null || !Stands(Mine)) { Castles.Remove(Mine); Mine = null; Stop(); return; } for (int k = Actors.Count - 1; k >= 0; k--) if (!Stays(Actors[k])) Actors.RemoveAt(k); if (Actors.Count == 0) { Stop(); return; }
+            foreach (var k in Castles) { if (!(On && k == Mine)) { land.Around.Tell(null, k.Wx, k.Y, k.Wz, Math.Sin(k.Yaw), Math.Cos(k.Yaw), .42, .36, thing: true); if (k.Work.St == "done") k.Water = 1; } kids?.ZC.RemoveAll(q => k.Cells.Contains(q.C)); double far = Hyp(CamX() - k.Wx, CamZ() - k.Wz); if (far < SEEN) Draws1(k); if (far < 16 && k.Work.St == "done" && (k != Mine || k.Work.T > WAVE + FILLS + 1)) Dwells(k, dt); }
+            Seek(); if (!On) return; if (Mine == null || !Stands(Mine)) { Castles.Remove(Mine); Mine = null; Stop(); return; } for (int k = Actors.Count - 1; k >= 0; k--) if (!Stays(Actors[k])) Actors.RemoveAt(k); if (Actors.Count == 0 && !visits) { Stop(); return; }
             var work = Work; foreach (var p in work.All) if (p.T < 9) { double was = p.T; p.T += dt; Sounds1(p, was); } work.T += dt; cheer = Math.Max(0, cheer - dt); glad = Math.Max(0, glad - dt); if (work.St == "done") Wave(work, dt);
             foreach (var a in Actors) Works(a, dt); Things();
         }
@@ -129,10 +135,28 @@ namespace TerraMir.Core
         void Spray() { if (Clod == null || Reduced) return; for (int k = 0; k < 26; k++) { double u = -.4 + .8 * Rand(); Out(u, -.34 + .03 * Rand(), out double x, out double z); double f = .15 + .35 * Rand(), s = .4 * (Rand() - .5); Clod(x, y0 + .04, z, Math.Sin(dir) * f + s * Math.Cos(dir), .45 + .55 * Rand(), Math.Cos(dir) * f - s * Math.Sin(dir), .45 + .3 * Rand(), .005 + .006 * Rand(), 0xe8f6f4); } }
         double Ground(double u, double v) { Out(u, v, out double x, out double z); TerraMath.Unwarp(x, z, out double a, out double b); return land.StandY(a, b) - y0; }
 
+        // ---- step U1286: who lives there: the crab, and a light in the windows when it gets dark, one after the other
+        void Dwells(Castle k, double dt)
+        {
+            var q = k.Crab; double was = q.T; string st = q.St; q.Update(k.Work, dt, Rand); M4.Into(home, M4.T(k.Wx, k.Y, k.Wz), M4.RY(k.Yaw)); if (q.Seen)
+            {
+                const double s = Sandcrab.SIZE; double y = Herds.SDTOP + q.Up; crab.Put(home, M4.T(q.U, y, q.V), M4.RY(q.Rot), M4.S(s, s, s)); foreach (int e in new[] { -1, 1 }) M4.Into(claw.Next(), home, M4.T(q.U, y, q.V), M4.RY(q.Rot), M4.S(s, s, s), M4.T(e * .030, .022, .022), TwoTurns(-e * .3, -q.Raise));
+                if (On && k == Mine) { if (st == "in" || st == "rise" && was < .06 && q.T >= .06 || q.St == "dig" && (int)(was * 8) != (int)(q.T * 8)) Burrow(q); if (q.St == "walk" && !Reduced && (int)(was * 9) != (int)(q.T * 9)) Hiss(2600, 2200, .03, .004, 3); }
+            }
+        }
+        readonly double[] turned = new double[16]; double[] TwoTurns(double a, double b) { M4.Into(turned, M4.RY(a), M4.RX(b)); return turned; }
+        void Burrow(Sandcrab q) { Hiss(900, 500, .12, .012, .8); if (Clod == null || Reduced) return; Out(q.U, q.V, out double x, out double z); for (int k = 0; k < 4; k++) { double a = Rand() * 6.28, f = .10 + .10 * Rand(); Clod(x + Math.Cos(a) * .018, y0 + Herds.SDTOP + .004, z + Math.Sin(a) * .018, Math.Cos(a) * f, .28 + .2 * Rand(), Math.Sin(a) * f, .3, .003 + .003 * Rand(), 0xcf9f52); } }
+        public void Out1(Sandcrab q, out double x, out double y, out double z) { Out(q.U, q.V, out x, out z); y = y0 + Herds.SDTOP + .012; }      // where it is
+        // a finger on the crab; ray as for Touch. What is known of it since then, null: it was not touched
+        public string Poke(double x, double y, double z, double dx, double dy, double dz)
+        {
+            if (!On || Work.St != "done" || !Mine.Crab.Seen) return null; var q = Mine.Crab; Out(q.U, q.V, out double cx1, out double cz1); double px = cx1 - x, py = y0 + Herds.SDTOP + .012 - y, pz = cz1 - z, l = Math.Sqrt(dx * dx + dy * dy + dz * dz), t = (px * dx + py * dy + pz * dz) / (l * l); if (t < 0 || Hyp(Hyp(px - dx * t, py - dy * t), pz - dz * t) > .055) return null; if (!q.Poke()) return q.Line; Press(Sound.Feel.Tap); foreach (double at in new[] { 0, .09, .26, .35 }) Beep(1900 + 260 * (at > .2 ? 1 : 0), .035, .020, "triangle", 900, at); return q.Line;
+        }
+
         // ---- who helps: kneels by the mound, leans over to what was put down; in the end jumps up
         void Works(Actor a, double dt)
         {
-            a.T += dt; bool up = Work.St == "done" && cheer > 0; double tu = 0, tv = 0; if (last != null && last.T < 3) Middle(last.Cell, out tu, out tv); else if (Work.St == "done") { tu = a.U; tv = a.V + 2; } Turned(a, Math.Atan2(tu - a.U, tv - a.V) + .05 * Math.Sin(clock * .7 + a.Ph * 3), dt, 5); double hop = up && !Reduced ? Math.Abs(Math.Sin(clock * (a.H != null ? 8 : 6.5) + a.Ph)) * (a.H != null ? .065 : .045) : 0; low += ((up ? 0 : 1) - low) * Math.Min(1, dt * 7 / Actors.Count); Stand(a, hop - LOW * low * (a.H != null ? CHILD : 1));
+            a.T += dt; bool up = Work.St == "done" && cheer > 0; double tu = 0, tv = 0; if (last != null && last.T < 3) Middle(last.Cell, out tu, out tv); else if (Work.St == "done") { if (Mine.Crab.Seen) { tu = Mine.Crab.U; tv = Mine.Crab.V; } else { tu = a.U * .4; tv = a.V + 1.1; } } Turned(a, Math.Atan2(tu - a.U, tv - a.V) + .05 * Math.Sin(clock * .7 + a.Ph * 3), dt, 5); double hop = up && !Reduced ? Math.Abs(Math.Sin(clock * (a.H != null ? 8 : 6.5) + a.Ph)) * (a.H != null ? .065 : .045) : 0; low += ((up ? 0 : 1) - low) * Math.Min(1, dt * 7 / Actors.Count); Stand(a, hop - LOW * low * (a.H != null ? CHILD : 1));
             double lean = up ? 0 : .10 + (last != null && last.T < LIFTS && Pats(a) ? .20 + .07 * Math.Sin(last.T * 48) * (last.T < PATS ? 1 : 0) : 0); if (Reduced) lean *= .6; if (a.H == null) a.F.RotX += (lean - a.F.RotX) * Math.Min(1, dt * 9); else a.H.Tilt += (lean - a.H.Tilt) * Math.Min(1, dt * 9);
         }
         bool Pats(Actor a) { if (last == null) return false; Middle(last.Cell, out double u, out double v); double mine = Hyp(u - a.U, v - a.V); foreach (var o in Actors) if (o != a && Hyp(u - o.U, v - o.V) < mine) return false; return true; }
@@ -149,13 +173,13 @@ namespace TerraMir.Core
         void Draws1(Castle k)
         {
             var w = k.Work; bool mine = On && k == Mine; M4.Into(home, M4.T(k.Wx, k.Y, k.Wz), M4.RY(k.Yaw)); ground.Put(home, M4.T(0, 0, 0)); bridge.Put(home, M4.T(0, 0, 0)); Flat?.Invoke(k.Wx, k.Wz, Math.Cos(k.Yaw), -Math.Sin(k.Yaw), .44, .54, false); if (k.Water > .01) water.Put(home, M4.T(0, .009 + .019 * k.Water + .0012 * Math.Sin(clock * 1.3 + k.X), 0));
-            foreach (var p in w.All)
+            double dusk = w.St == "done" ? EveNow : 0; foreach (var p in w.All)
             {
                 Middle(p.Cell, out double u, out double v); double s = Sandwork.Size(p.Level), y = Herds.SDTOP + p.Foot - (p.Level > 0 ? .006 : .001), t = mine ? p.T : 99; if (!Sandwork.Moulded(p.What)) { Adorns(w, p, u, v, t); continue; }
                 if (t >= DROP * .8) switch (p.What)
                 {
                     case Sandwork.Is.Wall: int arms = w.Arms(p); sand[5].Put(home, M4.T(u, y, v)); for (int e = 0; e < 4; e++) if ((arms >> e & 1) != 0) arm.Put(home, M4.T(u, y, v), M4.RY(-e * Math.PI / 2)); break;
-                    default: int of = p.What switch { Sandwork.Is.Round => 0, Sandwork.Is.Square => 1, Sandwork.Is.Gate => 2, Sandwork.Is.Cone => 3, _ => 4 }; sand[of].Put(home, M4.T(u, y, v), M4.RY(p.What == Sandwork.Is.Gate && w.Across(p) ? Math.PI / 2 : p.What == Sandwork.Is.Round ? .35 * (p.Cell % 5 - 2) * (p.Level % 2) : 0), M4.S(s, s, s)); break;
+                    default: int of = p.What switch { Sandwork.Is.Round => 0, Sandwork.Is.Square => 1, Sandwork.Is.Gate => 2, Sandwork.Is.Cone => 3, _ => 4 }; double way = p.What == Sandwork.Is.Gate && w.Across(p) ? Math.PI / 2 : p.What == Sandwork.Is.Round ? .35 * (p.Cell % 5 - 2) * (p.Level % 2) : 0; sand[of].Put(home, M4.T(u, y, v), M4.RY(way), M4.S(s, s, s)); if (of < 2 && dusk > .30 + .30 * Sculpt.Dice(p.Cell, p.Level + 2)) lit[of].Put(home, M4.T(u, y, v), M4.RY(way), M4.S(s, s, s)); break;
                 }
                 if (t < LIFTS) { double down = t < DROP ? 1 - t / DROP : 0, up = t > PATS ? (t - PATS) / (LIFTS - PATS) : 0, high = .10 * down * down + .17 * up * up, flat = t > DROP && t < PATS ? 1 - .045 * Math.Abs(Math.Sin((t - DROP) * 25)) : 1, size = s * (1.01 - .96 * Math.Max(0, up - .55) / .45), turn = p.What == Sandwork.Is.Wall ? (w.Arms(p) & 5) != 0 ? 0 : Math.PI / 2 : p.What == Sandwork.Is.Gate && w.Across(p) ? Math.PI / 2 : 0; moulds[(int)p.What].Put(home, M4.T(u, y + high, v), M4.RY(turn), M4.RX(-.35 * up * up), M4.S(size, size * flat, size)); }
             }

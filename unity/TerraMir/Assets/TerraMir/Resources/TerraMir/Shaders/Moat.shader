@@ -51,7 +51,8 @@ Shader "TerraMir/Moat"
                 float3 c = lerp(deep, sky, back) + _HemiSky * (1.1 * smoothstep(.68, .82, wave) * (1 - foam));
                 float lace = smoothstep(.34, .66, foam * 1.15 + (b - .5) * .8 + (a - .5) * .4);
                 c = lerp(c, _HemiSky * float3(1.85, 1.90, 1.82), lace);
-                fixed4 o = fixed4(max(Dusky(c, .5), 0), there * lerp(.78, .95, lace) * lerp(1, lerp(.45, 1, lace), step(.001, foam)));
+                c = Dusky(c, .5); c *= lerp(1, float3(.20, .84, .74), _Moonlit.w * (1 - lace));      // the evening sea is no violet
+                fixed4 o = fixed4(max(c, 0), there * lerp(.78 + .14 * saturate(_Moonlit.w), .95, lace) * lerp(1, lerp(.45, 1, lace), step(.001, foam)));
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;
             }
