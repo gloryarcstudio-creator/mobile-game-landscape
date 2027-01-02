@@ -10,9 +10,9 @@ namespace TerraMir.Core
         public const string JAM = "jam:"; public int Jam = -1; public bool Sweet => Jam >= 0;      // which jam it is; −1: a loaf
         public static readonly string[] SWEETS = { "Оладьи с калиновым вареньем", "Оладьи с облепиховым вареньем", "Оладьи с барбарисовым вареньем", "Оладьи с голубичным вареньем" };
         public static string OfJam(int kind, long now) => kind < 0 || kind >= Jamming.KINDS ? null : JAM + kind + "@" + now.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        public string Title => Sweet ? SWEETS[Jam] : Bread.Name;
+        public string Title => Golden ? HONEYED[Honey] : Sweet ? SWEETS[Jam] : Bread.Name;
         // so many of them, in words
-        public string Bits(int n) => !Sweet ? Left(n) : n + " " + (n == 1 ? "оладья" : n < 5 ? "оладьи" : "оладий");
+        public string Bits(int n) => Golden ? Cakes(n) : !Sweet ? Left(n) : n + " " + (n == 1 ? "оладья" : n < 5 ? "оладьи" : "оладий");
         static readonly string[] SPREAD = { "Какая ягода! К нему мы оладий напечём", "Сладкое, с лета на весь год! Спасибо", "Вот это подарок! Самовар уже кипит", "Пальчики оближешь! Садитесь с нами" };
         public static string Thanks(int which) => SPREAD[Math.Abs(which) % SPREAD.Length];
     }

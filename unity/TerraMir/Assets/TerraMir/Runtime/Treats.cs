@@ -19,8 +19,8 @@ namespace TerraMir
         {
             var t = TreatOf(o.B); if (t == null || !Rooms.Tabled(o.P)) return; long now = Construction.Clock(); if (t.Over(now)) return; int gone = t.Gone(now);
             if (otJob != null && (!Forge.Beside || otJob.Done)) { Hands.Need(otJob); otJob = null; if (otNext != null) { if (otLoaf == null) otLoaf = new Mesh { name = "Treat on its board" }; otNext.Into(otLoaf); if (otPiece == null) otPiece = new Mesh { name = "Piece of the treat" }; otBit.Into(otPiece); otKey = otNextKey; otGone = otNextGone; otNext = otBit = null; } }
-            if (otJob == null && (otKey != o.B.Loaf || otGone != gone)) { var b = t.Bread; int jam = t.Jam; otNextKey = o.B.Loaf; otNextGone = gone; otJob = Hands.Begin("a treat", () => { otBit = Forged("Piece of the treat", m => { if (b == null) Herds.Jtpiece(m, jam); else Herds.Otpiece(m, b); }); otNext = Forged("Treat on its board", m => { if (b == null) Herds.Jtplate(m, jam, gone); else Herds.Otloaf(m, b, gone); }); }); if (!Forge.Beside) { Treated(o); return; } }
-            if (otKey != o.B.Loaf) return; var p = Rooms.Treatplace(o.P); Draws.One(otLoaf, o.At * Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2])), o.Things, 0, null, 0, null, ShadowCastingMode.On, true); if (t.Sweet) { otJar ??= new Jarglass(); otJar.Draw(o.At * Matrix4x4.TRS(LandView.ToWorld(p[0] + Herds.JTJARU, p[1], p[2] + Herds.JTJARW), Quaternion.identity, Vector3.one * (float)Herds.JTGLASS)); } long age = now - t.Since; if (age < 90 && gone < Treatloaf.PIECES) Steams(o, p[0] - (t.Sweet ? .030 : 0), p[1] + .038, p[2], Time.time, Mathf.Clamp01((90 - age) / 30f));
+            if (otJob == null && (otKey != o.B.Loaf || otGone != gone)) { var b = t.Bread; int jam = t.Jam, comb = t.Honey; otNextKey = o.B.Loaf; otNextGone = gone; otJob = Hands.Begin("a treat", () => { otBit = Forged("Piece of the treat", m => { if (comb >= 0) Herds.Gbpiece(m, comb); else if (b == null) Herds.Jtpiece(m, jam); else Herds.Otpiece(m, b); }); otNext = Forged("Treat on its board", m => { if (comb >= 0) Herds.Gbplate(m, comb, gone); else if (b == null) Herds.Jtplate(m, jam, gone); else Herds.Otloaf(m, b, gone); }); }); if (!Forge.Beside) { Treated(o); return; } }
+            if (otKey != o.B.Loaf) return; var p = Rooms.Treatplace(o.P); Draws.One(otLoaf, o.At * Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2])), o.Things, 0, null, 0, null, ShadowCastingMode.On, true); if (t.Sweet || t.Golden) { otJar ??= new Jarglass(); otJar.Draw(o.At * Matrix4x4.TRS(LandView.ToWorld(p[0] + Herds.JTJARU, p[1], p[2] + Herds.JTJARW), Quaternion.identity, Vector3.one * (float)Herds.JTGLASS)); } long age = now - t.Since; if (age < 90 && gone < Treatloaf.PIECES) Steams(o, p[0] - (t.Sweet || t.Golden ? .030 : 0), p[1] + .038, p[2], Time.time, Mathf.Clamp01((90 - age) / 30f));
         }
         // a little steam over warm bread
         void Steams(Inside o, double u, double y, double w, float time, float much)
@@ -42,6 +42,15 @@ namespace TerraMir
         void GiveJam(int kind, Building to)
         {
             int who = View.Lives.Household(to)[0]; to.Loaf = Treatloaf.OfJam(kind, Construction.Clock()); View.Lives.Served(to, Treatloaf.SWEETS[kind]); View.SaveNow(); SoundView.Now?.Sounds.Found(); giftOpen = false; giftTo = null; EndYard(); ClosePlace(); LookIn(to); int at = sites.Loafsight(to); if (at >= 0) Showcase(at); Toast(Folk.Name(who) + ": «" + Treatloaf.Thanks(Jambook.Read(PlayerPrefs.GetString(JAMS, "")).Pans + who) + "»", false, 6);
+        }
+        // step U1274: the same with a jar of honey
+        void OpenHoneytreat(Honeylife life)
+        {
+            giftTo = Ownbed.Neighbours(View.Sites, b => View.Lives == null ? 0 : View.Lives.Household(b).Count, b => Core.Rooms.Tabled(sites?.RoomOf(b)), life.X, life.Z); giftOpen = giftTo.Count > 0; if (!giftOpen) Toast("Угощать пока некого: нужен дом со столом", false, 3);
+        }
+        void GiveHoney(int kind, Building to)
+        {
+            int who = View.Lives.Household(to)[0]; to.Loaf = Treatloaf.OfHoney(kind, Construction.Clock()); View.Lives.Served(to, Treatloaf.HONEYED[kind]); View.SaveNow(); SoundView.Now?.Sounds.Found(); giftOpen = false; giftTo = null; EndYard(); ClosePlace(); LookIn(to); int at = sites.Loafsight(to); if (at >= 0) Showcase(at); Toast(Folk.Name(who) + ": «" + Treatloaf.Thanked(Honeybook.Read(PlayerPrefs.GetString(HONEY, "")).Jars + who) + "»", false, 6);
         }
         // from the baker's table to a table in the village
         void OpenTreat(Bakehour h)

@@ -1757,7 +1757,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.WwW) f.RotZ = Math.Sin(t * .8 + f.Ph) * .03;
                 if (f.Rest && f.Fishing) FishFolk?.Invoke(f, dt, t); else if (f.Rest && f.Swim) SwimFolk?.Invoke(f, dt, t);   // the prototype's second chain (skating comes with the seasons)
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
-                           : f.Cheer && FestT > 0 || f.Hw && HwT > 0 || f.Wd ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
+                           : (f.Cheer && FestT > 0 || f.Hw && HwT > 0) && !(land.ArtRevision >= 455 && SceneHolds != null && SceneHolds(f)) || f.Wd ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;
                 f.Y = (f.Swing ? land.StandY(f.RestC % land.W + .5, f.RestC / land.W + .5) : land.StandY(f.X, f.Z)) + hop + f.SitY;
             }

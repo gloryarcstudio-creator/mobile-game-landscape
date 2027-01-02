@@ -75,6 +75,13 @@ namespace TerraMir.Tests
             var rig = new SceneRig(); var s = Life(rig); int had = s.Hives().Count; Assert.IsFalse(had == 0 && s.Calls); int hive = Apiary(rig, false); Assert.AreEqual(had + 1, s.Hives().Count); double hx = hive % rig.land.W + .5, hz = hive / rig.land.W + .5; Assert.IsTrue(s.Start(hx, hz, hive, null)); Assert.AreEqual(-1, s.Hive, "the hive of the map stays as it is"); Assert.AreEqual(hive, s.From); Assert.AreEqual(1, s.Play.Kind, "four flower beds about it"); s.Look(0, out double x, out _, out double z, out _); Assert.Less(Hyp(x - hx, z - hz), 13); s.Stop();
         }
 
+        // step U1274: while a new house is celebrated those at work in a scene do not hop with the others
+        [Test]
+        public void WhoHelpsStandsStillAtAHousewarming()
+        {
+            foreach (int art in new[] { 0, 455 }) { var rig = new SceneRig(); rig.land.ArtRevision = art; var folk = rig.folk; var helps = folk.People[0]; var glad = folk.People[1]; folk.SceneHolds = f => f == helps; double most0 = 0, most1 = 0; for (double t = 0; t < 2; t += .05) { foreach (var f in new[] { helps, glad }) { f.State = "idle"; f.Hw = true; f.Wait = 5; } folk.HwT = 9; folk.Update(.05, t); most0 = Math.Max(most0, helps.Y - rig.land.StandY(helps.X, helps.Z) - helps.SitY); most1 = Math.Max(most1, glad.Y - rig.land.StandY(glad.X, glad.Z) - glad.SitY); } Assert.Greater(most1, .12, "the others are glad"); if (art == 0) Assert.Greater(most0, .12, "as the page has it"); else Assert.AreEqual(0, most0, 1e-9, "the feet stay on the ground"); }
+        }
+
         [Test]
         public void TheCardOfAHiveTellsWhatHoneyItGives()
         {
