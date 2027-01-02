@@ -79,7 +79,7 @@ namespace TerraMir
         void BeginFree(Freetime.Row r)
         {
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; ClosePlace(); View.Picked = null; View.PickedKid = null; var at = r.At;
-            if (r.Way == Freetime.Way.Build) { GoalPlace(Freetime.Kind(r.What)); return; } if (r.Way == Freetime.Way.Show) { if (at == null) return; selB = at; Rig.FlyTo(at.I + 1, at.J + 1, Mathf.Min(Rig.dist, 18)); return; } if (r.Way == Freetime.Way.Lay) { ShelfOf(r.What == Freetime.What.Bed ? Flowerbeds.KIND : Folk.T_POTTER); return; }
+            if (r.Way == Freetime.Way.Build) { GoalPlace(Freetime.Kind(r.What)); return; } if (r.Way == Freetime.Way.Show) { if (at == null) return; selB = at; Rig.FlyTo(at.I + 1, at.J + 1, Mathf.Min(Rig.dist, 18)); return; } if (r.Way == Freetime.Way.Lay) { ShelfOf(r.What == Freetime.What.Bed ? Flowerbeds.KIND : r.What == Freetime.What.Honey ? Bees.HIVE : Folk.T_POTTER); return; }
             switch (r.What)
             {
                 case Freetime.What.Fly: PlayAt(Amusements.Do.Fly, at); break;
@@ -99,6 +99,7 @@ namespace TerraMir
                 case Freetime.What.Dinner: PlayAt(Amusements.Do.Dinner, at); break;
                 case Freetime.What.Scarf: PlayAt(Amusements.Do.Scarf, at); break;
                 case Freetime.What.Freesail: PlayAt(Amusements.Do.Freesail, at); break;
+                case Freetime.What.Honey: PlayAt(Amusements.Do.Honey, null); break;
                 case Freetime.What.Skyfire: PlayAt(Amusements.Do.Skyfire, null); break;
                 case Freetime.What.Stones: PlayAt(Amusements.Do.Stones, null); break;
                 case Freetime.What.Mow: PlayAt(Amusements.Do.Mow, null); break;

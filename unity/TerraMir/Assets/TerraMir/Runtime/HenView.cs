@@ -3504,7 +3504,7 @@ namespace TerraMir
         {
             float now = Time.time; int n = dinner.Steams(dinnerSteam); for (int k = 0; k < n; k++) for (int q = 0; q < 3; q++) { var s = dinnerSteam[k]; float t = Mathf.Repeat(now * .36f + q / 3f + k * .37f, 1), sway = Mathf.Sin(now * 1.1f + q * 2.1f + k) * .010f * t; Draws.Puffs.Soft(s[0] + sway, s[1] + .070f * t, s[2] + sway * .6, .006f + .013f * t, t, new Color(.96f, .97f, 1), .28f * (float)s[3] * Mathf.Min(1, t * 6), 900 + dinner.Nth * 40 + k * 3 + q); }
         }
-        TentView tentmap; JamView jamview;
+        TentView tentmap; JamView jamview; HoneyView honeyview;
         // step U1264: an elephant before the berry bush: who stood there when the player came is left out of the picture as long as the player is there; afterwards nobody walks in (LandShape.Kept)
         double[] alone; float aloneSince; readonly HashSet<object> gone = new HashSet<object>();
         bool Gone(object herd, double x, double z) { if (View.Land.Alone == null) return false; Alone(); if (gone.Contains(herd)) return true; var a = alone; if ((x - a[0]) * (x - a[0]) + (z - a[1]) * (z - a[1]) > (a[2] + .8) * (a[2] + .8)) return false; gone.Add(herd); return true; }      // the large ones of the page
@@ -3525,6 +3525,7 @@ namespace TerraMir
                 if (scene is Cruise trip && trip.On) View.Land.Around.Tell(null, trip.Bx, LandShape.WATER, trip.Bz, System.Math.Sin(trip.Yaw), System.Math.Cos(trip.Yaw), .55, .55, thing: true);      // step U1232: ducks swam through the boat
                 if (scene is Camplife camp) (tentmap ??= new TentView()).Draw(View, camp);      // step U1229
                 if (scene is Skyride sky && sky.On && Draws.Flames != null) Draws.Flames.Burn(LandView.ToWorld(sky.Flame[0], sky.Flame[1], sky.Flame[2]), (float)sky.Flame[3], (float)sky.Flame[4], true);      // step U1240
+                if (scene is Honeylife honey && honey.On) { (honeyview ??= new HoneyView()).Draw(honey); for (int q = 1; q < 3; q++) { honey.Look(q, out double hx, out _, out double hz, out _); View.Land.Around.Tell(null, hx, View.Land.StandY(hx, hz), hz, System.Math.Cos(honey.Turn), -System.Math.Sin(honey.Turn), .22, .20, thing: true); } }      // step U1273
                 if (scene is Jamlife jam && (jam.On || jamview != null)) { (jamview ??= new JamView()).Draw(jam); if (jam.On) { jam.Middle1(out double jx, out double jy, out double jz); View.Land.Around.Tell(null, jx, jy, jz, System.Math.Cos(jam.Turn), -System.Math.Sin(jam.Turn), .62, .20, thing: true); } }      // step U1265
                 if (scene is Vatlife vats) View.Vatcloths?.Draw(View, vats, Camera.main);      // step U1252
                 if (scene is Boatberth mine) { (EarthTool.Boatcloths ??= new Boatcloth()).Draw(View); if (mine.Here) View.Land.Around.Tell(null, mine.Bx, LandShape.WATER, mine.Bz, System.Math.Sin(mine.Yaw), System.Math.Cos(mine.Yaw), .55, .55, thing: true); }      // step U1256

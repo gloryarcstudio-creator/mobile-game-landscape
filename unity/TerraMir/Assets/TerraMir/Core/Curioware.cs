@@ -40,9 +40,9 @@ namespace TerraMir.Core
         }
 
         // ---- a jar of jam with its cloth, ribbon and paper (Core/Jamware), its glass and what is in it in one
-        internal static void Cujar(Sculpt m, int kind)
+        internal static void Cujar(Sculpt m, int kind, double[] honey = null)
         {
-            double[] jam = Jamming.Of(kind, .55), pale = C(.80, .88, .88); int cloth = kind switch { 0 => 0, 1 => 2, 2 => 3, _ => 1 }; Turn(m, new[,] { { 0, 0 }, { .0360, 0 }, { .0425, .0050 }, { .0450, .0160 }, { .0452, .0400 }, { .0450, .0700 }, { .0446, .0760 }, { .0430, .0830 }, { .0385, .0910 }, { .0375, .0980 }, { 0, .0990 } }, 40, (k, w) =>
+            double[] jam = honey ?? Jamming.Of(kind, .55), pale = C(.80, .88, .88); int cloth = kind switch { 0 => 0, 1 => 2, 2 => 3, _ => 1 }; Turn(m, new[,] { { 0, 0 }, { .0360, 0 }, { .0425, .0050 }, { .0450, .0160 }, { .0452, .0400 }, { .0450, .0700 }, { .0446, .0760 }, { .0430, .0830 }, { .0385, .0910 }, { .0375, .0980 }, { 0, .0990 } }, 40, (k, w) =>
             {
                 double left = Math.Pow(Math.Max(0, Math.Cos(w - 2.25)), 26), right = Math.Pow(Math.Max(0, Math.Cos(w - .55)), 10); var c = k > 6 ? Mix(pale, jam, .22) : Lit(jam, (k < 2 ? .6 : .95) + .55 * right); return k is > 1 and < 9 ? Plus(c, C(.85, .88, .88), left) : c;
             });

@@ -23,7 +23,7 @@ namespace TerraMir.Core
         // ---- the yard
         // the two cells before the steps (0), on the right (1) or on the left (2) of a house at i, j: free, level with it. a: the one to the left of somebody who comes out there, e: the one to the right
         protected static void Yards(int i, int j, int side, out int ai, out int aj, out int ei, out int ej) { if (side == 0) { ai = i; ei = i + 1; aj = ej = j + 2; } else if (side == 1) { ai = ei = i + 2; aj = j + 1; ej = j; } else { ai = ei = i - 1; aj = j; ej = j + 1; } }
-        bool Free(int i, int j, int high) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] == high && folk.Walkable(c) && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c) && (Crowd == null || !Crowd(i + .5, j + .5)); }
+        protected bool Free(int i, int j, int high) { if (!land.Inb(i, j)) return false; int c = land.Idx(i, j); return land.Heights[c] == high && folk.Walkable(c) && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && !land.Drowned(c) && (Crowd == null || !Crowd(i + .5, j + .5)); }
         public Func<double, double, bool> Crowd;                  // step U1265: other people are busy with something there just now; null: it does not matter
         bool Room(int i, int j, int side, int high) { Yards(i, j, side, out int ai, out int aj, out int ei, out int ej); return Free(ai, aj, high) && Free(ei, ej, high); }
         // level: only a yard whose ground does not fall away
@@ -38,7 +38,7 @@ namespace TerraMir.Core
         static readonly double[][] RIM = { new[] { -.36, 1.46 }, new[] { -.25, 1.75 }, new[] { .09, 1.88 }, new[] { .42, 1.75 }, new[] { .52, 1.46 } };
         bool Even(int i, int j, int side, int high) { double y = high * LandShape.STEP; foreach (var q in RIM) { double x = i + 1 + (side == 0 ? q[0] : side == 1 ? q[1] : -q[1]), z = j + 1 + (side == 0 ? q[1] : side == 1 ? -q[0] : q[0]); if (Math.Abs(land.StandY(x, z) - y) > .12 || Stone(x, z)) return false; } return true; }
         // step U1216: a large stone of the shore or of the garden lies there, or leans into it
-        bool Stone(double x, double z) => land.Scree != null && land.Scree.Up(x, z) > .04;
+        protected bool Stone(double x, double z) => land.Scree != null && land.Scree.Up(x, z) > .04;
         // where there is no house with a yard: the nearest two free level cells; i, j: as if a house stood behind them
         // a lawn right under a bank swallows the posts: rather one some steps further off
         const double FURTHER = 5;

@@ -10,6 +10,7 @@ namespace TerraMir.Core
         public const double NEAR = 12;                       // from farther away nobody sees the difference
         const string THESE =
             "own_bd_flags own_home_leaf own_toy_bed own_fsh_1 own_fsh_2 own_fsh_3 own_fsh_5 own_fsh_6 own_fsh_8 "      // step U1232
+            + "own_hn_cell own_hn_lid "      // step U1273
             + "own_gd_vein own_gd_c0 own_gd_c1 own_gd_c2 own_gd_c3 own_gd_c4 own_gd_c5 own_gd_c6 own_gd_c7 own_gd_c8 own_gd_c9 own_gd_c10 own_gd_c11 own_gd_c12 own_gd_c13 own_gd_c14 "      // step U1269
             + "own_sy_c0 own_sy_c1 own_sy_c2 own_sy_c3 own_sy_c4 own_sy_c5 own_sy_c6 own_sy_c7 own_sy_c8 own_sy_c9 own_sy_d0 own_sy_d1 own_sy_d2 own_sy_p2 own_sy_sail own_sy_stripes own_sy_pennant own_rg_arrow own_fh_6 own_fsh_18 own_fsh_21 "      // step U1260
             + "own_ob_00 own_ob_01 own_ob_02 own_ob_03 own_ob_10 own_ob_11 own_ob_12 own_ob_13 own_ob_20 own_ob_21 own_ob_22 own_ob_23 own_ob_30 own_ob_31 own_ob_32 own_ob_33 own_ob_40 own_ob_41 own_ob_42 own_ob_43 own_ob_50 own_ob_51 own_ob_52 own_ob_53 own_ob_60 own_ob_61 own_ob_62 own_ob_63 own_ob_70 own_ob_71 own_ob_72 own_ob_73 "      // step U1238

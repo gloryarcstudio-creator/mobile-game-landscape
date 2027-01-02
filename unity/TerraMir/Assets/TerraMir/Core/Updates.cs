@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1273, "own_toy_honey", "Свой мёд", "Успокойте пчёл дымком, снимите воск с сот и покрутите медогонку. Сорт мёда зависит от цветов рядом с ульем.", Go.Honey, "За мёдом"),
             Look(1272, "own_gd_h3a", "museum", "Камни в музее", "Открытые камни лежат теперь в своей витрине в музее, а огни салюта встали на восьмую полку в «Коллекциях»."),
             New(1271, "own_toy_fire", "Салют над заливом", "Вечер на берегу: выберите заряд, коснитесь неба и исполните шесть желаний соседей. В конце большой финал.", Go.Skyfire, "На берег"),
             New(1270, "own_cu_j0", "Коллекции", "Камни, улов, ягоды, варенье, резные фигуры и сказки стоят на полках. Чего ещё нет, то подскажет, где его искать.", Go.Curios, "Открыть"),

@@ -171,10 +171,11 @@ namespace TerraMir
             Placed++;
             foreach (var k in kinds.Values) { k.Mats.Clear(); k.Cold.Clear(); } foreach (var k in dyed.Values) { k.Mats.Clear(); k.Cold.Clear(); }
             var land = View.Land; var decor = View.Decor;
+            int hive = View.Honeylife?.Hive ?? -1;      // step U1273: a beehive whose honey is just being taken is drawn by the scene
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; if (clads && t == Flowerbeds.KIND && bedding != null && (View.Bedside?.C == c || View.Beds?.At(c) != null)) { if (View.Bedside?.C != c) { decor.Pose(c, out double bx, out double by, out double bz, out double br); Bedded(View.Beds.At(c), At(bx, by, bz, br, Vector3.one)); } continue; } int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; if (sort > 0) t = BEDS - sort; if (!Ready(t)) { waits.Add(t); continue; } if (t == 14 && !Ready(-1)) { waits.Add(-1); continue; } var k = Of(t, dye); if (k == null) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted || c == hive) continue; if (clads && t == Flowerbeds.KIND && bedding != null && (View.Bedside?.C == c || View.Beds?.At(c) != null)) { if (View.Bedside?.C != c) { decor.Pose(c, out double bx, out double by, out double bz, out double br); Bedded(View.Beds.At(c), At(bx, by, bz, br, Vector3.one)); } continue; } int dye = land.Dye[c], sort = clads && t == Flowerbeds.KIND ? Flowerbeds.At(c, land.W) : 0; if (sort > 0) t = BEDS - sort; if (!Ready(t)) { waits.Add(t); continue; } if (t == 14 && !Ready(-1)) { waits.Add(-1); continue; } var k = Of(t, dye); if (k == null) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot); bool cold = clads && land.Cold(c) && Snowcaps.Carries(land.Obj[c]); var mats = cold ? k.Cold : k.Mats;
                 if (t == 14)
                 {
@@ -238,14 +239,14 @@ namespace TerraMir
         {
             pictures?.Update();
             if (!begun) { Order(); foreach (var kv in kinds) if (kv.Value.Job != null) Land(kv.Key, kv.Value); } bool come = waits.Count > 0; if (come) { waits.RemoveWhere(t => Ready(t)); come = waits.Count == 0; }      // all are asked for before the first one is waited for
-            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen || come || Growing())
-            { objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
+            int opened = View.Honeylife?.Hive ?? -1; if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen || come || Growing() || opened != hiveSeen)
+            { hiveSeen = opened; objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
             begun = true;
             foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
             Rockers(); Swings(); Beside();
             Ghost();
         }
-        SiteView houses;
+        SiteView houses; int hiveSeen = -1;
         void Draw(Kind k)
         {
             Draw(k.Mesh, k.Mats); if (k.Cold.Count > 0) Draw(houses != null ? houses.Capped(k.Mesh, Snowcaps.SMALL) : k.Mesh, k.Cold);
