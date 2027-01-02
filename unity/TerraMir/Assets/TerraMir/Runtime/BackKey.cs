@@ -33,7 +33,7 @@ namespace TerraMir
             if (dayShow) { DayClose(); return true; }      // step U1279
             if (artOn) return ArtBack();      // step U1283
             if (helloOpen) { helloOpen = false; return true; }
-            if (stageOpen) { stageOpen = false; return true; }
+            if (stageOpen) { Stageshut(); return true; }
             if (remindOpen) { Answer(false); return true; }
             if (campaignOpen) { campaignOpen = false; return true; }
             if (shopOpen) { shopOpen = false; return true; }

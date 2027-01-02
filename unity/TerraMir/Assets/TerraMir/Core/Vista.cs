@@ -4,7 +4,7 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Vista
+    public sealed partial class Vista
     {
         readonly int w, h; readonly float k; readonly float[] px; readonly float wide;      // k: points of the picture to a hundredth of its height
         Vista(int w, int h) { this.w = w; this.h = h; k = h / 100f; wide = w / k; px = new float[w * h * 3]; }

@@ -119,7 +119,7 @@ namespace TerraMir
             for (int n = 0; n < albumSeen.Count; n++)
             {
                 var r = new Rect(n % ACROSS * (side + gap), first + n / ACROSS * cell, side, side); if (r.yMax + 40 * u < from || r.y > to) continue; int k = albumSeen[n];
-                Print(r, AlbumView.Now != null ? AlbumView.Now.Photo(k) : null, 5 * u, AlbumView.Now != null && AlbumView.Now.Has(k)); GUI.Label(new Rect(r.x - 5 * u, r.yMax + 3 * u, side + 10 * u, Lettering.High(albumName, 32 * u)), book.List[k].n, albumName);
+                Print(r, AlbumView.Now != null ? AlbumView.Now.Photo(k) : null, 5 * u, AlbumView.Now != null && AlbumView.Now.Has(k)); string longest = ""; foreach (string word in book.List[k].n.Split(' ')) if (word.Length > longest.Length) longest = word; int letters = Lettering.Fit(albumName, longest, side + 8 * u, .7f); GUI.Label(new Rect(r.x - 5 * u, r.yMax + 3 * u, side + 10 * u, Lettering.High(albumName, 32 * u)), book.List[k].n, albumName); albumName.fontSize = letters;      // step U1291: a word as long as «Лягушка-путешественница»
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) albumBig = k;
             }
             float y = grid; if (albumNot.Count > 0) { GUI.Label(new Rect(0, y + 2 * u, w, 26 * u), "Ещё не замечено: " + albumNot.Count, rowText); y += 34 * u; }

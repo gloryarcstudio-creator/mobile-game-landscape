@@ -6,7 +6,7 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey, Cat, Dog, Beacon, Seek, Paint, Sand, Garland, Skim }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor, Peek, History, Birthdays, Wheel, Bed, Kite, Fly, Free, Bake, Harp, Owntune, Boat, Regatta, Freesail, Walls, Berries, Jam, Mow, Stones, Curios, Skyfire, Honey, Cat, Dog, Beacon, Seek, Paint, Sand, Garland, Skim, Aims }
         public struct Row { public int Since; public string Pic, Name, Words, Act, Where; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         static Row Look(int since, string pic, string where, string name, string words) => New(since, pic, name, words, Go.Peek, "Заглянуть", false, where);
         public static readonly Row[] Rows =
         {
+            New(1291, "bunting", "Путь посёлка", "Новый этап встречают картина посёлка, лента и лепестки. Пройденный можно открыть снова: коснитесь его медали.", Go.Aims, "К целям"),
             New(1290, "own_toy_skim", "Пускать блинчики", "Оттяните камешек назад и отпустите, когда он ляжет ровно. Соседи считают, сколько раз он прыгнет.", Go.Skim, "Бросить"),
             New(1289, "own_toy_garland", "Сплести венок", "Сосед держит ивовый обруч, а вы пальцем вплетаете цветы. Готовый венок он будет носить по всему посёлку.", Go.Garland, "Сплести"),
             New(1288, "own_ws_ring", "Цирк на лужайке", "Научите собаку двум трюкам и устройте цирк: дети загадают загадки, а в конце будет прыжок через обруч.", Go.Dog, "К собаке"),

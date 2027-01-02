@@ -9,7 +9,7 @@ namespace TerraMir
     {
         int foundK, foundOne = -1; bool foundJoined, foundAgain; GUIStyle foundHint;      // again: opened from the map; the land whose page is open in the place of a stage's (stageOpen), 0: none; the entry of the notebook that was touched
 
-        void OpenFound(int k, bool again = false) { foundK = k; foundAgain = again; foundOne = -1; foundJoined = Newfound.Joined(View.Sites, k); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; news.Drop(Voyage.BROUGHT); View.Voyage.RuinNote = null; SoundView.Now?.Sounds.Hello(); }
+        void OpenFound(int k, bool again = false) { foundK = k; stageAgain = false; foundAgain = again; foundOne = -1; foundJoined = Newfound.Joined(View.Sites, k); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; news.Drop(Voyage.BROUGHT); View.Voyage.RuinNote = null; SoundView.Now?.Sounds.Hello(); }
 
         void DrawFound(float u, float left, float right, float top, float bottom)
         {

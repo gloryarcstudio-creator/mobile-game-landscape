@@ -44,6 +44,7 @@ namespace TerraMir
                 case Updates.Go.Regatta: if (CanRace) PlayRegatta(); else GoalPlace("pier"); break;      // step U1257
                 case Updates.Go.Beacon: PlayBeacon(); break;      // step U1277
                 case Updates.Go.Seek: PlaySeek(); break;      // step U1278
+                case Updates.Go.Aims: OpenCampaign(0); break;      // step U1291
                 case Updates.Go.Skim: PlaySkim(); break;      // step U1290
                 case Updates.Go.Garland: PlayGarland(); break;      // step U1289
                 case Updates.Go.Sand: PlaySand(); break;      // step U1285

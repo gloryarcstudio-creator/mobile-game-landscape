@@ -8,13 +8,15 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        GUIStyle aimName, aimNote, aimTick; float aimU;
+        GUIStyle aimName, aimNote, aimTick, aimHead; float aimU;
 
         void AimsTab(float wide, float u, Action<string, bool> line, Func<string, bool, bool> action)
         {
             var town = View.Sites; var campaign = town.Campaign; int full = campaign.FullVenues(town.NowSeconds()); var aims = campaign.FestivalHeld ? CampaignAims.After(town, View.Folk.Journal, View.Notebook) : CampaignAims.Of(town);
-            if (campaign.FestivalHeld) line(campaign.NextGoal, false);
-            else line(campaign.Stage < 4 ? "До этапа «" + IslandCampaign.Chapters[campaign.Stage + 1] + "»" : "Праздник архипелага", true);
+            // step U1291: what is asked for now and, beside it, the medals of the way; one that has been reached shows its page again
+            Stagestyles(u); var head = GUILayoutUtility.GetRect(wide, 40 * u, GUILayout.Width(wide)); int at = campaign.FestivalHeld ? Milestones.FEAST : campaign.Stage; float step = 42 * u, from = head.xMax - 24 * u - step * (Milestones.FEAST - 1); string asks = campaign.FestivalHeld ? "Впереди свободная игра" : campaign.Stage < 4 ? "До этапа «" + IslandCampaign.Chapters[campaign.Stage + 1] + "»" : "Праздник архипелага";
+            var words = new Rect(head.x + 2 * u, head.y, from - 26 * u - head.x, head.height); aimHead ??= new GUIStyle(headStyle); aimHead.fontSize = headStyle.fontSize; aimHead.wordWrap = false; aimHead.alignment = TextAnchor.MiddleLeft; aimHead.margin = new RectOffset(0, 0, 0, 0); aimHead.padding = new RectOffset(0, 0, 0, 0); Lettering.Fit(aimHead, asks, words.width, .7f); GUI.Label(words, asks, aimHead); Stageway(from, head.center.y, step, u, at, 9);
+            for (int k = 1; k <= Mathf.Min(at, Milestones.FEAST); k++) if (GUI.Button(new Rect(from + (k - 1.5f) * step, head.y, step, head.height), GUIContent.none, GUIStyle.none)) Stagelook(k); if (campaign.FestivalHeld) line(campaign.NextGoal, false);
             GUILayout.Space(4 * u);
             foreach (var a in aims) { AimRow(a, GUILayoutUtility.GetRect(wide, 50 * u, GUILayout.Width(wide)), u); GUILayout.Space(6 * u); }
             if (campaign.Stage < 4) line("Награда: " + (campaign.Stage + 1) * 4 + " монет и " + AmberShop.StageAmber + " янтаря. Откроется: " + IslandCampaign.Unlocks(campaign.Stage + 1) + ".", false);
