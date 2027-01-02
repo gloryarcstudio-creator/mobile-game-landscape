@@ -101,7 +101,14 @@ namespace TerraMir.Core
         }
         void Less(int q, int of, float more) { float v = edge[of] + more; if (v < edge[q]) edge[q] = v; }
 
-        public int RegionAt(double x, double y) { int i = (int)(x * k), j = (int)(y * k); if (x < 0 || y < 0 || x >= Sketch.WIDE || y >= Sketch.HIGH || i >= W || j >= H) return -1; int r = region[(H - 1 - j) * W + i]; return r < points.Length ? r : -1; }
+        // the region of a point, by the shapes themselves and not by the dots of this size: a narrow part that was painted on the large sheet must not turn into the part beside it on a small one (step U1284)
+        public int RegionAt(double x, double y)
+        {
+            if (x < 0 || y < 0 || x >= Sketch.WIDE || y >= Sketch.HIGH) return -1; int r = -1; foreach (var it in Sheet.Items) if (it.Region >= 0 && it.Region < points.Length && (it.Clip < 0 || it.Clip == r) && Inside(it.P, x, y)) r = it.Region; return r;
+        }
+        static bool Inside(double[] p, double x, double y) { int n = p.Length / 2, around = 0; for (int q = 0; q < n; q++) { int r = (q + 1) % n; double y0 = p[q * 2 + 1], y1 = p[r * 2 + 1]; if (y0 <= y == y1 <= y || p[q * 2] + (p[r * 2] - p[q * 2]) * (y - y0) / (y1 - y0) > x) continue; around += y1 > y0 ? 1 : -1; } return around != 0; }
+        // as it will be read again
+        static double Snap(double v, double most) => Math.Min((int)(most * 3) - 1, Coded(v)) / 3.0;
         // a point in the middle of a region, as far from its edge as can be
         public (double X, double Y) Middle(int r) { int best = -1; float far = -1; foreach (int q in points[r]) if (edge[q] > far) { far = edge[q]; best = q; } return best < 0 ? (0, 0) : ((best % W + .5) / k, (H - 1 - best / W + .5) / k); }
         // what the finger means: small things are hard to hit, so a touch close beside one is for it. reach: in the measure of the sheets
@@ -133,7 +140,7 @@ namespace TerraMir.Core
         // a touch: the wash begins to run; false: there is no region
         public bool Wash(double x, double y, int paint, int thick, bool written = true)
         {
-            End(); int r = RegionAt(x, y); if (r < 0) return false; washes = r; washPaint = paint; washThick = thick; washX = x; washY = y; washAt = washDid = 0; washFar = 1; var all = points[r]; before = new float[all.Length * 3]; whens = written ? new float[all.Length] : null; for (int n = 0; n < all.Length; n++)
+            End(); if (x < 0 || y < 0 || x >= Sketch.WIDE || y >= Sketch.HIGH) return false; x = Snap(x, Sketch.WIDE); y = Snap(y, Sketch.HIGH); int r = RegionAt(x, y); if (r < 0) return false; washes = r; washPaint = paint; washThick = thick; washX = x; washY = y; washAt = washDid = 0; washFar = 1; var all = points[r]; before = new float[all.Length * 3]; whens = written ? new float[all.Length] : null; for (int n = 0; n < all.Length; n++)
             {
                 int q = all[n]; before[n * 3] = d[q * 3]; before[n * 3 + 1] = d[q * 3 + 1]; before[n * 3 + 2] = d[q * 3 + 2]; if (!written) continue; double dx = (q % W + .5) / k - x, dy = (H - 1 - q / W + .5) / k - y, far = Math.Sqrt(dx * dx + dy * dy); whens[n] = (float)far; washFar = Math.Max(washFar, far);
             }
@@ -165,7 +172,7 @@ namespace TerraMir.Core
         int strokeIn = -1, strokePaint, strokeThick; double strokeWide; float[] under, near; readonly List<double> path = new List<double>(); int rx0, rx1, ry0, ry1; public bool Draws => strokeIn >= 0;
         public bool Begin(double x, double y, int paint, int thick, int brush)
         {
-            End(); int r = RegionAt(x, y); if (r < 0) return false; strokeIn = r; strokePaint = paint; strokeThick = thick; strokeBrush = brush; strokeWide = BRUSH[brush]; under ??= new float[d.Length]; near ??= new float[W * H]; Array.Copy(d, under, d.Length); for (int q = 0; q < near.Length; q++) near[q] = 1e6f; path.Clear(); path.Add(x); path.Add(y); Along(x, y, x, y); return true;
+            End(); if (x < 0 || y < 0 || x >= Sketch.WIDE || y >= Sketch.HIGH) return false; x = Snap(x, Sketch.WIDE); y = Snap(y, Sketch.HIGH); int r = RegionAt(x, y); if (r < 0) return false; strokeIn = r; strokePaint = paint; strokeThick = thick; strokeBrush = brush; strokeWide = BRUSH[brush]; under ??= new float[d.Length]; near ??= new float[W * H]; Array.Copy(d, under, d.Length); for (int q = 0; q < near.Length; q++) near[q] = 1e6f; path.Clear(); path.Add(x); path.Add(y); Along(x, y, x, y); return true;
         }
         int strokeBrush;
         public void Go(double x, double y)

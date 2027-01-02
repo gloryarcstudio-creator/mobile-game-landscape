@@ -11,7 +11,7 @@ namespace TerraMir
         Mesh otLoaf, otPiece; string otKey, otNextKey; int otGone = -1, otNextGone; Hands.Job otJob; Sheet otNext, otBit; Treatloaf otTreat; string otRead;
         Treatloaf TreatOf(Building b) { if (b == null || b.Loaf == null) return null; if (otRead != b.Loaf) { otRead = b.Loaf; otTreat = Treatloaf.Read(b.Loaf); } return otTreat; }
         // what the player has given to this house and can be looked at from close by: the pot or the nosegay on the chest, the loaf on the table; null: nothing
-        public double[][] GiftsAt(Building b) { var pot = PotAt(b); var loaf = LoafAt(b); return pot == null && loaf == null ? null : pot == null ? new[] { loaf } : loaf == null ? new[] { pot } : new[] { pot, loaf }; }
+        public double[][] GiftsAt(Building b) { var L = new List<double[]>(); foreach (var at in new[] { PotAt(b), LoafAt(b), PicAt(b) }) if (at != null) L.Add(at); return L.Count == 0 ? null : L.ToArray(); }      // the picture on the wall: step U1284
         public double[] LoafAt(Building b) { if (!(InsideOf(b) is Inside o) || !Rooms.Tabled(o.P) || !(TreatOf(b) is Treatloaf t) || t.Over(Construction.Clock())) return null; var at = Rooms.Treatplace(o.P); at[1] += .020; return at; }
         public int Loafsight(Building b) => LoafAt(b) == null ? -1 : PotAt(b) == null ? 0 : 1;
 

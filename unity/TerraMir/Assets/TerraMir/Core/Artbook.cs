@@ -15,7 +15,11 @@ namespace TerraMir.Core
         // for the shelf «Ваши картины» (Core/Curios)
         public static readonly string[] ABOUT = { "Он смотрит в окно с утра и знает, кто первым вышел за хлебом", "На этой скале всегда горит огонь: вдруг кто-то ещё в пути", "Ветер в спину, дельфин рядом, и никто никуда не спешит", "Дым из трубы означает одно: пирог почти готов", "Цветы с луга, кувшин с рынка, яблоки прямо из сада", "Полосатая рыба уверена, что риф построили для неё", "Она присела на минуту и осталась на картине навсегда", "Старшая учит младшую не спать. Младшая уже почти спит", "Ветер мелет муку, подсолнухи следят, чтобы солнце не отставало", "Сидит тихо, чтобы вы успели дорисовать хвост", "С такой высоты видно, где заканчивается река", "Чистый лист, на котором теперь живёт ваша выдумка" };
 
-        public bool Full => All.Count >= MOST;
+        public bool Full => All.Count - Given >= MOST;
+        // step U1284: what hangs in a neighbour's house (Core/Artgift) takes no room in the folder; Cell says so
+        public const int GIVEN = -2; public int Given { get { int n = 0; foreach (var p in All) if (p.Cell == GIVEN) n++; return n; } }
+        static readonly string[] THANKS = { "Это нам? Повесим на самое видное место!", "Своими руками? Вот это подарок!", "Теперь в доме стало светлее. Спасибо!", "Будем смотреть на неё каждый день", "Гости точно спросят, кто художник!" };
+        public static string Thanks(int which) => THANKS[(which & 0x7fffffff) % THANKS.Length];
         public int Kinds { get { int n = 0; for (int k = 0; k < Sketches.N; k++) if (Done(k)) n++; return n; } }
         public bool Done(int sheet) => (Sheets >> sheet & 1) != 0;
         public Picture Of(int id) { foreach (var p in All) if (p.Id == id) return p; return null; }
@@ -34,8 +38,8 @@ namespace TerraMir.Core
         // on the easel of this cell; what stood there goes back into the folder
         public void Stand(Picture p, int cell) { foreach (var o in All) if (o.Cell == cell) o.Cell = -1; p.Cell = cell; }
         public void Down(Picture p) => p.Cell = -1;
-        // easels that are gone; true: something has changed
-        public bool Sorted(Func<int, bool> easel) { bool any = false; foreach (var p in All) if (p.Cell >= 0 && !easel(p.Cell)) { p.Cell = -1; any = true; } return any; }
+        // easels and houses that are gone; true: something has changed
+        public bool Sorted(Func<int, bool> easel, Func<int, bool> house = null) { bool any = false; foreach (var p in All) if (p.Cell >= 0 && !easel(p.Cell) || p.Cell == GIVEN && house != null && !house(p.Id)) { p.Cell = -1; any = true; } return any; }
 
         public string Saved
         {
@@ -44,7 +48,7 @@ namespace TerraMir.Core
         public static Artbook Read(string saved)
         {
             var b = new Artbook(); if (string.IsNullOrEmpty(saved)) return b; var q = saved.Split('~'); if (q.Length < 5 || q[0] != "1") return b; int.TryParse(q[1], out b.next); int.TryParse(q[2], out b.Painted); long.TryParse(q[3], out b.Sheets); foreach (string one in q[4].Split(',')) { var d = one.Split('.'); if (d.Length == 2 && Sheet(d[0], out int on) && d[1] != "") b.Drafts[on] = d[1]; }
-            for (int k = 5; k < q.Length && b.All.Count < MOST; k++) { var p = q[k].Split('.'); if (p.Length != 5 || !int.TryParse(p[0], out int id) || !Sheet(p[1], out int sheet) || !int.TryParse(p[2], out int day) || !int.TryParse(p[3], out int cell)) continue; b.All.Add(new Picture { Id = id, Sheet = sheet, Day = day, Cell = cell, Deeds = p[4] }); b.next = Math.Max(b.next, id + 1); } return b;
+            for (int k = 5; k < q.Length && b.All.Count < 2 * MOST; k++) { var p = q[k].Split('.'); if (p.Length != 5 || !int.TryParse(p[0], out int id) || !Sheet(p[1], out int sheet) || !int.TryParse(p[2], out int day) || !int.TryParse(p[3], out int cell)) continue; b.All.Add(new Picture { Id = id, Sheet = sheet, Day = day, Cell = cell, Deeds = p[4] }); b.next = Math.Max(b.next, id + 1); } return b;
         }
         static bool Sheet(string s, out int k) => int.TryParse(s, out k) && k >= 0 && k < Sketches.N;
 

@@ -189,6 +189,7 @@ namespace TerraMir.Core
             ["own_ex_rod"] = Pointer, ["own_ex_diary"] = Travelog, ["own_ex_pencil"] = Pencil, ["own_ex_ship"] = Mapship, ["own_ex_dot"] = Mapdot,      // step U1229 (Core/Wayboard)
             ["own_th_tray"] = Teatray, ["own_th_saucer"] = Teasaucer, ["own_th_cup"] = Teacup, ["own_th_roll"] = Tearoll,      // step U1228 (Core/Tealife)
             ["own_if_shoe"] = Fitshoe, ["own_if_lamp"] = Fitlamp, ["own_if_pole"] = Fitpole, ["own_if_cock"] = Fitcock, ["own_if_hammer"] = Smithhammer,      // step U1227 (Core/Smithcall)
+            ["own_pf_0"] = AgOak, ["own_pf_1"] = AgPale, ["own_pf_2"] = AgDark,      // step U1284 (Core/Artgift)
             ["own_hw_post"] = HwPost, ["own_hw_ribbon"] = HwRibbon, ["own_hw_bow"] = HwBow, ["own_hw_blade"] = HwBlade, ["own_hw_table"] = HwTable, ["own_hw_loaf"] = HwLoaf, ["own_hw_bread"] = HwBread, ["own_hw_flowers"] = HwFlowers, ["own_hw_quilt"] = HwQuilt, ["own_hw_basket"] = HwBasket, ["own_hw_kitten"] = HwKitten,      // step U1209 (Core/Housewarming)
             ["own_ship_lamp"] = ShipLantern, ["own_ship_shine"] = ShipShine, ["own_ship_panes"] = m => Cabinpanes(m, "ship"), ["own_trade_panes"] = m => Cabinpanes(m, "trade"),      // step U1207
             ["own_trv_hat"] = TravelHat, ["own_trv_pack"] = TravelPack, ["own_trv_mug"] = TravelMug, ["own_trv_fiddle"] = TravelFiddle, ["own_trv_bow"] = TravelBow, ["own_acc_bel"] = AccordionBellows, ["own_acc_end"] = AccordionEnd,      // step U991 (Core/Strangers)

@@ -103,7 +103,7 @@ namespace TerraMir
         void Indoors(float dt)
         {
             if (sites == null) sites = View.GetComponent<SiteView>(); if (sites == null) return; var b = sites.Opened;
-            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(Rooms.Furnished(sites.RoomOf(b), View.Sites, b), 1187 + b.I * 31 + b.J, EveningView.Eve > .5) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; if (home.Depot != null) sites.Stock(home, true); if (home.Bank != null) sites.Cash(home, true); if (Orders.Of(home.P) is Orders.List1 asked && !asked.Once && Orders.Get(b.Taste, asked) is int wish && wish > 0) home.Order(wish, true); Serving(b); Gather(b, true); }
+            if (b != null && b != homeOf) { homeOf = b; home = View.AtHome = new HouseLife(Rooms.Furnished(sites.RoomOf(b), View.Sites, b), 1187 + b.I * 31 + b.J, EveningView.Eve > .5) { Night = EveningView.Eve > .5 }; Folk.Indoors ??= f => View.AtHome != null && View.AtHome.Of(f) is HouseLife.One o && !o.Leaves; if (home.Depot != null) sites.Stock(home, true); if (home.Bank != null) sites.Cash(home, true); if (Orders.Of(home.P) is Orders.List1 asked && !asked.Once && Orders.Get(b.Taste, asked) is int wish && wish > 0) home.Order(wish, true); if (home.P.Pic && sites.PictureOf(b) != null) { home.Admire(View.ArtComes == b); View.ArtComes = null; } Serving(b); Gather(b, true); }
             if (View.School != null) View.School.Held = b != null && b.T == "school";      // the lesson lasts while one looks in
             if (homeOf == null) return; if (!sites.Within(homeOf, out var room, out _)) { homeOf = null; home = View.AtHome = null; return; }
             if (b != null) { if (Time.time >= homeNext) { homeNext = Time.time + 1; Serving(b); Gather(b, false); } home.Night = EveningView.Eve > (home.Night ? .45 : .62); home.Clock = Time.time; home.Update(dt, who => Dwells(who, homeOf)); }
@@ -142,16 +142,16 @@ namespace TerraMir
         {
             if (b.T == "school") { Assemble(already); return; } if (b.T == "museum") { Guests(already); return; } if (b.T == "inn") { Diners(already); return; } if (b.T == "hall") { Callers(already); return; } if (b.T == "nhall") { Spectators(already); return; } if (SiteView.High(b)) { Watchmen(already); return; } if (SiteView.Crafts(b)) { Crew(already); return; }
             foreach (int k in View.Sites.HomeFolk(b)) { var f = Folk.People[k]; if (home.Of(f) == null && Idle(f, k)) home.Enter(f, null, k, already); }
-            foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h) && home.Of(h) == null) home.Enter(null, h, h.K, already); if (home.Gathers) Feasters(b, already);
+            foreach (var h in View.Kids.List) if (h.B == b && h.Ok && Idle(h) && home.Of(h) == null) home.Enter(null, h, h.K, already); if (home.Gathers || home.ArtNew) Feasters(b, already);
         }
         // step U1243: to a treat all of the household come whom nobody sees at work, and a neighbour or a child from next door when there is still room at the table
-        const int TABLED = 4; readonly HashSet<object> feasting = new HashSet<object>(); bool Away(double x, double z, Building b) => TerraMath.JsHypot(x - b.I - 1, z - b.J - 1) > SIGHT;
+        const int TABLED = 4; readonly HashSet<object> feasting = new HashSet<object>(); bool Away(double x, double z, Building b) => TerraMath.JsHypot(x - b.I - 1, z - b.J - 1) > (home.ArtNew ? 4.5 : SIGHT);      // (step U1284: who hangs up a picture comes from nearer, or nobody would)
         void Feasters(Building b, bool already)
         {
             if (already) feasting.Clear(); foreach (int k in View.Sites.HomeFolk(b)) { var f = Folk.People[k]; if (home.Of(f) == null && home.List.Count < TABLED && Away(f.X, f.Z, b)) { feasting.Add(f); home.Enter(f, null, k, already); } } foreach (var h in View.Kids.List) if (h.B == b && h.Ok && home.Of(h) == null && home.List.Count < TABLED && Away(h.X, h.Z, b)) { feasting.Add(h); home.Enter(null, h, h.K, already); }
             int n = Folk.People.Count, from = b.I * 7 + b.J, small = home.List.FindAll(o => o.Child).Count; foreach (var h in View.Kids.List) if (small < 1 && home.List.Count < TABLED && h.Ok && home.Of(h) == null && (Idle(h) || Away(h.X, h.Z, b))) { small++; feasting.Add(h); home.Enter(null, h, h.K, already); }
             for (int q = 0; q < n && home.List.Count < TABLED - 1; q++) { int k = (from + q * 5) % n; var f = Folk.People[k]; if (home.Of(f) != null || !Idle(f, k)) continue; feasting.Add(f); home.Enter(f, null, k, already); }
         }
-        bool Feasts(object who, Building b) => home != null && home.Gathers && b == homeOf && feasting.Contains(who) && (who is Folk.Person f ? Idle(f, 0) || Away(f.X, f.Z, b) : who is Kids.Kid h && h.Ok && (Idle(h) || Away(h.X, h.Z, b)));
+        bool Feasts(object who, Building b) => home != null && (home.Gathers || home.ArtNew) && b == homeOf && feasting.Contains(who) && (who is Folk.Person f ? Idle(f, 0) || Away(f.X, f.Z, b) : who is Kids.Kid h && h.Ok && (Idle(h) || Away(h.X, h.Z, b)));
     }
 }

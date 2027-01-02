@@ -32,8 +32,21 @@ namespace TerraMir.Tests
             {
                 w.Step(1 / 30.0); int now = 0; for (int q = 0; q < w.W * w.H; q++) if (w.Px[q * 4] != bare[q * 4] || w.Px[q * 4 + 2] != bare[q * 4 + 2]) now++; Assert.GreaterOrEqual(now + 40, before, "it only grows"); before = now;
             }
-            Assert.IsFalse(w.Runs); for (int q = 0; q < w.W * w.H; q++) { double u = (q % w.W + .5) * Sketch.WIDE / w.W, v = (w.H - 1 - q / w.W + .5) * Sketch.HIGH / w.H; if (w.RegionAt(u, v) != sky) Assert.AreEqual(bare[q * 4], w.Px[q * 4], "over the line"); }
+            Assert.IsFalse(w.Runs); for (int q = 0; q < w.W * w.H; q++) { double u = (q % w.W + .5) * Sketch.WIDE / w.W, v = (w.H - 1 - q / w.W + .5) * Sketch.WIDE / w.W; if (w.RegionAt(u, v) != sky) Assert.AreEqual(bare[q * 4], w.Px[q * 4], "over the line"); }
             Assert.AreEqual(w.Share(sky), w.Covered, .02); Assert.IsFalse(w.Wash(-5, 10, 2, 1)); Assert.AreEqual(1, w.Deeds.Count); Assert.AreEqual(Sketches.AZURE, w.Most()[0]);
+        }
+
+        // what was painted on the large sheet is the same part on every small one, however narrow it is there
+        [Test]
+        public void APartStaysItselfOnASmallSheet()
+        {
+            for (int k = 0; k < Sketches.EMPTY; k++)
+            {
+                var large = new Watercolour(k, 768); var small = new Watercolour(k, 96); for (int r = 0; r < large.Regions; r++)
+                {
+                    var (x, y) = large.Middle(r); x = Math.Round(x * 3) / 3; y = Math.Round(y * 3) / 3; Assert.AreEqual(r, large.RegionAt(x, y), Sketches.NAMES[k]); Assert.AreEqual(r, small.RegionAt(x, y), Sketches.NAMES[k] + ", part " + r); var bare = (byte[])small.Px.Clone(); Assert.IsTrue(small.Wash(x, y, Sketches.SCARLET, 2)); small.End(); int dyed = 0; for (int q = 0; q < bare.Length; q += 4) if (Math.Abs(bare[q + 2] - small.Px[q + 2]) > 4) dyed++; Assert.LessOrEqual(dyed, small.Share(r) * small.W * small.H + .5, Sketches.NAMES[k] + ", part " + r + " ran over"); small.Clear();
+                }
+            }
         }
 
         // the same picture comes whatever the frames were, and again from what was written down

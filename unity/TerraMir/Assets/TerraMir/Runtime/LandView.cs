@@ -141,6 +141,7 @@ namespace TerraMir
         public Artbook Art { get; private set; }      // step U1283: the player's own pictures; null before the new art
         // the cells of the easels one can see
         public List<int> Easels() { var L = new List<int>(); if (Folk != null && Lands != null) foreach (int c in Folk.CellsOf(Folk.T_EASEL)) if (!Lands.Hidden(c)) L.Add(c); return L; }
+        internal Building ArtComes;      // step U1284: the house a picture is brought to just now
         internal System.Action<Artbook.Picture> ArtNew; public void ArtChanged(Artbook.Picture p) => ArtNew?.Invoke(p);
         int Freecount(Freetime.What w)
         {
