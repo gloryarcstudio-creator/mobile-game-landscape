@@ -71,6 +71,7 @@ namespace TerraMir.Core
         }
         void Beam(float x, float foot, float s)      // the lighthouse
         {
+            lamps?.Add((x, foot - 30.8f * s, -s));
             Poly(0xf7f0e2, .3f, x - 5 * s, foot, x + 5 * s, foot, x + 3.2f * s, foot - 28 * s, x - 3.2f * s, foot - 28 * s); foreach (float at in new[] { 4f, 15f }) { float a = 5 - 1.8f * at / 28, b = 5 - 1.8f * (at + 6.5f) / 28; Poly(0xcf4331, .1f, x - a * s, foot - at * s, x + a * s, foot - at * s, x + b * s, foot - (at + 6.5f) * s, x - b * s, foot - (at + 6.5f) * s); Poly(0xa93526, .1f, x + a * .35f * s, foot - at * s, x + a * s, foot - at * s, x + b * s, foot - (at + 6.5f) * s, x + b * .35f * s, foot - (at + 6.5f) * s); }
             Disc(x, foot - 31.4f * s, 8 * s, 8 * s, 0xfff0a8, .7f, 8 * s); Poly(0xffe48a, .2f, x - 2.4f * s, foot - 28.6f * s, x + 2.4f * s, foot - 28.6f * s, x + 2.4f * s, foot - 33 * s, x - 2.4f * s, foot - 33 * s); Line(0x7b4a24, 1.2f * s, 1, x - 4.6f * s, foot - 28 * s, x + 4.6f * s, foot - 28 * s); Poly(0xcf4331, .5f, x - 3.6f * s, foot - 33 * s, x + 3.6f * s, foot - 33 * s, x, foot - 37.6f * s);
         }
@@ -98,9 +99,9 @@ namespace TerraMir.Core
         void Burst(float x, float y, float r, int c, int seed) { Disc(x, y, r * .9f, r * .9f, c, .22f, r * .9f); const int RAYS = 18; for (int n = 0; n < RAYS; n++) { double a = 2 * Math.PI * (n + .35 * Dice(n, seed)) / RAYS; float l = r * (.78f + .26f * Dice(n, seed + 1)), co = (float)Math.Cos(a), si = (float)Math.Sin(a); Line(c, .55f, .75f, x + co * r * .24f, y + si * r * .24f, x + co * l, y + si * l + r * .05f); Disc(x + co * l, y + si * l + r * .05f, .95f, .95f, 0xffffff, .9f); Disc(x + co * l * .62f, y + si * l * .62f, .55f, .55f, c); } Disc(x, y, r * .12f, r * .12f, 0xffffff, .9f, r * .1f); }
 
         // ---- the five pictures; m: the middle
-        void Stages(int stage)
+        void Stages(int stage, int hour = DAY)
         {
-            bool dusk = stage == SCENES; float m = wide / 2, sea = 60; if (dusk) Sky(sea, 0x2b2f63, 0xc98aa2, 0x4a5f9a, 0x1d2a5c); else Sky(sea, 0x9fd6ea, 0xfaf1d6, 0x57c3c6, 0x1f8799);
+            if (hour != DAY || stage == 0) { Homeward(stage, hour); return; } bool dusk = stage == SCENES; float m = wide / 2, sea = 60; if (dusk) Sky(sea, 0x2b2f63, 0xc98aa2, 0x4a5f9a, 0x1d2a5c); else Sky(sea, 0x9fd6ea, 0xfaf1d6, 0x57c3c6, 0x1f8799);
             if (dusk) { for (int n = 0; n < 60; n++) Disc(Dice(n, 31) * wide, Dice(n, 32) * 40, .35f + .35f * Dice(n, 33), .35f + .35f * Dice(n, 33), 0xfff6da, .9f - .012f * n); Disc(wide * .085f, 20, 22, 22, 0xf6e7c0, .25f, 22); Disc(wide * .085f, 20, 6.4f, 6.4f, 0xfff4d6); Disc(wide * .085f - 1.8f, 18.6f, 1.3f, 1, 0xe6d6ae, .7f); Disc(wide * .085f + 2.1f, 21.6f, 1, .8f, 0xe6d6ae, .7f); }
             else { float sun = stage == 1 ? wide * .30f : stage == 2 ? wide * .74f : stage == 3 ? wide * .36f : wide * .5f; Disc(sun, 30, 32, 32, 0xfff2bf, .85f, 32); Disc(sun, 30, 9, 9, 0xfff8dc); Cloud(wide * .11f, 15, .95f, .85f); Cloud(wide * .58f, 10, .7f, .8f); Cloud(wide * .86f, 27, .85f, .8f); Cloud(wide * .33f, 20, .55f, .6f); Disc(sun, sea + 1.5f, 24, 2.6f, 0xfff6cf, .5f, 5); }
             int far = dusk ? 0x4d5388 : 0xa6cfca, mid = dusk ? 0x3f467c : 0x93c3ba; Hill(wide * .06f, sea, 70, 8, far); Hill(wide * .26f, sea, 52, 11, mid); Hill(wide * .80f, sea, 80, 14, mid); Hill(wide * .97f, sea, 60, 9, far); Waves(sea, dusk ? 0x141d48 : 0x1b7485, dusk ? 0x9fb0e0 : 0xd9f5ee, 1);

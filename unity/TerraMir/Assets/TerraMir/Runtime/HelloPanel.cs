@@ -7,7 +7,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        bool helloOpen, helloAsked; Vector2 helloScroll; GUIStyle helloWords; float helloU;
+        bool helloOpen, helloAsked; Vector2 helloScroll; float helloFrom = -1;
 
         public static bool Greets = true;   // the headless stand opens its made-up towns without the sheet
         void HelloTurn()
@@ -21,23 +21,20 @@ namespace TerraMir
 
         static readonly (string pic, string name, string words)[] HELLO =
         {
-            ("house", "Постройте поселение", "Пять жителей высадились на берег и ждут первый дом. Что делать дальше, подскажет карточка «Следующий шаг»."),
-            ("barrow", "Меняйте сам остров", "Землю можно поднимать и опускать, через воду прокладывать мосты, по склонам ставить лестницы."),
-            ("boat", "Открывайте новые земли", "Стройки и экспедиции идут по часам, даже когда игра закрыта."),
-            ("telescope", "Осмотритесь", "Один палец двигает карту, два меняют масштаб и поворачивают вид. Коснитесь дома, жителя или зверя, чтобы узнать о нём.")
+            ("house", "Постройте поселение", "Начните с первого дома. Путь подскажет карточка «Следующий шаг»."),
+            ("barrow", "Меняйте сам остров", "Поднимайте и опускайте землю, стройте мосты и лестницы."),
+            ("boat", "Открывайте новые земли", "Стройки и экспедиции идут, даже когда игра закрыта."),
+            ("telescope", "Осмотритесь", "Палец двигает карту, два поворачивают её. Коснитесь дома, жителя или зверя.")
         };
 
+        // step U1293: the first day painted, five people on the sand before their island; what there is to do on four tiles, and one button
         void DrawHello(float u, float left, float right, float top, float bottom)
         {
-            if (helloWords == null || helloU != u) { helloU = u; helloWords = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), wordWrap = true }; helloWords.padding = new RectOffset(0, 0, 0, 0); }
-            float foot = 50 * u, row = Mathf.Clamp((bottom - top - 118 * u - foot) / HELLO.Length - 6 * u, 62 * u, 72 * u), total = HELLO.Length * (row + 6 * u);      // step U848: the button stays in sight on a low screen too
-            if (!(SheetOf("Синий пролив", 600 * u, total + foot, left, right, top, bottom, u, ref helloOpen, "Пять жителей и целый архипелаг") is Rect view)) return; var start = new Rect(view.x, view.yMax - 44 * u, view.width, 42 * u); view.height -= foot; float wide = Inner(view, total, u), y = 0; Draw(view, ref helloScroll, 0, total); helloScroll = GUI.BeginScrollView(view, helloScroll, new Rect(0, 0, wide, total));
-            foreach (var (pic, name, words) in HELLO)
-            {
-                var r = new Rect(0, y, wide, row); GUI.Box(r, GUIContent.none, hintStyle); var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(new Rect(8 * u, y + (row - 58 * u) / 2, 58 * u, 58 * u), tex);
-                GUI.Label(new Rect(76 * u, y + (row > 68 * u ? 6 : 3) * u, wide - 88 * u, 22 * u), name, aimName); GUI.Label(new Rect(76 * u, y + (row > 68 * u ? 30 : 25) * u, wide - 88 * u, row - (row > 68 * u ? 34 : 27) * u), words, helloWords); y += row + 6 * u;
-            }
-            GUI.EndScrollView(); if (GUI.Button(start, "Начать", btnOn)) helloOpen = false;
+            Stagestyles(u); if (helloFrom < 0) helloFrom = Time.unscaledTime; float t = Time.unscaledTime - helloFrom, wide = Mathf.Min(right - left, 660 * u), pad = 14 * u, gap = 8 * u, tile = 78 * u, pic = 168 * u, under = 32 * u, foot = 54 * u, room = bottom - top - 34 * u; int across = wide < 480 * u ? 1 : 2, lines = (HELLO.Length + across - 1) / across; float list = lines * (tile + gap) - gap, high = pic + under + list + foot + pad;
+            if (high > room) { pic = Mathf.Max(100 * u, pic - (high - room)); high = Mathf.Min(room, pic + under + list + foot + pad); } var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all); Shade(all, .14f, .22f, .23f, .65f); var panel = new Rect((left + right - wide) / 2, SheetTop(top, bottom, high, u), wide, high); IslandUI.Lay(panel, box); var face = Stagehead(panel, pic, StageArt.HOME + Vista.DAY, false, t, u); Stageribbon(panel, face, "ДОБРО ПОЖАЛОВАТЬ", "Синий пролив", t, u);
+            var view = new Rect(panel.x + pad, face.yMax + under, wide - 2 * pad, panel.yMax - pad - foot - face.yMax - under); bool slides = list > view.height + 3 * u; float inner = slides ? Inner(view, list, u) : view.width, tw = (inner - gap * (across - 1)) / across; if (slides) { Draw(view, ref helloScroll, 0, list); helloScroll = GUI.BeginScrollView(view, helloScroll, new Rect(0, 0, inner, list)); } else GUI.BeginGroup(new Rect(view.x, view.y, view.width, view.height + 20 * u)); var was = GUI.color;
+            for (int k = 0; k < HELLO.Length; k++) { float q = Mathf.Clamp01((t - .45f - .1f * k) / .3f), up = (1 - q) * (1 - q) * 16 * u; GUI.color = new Color(1, 1, 1, q); Stagetile(new Rect(k % across * (tw + gap), k / across * (tile + gap) + up, tw, tile), AnyPicture(HELLO[k].pic), null, HELLO[k].name, HELLO[k].words, "", false, u); }
+            GUI.color = was; if (slides) GUI.EndScrollView(); else GUI.EndGroup(); float bw = Mathf.Min(260 * u, wide - 2 * pad); if (GUI.Button(new Rect(panel.center.x - bw / 2, panel.yMax - pad - 42 * u, bw, 42 * u), "Начать", btnOn)) { helloOpen = false; SoundView.Now?.Sounds.Ok(); }
         }
 
         // light that beats round what is to be pressed next, only until the first house is begun

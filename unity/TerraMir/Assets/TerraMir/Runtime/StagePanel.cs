@@ -11,11 +11,11 @@ namespace TerraMir
     {
         Texture2D scene, ribbon, flutters; readonly Texture2D[] medals = new Texture2D[6]; Task<byte[]> paints; string asked = "", shown = ""; float since; int ribbonKey, medalKey, flutterKey;
         static Texture2D Of(Texture2D was, int w, int h, byte[] px, string name) { if (was != null) Object.Destroy(was); var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp }; t.LoadRawTextureData(px); t.Apply(false, true); return t; }
-        // stage: 1–5, or LAND + a land of Core/Voyage (step U1292); shows: 0 to 1, it comes softly
-        public const int LAND = 10;
+        // stage: 1–5, or LAND + a land of Core/Voyage (step U1292), or HOME + HOURS × how far the settlement is + the hour (step U1293); shows: 0 to 1, it comes softly
+        public const int LAND = 10, HOME = 100;
         public Texture2D Scene(int stage, int w, int h, float round, out float shows)
         {
-            string key = stage + "/" + w + "/" + h; shows = 0; if (key != asked) { asked = key; since = Time.unscaledTime; paints = Task.Run(() => stage > LAND ? Vista.Shore(stage - LAND, w, h, round) : Vista.Scene(stage, w, h, round)); } if (paints != null && (paints.IsCompleted || Time.unscaledTime - since > .5f)) { var px = paints.Result; paints = null; scene = Of(scene, w, h, px, "Stage scene"); shown = key; since = Time.unscaledTime - .1f; }
+            string key = stage + "/" + w + "/" + h; shows = 0; if (key != asked) { asked = key; since = Time.unscaledTime; paints = Task.Run(() => stage >= HOME ? Vista.Home((stage - HOME) / Vista.HOURS, (stage - HOME) % Vista.HOURS, stage >= HOME + Vista.HOURS, w, h, round) : stage > LAND ? Vista.Shore(stage - LAND, w, h, round) : Vista.Scene(stage, w, h, round)); } if (paints != null && (paints.IsCompleted || Time.unscaledTime - since > .5f)) { var px = paints.Result; paints = null; scene = Of(scene, w, h, px, "Stage scene"); shown = key; since = Time.unscaledTime - .1f; }
             if (shown != key) return null; shows = Mathf.Clamp01((Time.unscaledTime - since) / .3f); return scene;
         }
         public Texture2D Ribbon(int w, int h) { int key = w * 4096 + h; if (ribbon == null || key != ribbonKey) { ribbonKey = key; ribbon = Of(ribbon, w, h, Vista.Ribbon(w, h), "Stage ribbon"); } return ribbon; }

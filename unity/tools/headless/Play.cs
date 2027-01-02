@@ -810,6 +810,12 @@ static class Play
             {
                 var g = word.Substring(5).Split(',').Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float y = g[3] * UnityEngine.Mathf.Deg2Rad, p = g[4] * UnityEngine.Mathf.Deg2Rad, far = 10, c = UnityEngine.Mathf.Cos(p); rig.Glass = new[] { g[0] + far * c * UnityEngine.Mathf.Sin(y), g[1] - far * UnityEngine.Mathf.Sin(p), g[2] + far * c * UnityEngine.Mathf.Cos(y), far, p, y, g.Length > 5 ? g[5] : 46, far - .1f }; rig.Apply(); return;
             }
+            if (word == "#hello" || word.StartsWith("#welcome"))      // step U1293: #hello: the page of the first day; #welcome[:HOUR[,DAYS[,KINDS]]]: the page of a return, HOUR 0 morning, 1 day, 2 evening, 3 night; KINDS: so many buildings as if they had been finished meanwhile
+            {
+                var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); void Set(string n, object o) => typeof(EarthTool).GetField(n, ALL).SetValue(tool, o); if (word == "#hello") { Set("helloOpen", true); Set("helloFrom", -1f); for (int n = 0; n < 60; n++) Step(.05f); return; }
+                var q = word.Length > 9 ? word.Substring(9).Split(',') : new string[0]; long gone = (long)(86400 * (q.Length > 1 ? double.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture) : 2)); var away = Away.Of(view.Sites, 0, gone) ?? new Away { Gone = gone }; int kinds = q.Length > 2 ? int.Parse(q[2]) : 0; foreach (var b in view.Sites.List) if (kinds > 0 && b.Done && !b.Ruin && !away.Built.Exists(o => o.T == b.T)) { away.Built.Add(b); kinds--; }
+                typeof(EarthTool).GetMethod("Welcome", ALL).Invoke(tool, new object[] { away, q.Length > 0 && q[0] != "" ? int.Parse(q[0]) : -1 }); for (int n = 0; n < 60; n++) Step(.05f); return;
+            }
             if (word.StartsWith("#newland:"))      // step U1292: #newland:K[,SECONDS[,AGAIN]]: the page of a new land 1–8, so long after it opened; AGAIN 1: as it is opened from the map
             {
                 var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var q = word.Substring(9).Split(','); typeof(EarthTool).GetMethod("OpenFound", ALL).Invoke(tool, new object[] { int.Parse(q[0]), q.Length > 2 && q[2] == "1" }); for (int n = 0; n < (q.Length > 1 ? int.Parse(q[1]) : 3) * 20; n++) Step(.05f); return;

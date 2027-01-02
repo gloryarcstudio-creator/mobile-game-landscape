@@ -73,7 +73,7 @@ namespace TerraMir.Core
         {
             float a = 8 * s, b = 9 * s; Poly(wall, .3f, x - a, foot, x + a, foot, x + a, foot - b, x - a, foot - b); Poly(shade, .3f, x + a * .35f, foot, x + a, foot, x + a, foot - b, x + a * .35f, foot - b); Poly(roof, .8f, x - a - 1.6f * s, foot - b, x + a + 1.6f * s, foot - b, x + a * .55f, foot - b - 6.4f * s, x - a * .55f, foot - b - 6.4f * s);
             Line(0xffffff, .7f * s, .35f, x - a * .5f, foot - b - 5.8f * s, x - a - .6f * s, foot - b - .6f * s); Poly(0x5b3719, .2f, x - 5.6f * s, foot, x - 2.4f * s, foot, x - 2.4f * s, foot - 5.6f * s, x - 5.6f * s, foot - 5.6f * s); Poly(0xffe9a8, .2f, x - .2f * s, foot - 3 * s, x + 2 * s, foot - 3 * s, x + 2 * s, foot - 5.8f * s, x - .2f * s, foot - 5.8f * s); Poly(0xf2d487, .2f, x + 4 * s, foot - 3 * s, x + 6.2f * s, foot - 3 * s, x + 6.2f * s, foot - 5.8f * s, x + 4 * s, foot - 5.8f * s);
-            Line(0x9c6233, 1.1f * s, 1, x - a - 1.4f * s, foot + .3f, x + a + 1.4f * s, foot + .3f);
+            Line(0x9c6233, 1.1f * s, 1, x - a - 1.4f * s, foot + .3f, x + a + 1.4f * s, foot + .3f); lamps?.Add((x + .9f * s, foot - 4.4f * s, s)); lamps?.Add((x + 5.1f * s, foot - 4.4f * s, s));
         }
 
         void Paint()

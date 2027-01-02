@@ -83,7 +83,8 @@ namespace TerraMir
             }
             yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
-            yield return T("hello", () => helloOpen = true); if (Away.Of(View.Sites, 0, 172800) is Away back) yield return T("welcome", () => Welcome(back));      // step U967: the sheets with a painted head
+            yield return T("hello", () => { helloOpen = true; helloFrom = -1; }, 40); if (Away.Of(View.Sites, 0, 172800) is Away back) { yield return T("welcome", () => Welcome(back), 40); for (int h9 = 0; h9 < Vista.HOURS; h9++) { int hour9 = h9; yield return T("welcome-" + hour9, () => Welcome(back, hour9), 40); } }      // step U1293: in the light of every hour
+                 // step U967: the sheets with a painted head
             if (View.Sites.Campaign.Active) yield return T("stage", () => { stageShown = Mathf.Max(1, View.Sites.Campaign.Stage); stageRows = Milestones.Of(View.Sites, stageShown); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; }, 60);
             if (View.Sites.Campaign.Active) for (int k9 = 1; k9 <= Milestones.FEAST; k9++) { int page9 = k9; yield return T("stage-" + page9, () => { OpenCampaign(0); Stagelook(page9); }, 40); }      // step U1291: every page of the way, opened from the goals
             if (View.Sites.Campaign.Active) yield return new Trial { Name = "stage-way", Do = () => { Stageshut(); if (!campaignOpen || stageOpen) Debug.LogError("rehearsal: the page of a stage does not lead back to the goals"); }, Frames = 30, Shot = true };
